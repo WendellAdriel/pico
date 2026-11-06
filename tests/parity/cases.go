@@ -1,0 +1,243 @@
+package parity
+
+import (
+	"archive/zip"
+	"encoding/json"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+)
+
+// Case is one behavior both Composer and Pico must produce, stored under testdata/cases/<id>.
+type Case struct {
+	ID          string     `json:"-"`
+	Dir         string     `json:"-"`
+	Description string     `json:"description"`
+	Source      string     `json:"source,omitempty"`
+	Setup       [][]string `json:"setup,omitempty"`
+	Run         []string   `json:"run"`
+	Expect      Expect     `json:"expect"`
+}
+
+// Expect lists observable results. OracleOutputContains checks Composer's wording only,
+// because Pico's human-facing output is allowed to differ.
+type Expect struct {
+	ExitCode             int               `json:"exit_code"`
+	Locked               map[string]string `json:"locked,omitempty"`
+	LockedDev            map[string]string `json:"locked_dev,omitempty"`
+	Installed            map[string]string `json:"installed,omitempty"`
+	Files                []string          `json:"files,omitempty"`
+	Absent               []string          `json:"absent,omitempty"`
+	OracleOutputContains []string          `json:"oracle_output_contains,omitempty"`
+}
+
+func LoadCases(root string) ([]Case, error) {
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		return nil, err
+	}
+	var cases []Case
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		dir := filepath.Join(root, entry.Name())
+		data, err := os.ReadFile(filepath.Join(dir, "case.json"))
+		if err != nil {
+			return nil, err
+		}
+		c := Case{ID: entry.Name(), Dir: dir}
+		if err := json.Unmarshal(data, &c); err != nil {
+			return nil, fmt.Errorf("case %s: %w", c.ID, err)
+		}
+		cases = append(cases, c)
+	}
+	return cases, nil
+}
+
+// Prepare copies the case's project files into projectDir and zips each
+// packages/<vendor>/<name>/<version> directory into dist/<vendor>-<name>-<version>.zip.
+func (c Case) Prepare(projectDir string) error {
+	for _, name := range []string{"composer.json", "composer.lock"} {
+		data, err := os.ReadFile(filepath.Join(c.Dir, name))
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(projectDir, name), data, 0o644); err != nil {
+			return err
+		}
+	}
+
+	versions, err := filepath.Glob(filepath.Join(c.Dir, "packages", "*", "*", "*"))
+	if err != nil {
+		return err
+	}
+	for _, versionDir := range versions {
+		rel, err := filepath.Rel(filepath.Join(c.Dir, "packages"), versionDir)
+		if err != nil {
+			return err
+		}
+		archive := filepath.Join(projectDir, "dist", strings.ReplaceAll(filepath.ToSlash(rel), "/", "-")+".zip")
+		if err := zipDir(versionDir, archive); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func zipDir(src, archive string) error {
+	if err := os.MkdirAll(filepath.Dir(archive), 0o755); err != nil {
+		return err
+	}
+	file, err := os.Create(archive)
+	if err != nil {
+		return err
+	}
+	writer := zip.NewWriter(file)
+	walkErr := filepath.WalkDir(src, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		rel, err := filepath.Rel(src, path)
+		if err != nil {
+			return err
+		}
+		target, err := writer.Create(filepath.ToSlash(rel))
+		if err != nil {
+			return err
+		}
+		source, err := os.Open(path)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = source.Close() }()
+		_, err = io.Copy(target, source)
+		return err
+	})
+	if err := writer.Close(); err != nil && walkErr == nil {
+		walkErr = err
+	}
+	if err := file.Close(); err != nil && walkErr == nil {
+		walkErr = err
+	}
+	return walkErr
+}
+
+// Check compares a finished run and the project directory against the expectations.
+// It returns one message per mismatch.
+func (e Expect) Check(result Result, projectDir string, oracle bool) []string {
+	var problems []string
+	if result.ExitCode != e.ExitCode {
+		problems = append(problems, fmt.Sprintf("exit code %d, want %d", result.ExitCode, e.ExitCode))
+	}
+	if e.Locked != nil || e.LockedDev != nil {
+		packages, devPackages, err := lockedVersions(filepath.Join(projectDir, "composer.lock"))
+		if err != nil {
+			problems = append(problems, err.Error())
+		}
+		if e.Locked != nil {
+			problems = append(problems, compareVersions("locked", packages, e.Locked)...)
+		}
+		if e.LockedDev != nil {
+			problems = append(problems, compareVersions("locked dev", devPackages, e.LockedDev)...)
+		}
+	}
+	if e.Installed != nil {
+		installed, err := installedVersions(filepath.Join(projectDir, "vendor", "composer", "installed.json"))
+		if err != nil {
+			problems = append(problems, err.Error())
+		}
+		problems = append(problems, compareVersions("installed", installed, e.Installed)...)
+	}
+	for _, path := range e.Files {
+		if _, err := os.Stat(filepath.Join(projectDir, path)); err != nil {
+			problems = append(problems, "missing "+path)
+		}
+	}
+	for _, path := range e.Absent {
+		if _, err := os.Stat(filepath.Join(projectDir, path)); err == nil {
+			problems = append(problems, "unexpected "+path)
+		}
+	}
+	if oracle {
+		output := result.Stdout + result.Stderr
+		for _, text := range e.OracleOutputContains {
+			if !strings.Contains(output, text) {
+				problems = append(problems, fmt.Sprintf("output does not contain %q", text))
+			}
+		}
+	}
+	return problems
+}
+
+type packageVersion struct {
+	Name    string `json:"name"`
+	Version string `json:"version"`
+}
+
+func lockedVersions(path string) (map[string]string, map[string]string, error) {
+	var lock struct {
+		Packages    []packageVersion `json:"packages"`
+		PackagesDev []packageVersion `json:"packages-dev"`
+	}
+	if err := readJSON(path, &lock); err != nil {
+		return nil, nil, err
+	}
+	return versionMap(lock.Packages), versionMap(lock.PackagesDev), nil
+}
+
+func installedVersions(path string) (map[string]string, error) {
+	var installed struct {
+		Packages []packageVersion `json:"packages"`
+	}
+	if err := readJSON(path, &installed); err != nil {
+		return nil, err
+	}
+	return versionMap(installed.Packages), nil
+}
+
+func readJSON(path string, target any) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(data, target); err != nil {
+		return fmt.Errorf("read %s: %w", path, err)
+	}
+	return nil
+}
+
+func versionMap(packages []packageVersion) map[string]string {
+	versions := make(map[string]string, len(packages))
+	for _, p := range packages {
+		versions[p.Name] = p.Version
+	}
+	return versions
+}
+
+func compareVersions(label string, got, want map[string]string) []string {
+	var problems []string
+	names := make([]string, 0, len(got)+len(want))
+	for name := range want {
+		names = append(names, name)
+	}
+	for name := range got {
+		if _, ok := want[name]; !ok {
+			names = append(names, name)
+		}
+	}
+	slices.Sort(names)
+	for _, name := range names {
+		if got[name] != want[name] {
+			problems = append(problems, fmt.Sprintf("%s %s is %q, want %q", label, name, got[name], want[name]))
+		}
+	}
+	return problems
+}

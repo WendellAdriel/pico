@@ -1,0 +1,13 @@
+{
+    "packages": [
+        {"name": "acme/lib", "version": "1.0.0", "dist": {"type": "zip", "url": "dist/acme-lib-1.0.0.zip"}, "type": "library"}
+    ],
+    "packages-dev": [],
+    "aliases": [],
+    "minimum-stability": "stable",
+    "stability-flags": {},
+    "prefer-stable": false,
+    "prefer-lowest": false,
+    "platform": {},
+    "platform-dev": {}
+}

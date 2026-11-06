@@ -1,0 +1,17 @@
+{
+    "repositories": [
+        {"packagist.org": false},
+        {
+            "type": "package",
+            "package": [
+                {"name": "acme/app-kit", "version": "1.0.0", "require": {"acme/http": "^1.0"}},
+                {"name": "acme/http", "version": "1.0.0"},
+                {"name": "acme/http", "version": "2.0.0"}
+            ]
+        }
+    ],
+    "require": {
+        "acme/app-kit": "^1.0",
+        "acme/http": "^2.0"
+    }
+}

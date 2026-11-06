@@ -1,0 +1,66 @@
+{
+    "repositories": [
+        {
+            "packagist.org": false
+        },
+        {
+            "type": "package",
+            "package": [
+                {
+                    "name": "allowed/pkg",
+                    "version": "1.0.0",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/allowed-pkg-1.0.0.zip"
+                    }
+                },
+                {
+                    "name": "allowed/pkg",
+                    "version": "1.1.0",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/allowed-pkg-1.1.0.zip"
+                    }
+                },
+                {
+                    "name": "allowed/pkg2",
+                    "version": "1.0.0",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/allowed-pkg2-1.0.0.zip"
+                    }
+                },
+                {
+                    "name": "allowed/pkg2",
+                    "version": "1.1.0",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/allowed-pkg2-1.1.0.zip"
+                    }
+                },
+                {
+                    "name": "unrelated/pkg",
+                    "version": "1.0.0",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/unrelated-pkg-1.0.0.zip"
+                    }
+                },
+                {
+                    "name": "unrelated/pkg",
+                    "version": "1.1.0",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/unrelated-pkg-1.1.0.zip"
+                    }
+                }
+            ]
+        }
+    ],
+    "require": {
+        "allowed/pkg": "1.*",
+        "allowed/pkg2": "1.*",
+        "unrelated/pkg": "1.*"
+    },
+    "minimum-stability": "dev"
+}

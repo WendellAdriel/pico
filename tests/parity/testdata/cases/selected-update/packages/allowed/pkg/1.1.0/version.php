@@ -1,0 +1,3 @@
+<?php
+
+return 'allowed/pkg 1.1.0';

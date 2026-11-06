@@ -1,0 +1,11 @@
+{
+    "description": "Install from a fresh lock file uses the locked version even when a newer matching version exists.",
+    "setup": [["update", "--lock", "--no-install"]],
+    "run": ["install"],
+    "expect": {
+        "exit_code": 0,
+        "locked": {"acme/lib": "1.0.0"},
+        "installed": {"acme/lib": "1.0.0"},
+        "files": ["vendor/acme/lib/version.php", "vendor/autoload.php"]
+    }
+}

@@ -1,0 +1,10 @@
+{
+    "description": "Install fails with exit code 4 when composer.json requires a package missing from the lock file.",
+    "source": "composer/composer tests/Composer/Test/Fixtures/installer/install-from-incomplete-lock.test",
+    "run": ["install"],
+    "expect": {
+        "exit_code": 4,
+        "absent": ["vendor"],
+        "oracle_output_contains": ["Required package \"newly-required/pkg\" is not present in the lock file."]
+    }
+}

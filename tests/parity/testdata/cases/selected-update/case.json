@@ -1,0 +1,11 @@
+{
+    "description": "A wildcard partial update with --minimal-changes upgrades only the selected packages.",
+    "source": "composer/composer tests/Composer/Test/Fixtures/installer/update-allow-list-wildcard-minimal-changes.test",
+    "setup": [["update", "--lock"]],
+    "run": ["update", "allowed/*", "--minimal-changes"],
+    "expect": {
+        "exit_code": 0,
+        "locked": {"allowed/pkg": "1.1.0", "allowed/pkg2": "1.1.0", "unrelated/pkg": "1.0.0"},
+        "installed": {"allowed/pkg": "1.1.0", "allowed/pkg2": "1.1.0", "unrelated/pkg": "1.0.0"}
+    }
+}

@@ -1,0 +1,16 @@
+{
+    "repositories": [
+        {"packagist.org": false},
+        {
+            "type": "package",
+            "package": [
+                {"name": "required/pkg", "version": "1.0.0"},
+                {"name": "newly-required/pkg", "version": "1.0.0"}
+            ]
+        }
+    ],
+    "require": {
+        "required/pkg": "1.0.0",
+        "newly-required/pkg": "1.0.0"
+    }
+}

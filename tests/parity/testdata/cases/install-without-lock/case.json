@@ -1,0 +1,11 @@
+{
+    "description": "Install without a lock file resolves the newest matching versions, writes the lock, and keeps dev packages separate.",
+    "run": ["install"],
+    "expect": {
+        "exit_code": 0,
+        "locked": {"acme/lib": "1.1.0"},
+        "locked_dev": {"acme/tool": "2.0.0"},
+        "installed": {"acme/lib": "1.1.0", "acme/tool": "2.0.0"},
+        "files": ["composer.lock", "vendor/acme/lib/version.php", "vendor/acme/tool/version.php"]
+    }
+}

@@ -1,0 +1,11 @@
+{
+    "packages": [
+        {"name": "required/pkg", "version": "1.0.0"}
+    ],
+    "packages-dev": [],
+    "aliases": [],
+    "minimum-stability": "stable",
+    "stability-flags": {},
+    "prefer-stable": false,
+    "prefer-lowest": false
+}

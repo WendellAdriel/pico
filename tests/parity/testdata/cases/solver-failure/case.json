@@ -1,0 +1,9 @@
+{
+    "description": "Update fails with exit code 2 and writes nothing when the requirements conflict.",
+    "run": ["update"],
+    "expect": {
+        "exit_code": 2,
+        "absent": ["composer.lock", "vendor"],
+        "oracle_output_contains": ["Your requirements could not be resolved to an installable set of packages."]
+    }
+}
