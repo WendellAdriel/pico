@@ -1,0 +1,172 @@
+[
+    {
+        "name": "ClassLoader::add",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "ClassLoader::addClassMap",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "ClassLoader::addPsr4",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "ClassLoader::findFile",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "ClassLoader::getApcuPrefix",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "ClassLoader::getClassMap",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "ClassLoader::getFallbackDirs",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "ClassLoader::getFallbackDirsPsr4",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "ClassLoader::getPrefixes",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "ClassLoader::getPrefixesPsr4",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "ClassLoader::getRegisteredLoaders",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "ClassLoader::getUseIncludePath",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "ClassLoader::isClassMapAuthoritative",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "ClassLoader::loadClass",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "ClassLoader::register",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "ClassLoader::set",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "ClassLoader::setApcuPrefix",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "ClassLoader::setClassMapAuthoritative",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "ClassLoader::setPsr4",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "ClassLoader::setUseIncludePath",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "ClassLoader::unregister",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "InstalledVersions::getAllRawData",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "InstalledVersions::getInstallPath",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "InstalledVersions::getInstalledPackages",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "InstalledVersions::getInstalledPackagesByType",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "InstalledVersions::getPrettyVersion",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "InstalledVersions::getRawData",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "InstalledVersions::getReference",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "InstalledVersions::getRootPackage",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "InstalledVersions::getVersion",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "InstalledVersions::getVersionRanges",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "InstalledVersions::isInstalled",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "InstalledVersions::reload",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "InstalledVersions::satisfies",
+        "phase": 8,
+        "status": "missing"
+    }
+]

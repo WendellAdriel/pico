@@ -1,0 +1,1499 @@
+[
+    {
+        "name": "_complete --current",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "_complete --input",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "_complete --shell",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "_complete --symfony",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "archive --dir",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "archive --file",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "archive --format",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "archive --ignore-filters",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "audit --abandoned",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "audit --direct",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "audit --format",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "audit --ignore-severity",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "audit --ignore-unreachable",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "audit --locked",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "audit --no-dev",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "browse --homepage",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "browse --show",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "bump --dev-only",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "bump --dry-run",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "bump --no-dev-only",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "check-platform-reqs --format",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "check-platform-reqs --lock",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "check-platform-reqs --no-dev",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "clear-cache --gc",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "completion --debug",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "config --absolute",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "config --append",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "config --auth",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "config --editor",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "config --file",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "config --global",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "config --json",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "config --list",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "config --merge",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "config --source",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "config --unset",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project --add-repository",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project --ask",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project --audit-format",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project --dev",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project --ignore-platform-req",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project --ignore-platform-reqs",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project --keep-vcs",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project --no-audit",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project --no-blocking",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project --no-cooldown",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project --no-custom-installers",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project --no-dev",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project --no-install",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project --no-progress",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project --no-scripts",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project --no-secure-http",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project --no-security-blocking",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project --prefer-dist",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project --prefer-install",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project --prefer-source",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project --remove-vcs",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project --repository",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project --repository-url",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project --require",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project --stability",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "depends --locked",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "depends --recursive",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "depends --tree",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "dump-autoload --apcu",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "dump-autoload --apcu-prefix",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "dump-autoload --classmap-authoritative",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "dump-autoload --dev",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "dump-autoload --dry-run",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "dump-autoload --ignore-platform-req",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "dump-autoload --ignore-platform-reqs",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "dump-autoload --no-dev",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "dump-autoload --optimize",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "dump-autoload --strict-ambiguous",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "dump-autoload --strict-psr",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "exec --list",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "fund --format",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "help --format",
+        "phase": 2,
+        "status": "missing"
+    },
+    {
+        "name": "help --raw",
+        "phase": 2,
+        "status": "missing"
+    },
+    {
+        "name": "init --author",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "init --autoload",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "init --description",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "init --homepage",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "init --license",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "init --name",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "init --repository",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "init --require",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "init --require-dev",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "init --stability",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "init --type",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "install --apcu-autoloader",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "install --apcu-autoloader-prefix",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "install --audit",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "install --audit-format",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "install --classmap-authoritative",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "install --dev",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "install --download-only",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "install --dry-run",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "install --ignore-platform-req",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "install --ignore-platform-reqs",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "install --no-autoloader",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "install --no-blocking",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "install --no-dev",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "install --no-install",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "install --no-progress",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "install --no-security-blocking",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "install --no-suggest",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "install --optimize-autoloader",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "install --prefer-dist",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "install --prefer-install",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "install --prefer-source",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "install --strict-psr-autoloader",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "install --verbose",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "licenses --format",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "licenses --locked",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "licenses --no-dev",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "list --format",
+        "phase": 2,
+        "status": "missing"
+    },
+    {
+        "name": "list --raw",
+        "phase": 2,
+        "status": "missing"
+    },
+    {
+        "name": "list --short",
+        "phase": 2,
+        "status": "missing"
+    },
+    {
+        "name": "outdated --all",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "outdated --cooldown-period",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "outdated --direct",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "outdated --format",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "outdated --ignore",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "outdated --ignore-platform-req",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "outdated --ignore-platform-reqs",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "outdated --locked",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "outdated --major-only",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "outdated --minor-only",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "outdated --no-dev",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "outdated --outdated",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "outdated --patch-only",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "outdated --sort-by-age",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "outdated --strict",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "policy --file",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "policy --global",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "prohibits --locked",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "prohibits --recursive",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "prohibits --tree",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "reinstall --apcu-autoloader",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "reinstall --apcu-autoloader-prefix",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "reinstall --classmap-authoritative",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "reinstall --ignore-platform-req",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "reinstall --ignore-platform-reqs",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "reinstall --no-autoloader",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "reinstall --no-progress",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "reinstall --optimize-autoloader",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "reinstall --prefer-dist",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "reinstall --prefer-install",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "reinstall --prefer-source",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "reinstall --type",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "remove --apcu-autoloader",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "remove --apcu-autoloader-prefix",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "remove --audit-format",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "remove --classmap-authoritative",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "remove --dev",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "remove --dry-run",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "remove --ignore-platform-req",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "remove --ignore-platform-reqs",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "remove --minimal-changes",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "remove --no-audit",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "remove --no-blocking",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "remove --no-cooldown",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "remove --no-install",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "remove --no-progress",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "remove --no-security-blocking",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "remove --no-update",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "remove --no-update-with-dependencies",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "remove --optimize-autoloader",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "remove --unused",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "remove --update-no-dev",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "remove --update-with-all-dependencies",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "remove --update-with-dependencies",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "remove --with-all-dependencies",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "repository --after",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "repository --append",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "repository --before",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "repository --file",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "repository --global",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "require --apcu-autoloader",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --apcu-autoloader-prefix",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --audit-format",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --classmap-authoritative",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --dev",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --dry-run",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --fixed",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --ignore-platform-req",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --ignore-platform-reqs",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --minimal-changes",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --no-audit",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --no-blocking",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --no-cooldown",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --no-install",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --no-progress",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --no-security-blocking",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --no-suggest",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --no-update",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --optimize-autoloader",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --prefer-dist",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --prefer-install",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --prefer-lowest",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --prefer-source",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --prefer-stable",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --sort-packages",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --update-no-dev",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --update-with-all-dependencies",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --update-with-dependencies",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --with-all-dependencies",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "require --with-dependencies",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "run-script --dev",
+        "phase": 10,
+        "status": "missing"
+    },
+    {
+        "name": "run-script --list",
+        "phase": 10,
+        "status": "missing"
+    },
+    {
+        "name": "run-script --no-dev",
+        "phase": 10,
+        "status": "missing"
+    },
+    {
+        "name": "run-script --timeout",
+        "phase": 10,
+        "status": "missing"
+    },
+    {
+        "name": "search --format",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "search --only-name",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "search --only-vendor",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "search --type",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "self-update --1",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "self-update --2",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "self-update --2.2",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "self-update --clean-backups",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "self-update --no-progress",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "self-update --preview",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "self-update --rollback",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "self-update --set-channel-only",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "self-update --snapshot",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "self-update --stable",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "self-update --update-keys",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "show --all",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "show --available",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "show --cooldown-period",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "show --direct",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "show --format",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "show --ignore",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "show --ignore-platform-req",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "show --ignore-platform-reqs",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "show --installed",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "show --latest",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "show --locked",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "show --major-only",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "show --minor-only",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "show --name-only",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "show --no-dev",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "show --outdated",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "show --patch-only",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "show --path",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "show --platform",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "show --self",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "show --sort-by-age",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "show --strict",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "show --tree",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "status --verbose",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "suggests --all",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "suggests --by-package",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "suggests --by-suggestion",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "suggests --list",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "suggests --no-dev",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "update --apcu-autoloader",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --apcu-autoloader-prefix",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --audit-format",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --bump-after-update",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --classmap-authoritative",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --dev",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --dry-run",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --ignore-platform-req",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --ignore-platform-reqs",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --interactive",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --lock",
+        "phase": 9,
+        "status": "missing",
+        "cases": [
+            "locked-install",
+            "selected-update"
+        ]
+    },
+    {
+        "name": "update --minimal-changes",
+        "phase": 9,
+        "status": "missing",
+        "cases": [
+            "selected-update"
+        ]
+    },
+    {
+        "name": "update --no-audit",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --no-autoloader",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --no-blocking",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --no-cooldown",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --no-dev",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --no-install",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --no-progress",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --no-security-blocking",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --no-suggest",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --optimize-autoloader",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --patch-only",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --prefer-dist",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --prefer-install",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --prefer-lowest",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --prefer-source",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --prefer-stable",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --root-reqs",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --strict-psr-autoloader",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --verbose",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --with",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --with-all-dependencies",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update --with-dependencies",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "validate --check-lock",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "validate --no-check-all",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "validate --no-check-lock",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "validate --no-check-publish",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "validate --no-check-version",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "validate --strict",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "validate --with-dependencies",
+        "phase": 9,
+        "status": "missing"
+    }
+]

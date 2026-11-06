@@ -1,0 +1,198 @@
+[
+    {
+        "name": "_complete",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "about",
+        "phase": 12,
+        "status": "missing",
+        "notes": "Will describe Pico rather than Composer."
+    },
+    {
+        "name": "archive",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "audit",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "browse",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "bump",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "check-platform-reqs",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "clear-cache",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "completion",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "config",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "depends",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "diagnose",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "dump-autoload",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "exec",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "fund",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "global",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "help",
+        "phase": 2,
+        "status": "missing"
+    },
+    {
+        "name": "init",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "install",
+        "phase": 9,
+        "status": "missing",
+        "cases": [
+            "install-without-lock",
+            "locked-install",
+            "missing-locked-requirement"
+        ]
+    },
+    {
+        "name": "licenses",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "list",
+        "phase": 2,
+        "status": "missing"
+    },
+    {
+        "name": "outdated",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "policy",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "prohibits",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "reinstall",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "remove",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "repository",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "require",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "run-script",
+        "phase": 10,
+        "status": "missing"
+    },
+    {
+        "name": "search",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "self-update",
+        "phase": 12,
+        "status": "missing",
+        "notes": "Will update Pico itself, not composer.phar."
+    },
+    {
+        "name": "show",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "status",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "suggests",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "update",
+        "phase": 9,
+        "status": "missing",
+        "cases": [
+            "selected-update",
+            "solver-failure"
+        ]
+    },
+    {
+        "name": "validate",
+        "phase": 9,
+        "status": "missing"
+    }
+]

@@ -1,0 +1,210 @@
+[
+    {
+        "name": "archive <package>",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "archive <version>",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "browse <packages>",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "bump <packages>",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "completion <shell>",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "config <setting-key>",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "config <setting-value>",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project <directory>",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project <package>",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "create-project <version>",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "depends <package>",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "exec <args>",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "exec <binary>",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "global <args>",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "global <command-name>",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "help <command_name>",
+        "phase": 2,
+        "status": "missing"
+    },
+    {
+        "name": "install <packages>",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "list <namespace>",
+        "phase": 2,
+        "status": "missing"
+    },
+    {
+        "name": "outdated <package>",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "policy <action>",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "policy <arg1>",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "policy <arg2>",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "policy <name>",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "prohibits <package>",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "prohibits <version>",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "reinstall <packages>",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "remove <packages>",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "repository <action>",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "repository <arg1>",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "repository <arg2>",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "repository <name>",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "require <packages>",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "run-script <args>",
+        "phase": 10,
+        "status": "missing"
+    },
+    {
+        "name": "run-script <script>",
+        "phase": 10,
+        "status": "missing"
+    },
+    {
+        "name": "search <tokens>",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "self-update <version>",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "show <package>",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "show <version>",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "suggests <packages>",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "update <packages>",
+        "phase": 9,
+        "status": "missing",
+        "cases": [
+            "selected-update"
+        ]
+    },
+    {
+        "name": "validate <file>",
+        "phase": 9,
+        "status": "missing"
+    }
+]

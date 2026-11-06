@@ -1,0 +1,27 @@
+[
+    {
+        "name": "BinaryInstaller",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "LibraryInstaller",
+        "phase": 8,
+        "status": "missing",
+        "cases": [
+            "install-without-lock",
+            "locked-install",
+            "selected-update"
+        ]
+    },
+    {
+        "name": "MetapackageInstaller",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "PluginInstaller",
+        "phase": 11,
+        "status": "missing"
+    }
+]

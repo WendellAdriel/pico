@@ -1,0 +1,85 @@
+[
+    {
+        "name": "artifact",
+        "phase": 5,
+        "status": "missing"
+    },
+    {
+        "name": "bitbucket",
+        "phase": 5,
+        "status": "missing"
+    },
+    {
+        "name": "composer",
+        "phase": 5,
+        "status": "missing"
+    },
+    {
+        "name": "fossil",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "git",
+        "phase": 5,
+        "status": "missing"
+    },
+    {
+        "name": "git-bitbucket",
+        "phase": 5,
+        "status": "missing"
+    },
+    {
+        "name": "github",
+        "phase": 5,
+        "status": "missing"
+    },
+    {
+        "name": "gitlab",
+        "phase": 5,
+        "status": "missing"
+    },
+    {
+        "name": "hg",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "package",
+        "phase": 5,
+        "status": "missing",
+        "cases": [
+            "install-without-lock",
+            "locked-install",
+            "missing-locked-requirement",
+            "selected-update",
+            "solver-failure"
+        ]
+    },
+    {
+        "name": "path",
+        "phase": 5,
+        "status": "missing"
+    },
+    {
+        "name": "pear",
+        "phase": 5,
+        "status": "rejected-in-composer",
+        "notes": "Composer 2 rejects PEAR repositories. Pico rejects them the same way."
+    },
+    {
+        "name": "perforce",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "svn",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "vcs",
+        "phase": 5,
+        "status": "missing"
+    }
+]

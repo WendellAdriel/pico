@@ -1,0 +1,308 @@
+[
+    {
+        "name": "allow-missing-requirements",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "allow-plugins",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "apcu-autoloader",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "archive-dir",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "archive-format",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "audit",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "autoloader-suffix",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "bearer",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "bin-compat",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "bin-dir",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "bitbucket-expose-hostname",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "bitbucket-oauth",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "bump-after-update",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "cache-dir",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "cache-files-dir",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "cache-files-maxsize",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "cache-files-ttl",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "cache-read-only",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "cache-repo-dir",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "cache-ttl",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "cache-vcs-dir",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "cafile",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "capath",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "classmap-authoritative",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "client-certificate",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "custom-headers",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "data-dir",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "disable-tls",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "discard-changes",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "forgejo-domains",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "forgejo-token",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "github-domains",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "github-expose-hostname",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "github-oauth",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "github-protocols",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "gitlab-domains",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "gitlab-oauth",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "gitlab-protocol",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "gitlab-token",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "htaccess-protect",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "http-basic",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "lock",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "notify-on-install",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "optimize-autoloader",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "platform",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "platform-check",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "policy",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "preferred-install",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "prepend-autoloader",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "process-timeout",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "secure-http",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "secure-svn-domains",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "sort-packages",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "source-fallback",
+        "phase": 3,
+        "status": "missing",
+        "notes": "Composer 2.11.0-RC1 announced its removal, but 2.11.1 still reads it. Pico will follow what Composer actually does."
+    },
+    {
+        "name": "store-auths",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "strict-psr-autoloader",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "update-with-minimal-changes",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "use-github-api",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "use-include-path",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "use-parent-dir",
+        "phase": 3,
+        "status": "missing"
+    },
+    {
+        "name": "vendor-dir",
+        "phase": 3,
+        "status": "missing"
+    }
+]

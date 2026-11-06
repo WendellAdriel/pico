@@ -1,0 +1,72 @@
+[
+    {
+        "name": "file",
+        "phase": 7,
+        "status": "missing"
+    },
+    {
+        "name": "fossil",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "git",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "gzip",
+        "phase": 7,
+        "status": "missing"
+    },
+    {
+        "name": "hg",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "path",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "perforce",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "phar",
+        "phase": 7,
+        "status": "missing"
+    },
+    {
+        "name": "rar",
+        "phase": 7,
+        "status": "missing"
+    },
+    {
+        "name": "svn",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "tar",
+        "phase": 7,
+        "status": "missing"
+    },
+    {
+        "name": "xz",
+        "phase": 7,
+        "status": "missing"
+    },
+    {
+        "name": "zip",
+        "phase": 7,
+        "status": "missing",
+        "cases": [
+            "install-without-lock",
+            "locked-install",
+            "selected-update"
+        ]
+    }
+]

@@ -1,0 +1,83 @@
+[
+    {
+        "name": "browse home",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "clear-cache cc",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "clear-cache clearcache",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "depends why",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "dump-autoload dumpautoload",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "install i",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "prohibits why-not",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "remove rm",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "remove uninstall",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "repository repo",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "require r",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "run-script run",
+        "phase": 10,
+        "status": "missing"
+    },
+    {
+        "name": "self-update selfupdate",
+        "phase": 12,
+        "status": "missing"
+    },
+    {
+        "name": "show info",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update u",
+        "phase": 9,
+        "status": "missing"
+    },
+    {
+        "name": "update upgrade",
+        "phase": 9,
+        "status": "missing",
+        "notes": "Updates dependencies, as in Composer. It never updates Pico itself."
+    }
+]

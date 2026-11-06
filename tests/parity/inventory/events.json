@@ -1,0 +1,127 @@
+[
+    {
+        "name": "command",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "init",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "post-archive-cmd",
+        "phase": 10,
+        "status": "missing"
+    },
+    {
+        "name": "post-autoload-dump",
+        "phase": 10,
+        "status": "missing"
+    },
+    {
+        "name": "post-create-project-cmd",
+        "phase": 10,
+        "status": "missing"
+    },
+    {
+        "name": "post-file-download",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "post-install-cmd",
+        "phase": 10,
+        "status": "missing"
+    },
+    {
+        "name": "post-package-install",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "post-package-uninstall",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "post-package-update",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "post-root-package-install",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "post-status-cmd",
+        "phase": 10,
+        "status": "missing"
+    },
+    {
+        "name": "post-update-cmd",
+        "phase": 10,
+        "status": "missing"
+    },
+    {
+        "name": "pre-archive-cmd",
+        "phase": 10,
+        "status": "missing"
+    },
+    {
+        "name": "pre-autoload-dump",
+        "phase": 10,
+        "status": "missing"
+    },
+    {
+        "name": "pre-command-run",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "pre-file-download",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "pre-install-cmd",
+        "phase": 10,
+        "status": "missing"
+    },
+    {
+        "name": "pre-operations-exec",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "pre-package-install",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "pre-package-uninstall",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "pre-package-update",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "pre-pool-create",
+        "phase": 11,
+        "status": "missing"
+    },
+    {
+        "name": "pre-status-cmd",
+        "phase": 10,
+        "status": "missing"
+    },
+    {
+        "name": "pre-update-cmd",
+        "phase": 10,
+        "status": "missing"
+    }
+]

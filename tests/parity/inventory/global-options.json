@@ -1,0 +1,58 @@
+[
+    {
+        "name": "--ansi",
+        "phase": 2,
+        "status": "missing"
+    },
+    {
+        "name": "--help",
+        "phase": 2,
+        "status": "missing"
+    },
+    {
+        "name": "--no-cache",
+        "phase": 2,
+        "status": "missing"
+    },
+    {
+        "name": "--no-interaction",
+        "phase": 2,
+        "status": "missing"
+    },
+    {
+        "name": "--no-plugins",
+        "phase": 2,
+        "status": "missing"
+    },
+    {
+        "name": "--no-scripts",
+        "phase": 2,
+        "status": "missing"
+    },
+    {
+        "name": "--profile",
+        "phase": 2,
+        "status": "missing",
+        "notes": "Composer reports its own PHP time and memory use. Pico will report its own."
+    },
+    {
+        "name": "--quiet",
+        "phase": 2,
+        "status": "missing"
+    },
+    {
+        "name": "--verbose",
+        "phase": 2,
+        "status": "missing"
+    },
+    {
+        "name": "--version",
+        "phase": 2,
+        "status": "missing"
+    },
+    {
+        "name": "--working-dir",
+        "phase": 2,
+        "status": "missing"
+    }
+]

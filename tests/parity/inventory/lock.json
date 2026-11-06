@@ -1,0 +1,75 @@
+[
+    {
+        "name": "_readme",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "aliases",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "content-hash",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "minimum-stability",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "packages",
+        "phase": 8,
+        "status": "missing",
+        "cases": [
+            "install-without-lock",
+            "locked-install",
+            "selected-update"
+        ]
+    },
+    {
+        "name": "packages-dev",
+        "phase": 8,
+        "status": "missing",
+        "cases": [
+            "install-without-lock"
+        ]
+    },
+    {
+        "name": "platform",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "platform-dev",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "platform-overrides",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "plugin-api-version",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "prefer-lowest",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "prefer-stable",
+        "phase": 8,
+        "status": "missing"
+    },
+    {
+        "name": "stability-flags",
+        "phase": 8,
+        "status": "missing"
+    }
+]
