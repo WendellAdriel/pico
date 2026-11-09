@@ -85,7 +85,11 @@ func TestCompatibilityPageIsCurrent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(page) != CompatibilityPage(pin, rows) {
+	differences, err := LoadDifferences(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(page) != CompatibilityPage(pin, rows, differences) {
 		t.Fatal("docs/compatibility.md is out of date (run: go run ./tests/parity/inventory/cmd/inventory docs)")
 	}
 }

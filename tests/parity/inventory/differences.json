@@ -1,0 +1,26 @@
+[
+    {
+        "behavior": "`--version`",
+        "composer": "Prints `Composer version 2.11.1 DATE` on stdout, then the PHP version and a hint about `diagnose` on stderr.",
+        "pico": "In a color terminal, draws the Pico logo and a box with the version, build date, and targeted Composer release. Piped or with `--no-ansi`, prints one line on stdout, `Pico version VERSION DATE`. Nothing goes to stderr, and Pico does not look for PHP to answer.",
+        "decision": "0003"
+    },
+    {
+        "behavior": "`list` and `help` in the terminal",
+        "composer": "Symfony Console's text layout: the Composer logo, `Composer version 2.11.1 DATE`, and yellow and green sections.",
+        "pico": "Pico's own layout. `list` groups commands by purpose (Dependencies, Inspect, Project, Configuration, Pico) in framed panels, one line per command, and leaves the global options to `help`. `help` shows usage, arguments, options, global options, and the longer help text in framed panels. `--raw` keeps Composer's one-line-per-command list. The json, xml, and md formats keep Composer's structure and name the application `Pico`.",
+        "decision": "0001"
+    },
+    {
+        "behavior": "Wording",
+        "composer": "Descriptions and help say Composer, `composer`, and `php composer.phar`.",
+        "pico": "The same texts say Pico and `pico`, in every format. Files, environment variables, package names, repository types, and links keep their Composer names, such as `composer.json`, `COMPOSER_HOME`, and `composer/composer`.",
+        "decision": "0007"
+    },
+    {
+        "behavior": "Errors",
+        "composer": "A red block with the message, then the running command's full synopsis. Some errors name the PHP file and line that raised them, and `-v` adds the PHP exception class and a stack trace.",
+        "pico": "A framed box with the message, then the command's short usage and a hint to run `pico help COMMAND`. No PHP file names, exception classes, or traces. When `list NAMESPACE` names an unknown namespace, Pico prints only the error, without the start of the list.",
+        "decision": "0001"
+    }
+]

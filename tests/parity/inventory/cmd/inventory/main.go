@@ -2,6 +2,7 @@
 //
 //	go run ./tests/parity/inventory/cmd/inventory sync   add rows for new Composer items
 //	go run ./tests/parity/inventory/cmd/inventory docs   write docs/compatibility.md
+//	go run ./tests/parity/inventory/cmd/inventory commands   write the CLI's Composer command table
 package main
 
 import (
@@ -14,8 +15,8 @@ import (
 )
 
 func main() {
-	if len(os.Args) != 2 || (os.Args[1] != "sync" && os.Args[1] != "docs") {
-		_, _ = fmt.Fprintln(os.Stderr, "usage: inventory sync|docs")
+	if len(os.Args) != 2 || (os.Args[1] != "sync" && os.Args[1] != "docs" && os.Args[1] != "commands") {
+		_, _ = fmt.Fprintln(os.Stderr, "usage: inventory sync|docs|commands")
 		os.Exit(2)
 	}
 	if err := run(context.Background(), os.Args[1]); err != nil {
@@ -36,7 +37,11 @@ func run(ctx context.Context, mode string) error {
 	}
 
 	if mode == "docs" {
-		page := inventory.CompatibilityPage(pin, rows)
+		differences, err := inventory.LoadDifferences(dir)
+		if err != nil {
+			return err
+		}
+		page := inventory.CompatibilityPage(pin, rows, differences)
 		return os.WriteFile(filepath.Join(root, "docs", "compatibility.md"), []byte(page), 0o644)
 	}
 
@@ -49,6 +54,14 @@ func run(ctx context.Context, mode string) error {
 		return err
 	}
 	defer func() { _ = os.RemoveAll(workDir) }()
+
+	if mode == "commands" {
+		table, err := inventory.CommandTable(ctx, env.PHP, env.Phar, workDir)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(filepath.Join(root, filepath.FromSlash(inventory.CommandTablePath)), table, 0o644)
+	}
 	items, err := inventory.Extract(ctx, env.PHP, env.Phar, env.ComposerSource, env.Pin.Commit, workDir)
 	if err != nil {
 		return err

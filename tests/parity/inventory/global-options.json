@@ -2,57 +2,63 @@
     {
         "name": "--ansi",
         "phase": 2,
-        "status": "missing"
+        "status": "done"
     },
     {
         "name": "--help",
         "phase": 2,
-        "status": "missing"
+        "status": "done",
+        "notes": "Shows Pico's help for the list command, in Pico's layout. Exit codes and streams match Composer in TestCLIMatchesComposer."
     },
     {
         "name": "--no-cache",
         "phase": 2,
-        "status": "missing"
+        "status": "done",
+        "notes": "Sets COMPOSER_CACHE_DIR to the null device, as Composer does."
     },
     {
         "name": "--no-interaction",
         "phase": 2,
-        "status": "missing"
+        "status": "done"
     },
     {
         "name": "--no-plugins",
         "phase": 2,
-        "status": "missing"
+        "status": "partial",
+        "notes": "Parsed and recorded. Plugins arrive in phase 10."
     },
     {
         "name": "--no-scripts",
         "phase": 2,
-        "status": "missing"
+        "status": "partial",
+        "notes": "Parsed and recorded. Scripts arrive in phase 11."
     },
     {
         "name": "--profile",
         "phase": 2,
-        "status": "missing",
-        "notes": "Composer reports its own PHP time and memory use. Pico will report its own."
+        "status": "partial",
+        "notes": "Pico prints the closing time and memory line with its own figures, where peak is the memory taken from the system. Composer also prefixes each stderr line with the memory and time so far, which Pico does not yet do."
     },
     {
         "name": "--quiet",
         "phase": 2,
-        "status": "missing"
+        "status": "done"
     },
     {
         "name": "--verbose",
         "phase": 2,
-        "status": "missing"
+        "status": "done",
+        "notes": "Errors at -v and above show the message block without the PHP exception class and trace."
     },
     {
         "name": "--version",
         "phase": 2,
-        "status": "missing"
+        "status": "done",
+        "notes": "Prints one stdout line, \"Pico version VERSION DATE\", and no PHP line on stderr (decision 0003)."
     },
     {
         "name": "--working-dir",
         "phase": 2,
-        "status": "missing"
+        "status": "done"
     }
 ]

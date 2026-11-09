@@ -70,7 +70,7 @@ func (c Case) Prepare(projectDir string) error {
 		if err != nil {
 			return err
 		}
-		if err := os.WriteFile(filepath.Join(projectDir, name), data, 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(projectDir, name), data, 0o644); err != nil { // #nosec G703 -- names come from the case's own fixture directory.
 			return err
 		}
 	}
@@ -113,7 +113,7 @@ func zipDir(src, archive string) error {
 		if err != nil {
 			return err
 		}
-		source, err := os.Open(path)
+		source, err := os.Open(path) // #nosec G122 -- archives a fixture tree from the repository.
 		if err != nil {
 			return err
 		}

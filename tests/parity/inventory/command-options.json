@@ -387,12 +387,12 @@
     {
         "name": "help --format",
         "phase": 2,
-        "status": "missing"
+        "status": "done"
     },
     {
         "name": "help --raw",
         "phase": 2,
-        "status": "missing"
+        "status": "done"
     },
     {
         "name": "init --author",
@@ -582,17 +582,17 @@
     {
         "name": "list --format",
         "phase": 2,
-        "status": "missing"
+        "status": "done"
     },
     {
         "name": "list --raw",
         "phase": 2,
-        "status": "missing"
+        "status": "done"
     },
     {
         "name": "list --short",
         "phase": 2,
-        "status": "missing"
+        "status": "done"
     },
     {
         "name": "outdated --all",

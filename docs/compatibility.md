@@ -8,20 +8,31 @@ Pico is compared against Composer 2.11.1 (commit `472b418967419c6124edd91dc6310a
 
 | Area | Items | Done | Partial | Missing | Not implemented by design |
 | --- | --- | --- | --- | --- | --- |
-| Commands | 37 | 0 | 0 | 37 | 0 |
+| Commands | 37 | 2 | 0 | 35 | 0 |
 | Command aliases | 16 | 0 | 0 | 16 | 0 |
-| Command arguments | 41 | 0 | 0 | 41 | 0 |
-| Command options | 298 | 0 | 0 | 298 | 0 |
-| Global options | 11 | 0 | 0 | 11 | 0 |
+| Command arguments | 41 | 2 | 0 | 39 | 0 |
+| Command options | 298 | 5 | 0 | 293 | 0 |
+| Global options | 11 | 8 | 3 | 0 | 0 |
 | composer.json properties | 39 | 0 | 0 | 39 | 0 |
 | Config keys | 61 | 0 | 0 | 61 | 0 |
-| Environment variables | 89 | 0 | 0 | 87 | 2 |
+| Environment variables | 89 | 2 | 1 | 84 | 2 |
 | composer.lock properties | 13 | 0 | 0 | 13 | 0 |
 | Repository types | 15 | 0 | 0 | 14 | 1 |
 | Downloaders | 13 | 0 | 0 | 13 | 0 |
 | Installers | 4 | 0 | 0 | 4 | 0 |
 | Events | 25 | 0 | 0 | 25 | 0 |
 | Runtime API | 34 | 0 | 0 | 34 | 0 |
+
+## Deliberate differences
+
+These outputs differ from Composer on purpose.
+
+| Behavior | Composer | Pico |
+| --- | --- | --- |
+| `--version` | Prints `Composer version 2.11.1 DATE` on stdout, then the PHP version and a hint about `diagnose` on stderr. | In a color terminal, draws the Pico logo and a box with the version, build date, and targeted Composer release. Piped or with `--no-ansi`, prints one line on stdout, `Pico version VERSION DATE`. Nothing goes to stderr, and Pico does not look for PHP to answer. |
+| `list` and `help` in the terminal | Symfony Console's text layout: the Composer logo, `Composer version 2.11.1 DATE`, and yellow and green sections. | Pico's own layout. `list` groups commands by purpose (Dependencies, Inspect, Project, Configuration, Pico) in framed panels, one line per command, and leaves the global options to `help`. `help` shows usage, arguments, options, global options, and the longer help text in framed panels. `--raw` keeps Composer's one-line-per-command list. The json, xml, and md formats keep Composer's structure and name the application `Pico`. |
+| Wording | Descriptions and help say Composer, `composer`, and `php composer.phar`. | The same texts say Pico and `pico`, in every format. Files, environment variables, package names, repository types, and links keep their Composer names, such as `composer.json`, `COMPOSER_HOME`, and `composer/composer`. |
+| Errors | A red block with the message, then the running command's full synopsis. Some errors name the PHP file and line that raised them, and `-v` adds the PHP exception class and a stack trace. | A framed box with the message, then the command's short usage and a hint to run `pico help COMMAND`. No PHP file names, exception classes, or traces. When `list NAMESPACE` names an unknown namespace, Pico prints only the error, without the start of the list. |
 
 ## Commands
 
@@ -44,11 +55,11 @@ Pico is compared against Composer 2.11.1 (commit `472b418967419c6124edd91dc6310a
 | `exec` | missing |  |
 | `fund` | missing |  |
 | `global` | missing |  |
-| `help` | missing |  |
+| `help` | done | Machine formats and --raw match Composer after Pico's wording in TestCLIMatchesComposer. The terminal layout is Pico's own. |
 | `init` | missing |  |
 | `install` | missing |  |
 | `licenses` | missing |  |
-| `list` | missing |  |
+| `list` | done | Machine formats and --raw match Composer after Pico's wording in TestCLIMatchesComposer. The terminal layout is Pico's own. |
 | `outdated` | missing |  |
 | `policy` | missing |  |
 | `prohibits` | missing |  |
@@ -105,9 +116,9 @@ Pico is compared against Composer 2.11.1 (commit `472b418967419c6124edd91dc6310a
 | `exec <binary>` | missing |  |
 | `global <args>` | missing |  |
 | `global <command-name>` | missing |  |
-| `help <command_name>` | missing |  |
+| `help <command_name>` | done |  |
 | `install <packages>` | missing |  |
-| `list <namespace>` | missing |  |
+| `list <namespace>` | done |  |
 | `outdated <package>` | missing |  |
 | `policy <action>` | missing |  |
 | `policy <arg1>` | missing |  |
@@ -213,8 +224,8 @@ Pico is compared against Composer 2.11.1 (commit `472b418967419c6124edd91dc6310a
 | `dump-autoload --strict-psr` | missing |  |
 | `exec --list` | missing |  |
 | `fund --format` | missing |  |
-| `help --format` | missing |  |
-| `help --raw` | missing |  |
+| `help --format` | done |  |
+| `help --raw` | done |  |
 | `init --author` | missing |  |
 | `init --autoload` | missing |  |
 | `init --description` | missing |  |
@@ -252,9 +263,9 @@ Pico is compared against Composer 2.11.1 (commit `472b418967419c6124edd91dc6310a
 | `licenses --format` | missing |  |
 | `licenses --locked` | missing |  |
 | `licenses --no-dev` | missing |  |
-| `list --format` | missing |  |
-| `list --raw` | missing |  |
-| `list --short` | missing |  |
+| `list --format` | done |  |
+| `list --raw` | done |  |
+| `list --short` | done |  |
 | `outdated --all` | missing |  |
 | `outdated --cooldown-period` | missing |  |
 | `outdated --direct` | missing |  |
@@ -439,17 +450,17 @@ Pico is compared against Composer 2.11.1 (commit `472b418967419c6124edd91dc6310a
 
 | Name | Status | Notes |
 | --- | --- | --- |
-| `--ansi` | missing |  |
-| `--help` | missing |  |
-| `--no-cache` | missing |  |
-| `--no-interaction` | missing |  |
-| `--no-plugins` | missing |  |
-| `--no-scripts` | missing |  |
-| `--profile` | missing | Composer reports its own PHP time and memory use. Pico will report its own. |
-| `--quiet` | missing |  |
-| `--verbose` | missing |  |
-| `--version` | missing |  |
-| `--working-dir` | missing |  |
+| `--ansi` | done |  |
+| `--help` | done | Shows Pico's help for the list command, in Pico's layout. Exit codes and streams match Composer in TestCLIMatchesComposer. |
+| `--no-cache` | done | Sets COMPOSER_CACHE_DIR to the null device, as Composer does. |
+| `--no-interaction` | done |  |
+| `--no-plugins` | partial | Parsed and recorded. Plugins arrive in phase 10. |
+| `--no-scripts` | partial | Parsed and recorded. Scripts arrive in phase 11. |
+| `--profile` | partial | Pico prints the closing time and memory line with its own figures, where peak is the memory taken from the system. Composer also prefixes each stderr line with the memory and time so far, which Pico does not yet do. |
+| `--quiet` | done |  |
+| `--verbose` | done | Errors at -v and above show the message block without the PHP exception class and trace. |
+| `--version` | done | Prints one stdout line, "Pico version VERSION DATE", and no PHP line on stderr (decision 0003). |
+| `--working-dir` | done |  |
 
 ## composer.json properties
 
@@ -607,7 +618,7 @@ Pico is compared against Composer 2.11.1 (commit `472b418967419c6124edd91dc6310a
 | `COMPOSER_NO_AUDIT` | missing |  |
 | `COMPOSER_NO_BLOCKING` | missing |  |
 | `COMPOSER_NO_DEV` | missing |  |
-| `COMPOSER_NO_INTERACTION` | missing |  |
+| `COMPOSER_NO_INTERACTION` | done |  |
 | `COMPOSER_NO_SECURITY_BLOCKING` | missing |  |
 | `COMPOSER_POLICY` | missing |  |
 | `COMPOSER_POLICY_ABANDONED_BLOCK` | missing |  |
@@ -633,7 +644,7 @@ Pico is compared against Composer 2.11.1 (commit `472b418967419c6124edd91dc6310a
 | `COMPOSER_WITH_DEPENDENCIES` | missing |  |
 | `DYLD_LIBRARY_PATH` | missing |  |
 | `EDITOR` | missing |  |
-| `GITHUB_ACTIONS` | missing |  |
+| `GITHUB_ACTIONS` | partial | Errors get a ::error annotation. File and line annotations for composer.json parse errors arrive in phase 3. |
 | `GIT_ASKPASS` | missing |  |
 | `GIT_DIR` | missing |  |
 | `GIT_TERMINAL_PROMPT` | missing |  |
@@ -646,7 +657,7 @@ Pico is compared against Composer 2.11.1 (commit `472b418967419c6124edd91dc6310a
 | `LOCALAPPDATA` | missing |  |
 | `NO_PROXY` | missing |  |
 | `PHP_BINARY` | missing |  |
-| `SHELL_VERBOSITY` | missing |  |
+| `SHELL_VERBOSITY` | done |  |
 | `SUDO_UID` | missing |  |
 | `USERPROFILE` | missing |  |
 | `XDG_CACHE_HOME` | missing |  |

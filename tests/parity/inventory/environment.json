@@ -216,7 +216,7 @@
     {
         "name": "COMPOSER_NO_INTERACTION",
         "phase": 3,
-        "status": "missing"
+        "status": "done"
     },
     {
         "name": "COMPOSER_NO_SECURITY_BLOCKING",
@@ -349,7 +349,8 @@
     {
         "name": "GITHUB_ACTIONS",
         "phase": 3,
-        "status": "missing"
+        "status": "partial",
+        "notes": "Errors get a ::error annotation. File and line annotations for composer.json parse errors arrive in phase 3."
     },
     {
         "name": "GIT_ASKPASS",
@@ -414,7 +415,7 @@
     {
         "name": "SHELL_VERBOSITY",
         "phase": 3,
-        "status": "missing"
+        "status": "done"
     },
     {
         "name": "SUDO_UID",
