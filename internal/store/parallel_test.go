@@ -44,7 +44,7 @@ func listing(t *testing.T, root string) string {
 		rel, _ := filepath.Rel(root, path)
 		data := ""
 		if info.Mode().IsRegular() {
-			b, err := os.ReadFile(path)
+			b, err := os.ReadFile(path) // #nosec G122 -- reads a test tree.
 			if err != nil {
 				return err
 			}

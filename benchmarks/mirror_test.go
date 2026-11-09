@@ -49,7 +49,7 @@ func TestMirrorServesLocalMetadataAndDistsAndCountsBytes(t *testing.T) {
 		t.Fatalf("bytes served is %d", mirror.BytesServed())
 	}
 
-	response, err := http.Get(server.URL + "/p2/acme/unknown.json")
+	response, err := http.DefaultClient.Do(newRequest(t, server.URL+"/p2/acme/unknown.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,15 +68,12 @@ func TestMirrorRevalidatesMetadataAndServesFlexVersions(t *testing.T) {
 	defer server.Close()
 	mirror.URL = server.URL
 
-	first, err := http.Get(server.URL + "/p2/acme/lib.json")
+	first, err := http.DefaultClient.Do(newRequest(t, server.URL+"/p2/acme/lib.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	_ = first.Body.Close()
-	request, err := http.NewRequest(http.MethodGet, server.URL+"/p2/acme/lib.json", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	request := newRequest(t, server.URL+"/p2/acme/lib.json")
 	request.Header.Set("If-Modified-Since", first.Header.Get("Last-Modified"))
 	mirror.ResetBytes()
 	second, err := http.DefaultClient.Do(request)
@@ -116,9 +113,18 @@ func writeFile(t *testing.T, path, content string) {
 	}
 }
 
+func newRequest(t *testing.T, url string) *http.Request {
+	t.Helper()
+	request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, url, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return request
+}
+
 func get(t *testing.T, url string) string {
 	t.Helper()
-	response, err := http.Get(url)
+	response, err := http.DefaultClient.Do(newRequest(t, url))
 	if err != nil {
 		t.Fatal(err)
 	}

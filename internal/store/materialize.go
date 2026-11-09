@@ -50,7 +50,7 @@ func Materialize(src, dst string, mode Mode) error {
 			if err != nil {
 				return err
 			}
-			return os.Symlink(link, target)
+			return os.Symlink(link, target) // #nosec G122 -- walks Pico's own store; root-scoped materialization is Phase 7 work.
 		case !entry.Type().IsRegular():
 			return fmt.Errorf("%s: unsupported file type %v", path, entry.Type())
 		}

@@ -3,6 +3,7 @@
 package benchmarks
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"testing"
@@ -17,7 +18,7 @@ func TestMain(m *testing.M) {
 	case "parent":
 		var children []*exec.Cmd
 		for range 2 {
-			child := exec.Command(os.Args[0])
+			child := exec.CommandContext(context.Background(), os.Args[0]) // #nosec G204 G702 -- the test binary starts itself.
 			child.Env = append(os.Environ(), "PICO_TREE_HELPER=child")
 			if err := child.Start(); err != nil {
 				os.Exit(1)
@@ -41,7 +42,7 @@ func TestMain(m *testing.M) {
 }
 
 func TestSampleTreeSumsChildProcesses(t *testing.T) {
-	cmd := exec.Command(os.Args[0])
+	cmd := exec.CommandContext(t.Context(), os.Args[0]) // #nosec G204 G702 -- the test binary starts itself.
 	cmd.Env = append(os.Environ(), "PICO_TREE_HELPER=parent")
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)

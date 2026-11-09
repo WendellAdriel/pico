@@ -51,7 +51,7 @@ func TreeHash(dir string) (string, error) {
 	slices.Sort(lines)
 	h := sha256.New()
 	for _, line := range lines {
-		io.WriteString(h, line)
+		_, _ = io.WriteString(h, line)
 	}
 	return "sha256-" + base64.StdEncoding.EncodeToString(h.Sum(nil)), nil
 }
@@ -61,7 +61,7 @@ func fileSum(path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	h := sha256.New()
 	if _, err := io.Copy(h, f); err != nil {
 		return "", err

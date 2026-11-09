@@ -45,7 +45,7 @@ func treeRSSKB(root int) int64 {
 	for len(queue) > 0 {
 		pid := queue[0]
 		queue = queue[1:]
-		statm, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/statm")
+		statm, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/statm") // #nosec G703 -- the path is built from a process ID.
 		if err != nil {
 			continue
 		}
@@ -63,7 +63,7 @@ func children(pid int) []int {
 	tasks, _ := filepath.Glob("/proc/" + strconv.Itoa(pid) + "/task/*/children")
 	var pids []int
 	for _, task := range tasks {
-		data, err := os.ReadFile(task)
+		data, err := os.ReadFile(task) // #nosec G703 -- task comes from a /proc glob.
 		if err != nil {
 			continue
 		}

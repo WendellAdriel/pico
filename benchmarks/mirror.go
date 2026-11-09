@@ -64,13 +64,18 @@ func (m *Mirror) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // serveFile answers with Last-Modified and honors If-Modified-Since, as Packagist does, so warm caches revalidate.
 func (m *Mirror) serveFile(w http.ResponseWriter, r *http.Request, rel string, transform func([]byte) []byte) {
-	path := filepath.Join(m.Dir, rel)
-	info, err := os.Stat(path)
+	root, err := os.OpenRoot(m.Dir)
 	if err != nil {
 		http.NotFound(w, r)
 		return
 	}
-	data, err := os.ReadFile(path)
+	defer func() { _ = root.Close() }()
+	info, err := root.Stat(rel)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	data, err := root.ReadFile(rel)
 	if err != nil {
 		http.NotFound(w, r)
 		return
@@ -78,7 +83,7 @@ func (m *Mirror) serveFile(w http.ResponseWriter, r *http.Request, rel string, t
 	if transform != nil {
 		data = transform(data)
 	}
-	http.ServeContent(w, r, path, info.ModTime(), bytes.NewReader(data))
+	http.ServeContent(w, r, rel, info.ModTime(), bytes.NewReader(data))
 }
 
 type countingWriter struct {

@@ -73,7 +73,7 @@ const deadProxy = "http://127.0.0.1:9"
 
 func (s *Suite) Execute(ctx context.Context) ([]Result, error) {
 	if s.Mode == "mirror" {
-		stop, err := s.startMirror()
+		stop, err := s.startMirror(ctx)
 		if err != nil {
 			return nil, err
 		}
@@ -114,8 +114,9 @@ func (s *Suite) Execute(ctx context.Context) ([]Result, error) {
 	return results, nil
 }
 
-func (s *Suite) startMirror() (func(), error) {
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
+func (s *Suite) startMirror(ctx context.Context) (func(), error) {
+	var listen net.ListenConfig
+	listener, err := listen.Listen(ctx, "tcp", "127.0.0.1:0")
 	if err != nil {
 		return nil, err
 	}
@@ -145,7 +146,7 @@ func (s *Suite) project(workload, name string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return dir, os.WriteFile(filepath.Join(dir, "composer.lock"), rewritten, 0o644)
+	return dir, os.WriteFile(filepath.Join(dir, "composer.lock"), rewritten, 0o644) // #nosec G703 -- dir is the suite's own work directory.
 }
 
 // home creates an isolated tool home. In mirror mode its global config replaces Packagist with the mirror.

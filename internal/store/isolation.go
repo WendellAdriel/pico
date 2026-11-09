@@ -192,7 +192,7 @@ func (s fileState) diff(after fileState) string {
 func removeAll(root string) error {
 	_ = filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 		if err == nil && entry.Type().IsRegular() {
-			_ = os.Chmod(path, 0o644)
+			_ = os.Chmod(path, 0o644) // #nosec G122 -- clears read-only bits in an experiment directory before deleting it.
 		}
 		return nil
 	})

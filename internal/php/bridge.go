@@ -74,7 +74,8 @@ type Session struct {
 }
 
 func Start(ctx context.Context, opts Options) (*Bridge, error) {
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	var listen net.ListenConfig
+	listener, err := listen.Listen(ctx, "tcp", "127.0.0.1:0")
 	if err != nil {
 		return nil, err
 	}
@@ -84,9 +85,9 @@ func Start(ctx context.Context, opts Options) (*Bridge, error) {
 		return nil, err
 	}
 
-	// #nosec G204 -- the PHP binary and host script come from Pico's own configuration.
 	// PHP reports fatal errors on stdout by default, where they would mix with plugin output.
-	cmd := exec.Command(opts.PHP, append([]string{"-d", "display_errors=stderr", opts.Script}, opts.Args...)...)
+	// The host outlives the start context, so Close and kill end it, not ctx.
+	cmd := exec.Command(opts.PHP, append([]string{"-d", "display_errors=stderr", opts.Script}, opts.Args...)...) //nolint:noctx,gosec // PHP and the host script come from Pico's configuration.
 	cmd.Dir = opts.Dir
 	cmd.Env = append(append(os.Environ(), opts.Env...), "PICO_BRIDGE_ADDR="+listener.Addr().String(), "PICO_BRIDGE_TOKEN="+token)
 	cmd.Stdout, cmd.Stderr = opts.Stdout, opts.Stderr
@@ -233,7 +234,7 @@ func (s *Session) failure(ctx context.Context, err error) error {
 func (b *Bridge) exitError(err error) error {
 	select {
 	case <-b.exited:
-		return fmt.Errorf("bridge host exited: %v", b.waitErr)
+		return fmt.Errorf("bridge host exited: %w", b.waitErr)
 	case <-time.After(2 * time.Second):
 		return err
 	}
