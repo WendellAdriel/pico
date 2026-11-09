@@ -1,0 +1,147 @@
+name: Checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The inventory tests read Composer's CLI docs from a checkout of the pinned commit.
+  COMPOSER_SOURCE: ${{ github.workspace }}/.cache/composer-source
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: "8.5"
+          extensions: fileinfo, zip
+          tools: none
+      - name: Check out the pinned Composer source
+        shell: bash
+        run: |
+          commit="$(jq -r .commit tests/parity/COMPOSER_PIN.json)"
+          git init --quiet "$COMPOSER_SOURCE"
+          git -C "$COMPOSER_SOURCE" fetch --quiet --depth 1 https://github.com/composer/composer.git "$commit"
+          git -C "$COMPOSER_SOURCE" checkout --quiet FETCH_HEAD
+      - name: Install pinned quality tools
+        working-directory: ${{ runner.temp }}
+        shell: bash
+        env:
+          GOVULNCHECK_VERSION: v1.9.0
+        run: |
+          version="$(cat "$GITHUB_WORKSPACE/.golangci-lint-version")"
+          archive="golangci-lint-${version}-linux-amd64.tar.gz"
+          base="https://github.com/golangci/golangci-lint/releases/download/v${version}"
+          curl --fail --silent --show-error --location --output "$archive" "$base/$archive"
+          curl --fail --silent --show-error --location --output checksums.txt "$base/golangci-lint-${version}-checksums.txt"
+          grep "  $archive$" checksums.txt | sha256sum --check --strict
+          tar -xzf "$archive"
+          echo "$RUNNER_TEMP/golangci-lint-${version}-linux-amd64" >> "$GITHUB_PATH"
+          GOBIN="$RUNNER_TEMP/go-tools" go install "golang.org/x/vuln/cmd/govulncheck@$GOVULNCHECK_VERSION"
+          GOBIN="$RUNNER_TEMP/go-tools" go install "github.com/kojah/gohawk@$(cat "$GITHUB_WORKSPACE/.gohawk-version")"
+          echo "$RUNNER_TEMP/go-tools" >> "$GITHUB_PATH"
+      - run: golangci-lint version
+      - run: make check
+      - run: make test-race
+      - run: make coverage
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: coverage.out
+          if-no-files-found: error
+
+  bridge:
+    # The bridge host runs on every PHP version Composer 2.11 supports (decision 0006).
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["7.2", "7.4", "8.0", "8.1", "8.5"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          tools: none
+      - name: Lint the bridge
+        shell: bash
+        run: for file in bridge/*.php; do php -l "$file"; done
+      - name: Bridge tests
+        shell: bash
+        run: PICO_TEST_PHP="$(command -v php)" go test -count=1 ./internal/php/
+
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            binary: pico
+          - os: macos-latest
+            binary: pico
+          - os: windows-latest
+            binary: pico.exe
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: "8.5"
+          extensions: fileinfo, zip
+          tools: none
+      - name: Check out the pinned Composer source
+        run: |
+          commit="$(jq -r .commit tests/parity/COMPOSER_PIN.json)"
+          git init --quiet "$COMPOSER_SOURCE"
+          git -C "$COMPOSER_SOURCE" fetch --quiet --depth 1 https://github.com/composer/composer.git "$commit"
+          git -C "$COMPOSER_SOURCE" checkout --quiet FETCH_HEAD
+      - run: go env GOOS GOARCH
+      - run: go test ./...
+      - run: go test -race ./...
+      - run: go build -trimpath -o bin/${{ matrix.binary }} ./cmd/pico
+      - run: ./bin/${{ matrix.binary }} --version
+      - run: ./bin/${{ matrix.binary }} --help
+
+  cross-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      - run: go run ./tools/build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pico-binaries
+          path: dist/
+          if-no-files-found: error

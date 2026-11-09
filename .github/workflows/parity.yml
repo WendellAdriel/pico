@@ -1,0 +1,44 @@
+# Compares Pico with the pinned Composer. The suite fails, never skips, when PHP or Composer is missing.
+name: Parity
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  parity:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      COMPOSER_SOURCE: ${{ github.workspace }}/.cache/composer-source
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: "8.1"
+          extensions: fileinfo, zip
+          tools: none
+      - name: Check out the pinned Composer source
+        run: |
+          commit="$(jq -r .commit tests/parity/COMPOSER_PIN.json)"
+          git init --quiet "$COMPOSER_SOURCE"
+          git -C "$COMPOSER_SOURCE" fetch --quiet --depth 1 https://github.com/composer/composer.git "$commit"
+          git -C "$COMPOSER_SOURCE" checkout --quiet FETCH_HEAD
+      # The same command as make parity. The suite downloads and verifies the pinned PHAR itself.
+      - run: go test -count=1 ./tests/parity/...
