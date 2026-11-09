@@ -256,14 +256,14 @@ func buildFlexIndex(ctx context.Context, client *http.Client, dir string) error 
 			return err
 		}
 		if data == nil {
-			return fmt.Errorf("Flex index %s not found", url)
+			return fmt.Errorf("the Flex index %s was not found", url)
 		}
 		var index struct {
 			Versions json.RawMessage `json:"versions"`
 			Aliases  json.RawMessage `json:"aliases"`
 		}
 		if err := json.Unmarshal(data, &index); err != nil {
-			return fmt.Errorf("Flex index %s: %w", url, err)
+			return fmt.Errorf("decode Flex index %s: %w", url, err)
 		}
 		// Flex merges indexes with the first one winning, and an empty index encodes these maps as [].
 		mergeFirstWins(versions, index.Versions)
