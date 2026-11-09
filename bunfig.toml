@@ -1,0 +1,7 @@
+[install]
+# Exact versions, matching the pinned devDependencies.
+exact = true
+
+[run]
+# Run package scripts on the bun runtime, so the docs build does not need Node.
+bun = true

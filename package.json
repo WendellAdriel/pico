@@ -1,0 +1,15 @@
+{
+  "name": "pico-docs",
+  "private": true,
+  "type": "module",
+  "description": "Documentation site for Pico, a Composer-compatible package manager for PHP",
+  "scripts": {
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs"
+  },
+  "devDependencies": {
+    "vitepress": "1.6.4"
+  },
+  "packageManager": "bun@1.4.4"
+}
