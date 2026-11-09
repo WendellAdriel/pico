@@ -397,7 +397,7 @@ func physicalSize(paths []string) (int64, error) {
 			if err != nil {
 				return err
 			}
-			id, blocks, err := allocation(info)
+			id, blocks, err := allocation(path, info)
 			if err != nil {
 				return err
 			}

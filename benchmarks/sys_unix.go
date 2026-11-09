@@ -25,7 +25,7 @@ func maxRSSKB(state *os.ProcessState) int64 {
 	return int64(usage.Maxrss)
 }
 
-func allocation(info os.FileInfo) (fileID, int64, error) {
+func allocation(_ string, info os.FileInfo) (fileID, int64, error) {
 	stat, ok := info.Sys().(*syscall.Stat_t)
 	if !ok {
 		return fileID{}, 0, errors.New("no stat data for " + info.Name())
