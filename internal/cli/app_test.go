@@ -1,0 +1,284 @@
+package cli
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/WendellAdriel/pico/internal/release"
+	"github.com/WendellAdriel/pico/internal/ui"
+)
+
+type result struct {
+	stdout, stderr string
+	code           int
+	env            map[string]string
+	chdir          string
+}
+
+type runOption func(*Env, map[string]string)
+
+func withEnv(key, value string) runOption {
+	return func(_ *Env, vars map[string]string) { vars[key] = value }
+}
+
+func withTerminals() runOption {
+	return func(e *Env, _ map[string]string) {
+		e.StdinTerminal, e.StdoutTerminal, e.StderrTerminal = true, true, true
+	}
+}
+
+func runApp(t *testing.T, args []string, options ...runOption) result {
+	t.Helper()
+	var stdout, stderr bytes.Buffer
+	vars := map[string]string{"COLUMNS": "80"}
+	r := result{env: vars}
+	env := &Env{
+		Args:       append([]string{"pico"}, args...),
+		Executable: "/usr/local/bin/pico",
+		Stdin:      strings.NewReader(""),
+		Stdout:     &stdout,
+		Stderr:     &stderr,
+		Getenv: func(key string) (string, bool) {
+			v, ok := vars[key]
+			return v, ok
+		},
+		Setenv: func(key, value string) error {
+			vars[key] = value
+			return nil
+		},
+		Chdir: func(dir string) error {
+			r.chdir = dir
+			return nil
+		},
+		Getwd: func() (string, error) { return r.chdir, nil },
+		Stat:  os.Stat,
+	}
+	for _, option := range options {
+		option(env, vars)
+	}
+	r.code = New("1.2.3", "2026-11-09 12:00:00").Run(context.Background(), env)
+	r.stdout, r.stderr = stdout.String(), stderr.String()
+	return r
+}
+
+func TestVersionPrintsOneLineOnStdout(t *testing.T) {
+	r := runApp(t, []string{"--version"})
+	if r.code != 0 || r.stdout != "Pico version 1.2.3 2026-11-09 12:00:00\n" || r.stderr != "" {
+		t.Fatalf("code %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
+	}
+	if r := runApp(t, []string{"-q", "-V"}); r.stdout != "" || r.code != 0 {
+		t.Errorf("quiet version printed %q", r.stdout)
+	}
+}
+
+func TestErrorsShowABoxAndTheRunningCommandUsage(t *testing.T) {
+	r := runApp(t, []string{"--nope"})
+	want := "\n" +
+		" ╭─ Error ─────────────────────────────╮\n" +
+		" │ The \"--nope\" option does not exist. │\n" +
+		" ╰─────────────────────────────────────╯\n" +
+		"\n" +
+		" Usage: pico list [options] [--] [<namespace>]\n" +
+		" Run \"pico help list\" for all options.\n" +
+		"\n"
+	if r.code != 1 || r.stderr != want || r.stdout != "" {
+		t.Fatalf("code %d\nstderr %q\nwant   %q", r.code, r.stderr, want)
+	}
+	if r := runApp(t, []string{"-q", "--nope"}); r.stderr != want {
+		t.Errorf("quiet hid the error: %q", r.stderr)
+	}
+}
+
+func TestUnbuiltCommandsRefuseToRun(t *testing.T) {
+	r := runApp(t, []string{"about"})
+	if r.code != 1 || !strings.Contains(r.stderr, `The "about" command is not implemented in Pico yet.`) {
+		t.Fatalf("code %d, stderr %q", r.code, r.stderr)
+	}
+	if !strings.Contains(r.stderr, "\n Usage: pico about\n") {
+		t.Errorf("missing the about synopsis: %q", r.stderr)
+	}
+	if r := runApp(t, []string{"depends"}); !strings.Contains(r.stderr, `Not enough arguments (missing: "package").`) {
+		t.Errorf("arguments are not validated before the not-implemented error: %q", r.stderr)
+	}
+}
+
+func TestHelpDescribesCommands(t *testing.T) {
+	for _, args := range [][]string{{"help", "install"}, {"install", "--help"}, {"i", "-h"}, {"help", "inst"}} {
+		r := runApp(t, args)
+		if r.code != 0 || !strings.HasPrefix(r.stdout, "\n   pico install \n\n  Installs the project dependencies") {
+			t.Errorf("%v: code %d, stdout %.80q, stderr %q", args, r.code, r.stdout, r.stderr)
+		}
+	}
+	if r := runApp(t, []string{"help", "list", "extra"}); r.code != 0 {
+		t.Errorf("help must ignore validation errors, got %d: %s", r.code, r.stderr)
+	}
+	if r := runApp(t, []string{"--help"}); !strings.Contains(r.stdout, "│ pico list [options] [--] [<namespace>] ") {
+		t.Errorf("--help alone must describe list: %.200q", r.stdout)
+	}
+	if r := runApp(t, []string{"help", "--help"}); !strings.Contains(r.stdout, "│ pico help [options] [--] [<command_name>] ") {
+		t.Errorf("help --help must describe help: %.200q", r.stdout)
+	}
+}
+
+func TestListIsTheDefaultCommand(t *testing.T) {
+	r := runApp(t, nil)
+	if r.code != 0 || !strings.HasPrefix(r.stdout, "\n   Pico  1.2.3 2026-11-09 12:00:00   Composer-compatible PHP package manager\n\n  Usage  pico <command>") {
+		t.Fatalf("code %d, stdout %.120q, stderr %q", r.code, r.stdout, r.stderr)
+	}
+	for _, want := range []string{
+		"╭─ Dependencies ─",
+		"│ depends               why              Shows which packages cause the give… │",
+		"│ about                                  Shows a short information about Pico",
+	} {
+		if !strings.Contains(r.stdout, want) {
+			t.Errorf("the command list misses %q:\n%s", want, r.stdout)
+		}
+	}
+	if strings.Contains(r.stdout, "--working-dir") {
+		t.Error("the command list must leave global options to help")
+	}
+}
+
+func TestListRejectsUnknownFormats(t *testing.T) {
+	r := runApp(t, []string{"list", "--format=yaml"})
+	if r.code != 1 || !strings.Contains(r.stderr, `Unsupported format "yaml".`) {
+		t.Fatalf("code %d, stderr %q", r.code, r.stderr)
+	}
+}
+
+func TestUnknownCommandsSuggestAlternatives(t *testing.T) {
+	r := runApp(t, []string{"instll"})
+	if r.code != 1 || !strings.Contains(r.stderr, "│ Command \"instll\" is not defined. │\n") || !strings.Contains(r.stderr, "    install") {
+		t.Fatalf("code %d, stderr %q", r.code, r.stderr)
+	}
+	if strings.Contains(r.stderr, "Usage:") {
+		t.Error("no command ran, so no synopsis is due")
+	}
+}
+
+func TestWorkingDirectoryMustExist(t *testing.T) {
+	r := runApp(t, []string{"-d", "/does/not/exist", "list"})
+	if r.code != 1 || !strings.Contains(r.stderr, "Invalid working directory specified, /does/not/exist does not exist.") {
+		t.Fatalf("code %d, stderr %q", r.code, r.stderr)
+	}
+	dir := t.TempDir()
+	if r := runApp(t, []string{"--working-dir=" + dir, "-vvv", "list", "--raw"}); r.code != 0 || r.chdir != dir || !strings.Contains(r.stderr, "Changed CWD to "+dir) {
+		t.Errorf("code %d, chdir %q, stderr %q", r.code, r.chdir, r.stderr)
+	}
+}
+
+func TestGlobalSwitchesSetTheEnvironment(t *testing.T) {
+	r := runApp(t, []string{"--no-cache", "-vv", "list", "--raw"})
+	if r.env["COMPOSER_CACHE_DIR"] == "" || r.env["SHELL_VERBOSITY"] != "2" {
+		t.Errorf("env %v", r.env)
+	}
+	if r := runApp(t, []string{"-q", "list"}); r.env["SHELL_VERBOSITY"] != "-1" || r.stdout != "" {
+		t.Errorf("quiet: env %v, stdout %q", r.env, r.stdout)
+	}
+	if r := runApp(t, []string{"list", "--raw"}, withEnv("SHELL_VERBOSITY", "-1")); r.stdout != "" {
+		t.Errorf("SHELL_VERBOSITY=-1 did not silence output: %q", r.stdout)
+	}
+}
+
+func TestColorsFollowTheTerminalAndSwitches(t *testing.T) {
+	plain := runApp(t, []string{"list"})
+	if strings.Contains(plain.stdout, "\x1b[") {
+		t.Error("piped output has colors")
+	}
+	colored := runApp(t, []string{"list"}, withTerminals(), withEnv("TERM", "xterm-256color"))
+	if !strings.Contains(colored.stdout, "\x1b[") {
+		t.Error("terminal output has no colors")
+	}
+	if r := runApp(t, []string{"--no-ansi", "list"}, withTerminals(), withEnv("TERM", "xterm")); strings.Contains(r.stdout, "\x1b[") {
+		t.Error("--no-ansi kept colors")
+	}
+	if r := runApp(t, []string{"--ansi", "list"}); !strings.Contains(r.stdout, "\x1b[") {
+		t.Error("--ansi did not force colors")
+	}
+	if r := runApp(t, []string{"list"}, withTerminals(), withEnv("TERM", "xterm"), withEnv("NO_COLOR", "1")); strings.Contains(r.stdout, "\x1b[") {
+		t.Error("NO_COLOR kept colors")
+	}
+}
+
+func TestGitHubActionsGetAnErrorAnnotation(t *testing.T) {
+	r := runApp(t, []string{"about"}, withEnv("GITHUB_ACTIONS", "true"))
+	if !strings.HasPrefix(r.stdout, `::error ::The "about" command is not implemented in Pico yet.`) {
+		t.Errorf("stdout %q", r.stdout)
+	}
+	if r := runApp(t, []string{"about"}, withEnv("GITHUB_ACTIONS", "true"), withEnv("COMPOSER_TESTS_ARE_RUNNING", "1")); r.stdout != "" {
+		t.Errorf("annotation written during tests: %q", r.stdout)
+	}
+}
+
+func TestProfileReportsMemoryAndTime(t *testing.T) {
+	r := runApp(t, []string{"--profile", "list", "--raw"})
+	if !strings.Contains(r.stderr, "Memory usage: ") || !strings.Contains(r.stderr, "MiB), time: ") {
+		t.Errorf("stderr %q", r.stderr)
+	}
+}
+
+func TestExitErrorsKeepTheirCode(t *testing.T) {
+	app := New("1.2.3", "")
+	app.registry.byName["about"].Run = func(*Context) error { return &ExitError{Code: 5} }
+	var stdout, stderr bytes.Buffer
+	code := app.Run(context.Background(), &Env{Args: []string{"pico", "about"}, Stdin: strings.NewReader(""), Stdout: &stdout, Stderr: &stderr,
+		Getenv: func(string) (string, bool) { return "", false }, Setenv: func(string, string) error { return nil }})
+	if code != 5 || stderr.Len() != 0 {
+		t.Errorf("code %d, stderr %q", code, stderr.String())
+	}
+	app.registry.byName["about"].Run = func(*Context) error { return &ExitError{Code: 300, Err: errors.New("boom")} }
+	code = app.Run(context.Background(), &Env{Args: []string{"pico", "about"}, Stdin: strings.NewReader(""), Stdout: &stdout, Stderr: &stderr,
+		Getenv: func(string) (string, bool) { return "", false }, Setenv: func(string, string) error { return nil }})
+	if code != 255 || !strings.Contains(stderr.String(), "boom") {
+		t.Errorf("code %d, stderr %q", code, stderr.String())
+	}
+}
+
+func TestInteractionEndsWithoutATerminal(t *testing.T) {
+	// "instll" has one alternative, so an interactive run would ask; piped stdin must fail at once instead.
+	r := runApp(t, []string{"instll"}, func(e *Env, _ map[string]string) { e.StderrTerminal = true })
+	if r.code != 1 || strings.Contains(r.stdout, "Do you want to run") {
+		t.Errorf("code %d, stdout %q", r.code, r.stdout)
+	}
+	if r := runApp(t, []string{"instll"}, withTerminals(), withEnv("COMPOSER_NO_INTERACTION", "1")); strings.Contains(r.stdout, "Do you want to run") {
+		t.Errorf("COMPOSER_NO_INTERACTION still asked: %q", r.stdout)
+	}
+}
+
+func TestPicoWording(t *testing.T) {
+	for text, want := range map[string]string{
+		"Shows a short information about Composer":         "Shows a short information about Pico",
+		"<info>php composer.phar install</info>":           "<info>pico install</info>",
+		"use composer require instead":                     "use pico require instead",
+		"Clears composer's internal package cache":         "Clears Pico's internal package cache",
+		"Updates composer.phar to the latest version":      "Updates Pico to the latest version",
+		"composer repo add bar composer https://x.org/bar": "pico repo add bar composer https://x.org/bar",
+		"depends composer/composer":                        "depends composer/composer",
+		"from composer.json and composer.lock":             "from composer.json and composer.lock",
+		"set via the COMPOSER_NO_AUDIT=1 env var":          "set via the COMPOSER_NO_AUDIT=1 env var",
+		"Read more at https://getcomposer.org/doc/":        "Read more at https://getcomposer.org/doc/",
+		`c:\Users\<user>\AppData\Roaming\Composer`:         `c:\Users\<user>\AppData\Roaming\Composer`,
+		"--type=composer-plugin":                           "--type=composer-plugin",
+	} {
+		if got := PicoWording(text); got != want {
+			t.Errorf("PicoWording(%q) = %q, want %q", text, got, want)
+		}
+	}
+}
+
+func TestVersionDrawsTheLogoOnlyForColorTerminals(t *testing.T) {
+	r := runApp(t, []string{"--ansi", "--version"})
+	plain := ui.StripANSI(r.stdout)
+	for _, want := range []string{"██████╗ ██╗ ██████╗", "╭─ Pico ─", "│ Version   1.2.3 ", "│ Targets   Composer " + release.ComposerVersion} {
+		if !strings.Contains(plain, want) {
+			t.Errorf("missing %q in:\n%s", want, plain)
+		}
+	}
+	if r := runApp(t, []string{"--ansi", "-q", "--version"}); r.stdout != "" {
+		t.Errorf("quiet version printed %q", r.stdout)
+	}
+}

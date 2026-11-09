@@ -1,0 +1,69 @@
+// Command pico is a Composer-compatible PHP package manager.
+package main
+
+import (
+	"context"
+	"os"
+	"os/signal"
+	"sync/atomic"
+	"syscall"
+
+	"github.com/charmbracelet/x/term"
+
+	"github.com/WendellAdriel/pico/internal/cli"
+)
+
+// version and date are set at build time with -ldflags "-X main.version=... -X main.date=...".
+var (
+	version = "dev"
+	date    = ""
+)
+
+func main() {
+	os.Exit(run())
+}
+
+func run() int {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(signals)
+	// A signal cancels the run and decides the exit code, 128 plus its number as shells report it.
+	var received atomic.Int64
+	go func() {
+		select {
+		case sig := <-signals:
+			if number, ok := sig.(syscall.Signal); ok {
+				received.Store(int64(number))
+			}
+			cancel()
+		case <-ctx.Done():
+		}
+	}()
+
+	width := 0
+	if w, _, err := term.GetSize(os.Stdout.Fd()); err == nil {
+		width = w
+	} else if w, _, err := term.GetSize(os.Stderr.Fd()); err == nil {
+		width = w
+	}
+	executable, _ := os.Executable()
+	code := cli.New(version, date).Run(ctx, &cli.Env{
+		Args:           os.Args,
+		Executable:     executable,
+		Stdin:          os.Stdin,
+		Stdout:         os.Stdout,
+		Stderr:         os.Stderr,
+		StdinTerminal:  term.IsTerminal(os.Stdin.Fd()),
+		StdoutTerminal: term.IsTerminal(os.Stdout.Fd()),
+		StderrTerminal: term.IsTerminal(os.Stderr.Fd()),
+		StdoutVT:       enableVirtualTerminal(os.Stdout),
+		StderrVT:       enableVirtualTerminal(os.Stderr),
+		Width:          width,
+	})
+	if number := received.Load(); number > 0 {
+		return 128 + int(number)
+	}
+	return code
+}

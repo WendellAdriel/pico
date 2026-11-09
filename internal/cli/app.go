@@ -1,0 +1,483 @@
+package cli
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"math"
+	"os"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/WendellAdriel/pico/internal/release"
+	"github.com/WendellAdriel/pico/internal/ui"
+)
+
+// Env is everything Run takes from the process, so tests can run the whole command line in memory.
+type Env struct {
+	Args []string
+	// Executable is Pico's full path, for help text that shows how to run it.
+	Executable string
+	Stdin      io.Reader
+	Stdout     io.Writer
+	Stderr     io.Writer
+	// StdinTerminal, StdoutTerminal, and StderrTerminal report which streams are terminals.
+	StdinTerminal  bool
+	StdoutTerminal bool
+	StderrTerminal bool
+	// StdoutVT and StderrVT are true when that Windows console stream accepted virtual terminal sequences.
+	StdoutVT bool
+	StderrVT bool
+	// Width is the terminal width in columns, from COLUMNS or the terminal. Zero means unknown.
+	Width  int
+	Getenv func(string) (string, bool)
+	Setenv func(key, value string) error
+	Chdir  func(dir string) error
+	Getwd  func() (string, error)
+	Stat   func(name string) (os.FileInfo, error)
+}
+
+// Context is what a running command gets.
+type Context struct {
+	Ctx     context.Context
+	IO      *ui.IO
+	Input   *Input
+	App     *App
+	Command *Command
+	Env     *Env
+}
+
+// App is Pico's command line application: Composer's commands and global options.
+type App struct {
+	name     string
+	version  string
+	date     string
+	global   Definition
+	registry *registry
+	self     string
+	path     string
+	width    int
+
+	// NoPlugins and NoScripts record --no-plugins and --no-scripts for the commands that load them.
+	NoPlugins bool
+	NoScripts bool
+}
+
+// ExitError ends a command with a specific exit code after its output is written.
+type ExitError struct {
+	Code int
+	Err  error
+}
+
+func (e *ExitError) Error() string {
+	if e.Err == nil {
+		return "exit status " + strconv.Itoa(e.Code)
+	}
+	return e.Err.Error()
+}
+
+func (e *ExitError) Unwrap() error {
+	return e.Err
+}
+
+// NotImplementedError is returned for a Composer command that Pico does not run yet.
+type NotImplementedError struct {
+	Command string
+}
+
+func (e *NotImplementedError) Error() string {
+	return fmt.Sprintf(`The "%s" command is not implemented in Pico yet.`, e.Command)
+}
+
+// New builds the application with every Composer 2.11.1 command. version has no "v" prefix.
+func New(version, date string) *App {
+	commands := make([]*Command, len(composerCommands))
+	for i := range composerCommands {
+		command := withPicoWording(composerCommands[i])
+		commands[i] = &command
+	}
+	app := &App{name: "Pico", version: version, date: date, global: withPicoWording(Command{Definition: composerGlobal}).Definition}
+	app.registry = newRegistry(commands)
+	app.registry.byName["help"].Run = runHelp
+	app.registry.byName["list"].Run = runList
+	return app
+}
+
+func (a *App) displayVersion() string {
+	return a.version
+}
+
+func (a *App) longVersion() string {
+	return strings.TrimSpace(fmt.Sprintf("<info>%s</info> version <comment>%s</comment> %s", a.name, a.version, a.date))
+}
+
+// versionBanner draws the PICO logo with a framed box under it holding the version, build date, and
+// the Composer release Pico targets.
+func (a *App) versionBanner(decorated bool) string {
+	rows := [][2]string{{"Version", a.version}}
+	if a.date != "" {
+		rows = append(rows, [2]string{"Built", a.date})
+	}
+	rows = append(rows, [2]string{"Targets", "Composer " + release.ComposerVersion})
+	var lines []string
+	for _, r := range rows {
+		lines = append(lines, ui.Format(fmt.Sprintf("<pico-muted>%-9s</pico-muted> <pico-name>%s</pico-name>", r[0], ui.Escape(r[1])), decorated))
+	}
+	lines = append(lines, "", ui.Format("<pico-muted>"+tagline+"</pico-muted>", decorated))
+	width := ui.LogoWidth() + 4
+	for _, line := range lines {
+		width = max(width, ansi.StringWidth(line)+4)
+	}
+	var b strings.Builder
+	b.WriteString("\n")
+	// The logo sits centered over the box, and both keep a two-column margin.
+	logoMargin := strings.Repeat(" ", 2+(width-ui.LogoWidth())/2)
+	for _, line := range ui.Logo(decorated) {
+		b.WriteString(logoMargin + line + "\n")
+	}
+	b.WriteString("\n")
+	for line := range strings.SplitSeq(ui.Panel(a.name, lines, width, false, decorated), "\n") {
+		b.WriteString("  " + line + "\n")
+	}
+	b.WriteString("\n")
+	return b.String()
+}
+
+// Run runs one command line and returns the exit code, following Composer's Application::run and doRun.
+func (a *App) Run(ctx context.Context, env *Env) int {
+	if env.Getenv == nil {
+		env.Getenv = os.LookupEnv
+	}
+	if env.Setenv == nil {
+		env.Setenv = os.Setenv
+	}
+	if env.Chdir == nil {
+		env.Chdir = os.Chdir
+	}
+	if env.Getwd == nil {
+		env.Getwd = os.Getwd
+	}
+	if env.Stat == nil {
+		env.Stat = os.Stat
+	}
+	a.self = "pico"
+	if len(env.Args) > 0 {
+		a.self = env.Args[0]
+	}
+	a.path = env.Executable
+	if a.path == "" {
+		a.path = a.self
+	}
+	a.width = env.Width
+	if columns, ok := env.Getenv("COLUMNS"); ok {
+		if n, err := strconv.Atoi(strings.TrimSpace(columns)); err == nil {
+			a.width = n
+		}
+	}
+	if a.width <= 0 {
+		a.width = 80
+	}
+
+	input := &Input{tokens: slices.Clone(env.Args[min(1, len(env.Args)):])}
+	out := &ui.IO{
+		In:           env.Stdin,
+		Out:          env.Stdout,
+		Err:          env.Stderr,
+		OutDecorated: ui.ColorSupported(env.StdoutTerminal, env.Getenv, env.StdoutVT),
+		ErrDecorated: ui.ColorSupported(env.StderrTerminal, env.Getenv, env.StderrVT),
+		Verbosity:    ui.Normal,
+		Interactive:  true,
+		Terminal:     env.StdinTerminal && env.StderrTerminal,
+	}
+	a.configureIO(input, out, env)
+
+	var running *Command
+	code, err := a.runComposer(ctx, input, out, env, &running)
+	if err == nil {
+		return code
+	}
+	var exit *ExitError
+	if errors.As(err, &exit) && exit.Err == nil {
+		return exit.Code
+	}
+	// Ctrl-C in a prompt arrives as a key in raw mode, not as a signal, and ends Pico as SIGINT would.
+	if errors.Is(err, ui.ErrCanceled) {
+		return 130
+	}
+	a.renderError(out, err, running)
+	if errors.As(err, &exit) && exit.Code > 0 {
+		return min(exit.Code, 255)
+	}
+	return 1
+}
+
+// configureIO follows Symfony's Application::configureIO.
+func (a *App) configureIO(input *Input, out *ui.IO, env *Env) {
+	switch {
+	case input.hasParameterOption([]string{"--ansi"}, true):
+		out.OutDecorated, out.ErrDecorated = true, true
+	case input.hasParameterOption([]string{"--no-ansi"}, true):
+		out.OutDecorated, out.ErrDecorated = false, false
+	}
+	if input.hasParameterOption([]string{"--no-interaction", "-n"}, true) {
+		out.Interactive = false
+	}
+	value, _ := env.Getenv("SHELL_VERBOSITY")
+	shellVerbosity, _ := strconv.Atoi(strings.TrimSpace(value))
+	switch shellVerbosity {
+	case -1:
+		out.Verbosity = ui.Quiet
+	case 1:
+		out.Verbosity = ui.Verbose
+	case 2:
+		out.Verbosity = ui.VeryVerbose
+	case 3:
+		out.Verbosity = ui.Debug
+	default:
+		shellVerbosity = 0
+	}
+	verbose := input.parameterOption([]string{"--verbose"}, false, true)
+	switch {
+	case input.hasParameterOption([]string{"--quiet", "-q"}, true):
+		out.Verbosity, shellVerbosity = ui.Quiet, -1
+	case input.hasParameterOption([]string{"-vvv"}, true) || input.hasParameterOption([]string{"--verbose=3"}, true):
+		out.Verbosity, shellVerbosity = ui.Debug, 3
+	case input.hasParameterOption([]string{"-vv"}, true) || input.hasParameterOption([]string{"--verbose=2"}, true):
+		out.Verbosity, shellVerbosity = ui.VeryVerbose, 2
+	case input.hasParameterOption([]string{"-v", "--verbose=1", "--verbose"}, true) || phpTruthy(verbose):
+		out.Verbosity, shellVerbosity = ui.Verbose, 1
+	}
+	if shellVerbosity == -1 {
+		out.Interactive = false
+	}
+	_ = env.Setenv("SHELL_VERBOSITY", strconv.Itoa(shellVerbosity))
+}
+
+func phpTruthy(value any) bool {
+	switch v := value.(type) {
+	case string:
+		return v != "" && v != "0"
+	case bool:
+		return v
+	}
+	return false
+}
+
+// runComposer follows Composer's doRunComposer for the parts that do not need a project:
+// interaction, the cache switch, the working directory, and --profile.
+func (a *App) runComposer(ctx context.Context, input *Input, out *ui.IO, env *Env, running **Command) (int, error) {
+	a.NoPlugins = input.hasParameterOption([]string{"--no-plugins"}, false)
+	a.NoScripts = input.hasParameterOption([]string{"--no-scripts"}, false)
+	testing, _ := env.Getenv("COMPOSER_TESTS_ARE_RUNNING")
+	noInteraction, _ := env.Getenv("COMPOSER_NO_INTERACTION")
+	if testing != "1" && (phpTruthy(noInteraction) || !env.StdinTerminal) {
+		out.Interactive = false
+	}
+	if input.hasParameterOption([]string{"--no-cache"}, false) {
+		out.WriteErrorAt(ui.Debug, "Disabling cache usage")
+		cacheDir := "/dev/null"
+		if runtime.GOOS == "windows" {
+			cacheDir = "nul"
+		}
+		_ = env.Setenv("COMPOSER_CACHE_DIR", cacheDir)
+	}
+	if dir, ok := input.parameterOption([]string{"--working-dir", "-d"}, nil, true).(string); ok {
+		if info, err := env.Stat(dir); err != nil || !info.IsDir() {
+			return 1, consoleErrorf("Invalid working directory specified, %s does not exist.", dir)
+		}
+		if err := env.Chdir(dir); err != nil {
+			return 1, err
+		}
+		cwd, _ := env.Getwd()
+		if cwd == "" {
+			cwd = dir
+		}
+		out.WriteErrorAt(ui.Debug, "Changed CWD to "+cwd)
+	}
+
+	started := time.Now()
+	code, err := a.doRun(ctx, input, out, env, running)
+	if err != nil {
+		a.githubError(out, env, err)
+		return code, err
+	}
+	if input.hasParameterOption([]string{"--profile"}, false) {
+		var memory runtime.MemStats
+		runtime.ReadMemStats(&memory)
+		out.WriteError(fmt.Sprintf("<info>Memory usage: %sMiB (peak: %sMiB), time: %ss</info>",
+			phpRound(float64(memory.HeapAlloc)/1024/1024), phpRound(float64(memory.Sys)/1024/1024), phpRound(time.Since(started).Seconds())))
+	}
+	return code, nil
+}
+
+// phpRound prints a number as PHP prints round($value, 2).
+func phpRound(value float64) string {
+	return strconv.FormatFloat(math.Round(value*100)/100, 'f', -1, 64)
+}
+
+// githubError writes a workflow command so GitHub Actions shows the error, as Composer's GithubActionError does.
+func (a *App) githubError(out *ui.IO, env *Env, err error) {
+	actions, _ := env.Getenv("GITHUB_ACTIONS")
+	testing, _ := env.Getenv("COMPOSER_TESTS_ARE_RUNNING")
+	if !phpTruthy(actions) || phpTruthy(testing) || errors.Is(err, ui.ErrCanceled) {
+		return
+	}
+	message := strings.NewReplacer("%", "%25", "\r", "%0D", "\n", "%0A").Replace(err.Error())
+	out.Write("::error ::" + message)
+}
+
+// doRun follows Symfony's Application::doRun.
+func (a *App) doRun(ctx context.Context, input *Input, out *ui.IO, env *Env, running **Command) (int, error) {
+	if input.hasParameterOption([]string{"--version", "-V"}, true) {
+		// Scripts read one plain line; a person at a color terminal gets the logo and a version box.
+		if out.OutDecorated && !out.ASCII {
+			out.WriteRaw(a.versionBanner(out.OutDecorated))
+		} else {
+			out.Write(a.longVersion())
+		}
+		return 0, nil
+	}
+	_ = input.bind(a.global)
+	name := input.firstArgument()
+	var helpTarget *Command
+	wantHelp := input.hasParameterOption([]string{"--help", "-h"}, true)
+	if wantHelp && name == "" {
+		// Symfony shows help for the default command with fresh input.
+		name = "help"
+		input = &Input{tokens: []string{"help", "list"}}
+	}
+	defaultCommand := name == ""
+	if defaultCommand {
+		name = "list"
+	}
+
+	command, err := a.registry.find(name, a.width)
+	if err != nil {
+		var notFound *CommandNotFoundError
+		if !errors.As(err, &notFound) || len(notFound.Alternatives) != 1 || !out.Interactive || notFound.Namespace {
+			return 1, err
+		}
+		alternative := notFound.Alternatives[0]
+		out.Write("")
+		out.Write(indentLines(ui.Box("Error", []string{fmt.Sprintf(`Command "%s" is not defined.`, name)}, a.width-2, out.ASCII), " "))
+		out.Write("")
+		run, confirmErr := out.Confirm(ctx, fmt.Sprintf(` <pico-accent>?</pico-accent> Run <pico-name>%s</pico-name> instead? <pico-muted>(y/N)</pico-muted> `, alternative), false)
+		if confirmErr != nil {
+			return 1, confirmErr
+		}
+		if !run {
+			return 1, nil
+		}
+		command, err = a.registry.find(alternative, a.width)
+		if err != nil {
+			return 1, err
+		}
+	}
+	if wantHelp && name != "help" {
+		helpTarget = command
+		command = a.registry.byName["help"]
+	}
+	*running = command
+	return a.runCommand(ctx, command, helpTarget, defaultCommand, input, out, env)
+}
+
+// runCommand follows Symfony's Command::run: bind to the merged definition, validate, then execute.
+// Without a command name, the command argument becomes optional, as Symfony does for its default command.
+func (a *App) runCommand(ctx context.Context, command, helpTarget *Command, defaultCommand bool, input *Input, out *ui.IO, env *Env) (int, error) {
+	global := slices.Clone(a.global.Arguments)
+	if defaultCommand {
+		for i := range global {
+			if global[i].Name == "command" {
+				global[i].Required, global[i].Default = false, command.Name
+			}
+		}
+	}
+	definition := Definition{
+		Arguments: append(global, command.Definition.Arguments...),
+		Options:   command.Definition.withOptions(a.global.Options).Options,
+	}
+	if err := input.bind(definition); err != nil && command.Name != "help" {
+		return 1, err
+	}
+	if err := input.validate(); err != nil {
+		return 1, err
+	}
+	if command.Run == nil {
+		return 1, &NotImplementedError{Command: command.Name}
+	}
+	c := &Context{Ctx: ctx, IO: out, Input: input, App: a, Command: command, Env: env}
+	if helpTarget != nil {
+		c.Command = helpTarget
+	}
+	if err := command.Run(c); err != nil {
+		return 1, err
+	}
+	return 0, nil
+}
+
+func runList(c *Context) error {
+	d := describer{app: c.App, io: c.IO, self: c.App.self}
+	return d.describeApplication(describeOptions{
+		format:    c.Input.OptionString("format"),
+		raw:       c.Input.OptionBool("raw"),
+		namespace: c.Input.ArgumentString("namespace"),
+		short:     c.Input.OptionBool("short"),
+	})
+}
+
+// runHelp describes the command given by --help, or the one named by its argument.
+func runHelp(c *Context) error {
+	command := c.Command
+	if command.Name == "help" && !c.App.helpRequested(c.Input) {
+		found, err := c.App.registry.find(c.Input.ArgumentString("command_name"), c.App.width)
+		if err != nil {
+			return err
+		}
+		command = found
+	}
+	d := describer{app: c.App, io: c.IO, self: c.App.self}
+	return d.describeCommand(command, describeOptions{format: c.Input.OptionString("format"), raw: c.Input.OptionBool("raw")})
+}
+
+// helpRequested reports whether help runs for --help on the help command itself.
+func (a *App) helpRequested(input *Input) bool {
+	return input.hasParameterOption([]string{"--help", "-h"}, true) && input.firstArgument() == "help"
+}
+
+// renderError prints the error in a framed box on stderr, then the running command's usage.
+func (a *App) renderError(out *ui.IO, err error, running *Command) {
+	message := strings.TrimSpace(strings.ReplaceAll(err.Error(), "\r\n", "\n"))
+	lines := []string{""}
+	if message != "" {
+		lines = strings.Split(message, "\n")
+	}
+	out.WriteErrorAt(ui.Quiet, "")
+	out.WriteErrorAt(ui.Quiet, indentLines(ui.Box("Error", lines, a.width-2, out.ASCII), " "))
+	if running != nil {
+		out.WriteErrorAt(ui.Quiet, "")
+		program := programName(a.self)
+		out.WriteErrorAt(ui.Quiet, " <pico-muted>Usage:</pico-muted> "+ui.Escape(program+" "+running.synopsis(true)))
+		out.WriteErrorAt(ui.Quiet, fmt.Sprintf(` <pico-muted>Run "%s help %s" for all options.</pico-muted>`, program, running.Name))
+	}
+	out.WriteErrorAt(ui.Quiet, "")
+}
+
+func indentLines(text, margin string) string {
+	return margin + strings.ReplaceAll(text, "\n", "\n"+margin)
+}
+
+// programName is the name people type to run Pico.
+func programName(self string) string {
+	name := strings.TrimSuffix(filepath.Base(self), ".exe")
+	if name == "" || name == "." {
+		return "pico"
+	}
+	return name
+}
