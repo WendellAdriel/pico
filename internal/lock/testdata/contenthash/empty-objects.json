@@ -1,0 +1,7 @@
+{
+    "require": {},
+    "require-dev": {},
+    "extra": {"nested": {}, "list": [], "map": {"0": "a", "1": "b"}, "notlist": {"1": "a", "0": "b"}},
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

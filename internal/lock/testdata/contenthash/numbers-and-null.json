@@ -1,0 +1,4 @@
+{
+    "name": "acme/numbers",
+    "extra": {"int": 42, "negative": -7, "float": 1.5, "zero": 0, "bool": false, "null": null, "big": 9007199254740993}
+}

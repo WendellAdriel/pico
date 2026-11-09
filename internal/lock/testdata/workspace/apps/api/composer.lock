@@ -1,0 +1,61 @@
+{
+    "_readme": [
+        "This file locks the dependencies of your project to a known state",
+        "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
+        "This file is @generated automatically"
+    ],
+    "content-hash": "f432c56d90f996f6c14f2fed2c04f110",
+    "packages": [
+        {
+            "name": "acme/lib",
+            "version": "1.2.0",
+            "dist": {
+                "type": "path",
+                "url": "../../packages/lib",
+                "reference": "2988003a1ac9d8a522b356b7ff8855515ee9d101"
+            },
+            "require": {
+                "php": ">=8.1"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Acme\\Lib\\": "src/"
+                }
+            },
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "vendor/shared",
+            "version": "1.0.0",
+            "dist": {
+                "type": "zip",
+                "url": "https://dist.example.test/vendor/shared/1.0.0.zip",
+                "reference": "1.0.0"
+            },
+            "type": "library"
+        }
+    ],
+    "packages-dev": [
+        {
+            "name": "vendor/devtool",
+            "version": "1.0.0",
+            "dist": {
+                "type": "zip",
+                "url": "https://dist.example.test/vendor/devtool/1.0.0.zip",
+                "reference": "1.0.0"
+            },
+            "type": "library"
+        }
+    ],
+    "aliases": [],
+    "minimum-stability": "stable",
+    "stability-flags": {},
+    "prefer-stable": false,
+    "prefer-lowest": false,
+    "platform": {},
+    "platform-dev": {},
+    "plugin-api-version": "2.11.0"
+}

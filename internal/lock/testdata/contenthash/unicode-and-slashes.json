@@ -1,0 +1,7 @@
+{
+    "name": "acme/ünïcode",
+    "description": "ignored by the hash",
+    "require": {"php": ">=8.1", "acme/lib": "^1.0"},
+    "repositories": [{"type": "path", "url": "../packages/lib", "options": {"symlink": false}}],
+    "extra": {"note": "naïve café 😀   tab\there \"quoted\" back\\slash", "path": "a/b/c"}
+}

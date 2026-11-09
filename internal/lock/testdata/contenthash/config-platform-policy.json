@@ -1,0 +1,9 @@
+{
+    "config": {"sort-packages": true, "policy": {"cooldown": "7 days"}, "platform": {"php": "8.1.0", "ext-intl": "1.0"}},
+    "require": {"php": "^8.1"},
+    "conflict": {"acme/bad": "<1.2"},
+    "provide": {"psr/log-implementation": "3.0"},
+    "replace": {"acme/old": "self.version"},
+    "version": "1.0.0",
+    "name": "acme/app"
+}

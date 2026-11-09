@@ -1,0 +1,12 @@
+{
+    "name": "acme/admin",
+    "require": {"vendor/shared": "^1.0"},
+    "repositories": [
+        {"type": "package", "package": [
+            {"name": "vendor/shared", "version": "1.0.0", "dist": {"type": "zip", "url": "https://dist.example.test/vendor/shared/1.0.0.zip", "reference": "1.0.0"}},
+            {"name": "vendor/shared", "version": "2.0.0", "dist": {"type": "zip", "url": "https://dist.example.test/vendor/shared/2.0.0.zip", "reference": "2.0.0"}},
+            {"name": "vendor/devtool", "version": "1.0.0", "dist": {"type": "zip", "url": "https://dist.example.test/vendor/devtool/1.0.0.zip", "reference": "1.0.0"}}
+        ]},
+        {"packagist.org": false}
+    ]
+}

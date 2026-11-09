@@ -1,0 +1,4 @@
+{
+    "name": "acme/control",
+    "extra": {"bell": "\u0007", "esc": "\u001b", "del": "\u007f", "nl": "a\nb", "cr": "\r", "ff": "\f", "bs": "\b", "ls": " "}
+}
