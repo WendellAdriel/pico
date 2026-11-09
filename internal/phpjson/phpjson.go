@@ -1,6 +1,5 @@
-// Package lock reads and writes composer.lock exactly as Composer does, computes Composer's content hash,
-// and holds Pico's compact pico.lock and the machine-local index built from it (decision 0002).
-package lock
+// Package phpjson reads JSON keeping key order and number text, and writes it the way PHP's json_encode does.
+package phpjson
 
 import (
 	"bytes"
@@ -112,7 +111,7 @@ func encode(b *strings.Builder, v Value, indent string) {
 		for i, item := range v.Values {
 			b.WriteString(inner)
 			if v.Kind == '{' {
-				writeString(b, v.Keys[i], true)
+				WriteString(b, v.Keys[i], true)
 				b.WriteString(": ")
 			}
 			encode(b, item, inner)
@@ -144,7 +143,7 @@ func encodeArray(b *strings.Builder, v Value) {
 			if i > 0 {
 				b.WriteByte(',')
 			}
-			writeString(b, v.Keys[i], false)
+			WriteString(b, v.Keys[i], false)
 			b.WriteByte(':')
 			encodeArray(b, item)
 		}
@@ -156,8 +155,8 @@ func encodeArray(b *strings.Builder, v Value) {
 	}
 }
 
-// encodeCompact writes v on one line with Composer's string escaping, keeping objects as objects.
-func encodeCompact(b *strings.Builder, v Value) {
+// WriteCompact writes v on one line with Composer's string escaping, keeping objects as objects.
+func WriteCompact(b *strings.Builder, v Value) {
 	if v.Kind != '{' && v.Kind != '[' {
 		writeScalar(b, v, true)
 		return
@@ -172,10 +171,10 @@ func encodeCompact(b *strings.Builder, v Value) {
 			b.WriteString(", ")
 		}
 		if v.Kind == '{' {
-			writeString(b, v.Keys[i], true)
+			WriteString(b, v.Keys[i], true)
 			b.WriteString(": ")
 		}
-		encodeCompact(b, item)
+		WriteCompact(b, item)
 	}
 	b.WriteByte(end)
 }
@@ -239,7 +238,7 @@ func isList(keys []string) bool {
 func writeScalar(b *strings.Builder, v Value, unescaped bool) {
 	switch v.Kind {
 	case '"':
-		writeString(b, v.Text, unescaped)
+		WriteString(b, v.Text, unescaped)
 	case '0':
 		b.WriteString(v.Text)
 	case 't':
@@ -251,9 +250,9 @@ func writeScalar(b *strings.Builder, v Value, unescaped bool) {
 	}
 }
 
-// writeString follows PHP's json_encode escaping. With unescaped set it matches JSON_UNESCAPED_SLASHES |
+// WriteString follows PHP's json_encode escaping. With unescaped set it matches JSON_UNESCAPED_SLASHES |
 // JSON_UNESCAPED_UNICODE, which still escapes U+2028 and U+2029.
-func writeString(b *strings.Builder, s string, unescaped bool) {
+func WriteString(b *strings.Builder, s string, unescaped bool) {
 	b.WriteByte('"')
 	for _, r := range s {
 		switch {

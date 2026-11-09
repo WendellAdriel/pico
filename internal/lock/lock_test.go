@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/WendellAdriel/pico/internal/phpjson"
+
 	"github.com/WendellAdriel/pico/tests/parity"
 )
 
@@ -40,12 +42,12 @@ func TestComposerLocksRoundTripByteForByte(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		lock, err := Parse(data)
+		lock, err := phpjson.Parse(data)
 		if err != nil {
 			t.Fatal(err)
 		}
 		// Composer's JsonFile::write adds a newline after the encoded JSON.
-		if out := append(EncodePretty(lock), '\n'); !bytes.Equal(out, data) {
+		if out := append(phpjson.EncodePretty(lock), '\n'); !bytes.Equal(out, data) {
 			t.Errorf("%s does not round-trip (%d bytes in, %d out)", path, len(data), len(out))
 		}
 	}
@@ -62,7 +64,7 @@ func TestContentHashMatchesTheWorkloadLocks(t *testing.T) {
 			t.Fatal(err)
 		}
 		data, _ := os.ReadFile(path)
-		lock, _ := Parse(data)
+		lock, _ := phpjson.Parse(data)
 		if want, _ := lock.Get("content-hash"); got != want.Text {
 			t.Errorf("%s: content hash %s, lock says %s", path, got, want.Text)
 		}
@@ -95,8 +97,7 @@ func TestContentHashMatchesComposerOnEdgeCases(t *testing.T) {
 	for i, f := range files {
 		abs[i], _ = filepath.Abs(f)
 	}
-	// #nosec G204 -- the PHP binary comes from the test environment.
-	output, err := exec.Command(php, append([]string{"-r", script, phar}, abs...)...).Output()
+	output, err := exec.CommandContext(t.Context(), php, append([]string{"-r", script, phar}, abs...)...).Output() // #nosec G204 G702 -- PHP comes from the test environment.
 	if err != nil {
 		t.Fatal(err)
 	}

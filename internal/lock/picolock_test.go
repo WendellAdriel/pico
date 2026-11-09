@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+
+	"github.com/WendellAdriel/pico/internal/phpjson"
 )
 
 // Import must keep everything an install reads from composer.lock: name, version, section, dist and source
@@ -12,7 +14,7 @@ import (
 func TestImportKeepsWhatAnInstallNeeds(t *testing.T) {
 	for _, path := range realLocks(t) {
 		data := readFile(t, path)
-		composer, _ := Parse(data)
+		composer, _ := phpjson.Parse(data)
 		imported, err := Import(data)
 		if err != nil {
 			t.Fatal(err)
@@ -44,13 +46,13 @@ func TestImportKeepsWhatAnInstallNeeds(t *testing.T) {
 		for _, item := range append(slices.Clone(packages.Values), section(composer, "packages-dev")...) {
 			name := text(item, "name")
 			require, _ := item.Get("require")
-			if string(EncodePHPArray(objectOrEmpty(require))) != string(EncodePHPArray(byName[name].Require)) {
+			if string(phpjson.EncodePHPArray(objectOrEmpty(require))) != string(phpjson.EncodePHPArray(byName[name].Require)) {
 				t.Errorf("%s: %s require changed", path, name)
 			}
 			for _, key := range extraKeys {
 				v, ok := item.Get(key)
 				g, gok := byName[name].Extras.Get(key)
-				if ok != gok || string(EncodePHPArray(v)) != string(EncodePHPArray(g)) {
+				if ok != gok || string(phpjson.EncodePHPArray(v)) != string(phpjson.EncodePHPArray(g)) {
 					t.Errorf("%s: %s %s changed", path, name, key)
 				}
 			}
@@ -63,7 +65,7 @@ func TestImportKeepsWhatAnInstallNeeds(t *testing.T) {
 	}
 }
 
-func section(lock Value, key string) []Value {
+func section(lock phpjson.Value, key string) []phpjson.Value {
 	v, _ := lock.Get(key)
 	return v.Values
 }
@@ -118,7 +120,7 @@ func TestOriginSplitsOnFirstSpaceAndLastHash(t *testing.T) {
 
 func TestChooseWhichLockToRead(t *testing.T) {
 	composerLock := readFile(t, filepath.Join(workspace, "apps", "api", "composer.lock"))
-	current, _ := Parse(composerLock)
+	current, _ := phpjson.Parse(composerLock)
 	hash := text(current, "content-hash")
 	imported, _ := Import(composerLock)
 	picoLock := imported.Encode()

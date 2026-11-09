@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/WendellAdriel/pico/internal/phpjson"
+
 	"github.com/WendellAdriel/pico/tests/parity"
 )
 
@@ -33,11 +35,11 @@ func TestWorkspaceMemberLocksArePortableComposerLocks(t *testing.T) {
 		if bytes.Contains(data, []byte(root)) || bytes.Contains(data, []byte(filepath.ToSlash(root))) {
 			t.Errorf("%s lock contains the absolute workspace path", member)
 		}
-		lock, err := Parse(data)
+		lock, err := phpjson.Parse(data)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if out := append(EncodePretty(lock), '\n'); !bytes.Equal(out, data) {
+		if out := append(phpjson.EncodePretty(lock), '\n'); !bytes.Equal(out, data) {
 			t.Errorf("%s lock does not round-trip", member)
 		}
 		hash, _ := ContentHash(readFile(t, filepath.Join(workspace, "apps", member, "composer.json")))
@@ -45,7 +47,7 @@ func TestWorkspaceMemberLocksArePortableComposerLocks(t *testing.T) {
 			t.Errorf("%s content hash %s, lock says %s", member, hash, want.Text)
 		}
 	}
-	api, _ := Parse(readFile(t, filepath.Join(workspace, "apps", "api", "composer.lock")))
+	api, _ := phpjson.Parse(readFile(t, filepath.Join(workspace, "apps", "api", "composer.lock")))
 	lib := Packages(api)[0]
 	if lib.Name != "acme/lib" || lib.Dist.Type != "path" || lib.Dist.URL != "../../packages/lib" {
 		t.Fatalf("local package locked as %+v", lib)
@@ -108,7 +110,7 @@ func TestProductionPackagesMatchComposer(t *testing.T) {
 	for _, workload := range []string{"laravel", "symfony"} {
 		dir := filepath.Join(root, "benchmarks", "workloads", workload)
 		home := t.TempDir()
-		cmd := exec.Command(php, phar, "show", "--locked", "--no-dev", "--name-only", "--no-plugins", "--no-scripts", "--no-interaction") // #nosec G204 -- test inputs.
+		cmd := exec.CommandContext(t.Context(), php, phar, "show", "--locked", "--no-dev", "--name-only", "--no-plugins", "--no-scripts", "--no-interaction") // #nosec G204 G702 -- PHP comes from the test environment.
 		cmd.Dir = dir
 		cmd.Env = append(os.Environ(), "HOME="+home, "COMPOSER_HOME="+home, "COMPOSER_CACHE_DIR="+home, "COMPOSER_DISABLE_NETWORK=1")
 		output, err := cmd.Output()
@@ -116,7 +118,7 @@ func TestProductionPackagesMatchComposer(t *testing.T) {
 			t.Fatalf("%s: %v", workload, err)
 		}
 		want := strings.Fields(string(output))
-		lock, _ := Parse(readFile(t, filepath.Join(dir, "composer.lock")))
+		lock, _ := phpjson.Parse(readFile(t, filepath.Join(dir, "composer.lock")))
 		var got []string
 		for _, p := range Packages(lock) {
 			if !p.Dev {
@@ -142,11 +144,11 @@ func BenchmarkLaravelLockReadAndWrite(b *testing.B) {
 	}
 	b.SetBytes(int64(len(data)))
 	for b.Loop() {
-		lock, err := Parse(data)
+		lock, err := phpjson.Parse(data)
 		if err != nil {
 			b.Fatal(err)
 		}
-		_ = EncodePretty(lock)
+		_ = phpjson.EncodePretty(lock)
 	}
 }
 

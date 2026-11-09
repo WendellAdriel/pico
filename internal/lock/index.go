@@ -65,7 +65,7 @@ func (ix Index) Fresh(lockData []byte) bool { return ix.Lock == Digest(lockData)
 func (ix Index) Missing(production bool) []Entry {
 	var missing []Entry
 	for _, e := range ix.Packages {
-		if e.Content == "" && !(production && e.Dev) && !strings.HasPrefix(e.Key, "path:") {
+		if e.Content == "" && (!production || !e.Dev) && !strings.HasPrefix(e.Key, "path:") {
 			missing = append(missing, e)
 		}
 	}

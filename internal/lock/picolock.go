@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/WendellAdriel/pico/internal/phpjson"
 )
 
 // PicoLock is the compact lock: one line per package, holding only what an install needs before any
@@ -26,10 +28,10 @@ type Locked struct {
 	Dev           bool
 	Dist, Source  Origin
 	Integrity     string // tree hash of the package files; empty until Pico has stored them
-	Require       Value
+	Require       phpjson.Value
 	// Extras holds the other install-relevant fields under their composer.lock names: conflict, provide,
 	// replace, transport-options, and dist-shasum when a repository provides one.
-	Extras Value
+	Extras phpjson.Value
 }
 
 // extraKeys are the composer.lock package fields that change what gets installed or how, beyond the fixed positions.
@@ -38,7 +40,7 @@ var extraKeys = []string{"conflict", "provide", "replace", "transport-options"}
 // Import converts composer.lock to a compact lock without resolving anything: every package keeps its exact
 // version, references and production or dev section. composer.lock itself is only read.
 func Import(composerLock []byte) (PicoLock, error) {
-	lock, err := Parse(composerLock)
+	lock, err := phpjson.Parse(composerLock)
 	if err != nil {
 		return PicoLock{}, err
 	}
@@ -52,7 +54,7 @@ func Import(composerLock []byte) (PicoLock, error) {
 				return PicoLock{}, fmt.Errorf("%s: a reference containing # cannot be written to pico.lock", p.Name)
 			}
 			p.Require, _ = item.Get("require")
-			p.Extras = Value{Kind: '{'}
+			p.Extras = phpjson.Value{Kind: '{'}
 			for _, key := range extraKeys {
 				if v, ok := item.Get(key); ok {
 					p.Extras.Keys, p.Extras.Values = append(p.Extras.Keys, key), append(p.Extras.Values, v)
@@ -60,7 +62,7 @@ func Import(composerLock []byte) (PicoLock, error) {
 			}
 			if p.Dist.Shasum != "" {
 				p.Extras.Keys = append(p.Extras.Keys, "dist-shasum")
-				p.Extras.Values = append(p.Extras.Values, Value{Kind: '"', Text: p.Dist.Shasum})
+				p.Extras.Values = append(p.Extras.Values, phpjson.Value{Kind: '"', Text: p.Dist.Shasum})
 			}
 			pl.Packages = append(pl.Packages, p)
 		}
@@ -85,10 +87,10 @@ func (pl *PicoLock) sort() {
 func (pl PicoLock) Encode() []byte {
 	var b strings.Builder
 	fmt.Fprintf(&b, "{\n    \"format\": %d,\n    \"content-hash\": ", pl.Format)
-	writeString(&b, pl.ContentHash, true)
+	phpjson.WriteString(&b, pl.ContentHash, true)
 	if pl.ComposerLock != "" {
 		b.WriteString(",\n    \"composer-lock\": ")
-		writeString(&b, pl.ComposerLock, true)
+		phpjson.WriteString(&b, pl.ComposerLock, true)
 	}
 	for _, dev := range []bool{false, true} {
 		section := "packages"
@@ -106,19 +108,19 @@ func (pl PicoLock) Encode() []byte {
 			}
 			first = false
 			b.WriteString("\n        ")
-			writeString(&b, p.Name, true)
+			phpjson.WriteString(&b, p.Name, true)
 			b.WriteString(": [")
 			for i, s := range []string{p.Version, originText(p.Dist), originText(p.Source), p.Integrity} {
 				if i > 0 {
 					b.WriteString(", ")
 				}
-				writeString(&b, s, true)
+				phpjson.WriteString(&b, s, true)
 			}
 			b.WriteString(", ")
-			encodeCompact(&b, objectOrEmpty(p.Require))
+			phpjson.WriteCompact(&b, objectOrEmpty(p.Require))
 			if len(p.Extras.Keys) > 0 {
 				b.WriteString(", ")
-				encodeCompact(&b, p.Extras)
+				phpjson.WriteCompact(&b, p.Extras)
 			}
 			b.WriteByte(']')
 		}
@@ -133,7 +135,7 @@ func (pl PicoLock) Encode() []byte {
 
 // ParsePicoLock reads a lock written by Encode, or edited by hand as long as it stays valid JSON.
 func ParsePicoLock(data []byte) (PicoLock, error) {
-	root, err := Parse(data)
+	root, err := phpjson.Parse(data)
 	if err != nil {
 		return PicoLock{}, err
 	}
@@ -151,7 +153,7 @@ func ParsePicoLock(data []byte) (PicoLock, error) {
 			}
 			p := Locked{Name: name, Version: fields[0].Text, Dev: section == "packages-dev", Integrity: fields[3].Text}
 			p.Dist, p.Source = parseOrigin(fields[1].Text), parseOrigin(fields[2].Text)
-			p.Require, p.Extras = fields[4], Value{Kind: '{'}
+			p.Require, p.Extras = fields[4], phpjson.Value{Kind: '{'}
 			if len(fields) == 6 {
 				p.Extras = fields[5]
 			}
@@ -185,9 +187,9 @@ func parseOrigin(s string) Origin {
 	return Origin{Type: kind, URL: rest[:hash], Reference: rest[hash+1:]}
 }
 
-func objectOrEmpty(v Value) Value {
+func objectOrEmpty(v phpjson.Value) phpjson.Value {
 	if v.Kind == 0 {
-		return Value{Kind: '{'}
+		return phpjson.Value{Kind: '{'}
 	}
 	return v
 }
@@ -226,7 +228,7 @@ func Choose(picoLock, composerLock []byte, contentHash string) (LockSource, erro
 	if pl.ComposerLock == composerLockDigest(composerLock) {
 		return FromPicoLock, nil
 	}
-	cl, err := Parse(composerLock)
+	cl, err := phpjson.Parse(composerLock)
 	if err != nil {
 		return 0, err
 	}
