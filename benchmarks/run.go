@@ -260,8 +260,47 @@ func (s *Suite) installed(ctx context.Context, workload string, variant Variant)
 	if err != nil {
 		return "", "", err
 	}
-	_, err = s.exec(ctx, dir, home, append([]string{"install"}, variant.Args...)...)
-	return dir, home, err
+	if _, err = s.exec(ctx, dir, home, append([]string{"install"}, variant.Args...)...); err != nil {
+		return "", "", err
+	}
+	return dir, home, s.checkInstalled(workload, dir)
+}
+
+// checkInstalled fails the run unless vendor/ holds exactly the workload's locked packages, so a tool that
+// installs something else is never timed as if it did the same work.
+func (s *Suite) checkInstalled(workload, dir string) error {
+	data, err := os.ReadFile(filepath.Join(s.Root, "benchmarks", "workloads", workload, "composer.lock"))
+	if err != nil {
+		return err
+	}
+	lock, err := readLock(data)
+	if err != nil {
+		return err
+	}
+	var want []string
+	for _, p := range append(lock.Packages, lock.PackagesDev...) {
+		if p["type"] != "metapackage" {
+			want = append(want, fmt.Sprint(p["name"]))
+		}
+	}
+	manifests, err := filepath.Glob(filepath.Join(dir, "vendor", "*", "*", "composer.json"))
+	if err != nil {
+		return err
+	}
+	var got []string
+	for _, manifest := range manifests {
+		rel, err := filepath.Rel(filepath.Join(dir, "vendor"), filepath.Dir(manifest))
+		if err != nil {
+			return err
+		}
+		got = append(got, filepath.ToSlash(rel))
+	}
+	slices.Sort(want)
+	slices.Sort(got)
+	if !slices.Equal(got, want) {
+		return fmt.Errorf("%s installed a different package set in %s\n got %v\nwant %v", s.Tool.Name, dir, got, want)
+	}
+	return nil
 }
 
 func (s *Suite) noopInstall(ctx context.Context, workload string, variant Variant) (Result, error) {
@@ -280,6 +319,9 @@ func (s *Suite) warmInstall(ctx context.Context, workload string, variant Varian
 	}
 	removeVendor := func() error { return os.RemoveAll(filepath.Join(dir, "vendor")) }
 	runs, err := s.repeat(ctx, removeVendor, dir, func() string { return home }, append([]string{"install"}, variant.Args...))
+	if err == nil {
+		err = s.checkInstalled(workload, dir)
+	}
 	return s.result(workload, variant, "warm install", runs), err
 }
 
@@ -301,6 +343,9 @@ func (s *Suite) coldInstall(ctx context.Context, workload string, variant Varian
 		return err
 	}
 	runs, err := s.repeat(ctx, fresh, dir, func() string { return home }, append([]string{"install"}, variant.Args...))
+	if err == nil {
+		err = s.checkInstalled(workload, dir)
+	}
 	return s.result(workload, variant, "cold install", runs), err
 }
 
@@ -352,6 +397,9 @@ func (s *Suite) disk(ctx context.Context, workload string) (Result, error) {
 			return Result{}, err
 		}
 		if _, err := s.exec(ctx, dir, home, "install", "--no-scripts"); err != nil {
+			return Result{}, err
+		}
+		if err := s.checkInstalled(workload, dir); err != nil {
 			return Result{}, err
 		}
 		paths = append(paths, filepath.Join(dir, "vendor"))
