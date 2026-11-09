@@ -1,0 +1,39 @@
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: none
+  enable:
+    - govet
+    - staticcheck
+    - errcheck
+    - ineffassign
+    - unused
+    - gosec
+    - errorlint
+    - bodyclose
+    - noctx
+    - nilerr
+  settings:
+    gosec:
+      excludes:
+        # Pico reads and writes project, vendor, and store paths chosen by the user's project, and
+        # writes project files with the usual 0644 and 0755 modes as Composer does.
+        - G301
+        - G302
+        - G304
+        - G306
+
+formatters:
+  enable:
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/WendellAdriel/pico
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

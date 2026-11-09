@@ -1,0 +1,59 @@
+GO ?= go
+GOLANGCI_LINT ?= golangci-lint
+GOHAWK ?= gohawk
+GOVULNCHECK ?= govulncheck
+FUZZTIME ?= 30s
+BENCH_RUNS ?= 5
+
+.PHONY: fmt fmt-check lint hawk test test-race coverage vuln verify build build-all check bench fuzz parity
+
+fmt:
+	$(GOLANGCI_LINT) fmt ./...
+
+fmt-check:
+	$(GOLANGCI_LINT) fmt --diff ./...
+
+lint:
+	$(GOLANGCI_LINT) run ./...
+
+hawk:
+	$(GOHAWK) ./...
+
+test:
+	$(GO) test ./...
+
+test-race:
+	$(GO) test -race ./...
+
+coverage:
+	$(GO) test -coverprofile=coverage.out ./...
+
+vuln:
+	$(GOVULNCHECK) ./...
+
+verify:
+	$(GO) mod verify
+
+build:
+	$(GO) build -trimpath -o bin/ ./cmd/pico
+
+build-all:
+	$(GO) run ./tools/build
+
+check: fmt-check lint hawk verify test vuln
+
+bench:
+	$(GO) run ./benchmarks/cmd/bench -mode mirror -runs $(BENCH_RUNS)
+
+# go test fuzzes one target at a time, so each target runs on its own for FUZZTIME.
+fuzz:
+	@set -e; for pkg in $$($(GO) list ./...); do \
+		for target in $$($(GO) test -list '^Fuzz' $$pkg | grep '^Fuzz' || true); do \
+			echo "$$pkg $$target"; \
+			$(GO) test $$pkg -run '^$$' -fuzz "^$$target$$" -fuzztime $(FUZZTIME); \
+		done; \
+	done
+
+# Fails, never skips, when PHP or the pinned Composer PHAR is unavailable.
+parity:
+	$(GO) test -count=1 ./tests/parity/...
