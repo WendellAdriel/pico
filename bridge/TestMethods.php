@@ -12,9 +12,15 @@ final class TestMethods
 {
     public static function register(Channel $channel): void
     {
-        $channel->register('test.echo', fn (mixed $params): mixed => $params);
-        $channel->register('test.vendorDir', fn (): string => 'vendor');
-        $channel->register('test.askGo', fn (array $params, Channel $channel): mixed => $channel->call($params['method'], $params['params'] ?? null));
+        $channel->register('test.echo', static function ($params) {
+            return $params;
+        });
+        $channel->register('test.vendorDir', static function (): string {
+            return 'vendor';
+        });
+        $channel->register('test.askGo', static function (array $params, Channel $channel) {
+            return $channel->call($params['method'], $params['params'] ?? null);
+        });
         $channel->register('test.askGoCatching', static function (array $params, Channel $channel): string {
             try {
                 $channel->call($params['method']);
@@ -24,9 +30,13 @@ final class TestMethods
 
             return 'no error';
         });
-        $channel->register('test.fail', static fn (array $params) => throw new RuntimeException($params['message']));
-        $channel->register('test.exit', static fn (array $params) => exit($params['code']));
-        $channel->register('test.sleep', static function (array $params): mixed {
+        $channel->register('test.fail', static function (array $params): void {
+            throw new RuntimeException($params['message']);
+        });
+        $channel->register('test.exit', static function (array $params): void {
+            exit($params['code']);
+        });
+        $channel->register('test.sleep', static function (array $params) {
             sleep($params['seconds']);
 
             return null;

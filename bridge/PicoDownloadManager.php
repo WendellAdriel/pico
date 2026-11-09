@@ -18,9 +18,13 @@ use function React\Promise\resolve;
  */
 final class PicoDownloadManager extends DownloadManager
 {
-    public function __construct(IOInterface $io, private Channel $channel)
+    /** @var Channel */
+    private $channel;
+
+    public function __construct(IOInterface $io, Channel $channel)
     {
         parent::__construct($io);
+        $this->channel = $channel;
     }
 
     public function download(PackageInterface $package, string $targetDir, ?PackageInterface $prevPackage = null): PromiseInterface

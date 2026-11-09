@@ -34,33 +34,64 @@ use Symfony\Component\Console\Input\ArrayInput;
  */
 final class ComposerHost
 {
-    private ?Composer $composer = null;
-    private ?BridgeApplication $application = null;
-    private ConsoleIO $io;
-    private ArrayLoader $loader;
+    /** @var Channel */
+    private $channel;
 
-    public function __construct(private Channel $channel)
+    /** @var Composer|null */
+    private $composer;
+
+    /** @var BridgeApplication|null */
+    private $application;
+
+    /** @var ConsoleIO */
+    private $io;
+
+    /** @var ArrayLoader */
+    private $loader;
+
+    public function __construct(Channel $channel)
     {
+        $this->channel = $channel;
     }
 
     public static function register(Channel $channel): void
     {
         $host = new self($channel);
-        $channel->register('composer.boot', fn (array $p): array => $host->boot($p));
-        $channel->register('plugins.load', fn (array $p): array => $host->loadPlugins($p));
-        $channel->register('events.script', fn (array $p): int => $host->composer()->getEventDispatcher()->dispatchScript($p['name'], $p['dev'] ?? true, [], $p['flags'] ?? []));
-        $channel->register('events.package', fn (array $p): int => $host->dispatchPackageEvent($p));
-        $channel->register('events.installer', fn (array $p): int => $host->dispatchInstallerEvent($p));
-        $channel->register('events.prePoolCreate', fn (array $p): array => $host->prePoolCreate($p));
-        $channel->register('events.preFileDownload', fn (array $p): string => $host->preFileDownload($p));
-        $channel->register('installers.installPath', fn (array $p): ?string => $host->composer()->getInstallationManager()->getInstallPath($host->package($p['package'])));
-        $channel->register('installers.run', fn (array $p): array => $host->runInstaller($p));
-        $channel->register('commands.run', fn (array $p): int => $host->runCommand($p));
-        $channel->register('state.localPackages', fn (): array => $host->localPackages());
-        $channel->register('repo.reset', fn (): array => $host->resetLocalRepository());
-        $channel->register('repo.add', fn (array $p): array => $host->addToLocalRepository($p['package']));
-        $channel->register('plugins.register', fn (array $p): array => $host->registerPlugin($p['package']));
-        $channel->register('transaction.operations', fn (array $p): array => $host->transactionOperations($p));
+        // Methods that take the call's parameters. Closures, not arrow functions, keep PHP 7.2 support.
+        $methods = [
+            'composer.boot' => 'boot',
+            'plugins.load' => 'loadPlugins',
+            'events.script' => 'dispatchScript',
+            'events.package' => 'dispatchPackageEvent',
+            'events.installer' => 'dispatchInstallerEvent',
+            'events.prePoolCreate' => 'prePoolCreate',
+            'events.preFileDownload' => 'preFileDownload',
+            'installers.installPath' => 'installPath',
+            'installers.run' => 'runInstaller',
+            'commands.run' => 'runCommand',
+            'state.localPackages' => 'localPackages',
+            'repo.reset' => 'resetLocalRepository',
+            'repo.add' => 'addToLocalRepository',
+            'plugins.register' => 'registerPlugin',
+            'transaction.operations' => 'transactionOperations',
+        ];
+        foreach ($methods as $name => $method) {
+            $channel->register($name, static function ($params) use ($host, $method) {
+                return $host->{$method}(is_array($params) ? $params : []);
+            });
+        }
+    }
+
+    /** @param array{name: string, dev?: bool, flags?: array<string, mixed>} $params */
+    private function dispatchScript(array $params): int
+    {
+        return $this->composer()->getEventDispatcher()->dispatchScript($params['name'], $params['dev'] ?? true, [], $params['flags'] ?? []);
+    }
+
+    /** @param array{package: array} $params */
+    private function installPath(array $params): ?string
+    {
+        return $this->composer()->getInstallationManager()->getInstallPath($this->package($params['package']));
     }
 
     /**
@@ -92,7 +123,7 @@ final class ComposerHost
     }
 
     /** Empties the in-memory local repository, as at the start of a fresh install. Nothing is written. */
-    private function resetLocalRepository(): array
+    private function resetLocalRepository(array $params = []): array
     {
         $repository = $this->composer()->getRepositoryManager()->getLocalRepository();
         foreach ($repository->getCanonicalPackages() as $package) {
@@ -103,20 +134,31 @@ final class ComposerHost
     }
 
     /** Records a package Pico has put on disk, as an installer does before post-package-install. */
-    private function addToLocalRepository(array $package): array
+    /** @param array{package: array} $params */
+    private function addToLocalRepository(array $params): array
     {
-        $this->composer()->getRepositoryManager()->getLocalRepository()->addPackage($this->package($package));
+        $this->composer()->getRepositoryManager()->getLocalRepository()->addPackage($this->package($params['package']));
 
         return $this->localPackages();
     }
 
     /** Activates one plugin package right after Pico installs it, as Composer's PluginInstaller does. */
-    private function registerPlugin(array $data): array
+    /** @param array{package: array} $params */
+    private function registerPlugin(array $params): array
     {
+        $data = $params['package'];
         $package = $this->composer()->getRepositoryManager()->getLocalRepository()->findPackage($data['name'], '*') ?? $this->package($data);
-        $this->application()->activatePlugins(new ArgvInput(['composer', 'install']), fn () => $this->composer()->getPluginManager()->registerPackage($package, true));
+        $this->application()->activatePlugins(new ArgvInput(['composer', 'install']), function () use ($package): void {
+            $this->composer()->getPluginManager()->registerPackage($package, true);
+        });
 
-        return array_map(fn ($plugin): string => $plugin::class, $this->composer()->getPluginManager()->getPlugins());
+        return $this->pluginClasses();
+    }
+
+    /** @return list<string> */
+    private function pluginClasses(): array
+    {
+        return array_map('get_class', $this->composer()->getPluginManager()->getPlugins());
     }
 
     /**
@@ -129,10 +171,11 @@ final class ComposerHost
     {
         $transaction = new Transaction($this->packages($params['present']), $this->packages($params['result']));
 
-        return array_map(static fn (OperationInterface $operation): array => [
-            'kind' => $operation->getOperationType(),
-            'name' => ($operation instanceof UpdateOperation ? $operation->getTargetPackage() : $operation->getPackage())->getName(),
-        ], $transaction->getOperations());
+        return array_map(static function (OperationInterface $operation): array {
+            $package = $operation instanceof UpdateOperation ? $operation->getTargetPackage() : $operation->getPackage();
+
+            return ['kind' => $operation->getOperationType(), 'name' => $package->getName()];
+        }, $transaction->getOperations());
     }
 
     /**
@@ -165,7 +208,7 @@ final class ComposerHost
         $commands = array_merge($commands, $this->application->commandsAddedByPlugins());
 
         return [
-            'plugins' => array_map(fn ($plugin): string => $plugin::class, $this->composer()->getPluginManager()->getPlugins()),
+            'plugins' => $this->pluginClasses(),
             'commands' => array_values(array_unique($commands)),
         ];
     }
@@ -174,7 +217,9 @@ final class ComposerHost
     private function dispatchPackageEvent(array $params): int
     {
         $operation = $this->operation($params['operation']);
-        $operations = array_map(fn (array $other): OperationInterface => $this->operation($other), $params['operations'] ?? [$params['operation']]);
+        $operations = array_map(function (array $other): OperationInterface {
+            return $this->operation($other);
+        }, $params['operations'] ?? [$params['operation']]);
         $localRepository = $this->composer()->getRepositoryManager()->getLocalRepository();
 
         return $this->composer()->getEventDispatcher()->dispatchPackageEvent($params['name'], $params['dev'] ?? true, $localRepository, $operations, $operation);
@@ -201,11 +246,15 @@ final class ComposerHost
             [],
             $root->getReferences(),
             $this->packages($params['packages']),
-            [],
+            []
         );
         $this->composer()->getEventDispatcher()->dispatch($event->getName(), $event);
 
-        return array_map(fn (PackageInterface $package): array => (new ArrayDumper())->dump($package), array_values($event->getPackages()));
+        $dumper = new ArrayDumper();
+
+        return array_map(static function (PackageInterface $package) use ($dumper): array {
+            return $dumper->dump($package);
+        }, array_values($event->getPackages()));
     }
 
     /** @param array{url: string, package: array} $params */
@@ -223,11 +272,13 @@ final class ComposerHost
         $manager = $this->composer()->getInstallationManager();
         $repository = $this->composer()->getRepositoryManager()->getLocalRepository();
         $operation = $this->operation($params['operation']);
-        $promise = match (true) {
-            $operation instanceof InstallOperation => $manager->install($repository, $operation),
-            $operation instanceof UpdateOperation => $manager->update($repository, $operation),
-            $operation instanceof UninstallOperation => $manager->uninstall($repository, $operation),
-        };
+        if ($operation instanceof InstallOperation) {
+            $promise = $manager->install($repository, $operation);
+        } elseif ($operation instanceof UpdateOperation) {
+            $promise = $manager->update($repository, $operation);
+        } else {
+            $promise = $manager->uninstall($repository, $operation);
+        }
         if ($promise !== null) {
             $this->composer()->getLoop()->wait([$promise]);
         }
@@ -243,7 +294,7 @@ final class ComposerHost
         return $command->run(new ArrayInput(['command' => $params['name']] + ($params['args'] ?? [])), Factory::createOutput());
     }
 
-    private function localPackages(): array
+    private function localPackages(array $params = []): array
     {
         $packages = [];
         foreach ($this->composer()->getRepositoryManager()->getLocalRepository()->getCanonicalPackages() as $package) {
@@ -257,18 +308,24 @@ final class ComposerHost
     /** @param array{kind: string, package?: array, initial?: array, target?: array} $operation */
     private function operation(array $operation): OperationInterface
     {
-        return match ($operation['kind']) {
-            'install' => new InstallOperation($this->package($operation['package'])),
-            'update' => new UpdateOperation($this->package($operation['initial']), $this->package($operation['target'])),
-            'uninstall' => new UninstallOperation($this->package($operation['package'])),
-            default => throw new RuntimeException("Unknown operation {$operation['kind']}"),
-        };
+        switch ($operation['kind']) {
+            case 'install':
+                return new InstallOperation($this->package($operation['package']));
+            case 'update':
+                return new UpdateOperation($this->package($operation['initial']), $this->package($operation['target']));
+            case 'uninstall':
+                return new UninstallOperation($this->package($operation['package']));
+        }
+
+        throw new RuntimeException("Unknown operation {$operation['kind']}");
     }
 
     /** @param list<array> $packages @return list<PackageInterface> */
     private function packages(array $packages): array
     {
-        return array_map(fn (array $package): PackageInterface => $this->package($package), $packages);
+        return array_map(function (array $package): PackageInterface {
+            return $this->package($package);
+        }, $packages);
     }
 
     private function package(array $data): PackageInterface
@@ -278,11 +335,19 @@ final class ComposerHost
 
     private function composer(): Composer
     {
-        return $this->composer ?? throw new RuntimeException('composer.boot has not run');
+        if ($this->composer === null) {
+            throw new RuntimeException('composer.boot has not run');
+        }
+
+        return $this->composer;
     }
 
     private function application(): BridgeApplication
     {
-        return $this->application ?? throw new RuntimeException('plugins.load has not run');
+        if ($this->application === null) {
+            throw new RuntimeException('plugins.load has not run');
+        }
+
+        return $this->application;
     }
 }

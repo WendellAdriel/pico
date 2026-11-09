@@ -14,7 +14,7 @@ require __DIR__.'/ComposerHost.php';
 // Composer classes exist only after composer.boot loads the PHAR, so these load on first use.
 spl_autoload_register(static function (string $class): void {
     $file = __DIR__.'/'.substr($class, strlen('Pico\\Bridge\\')).'.php';
-    if (str_starts_with($class, 'Pico\\Bridge\\') && is_file($file)) {
+    if (strpos($class, 'Pico\\Bridge\\') === 0 && is_file($file)) {
         require $file;
     }
 });

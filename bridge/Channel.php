@@ -13,14 +13,19 @@ use Throwable;
  */
 final class Channel
 {
-    private int $nextId = 0;
+    /** @var int */
+    private $nextId = 0;
 
     /** @var array<string, callable(mixed, Channel): mixed> */
-    private array $methods = [];
+    private $methods = [];
+
+    /** @var resource */
+    private $socket;
 
     /** @param resource $socket */
-    public function __construct(private $socket)
+    public function __construct($socket)
     {
+        $this->socket = $socket;
     }
 
     public static function connect(string $address, string $token): self
@@ -52,8 +57,13 @@ final class Channel
         }
     }
 
-    /** Calls a Go handler and returns its result. A Go error is thrown as a GoError. */
-    public function call(string $method, mixed $params = null): mixed
+    /**
+     * Calls a Go handler and returns its result. A Go error is thrown as a GoError.
+     *
+     * @param mixed $params
+     * @return mixed
+     */
+    public function call(string $method, $params = null)
     {
         $id = ++$this->nextId;
         $this->write(['id' => $id, 'type' => 'call', 'method' => $method, 'params' => $params]);
@@ -89,7 +99,7 @@ final class Channel
             $this->write(['id' => $call['id'], 'type' => 'result', 'result' => $result]);
         } catch (Throwable $exception) {
             $this->write(['id' => $call['id'], 'type' => 'error', 'error' => [
-                'class' => $exception::class,
+                'class' => get_class($exception),
                 'message' => $exception->getMessage(),
             ]]);
         }
@@ -98,7 +108,11 @@ final class Channel
     /** @param array<string, mixed> $message */
     private function write(array $message): void
     {
-        $data = json_encode($message, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION);
+        // JSON_THROW_ON_ERROR needs PHP 7.3, and the bridge supports Composer's PHP 7.2.5 minimum.
+        $data = json_encode($message, JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION);
+        if ($data === false) {
+            throw new RuntimeException('Cannot encode a message for Pico: '.json_last_error_msg());
+        }
         $frame = pack('N', strlen($data)).$data;
         for ($written = 0; $written < strlen($frame); $written += $count) {
             $count = fwrite($this->socket, substr($frame, $written));
@@ -120,7 +134,12 @@ final class Channel
             throw new RuntimeException('Pico closed the connection mid-message');
         }
 
-        return json_decode($data, true, 512, JSON_THROW_ON_ERROR);
+        $message = json_decode($data, true, 512);
+        if (!is_array($message)) {
+            throw new RuntimeException('Pico sent a message that is not a JSON object: '.json_last_error_msg());
+        }
+
+        return $message;
     }
 
     private function readBytes(int $length): ?string

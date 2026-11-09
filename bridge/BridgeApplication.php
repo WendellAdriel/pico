@@ -13,11 +13,15 @@ use Symfony\Component\Console\Input\ArgvInput;
 /** The Composer Application that plugin commands run in, always holding Pico's Composer instance. */
 final class BridgeApplication extends Application
 {
-    /** @var list<string> */
-    private array $defaultCommands;
+    /** @var Composer */
+    private $picoComposer;
 
-    public function __construct(private Composer $picoComposer)
+    /** @var list<string> */
+    private $defaultCommands;
+
+    public function __construct(Composer $picoComposer)
     {
+        $this->picoComposer = $picoComposer;
         parent::__construct();
         $this->setAutoExit(false);
         $this->defaultCommands = array_keys($this->all());
