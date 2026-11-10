@@ -15,7 +15,7 @@ Pico is compared against Composer 2.11.2 (commit `12c820dbc3f030954b1d09f5884fcf
 | Global options | 11 | 8 | 3 | 0 | 0 |
 | composer.json properties | 39 | 2 | 37 | 0 | 0 |
 | Config keys | 61 | 2 | 59 | 0 | 0 |
-| Environment variables | 90 | 33 | 0 | 55 | 2 |
+| Environment variables | 90 | 34 | 0 | 54 | 2 |
 | composer.lock properties | 13 | 0 | 0 | 13 | 0 |
 | Repository types | 15 | 0 | 0 | 14 | 1 |
 | Downloaders | 13 | 0 | 0 | 13 | 0 |
@@ -35,6 +35,7 @@ These outputs differ from Composer on purpose.
 | Errors | A red block with the message, then the running command's full synopsis. Some errors name the PHP file and line that raised them, and `-v` adds the PHP exception class and a stack trace. | A framed box with the message, then the command's short usage and a hint to run `pico help COMMAND`. No PHP file names, exception classes, or traces. When `list NAMESPACE` names an unknown namespace, Pico prints only the error, without the start of the list. |
 | `config` in the terminal | Prints `[key] value` lines for `--list`, compact JSON for arrays and objects, and nothing after a change. | With colors on, `--list` shows settings in framed panels grouped by area, each with its value and source, defaults dimmed and credentials masked. Arrays and objects print as indented JSON, and `--source` adds a muted note. Piped or with `--no-ansi`, stdout matches Composer's. After a change, Pico prints one confirmation line on stderr that never shows a secret, and `-q` hides it. |
 | Parent directory and root messages | Symfony-styled lines about using a parent directory's composer.json and about running as root. | The same prompts, defaults, and exit codes, with Pico's wording and symbols on stderr. |
+| `composer`, `composer-plugin-api` and `composer-runtime-api` platform packages | Reports its own release and APIs: `composer` 2.11.2, `composer-plugin-api` 2.11.0, `composer-runtime-api` 2.2.2. | Reports the same versions as Composer 2.11.2, the release Pico targets, so packages that require them resolve the same way. |
 
 ## Commands
 
@@ -476,7 +477,7 @@ These outputs differ from Composer on purpose.
 | `autoload-dev` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 8. |
 | `bin` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 8. |
 | `config` | done | Merged over the global config with Composer's precedence, and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). |
-| `conflict` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 4. |
+| `conflict` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Takes effect in phase 6. |
 | `default-branch` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 5. |
 | `description` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 12. |
 | `dist` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 5. |
@@ -487,16 +488,16 @@ These outputs differ from Composer on purpose.
 | `keywords` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 12. |
 | `license` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 12. |
 | `minimum-stability` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 6. |
-| `name` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 4. |
-| `non-feature-branches` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 5. |
+| `name` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Loaded and checked as Composer's RootPackageLoader does (TestRootLoaderMatchesComposer). Takes effect in phase 6. |
+| `non-feature-branches` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Used for root version guessing as Composer uses it (TestGuesserMatchesComposer), except that patterns needing PCRE-only syntax, such as lookarounds or backreferences, are reported as errors (TestGuesserRejectsPatternsRE2CannotUse). Takes effect in phase 5. |
 | `php-ext` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
 | `prefer-stable` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 6. |
-| `provide` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 4. |
+| `provide` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Takes effect in phase 6. |
 | `readme` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
-| `replace` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 4. |
+| `replace` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Takes effect in phase 6. |
 | `repositories` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 5. |
-| `require` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 4. |
-| `require-dev` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 4. |
+| `require` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with stability flags, references, inline aliases and self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Takes effect in phase 6. |
+| `require-dev` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with stability flags, references, inline aliases and self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Takes effect in phase 6. |
 | `scripts` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 10. |
 | `scripts-aliases` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 10. |
 | `scripts-descriptions` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 10. |
@@ -506,7 +507,7 @@ These outputs differ from Composer on purpose.
 | `target-dir` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 8. |
 | `time` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
 | `type` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 8. |
-| `version` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 4. |
+| `version` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Loaded as Composer's RootPackageLoader loads it, falling back to COMPOSER_ROOT_VERSION and the git, fossil or svn checkout (TestRootLoaderMatchesComposer, TestGuesserMatchesComposer). Takes effect in phase 6. |
 
 ## Config keys
 
@@ -556,7 +557,7 @@ These outputs differ from Composer on purpose.
 | `lock` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 9. |
 | `notify-on-install` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
 | `optimize-autoloader` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
-| `platform` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 4. |
+| `platform` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Overrides and disabled packages apply to the platform repository as in Composer (TestRepositoryMatchesComposer). Takes effect in phase 6. |
 | `platform-check` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 9. |
 | `policy` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 11. |
 | `preferred-install` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 7. |
@@ -634,7 +635,7 @@ These outputs differ from Composer on purpose.
 | `COMPOSER_PREFER_LOWEST` | missing |  |
 | `COMPOSER_PREFER_STABLE` | missing |  |
 | `COMPOSER_PROCESS_TIMEOUT` | done | Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer). |
-| `COMPOSER_ROOT_VERSION` | missing |  |
+| `COMPOSER_ROOT_VERSION` | done | Read as Composer's RootPackageLoader reads it (TestRootLoaderMatchesComposer). |
 | `COMPOSER_RUNTIME_ENV` | missing |  |
 | `COMPOSER_SECURITY_BLOCKING_ABANDONED` | done | Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer). |
 | `COMPOSER_SELF_UPDATE_TARGET` | missing | Will apply to Pico's own binary, not composer.phar. |

@@ -34,5 +34,11 @@
         "composer": "Symfony-styled lines about using a parent directory's composer.json and about running as root.",
         "pico": "The same prompts, defaults, and exit codes, with Pico's wording and symbols on stderr.",
         "decision": "0008"
+    },
+    {
+        "behavior": "`composer`, `composer-plugin-api` and `composer-runtime-api` platform packages",
+        "composer": "Reports its own release and APIs: `composer` 2.11.2, `composer-plugin-api` 2.11.0, `composer-runtime-api` 2.2.2.",
+        "pico": "Reports the same versions as Composer 2.11.2, the release Pico targets, so packages that require them resolve the same way.",
+        "decision": "0003"
     }
 ]

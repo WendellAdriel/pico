@@ -306,7 +306,8 @@
     {
         "name": "COMPOSER_ROOT_VERSION",
         "phase": 4,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer's RootPackageLoader reads it (TestRootLoaderMatchesComposer)."
     },
     {
         "name": "COMPOSER_RUNTIME_ENV",

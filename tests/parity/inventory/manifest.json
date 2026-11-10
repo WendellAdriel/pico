@@ -49,9 +49,9 @@
     },
     {
         "name": "conflict",
-        "phase": 4,
+        "phase": 6,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 4."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Takes effect in phase 6."
     },
     {
         "name": "default-branch",
@@ -115,15 +115,15 @@
     },
     {
         "name": "name",
-        "phase": 4,
+        "phase": 6,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 4."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Loaded and checked as Composer's RootPackageLoader does (TestRootLoaderMatchesComposer). Takes effect in phase 6."
     },
     {
         "name": "non-feature-branches",
         "phase": 5,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 5."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Used for root version guessing as Composer uses it (TestGuesserMatchesComposer), except that patterns needing PCRE-only syntax, such as lookarounds or backreferences, are reported as errors (TestGuesserRejectsPatternsRE2CannotUse). Takes effect in phase 5."
     },
     {
         "name": "php-ext",
@@ -139,9 +139,9 @@
     },
     {
         "name": "provide",
-        "phase": 4,
+        "phase": 6,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 4."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Takes effect in phase 6."
     },
     {
         "name": "readme",
@@ -151,9 +151,9 @@
     },
     {
         "name": "replace",
-        "phase": 4,
+        "phase": 6,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 4."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Takes effect in phase 6."
     },
     {
         "name": "repositories",
@@ -163,15 +163,15 @@
     },
     {
         "name": "require",
-        "phase": 4,
+        "phase": 6,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 4."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with stability flags, references, inline aliases and self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Takes effect in phase 6."
     },
     {
         "name": "require-dev",
-        "phase": 4,
+        "phase": 6,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 4."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with stability flags, references, inline aliases and self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Takes effect in phase 6."
     },
     {
         "name": "scripts",
@@ -229,8 +229,8 @@
     },
     {
         "name": "version",
-        "phase": 4,
+        "phase": 6,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 4."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Loaded as Composer's RootPackageLoader loads it, falling back to COMPOSER_ROOT_VERSION and the git, fossil or svn checkout (TestRootLoaderMatchesComposer, TestGuesserMatchesComposer). Takes effect in phase 6."
     }
 ]
