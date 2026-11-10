@@ -9,6 +9,7 @@ import (
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 )
 
 // ErrCanceled means the person ended a prompt with Ctrl-C or Esc.
@@ -122,6 +123,8 @@ type promptModel struct {
 	secret   bool
 	done     bool
 	canceled bool
+	// width is the terminal width. The inline renderer cuts longer lines, so the view wraps at it.
+	width int
 }
 
 func newPromptModel(question string, secret bool) promptModel {
@@ -139,6 +142,9 @@ func (m promptModel) Init() tea.Cmd {
 }
 
 func (m promptModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if size, ok := msg.(tea.WindowSizeMsg); ok {
+		m.width = size.Width
+	}
 	if key, ok := msg.(tea.KeyPressMsg); ok {
 		switch key.String() {
 		case "enter":
@@ -160,7 +166,14 @@ func (m promptModel) View() tea.View {
 		if m.secret || m.canceled {
 			answer = ""
 		}
-		return tea.NewView(m.question + answer + "\n")
+		return tea.NewView(m.wrap(m.question+answer) + "\n")
 	}
-	return tea.NewView(m.question + m.input.View())
+	return tea.NewView(m.wrap(m.question + m.input.View()))
+}
+
+func (m promptModel) wrap(text string) string {
+	if m.width <= 0 {
+		return text
+	}
+	return ansi.Wrap(text, m.width, "")
 }

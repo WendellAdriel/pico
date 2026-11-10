@@ -29,6 +29,22 @@ func TestPromptModelReturnsTheTypedAnswer(t *testing.T) {
 	}
 }
 
+func TestPromptWrapsAQuestionWiderThanTheTerminal(t *testing.T) {
+	var m tea.Model = newPromptModel("Use the composer.json in /a/very/long/project/path? (Y/n) ", false)
+	m, _ = m.Update(tea.WindowSizeMsg{Width: 30, Height: 10})
+	m = typeText(m, "y")
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	view := m.View().Content
+	for line := range strings.SplitSeq(strings.TrimSuffix(view, "\n"), "\n") {
+		if len(line) > 30 {
+			t.Errorf("line %q is wider than the terminal", line)
+		}
+	}
+	if !strings.Contains(view, "(Y/n)") || !strings.HasSuffix(view, "y\n") {
+		t.Errorf("view %q lost part of the question or the answer", view)
+	}
+}
+
 func TestSecretPromptNeverShowsTheAnswer(t *testing.T) {
 	var m tea.Model = newPromptModel("Token: ", true)
 	m = typeText(m, "s3cret")
