@@ -17,6 +17,18 @@ linters:
     - noctx
     - nilerr
   settings:
+    staticcheck:
+      checks:
+        - all
+        # Defaults that Pico keeps off.
+        - -ST1000
+        - -ST1003
+        - -ST1016
+        - -ST1020
+        - -ST1021
+        - -ST1022
+        # Pico repeats Composer's messages word for word, and they start with capitals.
+        - -ST1005
     gosec:
       excludes:
         # Pico reads and writes project, vendor, and store paths chosen by the user's project, and
