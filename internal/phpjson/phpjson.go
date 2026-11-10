@@ -8,7 +8,6 @@ import (
 	"math"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 )
 
 // Value is a JSON value that keeps object key order and the original text of numbers,
@@ -191,21 +190,48 @@ func phpNumber(text string) string {
 	if err != nil {
 		return text
 	}
+	return FormatFloat(f, false)
+}
+
+// FormatFloat prints a float as json_encode and var_export do with serialize_precision -1: the shortest
+// digits that round-trip, in exponent form like zend_gcvt past 17 digits. upper selects var_export's "E".
+func FormatFloat(f float64, upper bool) string {
+	e := "e"
+	if upper {
+		e = "E"
+	}
+	return gcvt(f, -1, 17, e)
+}
+
+// FormatFloatString prints a float as PHP's string conversion does, with the default precision of 14.
+func FormatFloatString(f float64) string {
+	return gcvt(f, 14, 14, "E")
+}
+
+// gcvt follows php_gcvt: digits significant digits (-1 for the shortest round trip), exponent form when
+// the decimal point falls past limit digits or before 1e-4.
+func gcvt(f float64, digits, limit int, e string) string {
 	sign := ""
 	if math.Signbit(f) {
 		sign, f = "-", -f
 	}
-	// Shortest digits that round-trip, as d.ddde±x; decpt is where the decimal point falls after the first digit.
-	mantissa, exponent, _ := strings.Cut(strconv.FormatFloat(f, 'e', -1, 64), "e")
-	digits := strings.Replace(mantissa, ".", "", 1)
-	exp, _ := strconv.Atoi(exponent)
-	decpt := exp + 1
 	if f == 0 {
 		return sign + "0"
 	}
-	// PHP's gcvt switches to exponent form past 17 digits before the point or below 1e-4.
-	if decpt > 17 || decpt < -3 {
-		fraction := digits[1:]
+	precision := -1
+	if digits > 0 {
+		precision = digits - 1
+	}
+	mantissa, exponent, _ := strings.Cut(strconv.FormatFloat(f, 'e', precision, 64), "e")
+	significant := strings.TrimRight(strings.Replace(mantissa, ".", "", 1), "0")
+	if significant == "" {
+		significant = "0"
+	}
+	exp, _ := strconv.Atoi(exponent)
+	// decpt is where the decimal point falls after the first digit, as zend_dtoa reports it.
+	decpt := exp + 1
+	if decpt > limit || decpt < -3 {
+		fraction := significant[1:]
 		if fraction == "" {
 			fraction = "0"
 		}
@@ -213,15 +239,15 @@ func phpNumber(text string) string {
 		if exp < 0 {
 			expSign, exp = "-", -exp
 		}
-		return sign + digits[:1] + "." + fraction + "e" + expSign + strconv.Itoa(exp)
+		return sign + significant[:1] + "." + fraction + e + expSign + strconv.Itoa(exp)
 	}
 	switch {
 	case decpt <= 0:
-		return sign + "0." + strings.Repeat("0", -decpt) + digits
-	case decpt >= len(digits):
-		return sign + digits + strings.Repeat("0", decpt-len(digits))
+		return sign + "0." + strings.Repeat("0", -decpt) + significant
+	case decpt >= len(significant):
+		return sign + significant + strings.Repeat("0", decpt-len(significant))
 	default:
-		return sign + digits[:decpt] + "." + digits[decpt:]
+		return sign + significant[:decpt] + "." + significant[decpt:]
 	}
 }
 
@@ -253,35 +279,9 @@ func writeScalar(b *strings.Builder, v Value, unescaped bool) {
 // WriteString follows PHP's json_encode escaping. With unescaped set it matches JSON_UNESCAPED_SLASHES |
 // JSON_UNESCAPED_UNICODE, which still escapes U+2028 and U+2029.
 func WriteString(b *strings.Builder, s string, unescaped bool) {
-	b.WriteByte('"')
-	for _, r := range s {
-		switch {
-		case r == '"':
-			b.WriteString(`\"`)
-		case r == '\\':
-			b.WriteString(`\\`)
-		case r == '/' && !unescaped:
-			b.WriteString(`\/`)
-		case r == '\b':
-			b.WriteString(`\b`)
-		case r == '\f':
-			b.WriteString(`\f`)
-		case r == '\n':
-			b.WriteString(`\n`)
-		case r == '\r':
-			b.WriteString(`\r`)
-		case r == '\t':
-			b.WriteString(`\t`)
-		case r < 0x20, r == 0x2028, r == 0x2029:
-			fmt.Fprintf(b, `\u%04x`, r)
-		case r < utf8.RuneSelf || unescaped:
-			b.WriteRune(r)
-		case r > 0xFFFF:
-			r -= 0x10000
-			fmt.Fprintf(b, `\u%04x\u%04x`, 0xD800+(r>>10), 0xDC00+(r&0x3FF))
-		default:
-			fmt.Fprintf(b, `\u%04x`, r)
-		}
+	var flags Flags
+	if unescaped {
+		flags = UnescapedSlashes | UnescapedUnicode
 	}
-	b.WriteByte('"')
+	writeStringFlags(b, s, flags)
 }
