@@ -1,308 +1,368 @@
 [
     {
         "name": "allow-missing-requirements",
-        "phase": 3,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "allow-plugins",
-        "phase": 3,
-        "status": "missing"
+        "phase": 11,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 11."
     },
     {
         "name": "apcu-autoloader",
-        "phase": 3,
-        "status": "missing"
+        "phase": 8,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8."
     },
     {
         "name": "archive-dir",
-        "phase": 3,
-        "status": "missing"
+        "phase": 12,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 12."
     },
     {
         "name": "archive-format",
-        "phase": 3,
-        "status": "missing"
+        "phase": 12,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 12."
     },
     {
         "name": "audit",
-        "phase": 3,
-        "status": "missing"
+        "phase": 11,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 11."
     },
     {
         "name": "autoloader-suffix",
-        "phase": 3,
-        "status": "missing"
+        "phase": 8,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8."
     },
     {
         "name": "bearer",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "bin-compat",
-        "phase": 3,
-        "status": "missing"
+        "phase": 8,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8."
     },
     {
         "name": "bin-dir",
-        "phase": 3,
-        "status": "missing"
+        "phase": 8,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8."
     },
     {
         "name": "bitbucket-expose-hostname",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "bitbucket-oauth",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "bump-after-update",
-        "phase": 3,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "cache-dir",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "cache-files-dir",
-        "phase": 3,
-        "status": "missing"
+        "phase": 7,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 7."
     },
     {
         "name": "cache-files-maxsize",
-        "phase": 3,
-        "status": "missing"
+        "phase": 7,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 7."
     },
     {
         "name": "cache-files-ttl",
-        "phase": 3,
-        "status": "missing"
+        "phase": 7,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 7."
     },
     {
         "name": "cache-read-only",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "cache-repo-dir",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "cache-ttl",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "cache-vcs-dir",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "cafile",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "capath",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "classmap-authoritative",
-        "phase": 3,
-        "status": "missing"
+        "phase": 8,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8."
     },
     {
         "name": "client-certificate",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "custom-headers",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "data-dir",
-        "phase": 3,
-        "status": "missing"
+        "phase": 12,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 12."
     },
     {
         "name": "disable-tls",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "discard-changes",
-        "phase": 3,
-        "status": "missing"
+        "phase": 8,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8."
     },
     {
         "name": "forgejo-domains",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "forgejo-token",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "github-domains",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "github-expose-hostname",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "github-oauth",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "github-protocols",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "gitlab-domains",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "gitlab-oauth",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "gitlab-protocol",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "gitlab-token",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "htaccess-protect",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Pico writes the .htaccess files Composer writes."
     },
     {
         "name": "http-basic",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "lock",
-        "phase": 3,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "notify-on-install",
-        "phase": 3,
-        "status": "missing"
+        "phase": 8,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8."
     },
     {
         "name": "optimize-autoloader",
-        "phase": 3,
-        "status": "missing"
+        "phase": 8,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8."
     },
     {
         "name": "platform",
-        "phase": 3,
-        "status": "missing"
+        "phase": 4,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 4."
     },
     {
         "name": "platform-check",
-        "phase": 3,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "policy",
-        "phase": 3,
-        "status": "missing"
+        "phase": 11,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 11."
     },
     {
         "name": "preferred-install",
-        "phase": 3,
-        "status": "missing"
+        "phase": 7,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 7."
     },
     {
         "name": "prepend-autoloader",
-        "phase": 3,
-        "status": "missing"
+        "phase": 8,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8."
     },
     {
         "name": "process-timeout",
-        "phase": 3,
-        "status": "missing"
+        "phase": 10,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 10."
     },
     {
         "name": "secure-http",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "secure-svn-domains",
-        "phase": 3,
-        "status": "missing"
+        "phase": 12,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 12."
     },
     {
         "name": "sort-packages",
-        "phase": 3,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "source-fallback",
-        "phase": 3,
-        "status": "missing",
-        "notes": "Composer 2.11.0-RC1 announced its removal, but 2.11.1 still reads it. Pico will follow what Composer actually does."
+        "phase": 7,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 7."
     },
     {
         "name": "store-auths",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "strict-psr-autoloader",
-        "phase": 3,
-        "status": "missing"
+        "phase": 8,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8."
     },
     {
         "name": "update-with-minimal-changes",
-        "phase": 3,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "use-github-api",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "use-include-path",
-        "phase": 3,
-        "status": "missing"
+        "phase": 8,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8."
     },
     {
         "name": "use-parent-dir",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Pico looks for composer.json in parent directories as Composer does."
     },
     {
         "name": "vendor-dir",
-        "phase": 3,
-        "status": "missing"
+        "phase": 8,
+        "status": "partial",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8."
     }
 ]

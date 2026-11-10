@@ -2,196 +2,235 @@
     {
         "name": "_comment",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Composer ignores it otherwise."
     },
     {
         "name": "abandoned",
-        "phase": 3,
-        "status": "missing"
+        "phase": 12,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12."
     },
     {
         "name": "archive",
-        "phase": 3,
-        "status": "missing"
+        "phase": 12,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12."
     },
     {
         "name": "authors",
-        "phase": 3,
-        "status": "missing"
+        "phase": 12,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12."
     },
     {
         "name": "autoload",
-        "phase": 3,
-        "status": "missing"
+        "phase": 8,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 8."
     },
     {
         "name": "autoload-dev",
-        "phase": 3,
-        "status": "missing"
+        "phase": 8,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 8."
     },
     {
         "name": "bin",
-        "phase": 3,
-        "status": "missing"
+        "phase": 8,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 8."
     },
     {
         "name": "config",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Merged over the global config with Composer's precedence, and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer)."
     },
     {
         "name": "conflict",
-        "phase": 3,
-        "status": "missing"
+        "phase": 4,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 4."
     },
     {
         "name": "default-branch",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "description",
-        "phase": 3,
-        "status": "missing"
+        "phase": 12,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 12."
     },
     {
         "name": "dist",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "extra",
-        "phase": 3,
-        "status": "missing"
+        "phase": 11,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 11."
     },
     {
         "name": "funding",
-        "phase": 3,
-        "status": "missing"
+        "phase": 12,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12."
     },
     {
         "name": "homepage",
-        "phase": 3,
-        "status": "missing"
+        "phase": 12,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 12."
     },
     {
         "name": "include-path",
-        "phase": 3,
-        "status": "missing"
+        "phase": 8,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 8."
     },
     {
         "name": "keywords",
-        "phase": 3,
-        "status": "missing"
+        "phase": 12,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 12."
     },
     {
         "name": "license",
-        "phase": 3,
-        "status": "missing"
+        "phase": 12,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 12."
     },
     {
         "name": "minimum-stability",
-        "phase": 3,
-        "status": "missing"
+        "phase": 6,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 6."
     },
     {
         "name": "name",
-        "phase": 3,
-        "status": "missing"
+        "phase": 4,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 4."
     },
     {
         "name": "non-feature-branches",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "php-ext",
-        "phase": 3,
-        "status": "missing"
+        "phase": 12,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12."
     },
     {
         "name": "prefer-stable",
-        "phase": 3,
-        "status": "missing"
+        "phase": 6,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 6."
     },
     {
         "name": "provide",
-        "phase": 3,
-        "status": "missing"
+        "phase": 4,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 4."
     },
     {
         "name": "readme",
-        "phase": 3,
-        "status": "missing"
+        "phase": 12,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12."
     },
     {
         "name": "replace",
-        "phase": 3,
-        "status": "missing"
+        "phase": 4,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 4."
     },
     {
         "name": "repositories",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "require",
-        "phase": 3,
-        "status": "missing"
+        "phase": 4,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 4."
     },
     {
         "name": "require-dev",
-        "phase": 3,
-        "status": "missing"
+        "phase": 4,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 4."
     },
     {
         "name": "scripts",
-        "phase": 3,
-        "status": "missing"
+        "phase": 10,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 10."
     },
     {
         "name": "scripts-aliases",
-        "phase": 3,
-        "status": "missing"
+        "phase": 10,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 10."
     },
     {
         "name": "scripts-descriptions",
-        "phase": 3,
-        "status": "missing"
+        "phase": 10,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 10."
     },
     {
         "name": "source",
-        "phase": 3,
-        "status": "missing"
+        "phase": 5,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 5."
     },
     {
         "name": "suggest",
-        "phase": 3,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "support",
-        "phase": 3,
-        "status": "missing"
+        "phase": 12,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12."
     },
     {
         "name": "target-dir",
-        "phase": 3,
-        "status": "missing"
+        "phase": 8,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 8."
     },
     {
         "name": "time",
-        "phase": 3,
-        "status": "missing"
+        "phase": 12,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12."
     },
     {
         "name": "type",
-        "phase": 3,
-        "status": "missing"
+        "phase": 8,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 8."
     },
     {
         "name": "version",
-        "phase": 3,
-        "status": "missing"
+        "phase": 4,
+        "status": "partial",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 4."
     }
 ]

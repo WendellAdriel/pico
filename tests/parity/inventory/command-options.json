@@ -126,58 +126,60 @@
     },
     {
         "name": "config --absolute",
-        "phase": 12,
-        "status": "missing"
+        "phase": 3,
+        "status": "done"
     },
     {
         "name": "config --append",
-        "phase": 12,
-        "status": "missing"
+        "phase": 3,
+        "status": "done"
     },
     {
         "name": "config --auth",
-        "phase": 12,
-        "status": "missing"
+        "phase": 3,
+        "status": "done",
+        "notes": "Opens $EDITOR or the first editor found, as Composer does (TestConfigEditorOpensTheConfigOrAuthFile)."
     },
     {
         "name": "config --editor",
-        "phase": 12,
-        "status": "missing"
+        "phase": 3,
+        "status": "done",
+        "notes": "Opens $EDITOR or the first editor found, as Composer does (TestConfigEditorOpensTheConfigOrAuthFile)."
     },
     {
         "name": "config --file",
-        "phase": 12,
-        "status": "missing"
+        "phase": 3,
+        "status": "done"
     },
     {
         "name": "config --global",
-        "phase": 12,
-        "status": "missing"
+        "phase": 3,
+        "status": "done"
     },
     {
         "name": "config --json",
-        "phase": 12,
-        "status": "missing"
+        "phase": 3,
+        "status": "done"
     },
     {
         "name": "config --list",
-        "phase": 12,
-        "status": "missing"
+        "phase": 3,
+        "status": "done"
     },
     {
         "name": "config --merge",
-        "phase": 12,
-        "status": "missing"
+        "phase": 3,
+        "status": "done"
     },
     {
         "name": "config --source",
-        "phase": 12,
-        "status": "missing"
+        "phase": 3,
+        "status": "done"
     },
     {
         "name": "config --unset",
-        "phase": 12,
-        "status": "missing"
+        "phase": 3,
+        "status": "done"
     },
     {
         "name": "create-project --add-repository",

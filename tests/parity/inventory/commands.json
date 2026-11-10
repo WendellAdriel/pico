@@ -47,8 +47,9 @@
     },
     {
         "name": "config",
-        "phase": 12,
-        "status": "missing"
+        "phase": 3,
+        "status": "done",
+        "notes": "Stdout, exit codes and written files match Composer in TestConfigMatchesComposer. Error messages use Pico's wording and layout."
     },
     {
         "name": "create-project",

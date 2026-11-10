@@ -4,7 +4,7 @@ import "strings"
 
 // commandPhases maps each Composer command to the plan phase that delivers it. Unlisted commands land in Phase 12.
 var commandPhases = map[string]int{
-	"help": 2, "list": 2,
+	"help": 2, "list": 2, "config": 3,
 	"install": 9, "update": 9, "require": 9, "remove": 9, "reinstall": 9, "dump-autoload": 9,
 	"check-platform-reqs": 9, "validate": 9, "show": 9,
 	"run-script": 10,

@@ -26,13 +26,13 @@
     },
     {
         "name": "config <setting-key>",
-        "phase": 12,
-        "status": "missing"
+        "phase": 3,
+        "status": "done"
     },
     {
         "name": "config <setting-value>",
-        "phase": 12,
-        "status": "missing"
+        "phase": 3,
+        "status": "done"
     },
     {
         "name": "create-project <directory>",

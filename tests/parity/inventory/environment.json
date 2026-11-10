@@ -2,215 +2,238 @@
     {
         "name": "APPDATA",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Home directory on Windows (TestWindowsHomeCacheAndDataDirectories)."
     },
     {
         "name": "CI",
-        "phase": 3,
+        "phase": 5,
         "status": "missing"
     },
     {
         "name": "COMPOSER",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer)."
     },
     {
         "name": "COMPOSER_ALLOW_SUPERUSER",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Skips the root checks (TestAllowedSuperuserSkipsRootChecks)."
     },
     {
         "name": "COMPOSER_ALLOW_UNSAFE_PHAR_METADATA",
-        "phase": 3,
+        "phase": 16,
         "status": "missing",
         "notes": "Controls PHAR handling in Composer's own PHP process. Its meaning for Pico is not decided yet."
     },
     {
         "name": "COMPOSER_ALLOW_XDEBUG",
-        "phase": 3,
+        "phase": 16,
         "status": "missing",
         "notes": "Controls Composer's own PHP process. Its meaning for Pico is not decided yet."
     },
     {
         "name": "COMPOSER_AUDIT_ABANDONED",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer)."
     },
     {
         "name": "COMPOSER_AUTH",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer)."
     },
     {
         "name": "COMPOSER_BINARY",
-        "phase": 3,
+        "phase": 10,
         "status": "missing"
     },
     {
         "name": "COMPOSER_BIN_COMPAT",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer)."
     },
     {
         "name": "COMPOSER_BIN_DIR",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer)."
     },
     {
         "name": "COMPOSER_CACHE_DIR",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer)."
     },
     {
         "name": "COMPOSER_CACHE_FILES_DIR",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer)."
     },
     {
         "name": "COMPOSER_CACHE_READ_ONLY",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer)."
     },
     {
         "name": "COMPOSER_CACHE_REPO_DIR",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer)."
     },
     {
         "name": "COMPOSER_CACHE_VCS_DIR",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer)."
     },
     {
         "name": "COMPOSER_CAFILE",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer)."
     },
     {
         "name": "COMPOSER_CAPATH",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer)."
     },
     {
         "name": "COMPOSER_DATA_DIR",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer)."
     },
     {
         "name": "COMPOSER_DEBUG_EVENTS",
-        "phase": 3,
+        "phase": 10,
         "status": "missing"
     },
     {
         "name": "COMPOSER_DEFAULT_AUTHOR",
-        "phase": 3,
+        "phase": 12,
         "status": "missing"
     },
     {
         "name": "COMPOSER_DEFAULT_EMAIL",
-        "phase": 3,
+        "phase": 12,
         "status": "missing"
     },
     {
         "name": "COMPOSER_DEFAULT_LICENSE",
-        "phase": 3,
+        "phase": 12,
         "status": "missing"
     },
     {
         "name": "COMPOSER_DEFAULT_VENDOR",
-        "phase": 3,
+        "phase": 12,
         "status": "missing"
     },
     {
         "name": "COMPOSER_DEV_MODE",
-        "phase": 3,
+        "phase": 10,
         "status": "missing"
     },
     {
         "name": "COMPOSER_DISABLE_NETWORK",
-        "phase": 3,
+        "phase": 5,
         "status": "missing"
     },
     {
         "name": "COMPOSER_DISABLE_XDEBUG_WARN",
-        "phase": 3,
+        "phase": 16,
         "status": "missing",
         "notes": "Controls Composer's own PHP process. Its meaning for Pico is not decided yet."
     },
     {
         "name": "COMPOSER_DISCARD_CHANGES",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer)."
     },
     {
         "name": "COMPOSER_FUND",
-        "phase": 3,
+        "phase": 9,
         "status": "missing"
     },
     {
         "name": "COMPOSER_HOME",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer)."
     },
     {
         "name": "COMPOSER_HTACCESS_PROTECT",
         "phase": 3,
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer)."
+    },
+    {
+        "name": "COMPOSER_HTTP_STALL_TIMEOUT",
+        "phase": 5,
         "status": "missing"
     },
     {
         "name": "COMPOSER_IGNORE_PLATFORM_REQ",
-        "phase": 3,
+        "phase": 9,
         "status": "missing"
     },
     {
         "name": "COMPOSER_IGNORE_PLATFORM_REQS",
-        "phase": 3,
+        "phase": 9,
         "status": "missing"
     },
     {
         "name": "COMPOSER_IPRESOLVE",
-        "phase": 3,
+        "phase": 5,
         "status": "missing"
     },
     {
         "name": "COMPOSER_MAX_PARALLEL_HTTP",
-        "phase": 3,
+        "phase": 5,
         "status": "missing"
     },
     {
         "name": "COMPOSER_MAX_PARALLEL_PROCESSES",
-        "phase": 3,
+        "phase": 8,
         "status": "missing"
     },
     {
         "name": "COMPOSER_MEMORY_LIMIT",
-        "phase": 3,
+        "phase": 16,
         "status": "missing",
         "notes": "Controls Composer's own PHP process. Its meaning for Pico is not decided yet."
     },
     {
         "name": "COMPOSER_MINIMAL_CHANGES",
-        "phase": 3,
+        "phase": 9,
         "status": "missing"
     },
     {
         "name": "COMPOSER_MIRROR_PATH_REPOS",
-        "phase": 3,
+        "phase": 8,
         "status": "missing"
     },
     {
         "name": "COMPOSER_NO_AUDIT",
-        "phase": 3,
+        "phase": 9,
         "status": "missing"
     },
     {
         "name": "COMPOSER_NO_BLOCKING",
-        "phase": 3,
+        "phase": 11,
         "status": "missing"
     },
     {
         "name": "COMPOSER_NO_DEV",
-        "phase": 3,
+        "phase": 9,
         "status": "missing"
     },
     {
@@ -220,93 +243,96 @@
     },
     {
         "name": "COMPOSER_NO_SECURITY_BLOCKING",
-        "phase": 3,
+        "phase": 11,
         "status": "missing"
     },
     {
         "name": "COMPOSER_POLICY",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer)."
     },
     {
         "name": "COMPOSER_POLICY_ABANDONED_BLOCK",
-        "phase": 3,
+        "phase": 11,
         "status": "missing"
     },
     {
         "name": "COMPOSER_POLICY_ADVISORIES_BLOCK",
-        "phase": 3,
+        "phase": 11,
         "status": "missing"
     },
     {
         "name": "COMPOSER_POLICY_COOLDOWN_BLOCK",
-        "phase": 3,
+        "phase": 11,
         "status": "missing"
     },
     {
         "name": "COMPOSER_POLICY_COOLDOWN_PERIOD",
-        "phase": 3,
+        "phase": 11,
         "status": "missing"
     },
     {
         "name": "COMPOSER_POLICY_MALWARE_BLOCK",
-        "phase": 3,
+        "phase": 11,
         "status": "missing"
     },
     {
         "name": "COMPOSER_POOL_OPTIMIZER",
-        "phase": 3,
+        "phase": 9,
         "status": "missing"
     },
     {
         "name": "COMPOSER_PREFER_DEV_OVER_PRERELEASE",
-        "phase": 3,
+        "phase": 6,
         "status": "missing"
     },
     {
         "name": "COMPOSER_PREFER_LOWEST",
-        "phase": 3,
+        "phase": 9,
         "status": "missing"
     },
     {
         "name": "COMPOSER_PREFER_STABLE",
-        "phase": 3,
+        "phase": 9,
         "status": "missing"
     },
     {
         "name": "COMPOSER_PROCESS_TIMEOUT",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer)."
     },
     {
         "name": "COMPOSER_ROOT_VERSION",
-        "phase": 3,
+        "phase": 4,
         "status": "missing"
     },
     {
         "name": "COMPOSER_RUNTIME_ENV",
-        "phase": 3,
+        "phase": 7,
         "status": "missing"
     },
     {
         "name": "COMPOSER_SECURITY_BLOCKING_ABANDONED",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer)."
     },
     {
         "name": "COMPOSER_SELF_UPDATE_TARGET",
-        "phase": 3,
+        "phase": 12,
         "status": "missing",
         "notes": "Will apply to Pico's own binary, not composer.phar."
     },
     {
         "name": "COMPOSER_SKIP_SCRIPTS",
-        "phase": 3,
+        "phase": 10,
         "status": "missing"
     },
     {
         "name": "COMPOSER_TERMINAL_STATUS",
-        "phase": 3,
+        "phase": 9,
         "status": "missing"
     },
     {
@@ -324,92 +350,96 @@
     {
         "name": "COMPOSER_VENDOR_DIR",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer)."
     },
     {
         "name": "COMPOSER_WITH_ALL_DEPENDENCIES",
-        "phase": 3,
+        "phase": 9,
         "status": "missing"
     },
     {
         "name": "COMPOSER_WITH_DEPENDENCIES",
-        "phase": 3,
+        "phase": 9,
         "status": "missing"
     },
     {
         "name": "DYLD_LIBRARY_PATH",
-        "phase": 3,
+        "phase": 5,
         "status": "missing"
     },
     {
         "name": "EDITOR",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Used by `pico config --editor` (TestConfigEditorOpensTheConfigOrAuthFile)."
     },
     {
         "name": "GITHUB_ACTIONS",
         "phase": 3,
-        "status": "partial",
-        "notes": "Errors get a ::error annotation. File and line annotations for composer.json parse errors arrive in phase 3."
+        "status": "done",
+        "notes": "Errors get a ::error annotation, and an invalid composer.json gets its file and line, as in Composer (TestConfigMatchesComposer)."
     },
     {
         "name": "GIT_ASKPASS",
-        "phase": 3,
+        "phase": 5,
         "status": "missing"
     },
     {
         "name": "GIT_DIR",
-        "phase": 3,
+        "phase": 5,
         "status": "missing"
     },
     {
         "name": "GIT_TERMINAL_PROMPT",
-        "phase": 3,
+        "phase": 5,
         "status": "missing"
     },
     {
         "name": "GIT_WORK_TREE",
-        "phase": 3,
+        "phase": 5,
         "status": "missing"
     },
     {
         "name": "HOME",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer)."
     },
     {
         "name": "HTTPS_PROXY_REQUEST_FULLURI",
-        "phase": 3,
+        "phase": 5,
         "status": "missing"
     },
     {
         "name": "HTTP_PROXY",
-        "phase": 3,
+        "phase": 5,
         "status": "missing"
     },
     {
         "name": "HTTP_PROXY_REQUEST_FULLURI",
-        "phase": 3,
+        "phase": 5,
         "status": "missing"
     },
     {
         "name": "LANGUAGE",
-        "phase": 3,
+        "phase": 5,
         "status": "missing"
     },
     {
         "name": "LOCALAPPDATA",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Cache directory on Windows (TestWindowsHomeCacheAndDataDirectories)."
     },
     {
         "name": "NO_PROXY",
-        "phase": 3,
+        "phase": 5,
         "status": "missing"
     },
     {
         "name": "PHP_BINARY",
-        "phase": 3,
+        "phase": 10,
         "status": "missing"
     },
     {
@@ -420,36 +450,41 @@
     {
         "name": "SUDO_UID",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Pico clears that user's sudo credentials when running as root (TestRootAbortsListWithoutInteraction)."
     },
     {
         "name": "USERPROFILE",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "User directory on Windows (TestWindowsHomeCacheAndDataDirectories)."
     },
     {
         "name": "XDG_CACHE_HOME",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer)."
     },
     {
         "name": "XDG_CONFIG_HOME",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer)."
     },
     {
         "name": "XDG_DATA_HOME",
         "phase": 3,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer)."
     },
     {
         "name": "http_proxy",
-        "phase": 3,
+        "phase": 5,
         "status": "missing"
     },
     {
         "name": "no_proxy",
-        "phase": 3,
+        "phase": 5,
         "status": "missing"
     }
 ]

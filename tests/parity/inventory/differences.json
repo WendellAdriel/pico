@@ -1,13 +1,13 @@
 [
     {
         "behavior": "`--version`",
-        "composer": "Prints `Composer version 2.11.1 DATE` on stdout, then the PHP version and a hint about `diagnose` on stderr.",
+        "composer": "Prints `Composer version 2.11.2 DATE` on stdout, then the PHP version and a hint about `diagnose` on stderr.",
         "pico": "In a color terminal, draws the Pico logo and a box with the version, build date, and targeted Composer release. Piped or with `--no-ansi`, prints one line on stdout, `Pico version VERSION DATE`. Nothing goes to stderr, and Pico does not look for PHP to answer.",
         "decision": "0003"
     },
     {
         "behavior": "`list` and `help` in the terminal",
-        "composer": "Symfony Console's text layout: the Composer logo, `Composer version 2.11.1 DATE`, and yellow and green sections.",
+        "composer": "Symfony Console's text layout: the Composer logo, `Composer version 2.11.2 DATE`, and yellow and green sections.",
         "pico": "Pico's own layout. `list` groups commands by purpose (Dependencies, Inspect, Project, Configuration, Pico) in framed panels, one line per command, and leaves the global options to `help`. `help` shows usage, arguments, options, global options, and the longer help text in framed panels. `--raw` keeps Composer's one-line-per-command list. The json, xml, and md formats keep Composer's structure and name the application `Pico`.",
         "decision": "0001"
     },
@@ -22,5 +22,17 @@
         "composer": "A red block with the message, then the running command's full synopsis. Some errors name the PHP file and line that raised them, and `-v` adds the PHP exception class and a stack trace.",
         "pico": "A framed box with the message, then the command's short usage and a hint to run `pico help COMMAND`. No PHP file names, exception classes, or traces. When `list NAMESPACE` names an unknown namespace, Pico prints only the error, without the start of the list.",
         "decision": "0001"
+    },
+    {
+        "behavior": "`config` in the terminal",
+        "composer": "Prints `[key] value` lines for `--list`, compact JSON for arrays and objects, and nothing after a change.",
+        "pico": "With colors on, `--list` shows settings in framed panels grouped by area, each with its value and source, defaults dimmed and credentials masked. Arrays and objects print as indented JSON, and `--source` adds a muted note. Piped or with `--no-ansi`, stdout matches Composer's. After a change, Pico prints one confirmation line on stderr that never shows a secret, and `-q` hides it.",
+        "decision": "0008"
+    },
+    {
+        "behavior": "Parent directory and root messages",
+        "composer": "Symfony-styled lines about using a parent directory's composer.json and about running as root.",
+        "pico": "The same prompts, defaults, and exit codes, with Pico's wording and symbols on stderr.",
+        "decision": "0008"
     }
 ]
