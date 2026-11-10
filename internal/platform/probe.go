@@ -1,0 +1,185 @@
+// Package platform ports Composer's platform repository: the php, ext-*, lib-* and composer packages
+// a PHP runtime provides, probed from that runtime and adjusted by config.platform.
+package platform
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"os/exec"
+	"runtime"
+	"strings"
+
+	"github.com/WendellAdriel/pico/internal/phpjson"
+)
+
+// Facts is what Composer's Runtime reads from PHP: constants, extensions and a few library calls.
+type Facts struct {
+	// PHPVersionID is the probed PHP's PHP_VERSION_ID, which decides whether MB_ONIGURUMA_VERSION is read.
+	PHPVersionID int64
+	// Constants holds the defined constants Composer reads, class constants as "Class::NAME".
+	Constants         *phpjson.Array
+	Extensions        []string
+	ExtensionVersions map[string]string
+	// ExtensionInfo is ReflectionExtension::info() text for the extensions Composer parses it for.
+	ExtensionInfo         map[string]*string
+	CurlVersion           *string
+	InetPton              bool
+	ResourceBundleVersion *string
+	IntlUnicodeVersion    *string
+	ImagickVersion        *string
+	HHVMVersion           *string
+}
+
+type factsJSON struct {
+	PHPVersionID          int64              `json:"phpVersionId"`
+	Constants             json.RawMessage    `json:"constants"`
+	Extensions            []string           `json:"extensions"`
+	ExtensionVersions     map[string]string  `json:"extensionVersions"`
+	ExtensionInfo         map[string]*string `json:"extensionInfo"`
+	CurlVersion           *string            `json:"curlVersion"`
+	InetPton              bool               `json:"inetPton"`
+	ResourceBundleVersion *string            `json:"resourceBundleVersion"`
+	IntlUnicodeVersion    *string            `json:"intlUnicodeVersion"`
+	ImagickVersion        *string            `json:"imagickVersion"`
+	HHVMVersion           *string            `json:"hhvmVersion"`
+}
+
+// ParseFacts reads facts as the probe prints them. Constants keep PHP's types.
+func ParseFacts(data []byte) (*Facts, error) {
+	var raw factsJSON
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return nil, err
+	}
+	constants := phpjson.NewArray()
+	if len(raw.Constants) > 0 {
+		decoded, err := phpjson.Decode(raw.Constants, true)
+		if err != nil {
+			return nil, err
+		}
+		if a, ok := decoded.(*phpjson.Array); ok {
+			constants = a
+		}
+	}
+	return &Facts{
+		PHPVersionID: raw.PHPVersionID, Constants: constants, Extensions: raw.Extensions,
+		ExtensionVersions: raw.ExtensionVersions, ExtensionInfo: raw.ExtensionInfo, CurlVersion: raw.CurlVersion,
+		InetPton: raw.InetPton, ResourceBundleVersion: raw.ResourceBundleVersion, IntlUnicodeVersion: raw.IntlUnicodeVersion,
+		ImagickVersion: raw.ImagickVersion, HHVMVersion: raw.HHVMVersion,
+	}, nil
+}
+
+// probeScript prints the facts as JSON. It stays compatible with PHP 7.2, Composer 2's oldest PHP.
+const probeScript = `
+$constants = array();
+foreach (array('PHP_VERSION', 'PHP_DEBUG', 'PHP_ZTS', 'PHP_INT_SIZE', 'AF_INET6', 'GD_VERSION', 'GMP_VERSION', 'ICONV_VERSION',
+	'INTL_ICU_VERSION', 'LIBXML_DOTTED_VERSION', 'OPENSSL_VERSION_TEXT', 'PCRE_VERSION', 'PGSQL_LIBPQ_VERSION', 'RD_KAFKA_VERSION',
+	'SODIUM_LIBRARY_VERSION', 'LIBXSLT_DOTTED_VERSION', 'ZLIB_VERSION', 'HHVM_VERSION') as $name) {
+	if (defined($name)) {
+		$constants[$name] = constant($name);
+	}
+}
+// Reading MB_ONIGURUMA_VERSION is deprecated as of PHP 8.6, so Composer only reads it before.
+if (PHP_VERSION_ID < 80600 && defined('MB_ONIGURUMA_VERSION')) {
+	$constants['MB_ONIGURUMA_VERSION'] = MB_ONIGURUMA_VERSION;
+}
+if (class_exists('ZipArchive', false) && defined('ZipArchive::LIBZIP_VERSION')) {
+	$constants['ZipArchive::LIBZIP_VERSION'] = constant('ZipArchive::LIBZIP_VERSION');
+}
+
+$extensions = get_loaded_extensions();
+$versions = array();
+$info = array();
+$parsed = array('amqp', 'bz2', 'curl', 'date', 'fileinfo', 'gd', 'intl', 'ldap', 'mbstring', 'memcached', 'pcre', 'mysqlnd',
+	'pdo_mysql', 'mongodb', 'pgsql', 'pdo_pgsql', 'pq', 'sqlite3', 'pdo_sqlite', 'ssh2', 'xsl', 'yaml', 'zlib');
+foreach ($extensions as $name) {
+	$version = phpversion($name);
+	$versions[$name] = $version === false ? '0' : $version;
+	if (in_array($name, $parsed, true)) {
+		$reflector = new ReflectionExtension($name);
+		ob_start();
+		$reflector->info();
+		$info[$name] = (string) ob_get_clean();
+	}
+}
+
+$facts = array(
+	'phpVersionId' => PHP_VERSION_ID,
+	'constants' => (object) $constants,
+	'extensions' => $extensions,
+	'extensionVersions' => (object) $versions,
+	'extensionInfo' => (object) $info,
+	'curlVersion' => null,
+	'inetPton' => @inet_pton('::') !== false,
+	'resourceBundleVersion' => null,
+	'intlUnicodeVersion' => null,
+	'imagickVersion' => null,
+	'hhvmVersion' => defined('HHVM_VERSION') ? HHVM_VERSION : null,
+);
+if (function_exists('curl_version')) {
+	$curl = curl_version();
+	$facts['curlVersion'] = $curl['version'];
+}
+if (class_exists('ResourceBundle', false)) {
+	try {
+		$bundle = ResourceBundle::create('root', 'ICUDATA', false);
+		if ($bundle !== null) {
+			$facts['resourceBundleVersion'] = $bundle->get('Version');
+		}
+	} catch (Exception $e) {
+	}
+}
+if (class_exists('IntlChar', false)) {
+	$facts['intlUnicodeVersion'] = implode('.', array_slice(IntlChar::getUnicodeVersion(), 0, 3));
+}
+if (in_array('imagick', $extensions, true)) {
+	$imagick = new Imagick();
+	$version = $imagick->getVersion();
+	$facts['imagickVersion'] = $version['versionString'];
+}
+echo json_encode($facts, JSON_INVALID_UTF8_SUBSTITUTE);
+`
+
+// Probe runs php once to read the facts of its runtime. environ nil is the process environment.
+func Probe(ctx context.Context, php string, environ []string) (*Facts, error) {
+	cmd := exec.CommandContext(ctx, php, "-d", "display_errors=stderr", "-r", probeScript) // #nosec G204 -- PHP comes from Pico's configuration.
+	cmd.Env = environ
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	if err := cmd.Run(); err != nil {
+		return nil, errors.New("could not probe the PHP platform with " + php + ": " + strings.TrimSpace(err.Error()+"\n"+stderr.String()))
+	}
+	facts, err := ParseFacts(stdout.Bytes())
+	if err != nil {
+		return nil, errors.New("could not read the PHP platform probe: " + err.Error())
+	}
+	if facts.HHVMVersion == nil {
+		facts.HHVMVersion = hhvmVersion(ctx, environ)
+	}
+	return facts, nil
+}
+
+// hhvmVersion is HhvmDetector's fallback: ask an hhvm on the PATH, outside Windows.
+func hhvmVersion(ctx context.Context, environ []string) *string {
+	if runtime.GOOS == "windows" {
+		return nil
+	}
+	path, err := exec.LookPath("hhvm")
+	if err != nil {
+		return nil
+	}
+	cmd := exec.CommandContext(ctx, path, "--php", "-d", "hhvm.jit=0", "-r", "echo HHVM_VERSION;") // #nosec G204 -- fixed arguments.
+	if environ != nil {
+		cmd.Env = environ
+	} else {
+		cmd.Env = os.Environ()
+	}
+	out, err := cmd.Output()
+	if err != nil || len(out) == 0 {
+		return nil
+	}
+	version := string(out)
+	return &version
+}

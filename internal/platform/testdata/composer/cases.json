@@ -1,0 +1,2006 @@
+{
+    "source": {
+        "repository": "composer/composer",
+        "ref": "2.11.2",
+        "commit": "12c820dbc3f030954b1d09f5884fcf1e9d29d6cb"
+    },
+    "cases": [
+        {
+            "name": "php flavor 0",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.33"
+                },
+                "extensions": [],
+                "extensionVersions": {},
+                "extensionInfo": {},
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "php": "7.1.33"
+            }
+        },
+        {
+            "name": "php flavor 1",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.2.31-1+ubuntu16.04.1+deb.sury.org+1",
+                    "PHP_DEBUG": true
+                },
+                "extensions": [],
+                "extensionVersions": {},
+                "extensionInfo": {},
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "php": "7.2.31",
+                "php-debug": "7.2.31"
+            }
+        },
+        {
+            "name": "php flavor 2",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.2.31-1+ubuntu16.04.1+deb.sury.org+1",
+                    "PHP_ZTS": true
+                },
+                "extensions": [],
+                "extensionVersions": {},
+                "extensionInfo": {},
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "php": "7.2.31",
+                "php-zts": "7.2.31"
+            }
+        },
+        {
+            "name": "php flavor 3",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.2.31-1+ubuntu16.04.1+deb.sury.org+1",
+                    "PHP_INT_SIZE": 8
+                },
+                "extensions": [],
+                "extensionVersions": {},
+                "extensionInfo": {},
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "php": "7.2.31",
+                "php-64bit": "7.2.31"
+            }
+        },
+        {
+            "name": "php flavor 4",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.2.31-1+ubuntu16.04.1+deb.sury.org+1",
+                    "AF_INET6": 30
+                },
+                "extensions": [],
+                "extensionVersions": {},
+                "extensionInfo": {},
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "php": "7.2.31",
+                "php-ipv6": "7.2.31"
+            }
+        },
+        {
+            "name": "php flavor 5",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.2.31-1+ubuntu16.04.1+deb.sury.org+1"
+                },
+                "extensions": [],
+                "extensionVersions": {},
+                "extensionInfo": {},
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "php": "7.2.31",
+                "php-ipv6": "7.2.31"
+            }
+        },
+        {
+            "name": "php flavor 6",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.2.31-1+ubuntu16.04.1+deb.sury.org+1"
+                },
+                "extensions": [],
+                "extensionVersions": {},
+                "extensionInfo": {},
+                "curlVersion": null,
+                "inetPton": false,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "php": "7.2.31"
+            }
+        },
+        {
+            "name": "library amqp",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "amqp"
+                ],
+                "extensionVersions": {
+                    "amqp": "100.200.300"
+                },
+                "extensionInfo": {
+                    "amqp": "\n\namqp\n\nVersion => 1.9.4\nRevision => release\nCompiled => Nov 19 2019 @ 08:44:26\nAMQP protocol version => 0-9-1\nlibrabbitmq version => 0.9.0\nDefault max channels per connection => 256\nDefault max frame size => 131072\nDefault heartbeats interval => 0"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-amqp-protocol": "0.9.1",
+                "lib-amqp-librabbitmq": "0.9.0",
+                "ext-amqp": "100.200.300"
+            }
+        },
+        {
+            "name": "library bz2",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "bz2"
+                ],
+                "extensionVersions": {
+                    "bz2": "100.200.300"
+                },
+                "extensionInfo": {
+                    "bz2": "\nbz2\n\nBZip2 Support => Enabled\nStream Wrapper support => compress.bzip2://\nStream Filter support => bzip2.decompress, bzip2.compress\nBZip2 Version => 1.0.5, 6-Sept-2010"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-bz2": "1.0.5",
+                "ext-bz2": "100.200.300"
+            }
+        },
+        {
+            "name": "library curl",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "curl"
+                ],
+                "extensionVersions": {
+                    "curl": "100.200.300"
+                },
+                "extensionInfo": {
+                    "curl": "\ncurl\n\ncURL support => enabled\ncURL Information => 7.38.0\nAge => 3\nFeatures\nAsynchDNS => Yes\nCharConv => No\nDebug => No\nGSS-Negotiate => No\nIDN => Yes\nIPv6 => Yes\nkrb4 => No\nLargefile => Yes\nlibz => Yes\nNTLM => Yes\nNTLMWB => Yes\nSPNEGO => Yes\nSSL => Yes\nSSPI => No\nTLS-SRP => Yes\nHTTP2 => No\nGSSAPI => Yes\nProtocols => dict, file, ftp, ftps, gopher, http, https, imap, imaps, ldap, ldaps, pop3, pop3s, rtmp, rtsp, scp, sftp, smtp, smtps, telnet, tftp\nHost => x86_64-pc-linux-gnu\nSSL Version => OpenSSL/1.0.1t\nZLib Version => 1.2.8\nlibSSH Version => libssh2/1.4.3\n\nDirective => Local Value => Master Value\ncurl.cainfo => no value => no value"
+                },
+                "curlVersion": "2.0.0",
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-curl": "2.0.0",
+                "lib-curl-openssl": "1.0.1.20",
+                "lib-curl-zlib": "1.2.8",
+                "lib-curl-libssh2": "1.4.3",
+                "ext-curl": "100.200.300"
+            }
+        },
+        {
+            "name": "library curl: SSL backend without version",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "curl"
+                ],
+                "extensionVersions": {
+                    "curl": "100.200.300"
+                },
+                "extensionInfo": {
+                    "curl": "\ncurl\n\ncURL support => enabled\ncURL Information => 8.16.0\nAge => 11\nFeatures\nAsynchDNS => Yes\nIDN => Yes\nIPv6 => Yes\nLargefile => Yes\nSSL => Yes\nSSPI => Yes\nProtocols => dict, file, ftp, ftps, gopher, gophers, http, https, imap, imaps, ldap, ldaps, mqtt, pop3, pop3s, rtsp, scp, sftp, smb, smbs, smtp, smtps, telnet, tftp, ws, wss\nHost => x86_64-pc-win32\nSSL Version => Schannel\nZLib Version => 1.3.2\nlibSSH Version => libssh2/1.11.1\n\nDirective => Local Value => Master Value\ncurl.cainfo => /etc/ssl/certs/ca-certificates.crt => /etc/ssl/certs/ca-certificates.crt"
+                },
+                "curlVersion": "8.16.0",
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-curl": "8.16.0",
+                "lib-curl-openssl": false,
+                "lib-curl-schannel": false,
+                "lib-curl-zlib": "1.3.2",
+                "lib-curl-libssh2": "1.11.1",
+                "ext-curl": "100.200.300"
+            }
+        },
+        {
+            "name": "library curl: libSSH backend without version",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "curl"
+                ],
+                "extensionVersions": {
+                    "curl": "100.200.300"
+                },
+                "extensionInfo": {
+                    "curl": "\ncurl\n\ncURL support => enabled\ncURL Information => 8.16.0\nHost => x86_64-pc-linux-gnu\nSSL Version => OpenSSL/3.0.16\nZLib Version => 1.3.2\nlibSSH Version => Unknown\n\nDirective => Local Value => Master Value\ncurl.cainfo => /etc/ssl/certs/ca-certificates.crt => /etc/ssl/certs/ca-certificates.crt"
+                },
+                "curlVersion": "8.16.0",
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-curl": "8.16.0",
+                "lib-curl-openssl": "3.0.16",
+                "lib-curl-zlib": "1.3.2",
+                "lib-curl-libssh2": false,
+                "ext-curl": "100.200.300"
+            }
+        },
+        {
+            "name": "library curl: OpenSSL fips version",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "curl"
+                ],
+                "extensionVersions": {
+                    "curl": "100.200.300"
+                },
+                "extensionInfo": {
+                    "curl": "\ncurl\n\ncURL support => enabled\ncURL Information => 7.38.0\nAge => 3\nFeatures\nAsynchDNS => Yes\nCharConv => No\nDebug => No\nGSS-Negotiate => No\nIDN => Yes\nIPv6 => Yes\nkrb4 => No\nLargefile => Yes\nlibz => Yes\nNTLM => Yes\nNTLMWB => Yes\nSPNEGO => Yes\nSSL => Yes\nSSPI => No\nTLS-SRP => Yes\nHTTP2 => No\nGSSAPI => Yes\nProtocols => dict, file, ftp, ftps, gopher, http, https, imap, imaps, ldap, ldaps, pop3, pop3s, rtmp, rtsp, scp, sftp, smtp, smtps, telnet, tftp\nHost => x86_64-pc-linux-gnu\nSSL Version => OpenSSL/1.0.1t-fips\nZLib Version => 1.2.8\nlibSSH Version => libssh2/1.4.3\n\nDirective => Local Value => Master Value\ncurl.cainfo => no value => no value"
+                },
+                "curlVersion": "2.0.0",
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-curl": "2.0.0",
+                "lib-curl-openssl-fips": [
+                    "1.0.1.20",
+                    [],
+                    [
+                        "lib-curl-openssl"
+                    ]
+                ],
+                "lib-curl-zlib": "1.2.8",
+                "lib-curl-libssh2": "1.4.3",
+                "ext-curl": "100.200.300"
+            }
+        },
+        {
+            "name": "library curl: gnutls",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "curl"
+                ],
+                "extensionVersions": {
+                    "curl": "100.200.300"
+                },
+                "extensionInfo": {
+                    "curl": "\ncurl\n\ncURL support => enabled\ncURL Information => 7.22.0\nAge => 3\nFeatures\nAsynchDNS => No\nCharConv => No\nDebug => No\nGSS-Negotiate => Yes\nIDN => Yes\nIPv6 => Yes\nkrb4 => No\nLargefile => Yes\nlibz => Yes\nNTLM => Yes\nNTLMWB => Yes\nSPNEGO => No\nSSL => Yes\nSSPI => No\nTLS-SRP => Yes\nProtocols => dict, file, ftp, ftps, gopher, http, https, imap, imaps, ldap, pop3, pop3s, rtmp, rtsp, smtp, smtps, telnet, tftp\nHost => x86_64-pc-linux-gnu\nSSL Version => GnuTLS/2.12.14\nZLib Version => 1.2.3.4"
+                },
+                "curlVersion": "7.22.0",
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-curl": "7.22.0",
+                "lib-curl-zlib": "1.2.3.4",
+                "lib-curl-gnutls": [
+                    "2.12.14",
+                    [
+                        "lib-curl-openssl"
+                    ]
+                ],
+                "ext-curl": "100.200.300"
+            }
+        },
+        {
+            "name": "library curl: NSS",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "curl"
+                ],
+                "extensionVersions": {
+                    "curl": "100.200.300"
+                },
+                "extensionInfo": {
+                    "curl": "\ncurl\n\ncURL support => enabled\ncURL Information => 7.24.0\nAge => 3\nFeatures\nAsynchDNS => Yes\nDebug => No\nGSS-Negotiate => Yes\nIDN => Yes\nIPv6 => Yes\nLargefile => Yes\nNTLM => Yes\nSPNEGO => No\nSSL => Yes\nSSPI => No\nkrb4 => No\nlibz => Yes\nCharConv => No\nProtocols => dict, file, ftp, ftps, gopher, http, https, imap, imaps, ldap, ldaps, pop3, pop3s, rtsp, scp, sftp, smtp, smtps, telnet, tftp\nHost => x86_64-redhat-linux-gnu\nSSL Version => NSS/3.13.3.0\nZLib Version => 1.2.5\nlibSSH Version => libssh2/1.4.1"
+                },
+                "curlVersion": "7.24.0",
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-curl": "7.24.0",
+                "lib-curl-nss": [
+                    "3.13.3.0",
+                    [
+                        "lib-curl-openssl"
+                    ]
+                ],
+                "lib-curl-zlib": "1.2.5",
+                "lib-curl-libssh2": "1.4.1",
+                "ext-curl": "100.200.300"
+            }
+        },
+        {
+            "name": "library curl: libssh not libssh2",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "curl"
+                ],
+                "extensionVersions": {
+                    "curl": "100.200.300"
+                },
+                "extensionInfo": {
+                    "curl": "\ncurl\n\ncURL support => enabled\ncURL Information => 7.68.0\nAge => 5\nFeatures\nAsynchDNS => Yes\nCharConv => No\nDebug => No\nGSS-Negotiate => No\nIDN => Yes\nIPv6 => Yes\nkrb4 => No\nLargefile => Yes\nlibz => Yes\nNTLM => Yes\nNTLMWB => Yes\nSPNEGO => Yes\nSSL => Yes\nSSPI => No\nTLS-SRP => Yes\nHTTP2 => Yes\nGSSAPI => Yes\nKERBEROS5 => Yes\nUNIX_SOCKETS => Yes\nPSL => Yes\nHTTPS_PROXY => Yes\nMULTI_SSL => No\nBROTLI => Yes\nProtocols => dict, file, ftp, ftps, gopher, http, https, imap, imaps, ldap, ldaps, pop3, pop3s, rtmp, rtsp, scp, sftp, smb, smbs, smtp, smtps, telnet, tftp\nHost => x86_64-pc-linux-gnu\nSSL Version => OpenSSL/1.1.1g\nZLib Version => 1.2.11\nlibSSH Version => libssh/0.9.3/openssl/zlib"
+                },
+                "curlVersion": "7.68.0",
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-curl": "7.68.0",
+                "lib-curl-openssl": "1.1.1.7",
+                "lib-curl-zlib": "1.2.11",
+                "lib-curl-libssh": "0.9.3",
+                "ext-curl": "100.200.300"
+            }
+        },
+        {
+            "name": "library curl: SecureTransport",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "curl"
+                ],
+                "extensionVersions": {
+                    "curl": "100.200.300"
+                },
+                "extensionInfo": {
+                    "curl": "\ncurl\n\ncURL support => enabled\ncURL Information => 8.1.2\nAge => 10\nFeatures\nAsynchDNS => Yes\nCharConv => No\nDebug => No\nGSS-Negotiate => No\nIDN => Yes\nIPv6 => Yes\nkrb4 => No\nLargefile => Yes\nlibz => Yes\nNTLM => Yes\nNTLMWB => Yes\nSPNEGO => Yes\nSSL => Yes\nSSPI => No\nTLS-SRP => Yes\nHTTP2 => Yes\nGSSAPI => Yes\nKERBEROS5 => Yes\nUNIX_SOCKETS => Yes\nPSL => No\nHTTPS_PROXY => Yes\nMULTI_SSL => Yes\nBROTLI => Yes\nALTSVC => Yes\nHTTP3 => No\nUNICODE => No\nZSTD => Yes\nHSTS => Yes\nGSASL => No\nProtocols => dict, file, ftp, ftps, gopher, gophers, http, https, imap, imaps, ldap, ldaps, mqtt, pop3, pop3s, rtmp, rtmpe, rtmps, rtmpt, rtmpte, rtmpts, rtsp, scp, sftp, smb, smbs, smtp, smtps, telnet, tftp\nHost => aarch64-apple-darwin22.4.0\nSSL Version => (SecureTransport) OpenSSL/3.1.1\nZLib Version => 1.2.11\nlibSSH Version => libssh2/1.11.0"
+                },
+                "curlVersion": "8.1.2",
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-curl": "8.1.2",
+                "lib-curl-securetransport": [
+                    "3.1.1",
+                    [
+                        "lib-curl-openssl"
+                    ]
+                ],
+                "lib-curl-zlib": "1.2.11",
+                "lib-curl-libssh2": "1.11.0",
+                "ext-curl": "100.200.300"
+            }
+        },
+        {
+            "name": "library curl: SecureTransport with LibreSSL",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "curl"
+                ],
+                "extensionVersions": {
+                    "curl": "100.200.300"
+                },
+                "extensionInfo": {
+                    "curl": "\ncurl\n\ncURL support => enabled\ncURL Information => 8.1.2\nAge => 10\nFeatures\nAsynchDNS => Yes\nCharConv => No\nDebug => No\nGSS-Negotiate => No\nIDN => No\nIPv6 => Yes\nkrb4 => No\nLargefile => Yes\nlibz => Yes\nNTLM => Yes\nNTLMWB => Yes\nSPNEGO => Yes\nSSL => Yes\nSSPI => No\nTLS-SRP => No\nHTTP2 => Yes\nGSSAPI => Yes\nKERBEROS5 => Yes\nUNIX_SOCKETS => Yes\nPSL => No\nHTTPS_PROXY => Yes\nMULTI_SSL => Yes\nBROTLI => No\nALTSVC => Yes\nHTTP3 => No\nUNICODE => No\nZSTD => No\nHSTS => Yes\nGSASL => No\nProtocols => dict, file, ftp, ftps, gopher, gophers, http, https, imap, imaps, ldap, ldaps, mqtt, pop3, pop3s, rtsp, smb, smbs, smtp, smtps, telnet, tftp\nHost => x86_64-apple-darwin20.0\nSSL Version => (SecureTransport) LibreSSL/2.8.3\nZLib Version => 1.2.11"
+                },
+                "curlVersion": "8.1.2",
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-curl": "8.1.2",
+                "lib-curl-securetransport": [
+                    "2.8.3",
+                    [
+                        "lib-curl-libressl"
+                    ]
+                ],
+                "lib-curl-zlib": "1.2.11",
+                "ext-curl": "100.200.300"
+            }
+        },
+        {
+            "name": "library curl: multi-SSL backend which is not SecureTransport is skipped rather than reported under an invalid name",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "curl"
+                ],
+                "extensionVersions": {
+                    "curl": "100.200.300"
+                },
+                "extensionInfo": {
+                    "curl": "\ncurl\n\ncURL support => enabled\ncURL Information => 8.1.2\nMULTI_SSL => Yes\nHost => x86_64-pc-win32\nSSL Version => (Schannel) OpenSSL/3.0.5\nZLib Version => 1.2.11"
+                },
+                "curlVersion": "8.1.2",
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-curl": "8.1.2",
+                "lib-curl-openssl": false,
+                "lib-curl-schannel": false,
+                "lib-curl-zlib": "1.2.11",
+                "ext-curl": "100.200.300"
+            }
+        },
+        {
+            "name": "library date",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "date"
+                ],
+                "extensionVersions": {
+                    "date": "100.200.300"
+                },
+                "extensionInfo": {
+                    "date": "\ndate\n\ndate/time support => enabled\ntimelib version => 2018.03\n\"Olson\" Timezone Database Version => 2020.1\nTimezone Database => external\nDefault timezone => Europe/Berlin"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-date-timelib": "2018.03",
+                "lib-date-zoneinfo": "2020.1",
+                "ext-date": "100.200.300"
+            }
+        },
+        {
+            "name": "library date: before timelib was extracted",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "date"
+                ],
+                "extensionVersions": {
+                    "date": "100.200.300"
+                },
+                "extensionInfo": {
+                    "date": "\ndate\n\ndate/time support => enabled\n\"Olson\" Timezone Database Version => 2013.2\nTimezone Database => internal\nDefault timezone => Europe/Amsterdam"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-date-zoneinfo": "2013.2",
+                "lib-date-timelib": false,
+                "ext-date": "100.200.300"
+            }
+        },
+        {
+            "name": "library date: internal zoneinfo",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "date",
+                    "timezonedb"
+                ],
+                "extensionVersions": {
+                    "date": "100.200.300",
+                    "timezonedb": "100.200.300"
+                },
+                "extensionInfo": {
+                    "date": "\ndate\n\ndate/time support => enabled\n\"Olson\" Timezone Database Version => 2020.1\nTimezone Database => internal\nDefault timezone => UTC",
+                    "timezonedb": "\ndate\n\ndate/time support => enabled\n\"Olson\" Timezone Database Version => 2020.1\nTimezone Database => internal\nDefault timezone => UTC"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-date-zoneinfo": "2020.1",
+                "ext-date": "100.200.300",
+                "ext-timezonedb": "100.200.300"
+            }
+        },
+        {
+            "name": "library date: external zoneinfo",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "date",
+                    "timezonedb"
+                ],
+                "extensionVersions": {
+                    "date": "100.200.300",
+                    "timezonedb": "100.200.300"
+                },
+                "extensionInfo": {
+                    "date": "\ndate\n\ndate/time support => enabled\n\"Olson\" Timezone Database Version => 2020.1\nTimezone Database => external\nDefault timezone => UTC",
+                    "timezonedb": "\ndate\n\ndate/time support => enabled\n\"Olson\" Timezone Database Version => 2020.1\nTimezone Database => external\nDefault timezone => UTC"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-timezonedb-zoneinfo": [
+                    "2020.1",
+                    [
+                        "lib-date-zoneinfo"
+                    ]
+                ],
+                "ext-date": "100.200.300",
+                "ext-timezonedb": "100.200.300"
+            }
+        },
+        {
+            "name": "library date: zoneinfo 0.system",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "date"
+                ],
+                "extensionVersions": {
+                    "date": "100.200.300"
+                },
+                "extensionInfo": {
+                    "date": "\n\n\ndate/time support => enabled\ntimelib version => 2018.03\n\"Olson\" Timezone Database Version => 0.system\nTimezone Database => internal\nDefault timezone => Europe/Berlin\n\nDirective => Local Value => Master Value\ndate.timezone => no value => no value\ndate.default_latitude => 31.7667 => 31.7667\ndate.default_longitude => 35.2333 => 35.2333\ndate.sunset_zenith => 90.583333 => 90.583333\ndate.sunrise_zenith => 90.583333 => 90.583333"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-date-zoneinfo": "0",
+                "lib-date-timelib": "2018.03",
+                "ext-date": "100.200.300"
+            }
+        },
+        {
+            "name": "library fileinfo",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "fileinfo"
+                ],
+                "extensionVersions": {
+                    "fileinfo": "100.200.300"
+                },
+                "extensionInfo": {
+                    "fileinfo": "\nfileinfo\n\nfileinfo support => enabled\nlibmagic => 537"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-fileinfo-libmagic": "537",
+                "ext-fileinfo": "100.200.300"
+            }
+        },
+        {
+            "name": "library gd",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0",
+                    "GD_VERSION": "1.2.3"
+                },
+                "extensions": [
+                    "gd"
+                ],
+                "extensionVersions": {
+                    "gd": "100.200.300"
+                },
+                "extensionInfo": {
+                    "gd": "\ngd\n\nGD Support => enabled\nGD Version => bundled (2.1.0 compatible)\nFreeType Support => enabled\nFreeType Linkage => with freetype\nFreeType Version => 2.10.0\nGIF Read Support => enabled\nGIF Create Support => enabled\nJPEG Support => enabled\nlibJPEG Version => 9 compatible\nPNG Support => enabled\nlibPNG Version => 1.6.34\nWBMP Support => enabled\nXBM Support => enabled\nWebP Support => enabled\n\nDirective => Local Value => Master Value\ngd.jpeg_ignore_warning => 1 => 1"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-gd": "1.2.3",
+                "lib-gd-freetype": "2.10.0",
+                "lib-gd-libjpeg": "9.0",
+                "lib-gd-libpng": "1.6.34",
+                "ext-gd": "100.200.300"
+            }
+        },
+        {
+            "name": "library gd: libjpeg version variation",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0",
+                    "GD_VERSION": "1.2.3"
+                },
+                "extensions": [
+                    "gd"
+                ],
+                "extensionVersions": {
+                    "gd": "100.200.300"
+                },
+                "extensionInfo": {
+                    "gd": "\ngd\n\nGD Support => enabled\nGD Version => bundled (2.1.0 compatible)\nFreeType Support => enabled\nFreeType Linkage => with freetype\nFreeType Version => 2.9.1\nGIF Read Support => enabled\nGIF Create Support => enabled\nJPEG Support => enabled\nlibJPEG Version => 6b\nPNG Support => enabled\nlibPNG Version => 1.6.35\nWBMP Support => enabled\nXBM Support => enabled\nWebP Support => enabled\n\nDirective => Local Value => Master Value\ngd.jpeg_ignore_warning => 1 => 1"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-gd": "1.2.3",
+                "lib-gd-freetype": "2.9.1",
+                "lib-gd-libjpeg": "6.2",
+                "lib-gd-libpng": "1.6.35",
+                "ext-gd": "100.200.300"
+            }
+        },
+        {
+            "name": "library gd: libxpm",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0",
+                    "GD_VERSION": "2.2.5"
+                },
+                "extensions": [
+                    "gd"
+                ],
+                "extensionVersions": {
+                    "gd": "100.200.300"
+                },
+                "extensionInfo": {
+                    "gd": "\ngd\n\nGD Support => enabled\nGD headers Version => 2.2.5\nGD library Version => 2.2.5\nFreeType Support => enabled\nFreeType Linkage => with freetype\nFreeType Version => 2.6.3\nGIF Read Support => enabled\nGIF Create Support => enabled\nJPEG Support => enabled\nlibJPEG Version => 6b\nPNG Support => enabled\nlibPNG Version => 1.6.28\nWBMP Support => enabled\nXPM Support => enabled\nlibXpm Version => 30411\nXBM Support => enabled\nWebP Support => enabled\n\nDirective => Local Value => Master Value\ngd.jpeg_ignore_warning => 1 => 1"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-gd": "2.2.5",
+                "lib-gd-freetype": "2.6.3",
+                "lib-gd-libjpeg": "6.2",
+                "lib-gd-libpng": "1.6.28",
+                "lib-gd-libxpm": "3.4.11",
+                "ext-gd": "100.200.300"
+            }
+        },
+        {
+            "name": "library iconv",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0",
+                    "ICONV_VERSION": "1.2.4"
+                },
+                "extensions": [
+                    "iconv"
+                ],
+                "extensionVersions": {
+                    "iconv": "100.200.300"
+                },
+                "extensionInfo": {
+                    "iconv": null
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-iconv": "1.2.4",
+                "ext-iconv": "100.200.300"
+            }
+        },
+        {
+            "name": "library gmp",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0",
+                    "GMP_VERSION": "6.1.0"
+                },
+                "extensions": [
+                    "gmp"
+                ],
+                "extensionVersions": {
+                    "gmp": "100.200.300"
+                },
+                "extensionInfo": {
+                    "gmp": null
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-gmp": "6.1.0",
+                "ext-gmp": "100.200.300"
+            }
+        },
+        {
+            "name": "library intl",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0",
+                    "INTL_ICU_VERSION": "100"
+                },
+                "extensions": [
+                    "intl"
+                ],
+                "extensionVersions": {
+                    "intl": "100.200.300"
+                },
+                "extensionInfo": {
+                    "intl": "\nintl\n\nInternationalization support => enabled\nICU version => 57.1\nICU Data version => 57.1\nICU TZData version => 2016b\nICU Unicode version => 8.0\n\nDirective => Local Value => Master Value\nintl.default_locale => no value => no value\nintl.error_level => 0 => 0\nintl.use_exceptions => 0 => 0"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": "32.0.1",
+                "intlUnicodeVersion": "7.0.0",
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-icu": "100",
+                "lib-icu-cldr": "32.0.1",
+                "lib-icu-unicode": "7.0.0",
+                "lib-icu-zoneinfo": "2016.2",
+                "ext-intl": "100.200.300"
+            }
+        },
+        {
+            "name": "library intl: INTL_ICU_VERSION not defined",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "intl"
+                ],
+                "extensionVersions": {
+                    "intl": "100.200.300"
+                },
+                "extensionInfo": {
+                    "intl": "\nintl\n\nInternationalization support => enabled\nversion => 1.1.0\nICU version => 57.1\nICU Data version => 57.1"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-icu": "57.1",
+                "ext-intl": "100.200.300"
+            }
+        },
+        {
+            "name": "library imagick: 6.x",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "imagick"
+                ],
+                "extensionVersions": {
+                    "imagick": "100.200.300"
+                },
+                "extensionInfo": {
+                    "imagick": null
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": "ImageMagick 6.2.9 Q16 x86_64 2018-05-18 http://www.imagemagick.org",
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-imagick-imagemagick": [
+                    "6.2.9",
+                    [
+                        "lib-imagick"
+                    ]
+                ],
+                "ext-imagick": "100.200.300"
+            }
+        },
+        {
+            "name": "library imagick: 7.x",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "imagick"
+                ],
+                "extensionVersions": {
+                    "imagick": "100.200.300"
+                },
+                "extensionInfo": {
+                    "imagick": null
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": "ImageMagick 7.0.8-34 Q16 x86_64 2019-03-23 https://imagemagick.org",
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-imagick-imagemagick": [
+                    "7.0.8.34",
+                    [
+                        "lib-imagick"
+                    ]
+                ],
+                "ext-imagick": "100.200.300"
+            }
+        },
+        {
+            "name": "library ldap",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "ldap"
+                ],
+                "extensionVersions": {
+                    "ldap": "100.200.300"
+                },
+                "extensionInfo": {
+                    "ldap": "\nldap\n\nLDAP Support => enabled\nRCS Version => $Id: 5f1913de8e05a346da913956f81e0c0d8991c7cb $\nTotal Links => 0/unlimited\nAPI Version => 3001\nVendor Name => OpenLDAP\nVendor Version => 20450\nSASL Support => Enabled\n\nDirective => Local Value => Master Value\nldap.max_links => Unlimited => Unlimited"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-ldap-openldap": "2.4.50",
+                "ext-ldap": "100.200.300"
+            }
+        },
+        {
+            "name": "library libxml",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0",
+                    "LIBXML_DOTTED_VERSION": "2.1.5"
+                },
+                "extensions": [
+                    "libxml"
+                ],
+                "extensionVersions": {
+                    "libxml": "100.200.300"
+                },
+                "extensionInfo": {
+                    "libxml": null
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-libxml": "2.1.5",
+                "ext-libxml": "100.200.300"
+            }
+        },
+        {
+            "name": "library libxml: related extensions",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0",
+                    "LIBXML_DOTTED_VERSION": "2.1.5"
+                },
+                "extensions": [
+                    "libxml",
+                    "dom",
+                    "simplexml",
+                    "xml",
+                    "xmlreader",
+                    "xmlwriter"
+                ],
+                "extensionVersions": {
+                    "libxml": "100.200.300",
+                    "dom": "100.200.300",
+                    "simplexml": "100.200.300",
+                    "xml": "100.200.300",
+                    "xmlreader": "100.200.300",
+                    "xmlwriter": "100.200.300"
+                },
+                "extensionInfo": {
+                    "libxml": null,
+                    "dom": null,
+                    "simplexml": null,
+                    "xml": null,
+                    "xmlreader": null,
+                    "xmlwriter": null
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-libxml": [
+                    "2.1.5",
+                    [],
+                    [
+                        "lib-dom-libxml",
+                        "lib-simplexml-libxml",
+                        "lib-xml-libxml",
+                        "lib-xmlreader-libxml",
+                        "lib-xmlwriter-libxml"
+                    ]
+                ],
+                "ext-libxml": "100.200.300",
+                "ext-dom": "100.200.300",
+                "ext-simplexml": "100.200.300",
+                "ext-xml": "100.200.300",
+                "ext-xmlreader": "100.200.300",
+                "ext-xmlwriter": "100.200.300"
+            }
+        },
+        {
+            "name": "library mbstring",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0",
+                    "MB_ONIGURUMA_VERSION": "7.0.0"
+                },
+                "extensions": [
+                    "mbstring"
+                ],
+                "extensionVersions": {
+                    "mbstring": "100.200.300"
+                },
+                "extensionInfo": {
+                    "mbstring": "\nmbstring\n\nMultibyte Support => enabled\nMultibyte string engine => libmbfl\nHTTP input encoding translation => disabled\nlibmbfl version => 1.3.2\n\nmbstring extension makes use of \"streamable kanji code filter and converter\", which is distributed under the GNU Lesser General Public License version 2.1.\n\nMultibyte (japanese) regex support => enabled\nMultibyte regex (oniguruma) version => 6.1.3"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-mbstring-libmbfl": "1.3.2",
+                "lib-mbstring-oniguruma": "7.0.0",
+                "ext-mbstring": "100.200.300"
+            }
+        },
+        {
+            "name": "library mbstring: no MB_ONIGURUMA constant",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "mbstring"
+                ],
+                "extensionVersions": {
+                    "mbstring": "100.200.300"
+                },
+                "extensionInfo": {
+                    "mbstring": "\nmbstring\n\nMultibyte Support => enabled\nMultibyte string engine => libmbfl\nHTTP input encoding translation => disabled\nlibmbfl version => 1.3.2\n\nmbstring extension makes use of \"streamable kanji code filter and converter\", which is distributed under the GNU Lesser General Public License version 2.1.\n\nMultibyte (japanese) regex support => enabled\nMultibyte regex (oniguruma) version => 6.1.3"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-mbstring-libmbfl": "1.3.2",
+                "lib-mbstring-oniguruma": "6.1.3",
+                "ext-mbstring": "100.200.300"
+            }
+        },
+        {
+            "name": "library mbstring: no MB_ONIGURUMA constant <7.40",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "mbstring"
+                ],
+                "extensionVersions": {
+                    "mbstring": "100.200.300"
+                },
+                "extensionInfo": {
+                    "mbstring": "\nmbstring\n\nMultibyte Support => enabled\nMultibyte string engine => libmbfl\nHTTP input encoding translation => disabled\nlibmbfl version => 1.3.2\noniguruma version => 6.9.4\n\nmbstring extension makes use of \"streamable kanji code filter and converter\", which is distributed under the GNU Lesser General Public License version 2.1.\n\nMultibyte (japanese) regex support => enabled\nMultibyte regex (oniguruma) backtrack check => On"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-mbstring-libmbfl": "1.3.2",
+                "lib-mbstring-oniguruma": "6.9.4",
+                "ext-mbstring": "100.200.300"
+            }
+        },
+        {
+            "name": "library memcached",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "memcached"
+                ],
+                "extensionVersions": {
+                    "memcached": "100.200.300"
+                },
+                "extensionInfo": {
+                    "memcached": "\nmemcached\n\nmemcached support => enabled\nVersion => 3.1.5\nlibmemcached version => 1.0.18\nSASL support => yes\nSession support => yes\nigbinary support => yes\njson support => yes\nmsgpack support => yes"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-memcached-libmemcached": "1.0.18",
+                "ext-memcached": "100.200.300"
+            }
+        },
+        {
+            "name": "library openssl",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0",
+                    "OPENSSL_VERSION_TEXT": "OpenSSL 1.1.1g  21 Apr 2020"
+                },
+                "extensions": [
+                    "openssl"
+                ],
+                "extensionVersions": {
+                    "openssl": "100.200.300"
+                },
+                "extensionInfo": {
+                    "openssl": null
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-openssl": "1.1.1.7",
+                "ext-openssl": "100.200.300"
+            }
+        },
+        {
+            "name": "library openssl: distro peculiarities",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0",
+                    "OPENSSL_VERSION_TEXT": "OpenSSL 1.1.1g-freebsd  21 Apr 2020"
+                },
+                "extensions": [
+                    "openssl"
+                ],
+                "extensionVersions": {
+                    "openssl": "100.200.300"
+                },
+                "extensionInfo": {
+                    "openssl": null
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-openssl": "1.1.1.7",
+                "ext-openssl": "100.200.300"
+            }
+        },
+        {
+            "name": "library openssl: two letters suffix",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0",
+                    "OPENSSL_VERSION_TEXT": "OpenSSL 0.9.8zg  21 Apr 2020"
+                },
+                "extensions": [
+                    "openssl"
+                ],
+                "extensionVersions": {
+                    "openssl": "100.200.300"
+                },
+                "extensionInfo": {
+                    "openssl": null
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-openssl": "0.9.8.33",
+                "ext-openssl": "100.200.300"
+            }
+        },
+        {
+            "name": "library openssl: pre release is treated as alpha",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0",
+                    "OPENSSL_VERSION_TEXT": "OpenSSL 1.1.1g-pre1  21 Apr 2020"
+                },
+                "extensions": [
+                    "openssl"
+                ],
+                "extensionVersions": {
+                    "openssl": "100.200.300"
+                },
+                "extensionInfo": {
+                    "openssl": null
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-openssl": "1.1.1.7-alpha1",
+                "ext-openssl": "100.200.300"
+            }
+        },
+        {
+            "name": "library openssl: beta release",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0",
+                    "OPENSSL_VERSION_TEXT": "OpenSSL 1.1.1g-beta2  21 Apr 2020"
+                },
+                "extensions": [
+                    "openssl"
+                ],
+                "extensionVersions": {
+                    "openssl": "100.200.300"
+                },
+                "extensionInfo": {
+                    "openssl": null
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-openssl": "1.1.1.7-beta2",
+                "ext-openssl": "100.200.300"
+            }
+        },
+        {
+            "name": "library openssl: alpha release",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0",
+                    "OPENSSL_VERSION_TEXT": "OpenSSL 1.1.1g-alpha4  21 Apr 2020"
+                },
+                "extensions": [
+                    "openssl"
+                ],
+                "extensionVersions": {
+                    "openssl": "100.200.300"
+                },
+                "extensionInfo": {
+                    "openssl": null
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-openssl": "1.1.1.7-alpha4",
+                "ext-openssl": "100.200.300"
+            }
+        },
+        {
+            "name": "library openssl: rc release",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0",
+                    "OPENSSL_VERSION_TEXT": "OpenSSL 1.1.1g-rc2  21 Apr 2020"
+                },
+                "extensions": [
+                    "openssl"
+                ],
+                "extensionVersions": {
+                    "openssl": "100.200.300"
+                },
+                "extensionInfo": {
+                    "openssl": null
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-openssl": "1.1.1.7-rc2",
+                "ext-openssl": "100.200.300"
+            }
+        },
+        {
+            "name": "library openssl: fips",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0",
+                    "OPENSSL_VERSION_TEXT": "OpenSSL 1.1.1g-fips  21 Apr 2020"
+                },
+                "extensions": [
+                    "openssl"
+                ],
+                "extensionVersions": {
+                    "openssl": "100.200.300"
+                },
+                "extensionInfo": {
+                    "openssl": null
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-openssl-fips": [
+                    "1.1.1.7",
+                    [],
+                    [
+                        "lib-openssl"
+                    ]
+                ],
+                "ext-openssl": "100.200.300"
+            }
+        },
+        {
+            "name": "library openssl: LibreSSL",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0",
+                    "OPENSSL_VERSION_TEXT": "LibreSSL 2.0.1"
+                },
+                "extensions": [
+                    "openssl"
+                ],
+                "extensionVersions": {
+                    "openssl": "100.200.300"
+                },
+                "extensionInfo": {
+                    "openssl": null
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-openssl": "2.0.1.0",
+                "ext-openssl": "100.200.300"
+            }
+        },
+        {
+            "name": "library mysqlnd",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "mysqlnd"
+                ],
+                "extensionVersions": {
+                    "mysqlnd": "100.200.300"
+                },
+                "extensionInfo": {
+                    "mysqlnd": "\n                mysqlnd\n\nmysqlnd => enabled\nVersion => mysqlnd 5.0.11-dev - 20150407 - $Id: 38fea24f2847fa7519001be390c98ae0acafe387 $\nCompression => supported\ncore SSL => supported\nextended SSL => supported\nCommand buffer size => 4096\nRead buffer size => 32768\nRead timeout => 31536000\nCollecting statistics => Yes\nCollecting memory statistics => Yes\nTracing => n/a\nLoaded plugins => mysqlnd,debug_trace,auth_plugin_mysql_native_password,auth_plugin_mysql_clear_password,auth_plugin_sha256_password\nAPI Extensions => pdo_mysql,mysqli"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-mysqlnd-mysqlnd": "5.0.11-dev",
+                "ext-mysqlnd": "100.200.300"
+            }
+        },
+        {
+            "name": "library pdo_mysql",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "pdo_mysql"
+                ],
+                "extensionVersions": {
+                    "pdo_mysql": "100.200.300"
+                },
+                "extensionInfo": {
+                    "pdo_mysql": "\n                pdo_mysql\n\nPDO Driver for MySQL => enabled\nClient API version => mysqlnd 5.0.10-dev - 20150407 - $Id: 38fea24f2847fa7519001be390c98ae0acafe387 $\n\nDirective => Local Value => Master Value\npdo_mysql.default_socket => /tmp/mysql.sock => /tmp/mysql.sock"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-pdo_mysql-mysqlnd": "5.0.10-dev",
+                "ext-pdo_mysql": "100.200.300"
+            }
+        },
+        {
+            "name": "library mongodb",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "mongodb"
+                ],
+                "extensionVersions": {
+                    "mongodb": "100.200.300"
+                },
+                "extensionInfo": {
+                    "mongodb": "\n                mongodb\n\nMongoDB support => enabled\nMongoDB extension version => 1.6.1\nMongoDB extension stability => stable\nlibbson bundled version => 1.15.2\nlibmongoc bundled version => 1.15.2\nlibmongoc SSL => enabled\nlibmongoc SSL library => OpenSSL\nlibmongoc crypto => enabled\nlibmongoc crypto library => libcrypto\nlibmongoc crypto system profile => disabled\nlibmongoc SASL => disabled\nlibmongoc ICU => enabled\nlibmongoc compression => enabled\nlibmongoc compression snappy => disabled\nlibmongoc compression zlib => enabled\n\nDirective => Local Value => Master Value\nmongodb.debug => no value => no value"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-mongodb-libmongoc": "1.15.2",
+                "lib-mongodb-libbson": "1.15.2",
+                "ext-mongodb": "100.200.300"
+            }
+        },
+        {
+            "name": "library pcre",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0",
+                    "PCRE_VERSION": "10.33 2019-04-16"
+                },
+                "extensions": [
+                    "pcre"
+                ],
+                "extensionVersions": {
+                    "pcre": "100.200.300"
+                },
+                "extensionInfo": {
+                    "pcre": "\npcre\n\nPCRE (Perl Compatible Regular Expressions) Support => enabled\nPCRE Library Version => 10.33 2019-04-16\nPCRE Unicode Version => 11.0.0\nPCRE JIT Support => enabled\nPCRE JIT Target => x86 64bit (little endian + unaligned)"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-pcre": "10.33",
+                "lib-pcre-unicode": "11.0.0",
+                "ext-pcre": "100.200.300"
+            }
+        },
+        {
+            "name": "library pcre: no unicode version included",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0",
+                    "PCRE_VERSION": "8.38 2015-11-23"
+                },
+                "extensions": [
+                    "pcre"
+                ],
+                "extensionVersions": {
+                    "pcre": "100.200.300"
+                },
+                "extensionInfo": {
+                    "pcre": "\npcre\n\nPCRE (Perl Compatible Regular Expressions) Support => enabled\nPCRE Library Version => 8.38 2015-11-23\n\nDirective => Local Value => Master Value\npcre.backtrack_limit => 1000000 => 1000000\npcre.recursion_limit => 100000 => 100000\n                "
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-pcre": "8.38",
+                "ext-pcre": "100.200.300"
+            }
+        },
+        {
+            "name": "library pgsql",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0",
+                    "PGSQL_LIBPQ_VERSION": "12.2"
+                },
+                "extensions": [
+                    "pgsql"
+                ],
+                "extensionVersions": {
+                    "pgsql": "100.200.300"
+                },
+                "extensionInfo": {
+                    "pgsql": "\npgsql\n\nPostgreSQL Support => enabled\nPostgreSQL(libpq) Version => 12.2\nPostgreSQL(libpq)  => PostgreSQL 12.3 on x86_64-apple-darwin18.7.0, compiled by Apple clang version 11.0.0 (clang-1100.0.33.17), 64-bit\nMultibyte character support => enabled\nSSL support => enabled\nActive Persistent Links => 0\nActive Links => 0\n\nDirective => Local Value => Master Value\npgsql.allow_persistent => On => On\npgsql.max_persistent => Unlimited => Unlimited\npgsql.max_links => Unlimited => Unlimited\npgsql.auto_reset_persistent => Off => Off\npgsql.ignore_notice => Off => Off\npgsql.log_notice => Off => Off"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-pgsql-libpq": "12.2",
+                "ext-pgsql": "100.200.300"
+            }
+        },
+        {
+            "name": "library pdo_pgsql",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "pdo_pgsql"
+                ],
+                "extensionVersions": {
+                    "pdo_pgsql": "100.200.300"
+                },
+                "extensionInfo": {
+                    "pdo_pgsql": "\n                pdo_pgsql\n\nPDO Driver for PostgreSQL => enabled\nPostgreSQL(libpq) Version => 12.1\nModule version => 7.1.33\nRevision =>  $Id: 9c5f356c77143981d2e905e276e439501fe0f419 $"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-pdo_pgsql-libpq": "12.1",
+                "ext-pdo_pgsql": "100.200.300"
+            }
+        },
+        {
+            "name": "library pq",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "pq"
+                ],
+                "extensionVersions": {
+                    "pq": "100.200.300"
+                },
+                "extensionInfo": {
+                    "pq": "pq\n\nPQ Support => enabled\nExtension Version => 2.2.0\n\nUsed Library => Compiled => Linked\nlibpq => 14.3 (Ubuntu 14.3-1.pgdg22.04+1) => 15.0.2\n                "
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-pq-libpq": "15.0.2",
+                "ext-pq": "100.200.300"
+            }
+        },
+        {
+            "name": "library rdkafka",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0",
+                    "RD_KAFKA_VERSION": 17367807
+                },
+                "extensions": [
+                    "rdkafka"
+                ],
+                "extensionVersions": {
+                    "rdkafka": "100.200.300"
+                },
+                "extensionInfo": {
+                    "rdkafka": null
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-rdkafka-librdkafka": "1.9.2",
+                "ext-rdkafka": "100.200.300"
+            }
+        },
+        {
+            "name": "library libsodium",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0",
+                    "SODIUM_LIBRARY_VERSION": "1.0.17"
+                },
+                "extensions": [
+                    "libsodium"
+                ],
+                "extensionVersions": {
+                    "libsodium": "100.200.300"
+                },
+                "extensionInfo": {
+                    "libsodium": null
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-libsodium": "1.0.17",
+                "ext-libsodium": "100.200.300"
+            }
+        },
+        {
+            "name": "library libsodium: different extension name",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0",
+                    "SODIUM_LIBRARY_VERSION": "1.0.15"
+                },
+                "extensions": [
+                    "sodium"
+                ],
+                "extensionVersions": {
+                    "sodium": "100.200.300"
+                },
+                "extensionInfo": {
+                    "sodium": null
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-libsodium": "1.0.15",
+                "ext-sodium": "100.200.300"
+            }
+        },
+        {
+            "name": "library pdo_sqlite",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "pdo_sqlite"
+                ],
+                "extensionVersions": {
+                    "pdo_sqlite": "100.200.300"
+                },
+                "extensionInfo": {
+                    "pdo_sqlite": "\npdo_sqlite\n\nPDO Driver for SQLite 3.x => enabled\nSQLite Library => 3.32.3\n                "
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-pdo_sqlite-sqlite": "3.32.3",
+                "ext-pdo_sqlite": "100.200.300"
+            }
+        },
+        {
+            "name": "library sqlite3",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "sqlite3"
+                ],
+                "extensionVersions": {
+                    "sqlite3": "100.200.300"
+                },
+                "extensionInfo": {
+                    "sqlite3": "\nsqlite3\n\nSQLite3 support => enabled\nSQLite3 module version => 7.1.33\nSQLite Library => 3.31.0\n\nDirective => Local Value => Master Value\nsqlite3.extension_dir => no value => no value\nsqlite3.defensive => 1 => 1"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-sqlite3-sqlite": "3.31.0",
+                "ext-sqlite3": "100.200.300"
+            }
+        },
+        {
+            "name": "library ssh2",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "ssh2"
+                ],
+                "extensionVersions": {
+                    "ssh2": "100.200.300"
+                },
+                "extensionInfo": {
+                    "ssh2": "\nssh2\n\nSSH2 support => enabled\nextension version => 1.2\nlibssh2 version => 1.8.0\nbanner => SSH-2.0-libssh2_1.8.0"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-ssh2-libssh2": "1.8.0",
+                "ext-ssh2": "100.200.300"
+            }
+        },
+        {
+            "name": "library yaml",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "yaml"
+                ],
+                "extensionVersions": {
+                    "yaml": "100.200.300"
+                },
+                "extensionInfo": {
+                    "yaml": "\n                yaml\n\nLibYAML Support => enabled\nModule Version => 2.0.2\nLibYAML Version => 0.2.2\n\nDirective => Local Value => Master Value\nyaml.decode_binary => 0 => 0\nyaml.decode_timestamp => 0 => 0\nyaml.decode_php => 0 => 0\nyaml.output_canonical => 0 => 0\nyaml.output_indent => 2 => 2\nyaml.output_width => 80 => 80"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-yaml-libyaml": "0.2.2",
+                "ext-yaml": "100.200.300"
+            }
+        },
+        {
+            "name": "library xsl",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0",
+                    "LIBXSLT_DOTTED_VERSION": "1.1.29"
+                },
+                "extensions": [
+                    "xsl"
+                ],
+                "extensionVersions": {
+                    "xsl": "100.200.300"
+                },
+                "extensionInfo": {
+                    "xsl": "\nxsl\n\nXSL => enabled\nlibxslt Version => 1.1.33\nlibxslt compiled against libxml Version => 2.9.8\nEXSLT => enabled\nlibexslt Version => 1.1.29"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-libxslt": [
+                    "1.1.29",
+                    [
+                        "lib-xsl"
+                    ]
+                ],
+                "lib-libxslt-libxml": "2.9.8",
+                "ext-xsl": "100.200.300"
+            }
+        },
+        {
+            "name": "library zip",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0",
+                    "ZipArchive::LIBZIP_VERSION": "1.5.0"
+                },
+                "extensions": [
+                    "zip"
+                ],
+                "extensionVersions": {
+                    "zip": "100.200.300"
+                },
+                "extensionInfo": {
+                    "zip": null
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-zip-libzip": [
+                    "1.5.0",
+                    [
+                        "lib-zip"
+                    ]
+                ],
+                "ext-zip": "100.200.300"
+            }
+        },
+        {
+            "name": "library zlib",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0",
+                    "ZLIB_VERSION": "1.2.10"
+                },
+                "extensions": [
+                    "zlib"
+                ],
+                "extensionVersions": {
+                    "zlib": "100.200.300"
+                },
+                "extensionInfo": {
+                    "zlib": null
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-zlib": "1.2.10",
+                "ext-zlib": "100.200.300"
+            }
+        },
+        {
+            "name": "library zlib: no constant present",
+            "facts": {
+                "constants": {
+                    "PHP_VERSION": "7.1.0"
+                },
+                "extensions": [
+                    "zlib"
+                ],
+                "extensionVersions": {
+                    "zlib": "100.200.300"
+                },
+                "extensionInfo": {
+                    "zlib": "\nzlib\n\nZLib Support => enabled\nStream Wrapper => compress.zlib://\nStream Filter => zlib.inflate, zlib.deflate\nCompiled Version => 1.2.8\nLinked Version => 1.2.11"
+                },
+                "curlVersion": null,
+                "inetPton": true,
+                "resourceBundleVersion": null,
+                "intlUnicodeVersion": null,
+                "imagickVersion": null,
+                "hhvmVersion": null
+            },
+            "expect": {
+                "lib-zlib": "1.2.11",
+                "ext-zlib": "100.200.300"
+            }
+        }
+    ]
+}
