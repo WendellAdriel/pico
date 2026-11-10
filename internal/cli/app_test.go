@@ -34,7 +34,7 @@ func withTerminals() runOption {
 func runApp(t *testing.T, args []string, options ...runOption) result {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
-	vars := map[string]string{"COLUMNS": "80"}
+	vars := map[string]string{"COLUMNS": "80", "HOME": t.TempDir(), "COMPOSER_HOME": t.TempDir()}
 	r := result{env: vars}
 	env := &Env{
 		Args:       append([]string{"pico"}, args...),
@@ -45,6 +45,13 @@ func runApp(t *testing.T, args []string, options ...runOption) result {
 		Getenv: func(key string) (string, bool) {
 			v, ok := vars[key]
 			return v, ok
+		},
+		Environ: func() []string {
+			var list []string
+			for k, v := range vars {
+				list = append(list, k+"="+v)
+			}
+			return list
 		},
 		Setenv: func(key, value string) error {
 			vars[key] = value

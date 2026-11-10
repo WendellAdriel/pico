@@ -1,0 +1,278 @@
+package cli
+
+import (
+	"context"
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/WendellAdriel/pico/internal/composerconfig"
+	"github.com/WendellAdriel/pico/internal/fsutil"
+	"github.com/WendellAdriel/pico/internal/jsonfile"
+	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/ui"
+)
+
+// commandsWithoutProject never look for a composer.json in parent directories.
+var commandsWithoutProject = []string{"list", "init", "about", "help", "diagnose", "self-update", "global", "create-project", "outdated"}
+
+// proxyCommands run another command, which does its own checks.
+var proxyCommands = []string{"global", "outdated"}
+
+// factory returns the loader for Composer's configuration, reading the same environment as the command.
+func (a *App) factory(out *ui.IO, env *Env) *composerconfig.Factory {
+	return &composerconfig.Factory{Env: composerconfig.Env(env.Getenv), Environ: env.Environ, IO: out}
+}
+
+// commandNameBeforeBinding resolves the first argument to a command name, as doRunComposer does. found is
+// false when no command matches.
+func (a *App) commandNameBeforeBinding(input *Input) (name string, found bool) {
+	raw := input.firstArgument()
+	if raw == "" {
+		return "", true
+	}
+	command, err := a.registry.find(raw, a.width)
+	if err != nil {
+		return "", false
+	}
+	return command.Name, true
+}
+
+// useParentProject looks for a composer.json in the parent directories when the current one has none,
+// and changes to that directory when config.use-parent-dir or the person allows it. It returns the
+// directory to go back to, or "".
+func (a *App) useParentProject(ctx context.Context, input *Input, out *ui.IO, env *Env, command string, found bool) (string, error) {
+	if found && (command == "" || slices.Contains(commandsWithoutProject, command)) {
+		return "", nil
+	}
+	composerFile, err := composerconfig.ComposerFile(composerconfig.Env(env.Getenv))
+	if err != nil {
+		return "", err
+	}
+	if _, err := env.Stat(composerFile); err == nil {
+		return "", nil
+	}
+	config, err := a.factory(out, env).CreateConfig(getwd(env))
+	if err != nil {
+		return "", err
+	}
+	useParent, err := config.Get("use-parent-dir", 0)
+	if err != nil || useParent == false {
+		return "", err
+	}
+	if command == "config" && (input.hasParameterOption([]string{"--file"}, true) || input.hasParameterOption([]string{"-f"}, true)) {
+		return "", nil
+	}
+	if input.hasParameterOption([]string{"--help"}, true) || input.hasParameterOption([]string{"-h"}, true) {
+		return "", nil
+	}
+
+	cwd := getwd(env)
+	home := userHome(env)
+	for dir := filepath.Dir(cwd); filepath.Dir(dir) != dir && dir != home; dir = filepath.Dir(dir) {
+		if _, err := env.Stat(dir + "/" + composerFile); err != nil {
+			continue
+		}
+		if useParent != true && !out.Interactive {
+			out.WriteError(" <pico-warning>!</pico-warning> No composer.json here. Found one in <pico-name>" + ui.Escape(dir) + "</pico-name>: run interactively, or set use-parent-dir to true.")
+			return "", nil
+		}
+		if useParent != true {
+			question := " <pico-accent>?</pico-accent> No composer.json here. Use the one in <pico-name>" + ui.Escape(dir) + "</pico-name>? <pico-muted>(Y/n)</pico-muted> "
+			use, err := out.Confirm(ctx, question, true)
+			if err != nil || !use {
+				return "", err
+			}
+			out.WriteError(` <pico-muted>Tip: run "pico config --global use-parent-dir true" to always use the parent directory.</pico-muted>`)
+		} else {
+			out.WriteError(" <pico-accent>›</pico-accent> Using the composer.json in <pico-name>" + ui.Escape(dir) + "</pico-name>")
+		}
+		if err := env.Chdir(dir); err != nil {
+			return "", err
+		}
+		return cwd, nil
+	}
+	return "", nil
+}
+
+func getwd(env *Env) string {
+	cwd, err := env.Getwd()
+	if err != nil {
+		return ""
+	}
+	return cwd
+}
+
+// userHome is fsutil.Realpath(HOME ?: USERPROFILE ?: '/'), where the walk up to a parent composer.json stops.
+func userHome(env *Env) string {
+	home := "/"
+	for _, name := range []string{"HOME", "USERPROFILE"} {
+		if value, ok := env.Getenv(name); ok && value != "" && value != "0" {
+			home = value
+			break
+		}
+	}
+	resolved, err := filepath.EvalSymlinks(home)
+	if err != nil {
+		return ""
+	}
+	absolute, err := filepath.Abs(resolved)
+	if err != nil {
+		return ""
+	}
+	return absolute
+}
+
+// rootChecks follows doRunComposer's checks for running as root: it clears sudo's cached credentials, and
+// warns, asks, or disables plugins. It returns false when Pico must stop with exit code 1.
+func (a *App) rootChecks(ctx context.Context, input *Input, out *ui.IO, env *Env, command string, found bool) (bool, error) {
+	allowed, _ := env.Getenv("COMPOSER_ALLOW_SUPERUSER")
+	root := false
+	if runtime.GOOS != "windows" && !phpTruthy(allowed) && !isDocker() {
+		root = isRoot()
+		clearSudoCredentials(env, root)
+	}
+	mayNeedPlugins := !input.hasParameterOption([]string{"--version", "-V"}, false) &&
+		(!found || command == "" || command == "list" || command == "help" || (command == "_complete" && !root))
+	if mayNeedPlugins && !a.NoPlugins {
+		if root {
+			out.WriteError(rootWarning)
+			proceed := false
+			if out.Interactive {
+				var err error
+				if proceed, err = out.Confirm(ctx, rootQuestion, true); err != nil {
+					return false, err
+				}
+			}
+			if !proceed {
+				out.WriteError(" <pico-danger>✗</pico-danger> Stopped: plugins must not load as root. Set COMPOSER_ALLOW_SUPERUSER=1 to allow them.")
+				return false, nil
+			}
+			root = false
+		}
+		c := &Context{Ctx: ctx, IO: out, Input: input, App: a, Env: env}
+		if _, err := c.tryProject(); err != nil {
+			return false, a.annotateParsingError(out, env, err)
+		}
+	}
+	if !a.NoPlugins && root && !out.Interactive {
+		out.WriteError(" <pico-warning>!</pico-warning> Plugins are disabled in this non-interactive root session. Set COMPOSER_ALLOW_SUPERUSER=1 to allow them.")
+		a.NoPlugins = true
+	}
+	if !root || slices.Contains(proxyCommands, command) || command == "self-update" || command == "_complete" {
+		return true, nil
+	}
+	out.WriteError(rootWarning)
+	if !out.Interactive {
+		return true, nil
+	}
+	return out.Confirm(ctx, rootQuestion, true)
+}
+
+// clearSudoCredentials drops sudo's cached credentials, so nothing Pico runs can use sudo without a
+// password, as Composer does.
+func clearSudoCredentials(env *Env, root bool) {
+	if root {
+		if value, _ := env.Getenv("SUDO_UID"); phpjson.ToInt(value) != 0 {
+			runQuietly("sudo", "-u", "#"+strconv.FormatInt(phpjson.ToInt(value), 10), "sudo", "-K")
+		}
+	}
+	runQuietly("sudo", "-K")
+}
+
+// annotatedError is an error already reported to GitHub Actions with its file.
+type annotatedError struct{ error }
+
+func (e annotatedError) Unwrap() error { return e.error }
+
+// annotateParsingError reports an invalid composer.json to GitHub Actions with its path and the line
+// seld/jsonlint gives, as Composer does when it loads plugin commands.
+func (a *App) annotateParsingError(out *ui.IO, env *Env, err error) error {
+	var parsing *jsonfile.ParsingError
+	if !errors.As(err, &parsing) || !githubActions(env) {
+		return err
+	}
+	property := ""
+	file, _ := composerconfig.ComposerFile(composerconfig.Env(env.Getenv))
+	if resolved, ok := fsutil.Realpath(file); ok {
+		property = "file=" + escapeProperty(resolved)
+		if parsing.Lint != nil && parsing.Lint.Line != 0 {
+			property += ",line=" + strconv.Itoa(parsing.Lint.Line)
+		}
+	}
+	out.Write("::error " + property + "::" + escapeData(err.Error()))
+	return annotatedError{err}
+}
+
+const (
+	rootWarning  = " <pico-warning>!</pico-warning> Running Pico as root/super user is unsafe. See https://getcomposer.org/root"
+	rootQuestion = " <pico-accent>?</pico-accent> Continue as root/super user? <pico-muted>(Y/n)</pico-muted> "
+)
+
+// isRoot and runQuietly are variables so tests can run the root checks as a normal user.
+var (
+	isRoot = func() bool {
+		return os.Getuid() == 0
+	}
+	// runQuietly runs a command and ignores its output and failure, as Silencer::call('exec', ...) does.
+	runQuietly = func(name string, args ...string) {
+		path, err := exec.LookPath(name)
+		if err != nil {
+			return
+		}
+		_ = exec.Command(path, args...).Run() // #nosec G204 -- fixed sudo arguments.
+	}
+)
+
+// isDocker is Platform::isDocker: container marker files, or Docker paths in the cgroup tables.
+func isDocker() bool {
+	for _, marker := range []string{"/.dockerenv", "/run/.containerenv", "/var/run/.containerenv"} {
+		if _, err := os.Stat(marker); err == nil {
+			return true
+		}
+	}
+	for _, table := range []string{"/proc/self/mountinfo", "/proc/1/cgroup"} {
+		data, err := os.ReadFile(table)
+		if err != nil {
+			continue
+		}
+		if strings.Contains(string(data), "/var/lib/docker/") || strings.Contains(string(data), "/io.containerd.snapshotter") {
+			return true
+		}
+	}
+	return false
+}
+
+// tryProject loads the project as BaseCommand::initialize does before every command: a composer.json that
+// is not valid JSON stops the command, while a missing or invalid one falls back to the global project in
+// the home directory, whose errors are only reported in debug output.
+func (c *Context) tryProject() (*composerconfig.Project, error) {
+	factory := c.App.factory(c.IO, c.Env)
+	cwd := getwd(c.Env)
+	file, err := composerconfig.ComposerFile(composerconfig.Env(c.Env.Getenv))
+	if err == nil {
+		project, loadErr := factory.LoadProject(file, cwd, true)
+		var parsing *jsonfile.ParsingError
+		if loadErr == nil || errors.As(loadErr, &parsing) {
+			return project, loadErr
+		}
+	}
+	config, err := factory.CreateConfig(cwd)
+	if err != nil {
+		return nil, err
+	}
+	home, err := config.Get("home", 0)
+	if err != nil {
+		return nil, err
+	}
+	project, globalErr := factory.LoadProject(phpjson.ToString(home)+"/composer.json", phpjson.ToString(home), true)
+	if globalErr != nil {
+		c.IO.WriteErrorAt(ui.Debug, "Failed to initialize the global project: "+globalErr.Error())
+	}
+	return project, nil
+}

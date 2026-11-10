@@ -15,6 +15,7 @@ var (
 	gray   = lipgloss.Color("245")
 	red    = lipgloss.Color("203")
 	amber  = lipgloss.Color("221")
+	green  = lipgloss.Color("114")
 )
 
 func init() {
@@ -25,6 +26,8 @@ func init() {
 	styles["pico-accent"] = lipgloss.NewStyle().Foreground(accent)
 	styles["pico-danger"] = lipgloss.NewStyle().Bold(true).Foreground(red)
 	styles["pico-danger-border"] = lipgloss.NewStyle().Foreground(red)
+	styles["pico-success"] = lipgloss.NewStyle().Bold(true).Foreground(green)
+	styles["pico-warning"] = lipgloss.NewStyle().Bold(true).Foreground(amber)
 }
 
 // Box draws lines in a rounded frame with a title in its top border, at most width columns wide.

@@ -38,10 +38,12 @@ type Env struct {
 	// Width is the terminal width in columns, from COLUMNS or the terminal. Zero means unknown.
 	Width  int
 	Getenv func(string) (string, bool)
-	Setenv func(key, value string) error
-	Chdir  func(dir string) error
-	Getwd  func() (string, error)
-	Stat   func(name string) (os.FileInfo, error)
+	// Environ lists the environment as KEY=value pairs. Nil means os.Environ.
+	Environ func() []string
+	Setenv  func(key, value string) error
+	Chdir   func(dir string) error
+	Getwd   func() (string, error)
+	Stat    func(name string) (os.FileInfo, error)
 }
 
 // Context is what a running command gets.
@@ -96,7 +98,7 @@ func (e *NotImplementedError) Error() string {
 	return fmt.Sprintf(`The "%s" command is not implemented in Pico yet.`, e.Command)
 }
 
-// New builds the application with every Composer 2.11.1 command. version has no "v" prefix.
+// New builds the application with every Composer 2.11.2 command. version has no "v" prefix.
 func New(version, date string) *App {
 	commands := make([]*Command, len(composerCommands))
 	for i := range composerCommands {
@@ -107,6 +109,7 @@ func New(version, date string) *App {
 	app.registry = newRegistry(commands)
 	app.registry.byName["help"].Run = runHelp
 	app.registry.byName["list"].Run = runList
+	app.registry.byName["config"].Run = runConfig
 	return app
 }
 
@@ -288,7 +291,8 @@ func (a *App) runComposer(ctx context.Context, input *Input, out *ui.IO, env *En
 		}
 		_ = env.Setenv("COMPOSER_CACHE_DIR", cacheDir)
 	}
-	if dir, ok := input.parameterOption([]string{"--working-dir", "-d"}, nil, true).(string); ok {
+	dir, workingDir := input.parameterOption([]string{"--working-dir", "-d"}, nil, true).(string)
+	if workingDir {
 		if info, err := env.Stat(dir); err != nil || !info.IsDir() {
 			return 1, consoleErrorf("Invalid working directory specified, %s does not exist.", dir)
 		}
@@ -300,6 +304,21 @@ func (a *App) runComposer(ctx context.Context, input *Input, out *ui.IO, env *En
 			cwd = dir
 		}
 		out.WriteErrorAt(ui.Debug, "Changed CWD to "+cwd)
+	}
+
+	command, found := a.commandNameBeforeBinding(input)
+	if !workingDir {
+		previous, err := a.useParentProject(ctx, input, out, env, command, found)
+		if err != nil {
+			return 1, err
+		}
+		if previous != "" {
+			defer func() { _ = env.Chdir(previous) }()
+		}
+	}
+	proceed, err := a.rootChecks(ctx, input, out, env, command, found)
+	if err != nil || !proceed {
+		return 1, err
 	}
 
 	started := time.Now()
@@ -324,13 +343,26 @@ func phpRound(value float64) string {
 
 // githubError writes a workflow command so GitHub Actions shows the error, as Composer's GithubActionError does.
 func (a *App) githubError(out *ui.IO, env *Env, err error) {
-	actions, _ := env.Getenv("GITHUB_ACTIONS")
-	testing, _ := env.Getenv("COMPOSER_TESTS_ARE_RUNNING")
-	if !phpTruthy(actions) || phpTruthy(testing) || errors.Is(err, ui.ErrCanceled) {
+	var annotated annotatedError
+	if !githubActions(env) || errors.Is(err, ui.ErrCanceled) || errors.As(err, &annotated) {
 		return
 	}
-	message := strings.NewReplacer("%", "%25", "\r", "%0D", "\n", "%0A").Replace(err.Error())
-	out.Write("::error ::" + message)
+	out.Write("::error ::" + escapeData(err.Error()))
+}
+
+func githubActions(env *Env) bool {
+	actions, _ := env.Getenv("GITHUB_ACTIONS")
+	testing, _ := env.Getenv("COMPOSER_TESTS_ARE_RUNNING")
+	return phpTruthy(actions) && !phpTruthy(testing)
+}
+
+// escapeData and escapeProperty escape workflow command text as GithubActionError does.
+func escapeData(data string) string {
+	return strings.NewReplacer("%", "%25", "\r", "%0D", "\n", "%0A").Replace(data)
+}
+
+func escapeProperty(property string) string {
+	return strings.NewReplacer("%", "%25", "\r", "%0D", "\n", "%0A", ":", "%3A", ",", "%2C").Replace(property)
 }
 
 // doRun follows Symfony's Application::doRun.

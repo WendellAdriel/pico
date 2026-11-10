@@ -63,8 +63,15 @@ type session struct {
 
 func startPico(t *testing.T, cols uint16, args ...string) *session {
 	t.Helper()
+	return startPicoIn(t, "", nil, cols, args...)
+}
+
+// startPicoIn runs pico in dir with extra environment variables.
+func startPicoIn(t *testing.T, dir string, env []string, cols uint16, args ...string) *session {
+	t.Helper()
 	cmd := exec.CommandContext(t.Context(), picoBinary, args...) // #nosec G204 -- runs the binary built for this test.
-	cmd.Env = picoEnv("TERM=xterm-256color")
+	cmd.Dir = dir
+	cmd.Env = picoEnv(append([]string{"TERM=xterm-256color"}, env...)...)
 	ptmx, err := pty.StartWithSize(cmd, &pty.Winsize{Rows: 24, Cols: cols})
 	if err != nil {
 		t.Skipf("no pseudo-terminal: %v", err)
@@ -205,5 +212,35 @@ func TestPTYNarrowTerminalShortensSuggestions(t *testing.T) {
 	// Symfony cuts each suggestion to the terminal width minus 10 columns.
 	if !strings.Contains(s.text(), "require    Adds required pa...") {
 		t.Errorf("suggestions not cut to 30 columns: %q", s.text())
+	}
+}
+
+func TestPTYParentProjectPromptChangesDirectory(t *testing.T) {
+	root := t.TempDir()
+	project := filepath.Join(root, "project")
+	sub := filepath.Join(project, "src", "app")
+	if err := os.MkdirAll(sub, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(project, "composer.json"), []byte(`{"name": "acme/app"}`+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	env := []string{"HOME=" + root, "COMPOSER_HOME=" + filepath.Join(root, "home"), "COMPOSER_ALLOW_SUPERUSER=1"}
+	for _, c := range []struct {
+		answer string
+		code   int
+		want   string
+	}{
+		{"\r", 0, "acme/app"},
+		{"n\r", 1, "cannot be found in the current directory"},
+	} {
+		s := startPicoIn(t, sub, env, 80, "config", "name")
+		s.waitFor("(Y/n)")
+		if _, err := s.ptmx.WriteString(c.answer); err != nil {
+			t.Fatal(err)
+		}
+		if code := s.exitCode(); code != c.code || !strings.Contains(s.text(), c.want) {
+			t.Errorf("answer %q exits %d, want %d with %q: %q", c.answer, code, c.code, c.want, s.text())
+		}
 	}
 }
