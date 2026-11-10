@@ -1,6 +1,6 @@
 # Quickstart
 
-Pico accepts the same command lines as Composer. Today you can explore the commands and their options. Installing packages is not available yet.
+Pico accepts the same command lines as Composer. Today you can explore the commands and their options, and read or change configuration. Installing packages is not available yet.
 
 ## List the commands
 
@@ -36,6 +36,15 @@ The global options behave as in Composer:
 | `--ansi`, `--no-ansi` | Force colors on or off. Without them, Pico colors only terminal output and respects `NO_COLOR`. |
 | `--no-cache` | Do not read or write the cache. |
 | `--profile` | Print memory use and run time when the command ends. |
+
+## Change configuration
+
+```shell
+pico config --list
+pico config --global process-timeout 600
+```
+
+`pico config` works on the same files as Composer. See [Configuration](/configuration) for every form.
 
 ## Mistyped commands
 

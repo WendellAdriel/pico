@@ -30,6 +30,7 @@ export default defineConfig({
         items: [
           { text: 'Installation', link: '/getting-started/installation' },
           { text: 'Quickstart', link: '/getting-started/quickstart' },
+          { text: 'Configuration', link: '/configuration' },
         ],
       },
       {
