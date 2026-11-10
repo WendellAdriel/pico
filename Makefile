@@ -3,6 +3,8 @@ GOLANGCI_LINT ?= golangci-lint
 GOHAWK ?= gohawk
 GOVULNCHECK ?= govulncheck
 FUZZTIME ?= 30s
+# Go minimizes each new input for up to 60s by default, which would use up a short FUZZTIME.
+FUZZMINIMIZETIME ?= 1s
 BENCH_RUNS ?= 5
 
 .PHONY: fmt fmt-check lint hawk test test-race coverage vuln verify build build-all check bench fuzz parity
@@ -50,7 +52,7 @@ fuzz:
 	@set -e; for pkg in $$($(GO) list ./...); do \
 		for target in $$($(GO) test -list '^Fuzz' $$pkg | grep '^Fuzz' || true); do \
 			echo "$$pkg $$target"; \
-			$(GO) test $$pkg -run '^$$' -fuzz "^$$target$$" -fuzztime $(FUZZTIME); \
+			$(GO) test $$pkg -run '^$$' -fuzz "^$$target$$" -fuzztime $(FUZZTIME) -fuzzminimizetime $(FUZZMINIMIZETIME); \
 		done; \
 	done
 
