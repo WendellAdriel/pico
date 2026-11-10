@@ -34,7 +34,7 @@ foreach ($input['cases'] as $case) {
 	} catch (\Exception $e) {
 		$result = array('error' => $e->getMessage());
 	}
-	$result['warnings'] = $io === null ? '' : $io->getOutput();
+	$result['warnings'] = $io === null ? '' : str_replace("\r\n", "\n", $io->getOutput());
 	$results[] = $result;
 }
 echo json_encode($results);

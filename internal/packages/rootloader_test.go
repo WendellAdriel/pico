@@ -47,7 +47,7 @@ foreach ($input['cases'] as $case) {
 			'references' => json_encode($real->getReferences(), $flags),
 			'preferStable' => $real->getPreferStable(),
 			'config' => json_encode($real->getConfig(), $flags),
-			'warnings' => $io->getOutput(),
+			'warnings' => str_replace("\r\n", "\n", $io->getOutput()),
 		));
 	} catch (\UnexpectedValueException $e) {
 		$results[] = array('error' => $e->getMessage());
