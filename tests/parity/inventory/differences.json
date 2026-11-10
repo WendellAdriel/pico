@@ -40,5 +40,11 @@
         "composer": "Reports its own release and APIs: `composer` 2.11.2, `composer-plugin-api` 2.11.0, `composer-runtime-api` 2.2.2.",
         "pico": "Reports the same versions as Composer 2.11.2, the release Pico targets, so packages that require them resolve the same way.",
         "decision": "0003"
+    },
+    {
+        "behavior": "Version comparison on Windows and macOS",
+        "composer": "Uses PHP's `version_compare`, which relies on the C library. On Windows it reads each number part as a 32-bit value, so parts above 2147483647 compare as equal. On macOS, bytes above 0x7f are classified differently than on Linux.",
+        "pico": "Compares versions the same way on every operating system: number parts up to 64 bits, and bytes above 0x7f never count as letters or digits. This matches Composer on Linux.",
+        "decision": "0009"
     }
 ]
