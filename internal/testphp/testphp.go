@@ -3,6 +3,7 @@
 package testphp
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -41,17 +42,25 @@ func Phar(t *testing.T) string {
 }
 
 // Composer runs script with Composer's classes loaded from the PHAR. The script reads its input from
-// $input, decoded from input as JSON, and its stdout is decoded into out.
+// $input, decoded from input as JSON on stdin, and its stdout is decoded into out.
 func Composer(t *testing.T, script string, input, out any) {
+	t.Helper()
+	ComposerEnv(t, script, nil, input, out)
+}
+
+// ComposerEnv is Composer with the PHP process started in environ; nil keeps the test's environment.
+func ComposerEnv(t *testing.T, script string, environ []string, input, out any) {
 	t.Helper()
 	encoded, err := json.Marshal(input)
 	if err != nil {
 		t.Fatal(err)
 	}
 	prelude := `Phar::loadPhar($argv[1], 'composer.phar'); require 'phar://composer.phar/vendor/autoload.php';
-		$input = json_decode($argv[2], true);
+		$input = json_decode(stream_get_contents(STDIN), true);
 		`
-	cmd := exec.CommandContext(t.Context(), Binary(), "-d", "error_reporting=E_ALL & ~E_DEPRECATED", "-r", prelude+script, Phar(t), string(encoded)) // #nosec G204 -- PHP comes from the test environment.
+	cmd := exec.CommandContext(t.Context(), Binary(), "-d", "error_reporting=E_ALL & ~E_DEPRECATED", "-r", prelude+script, Phar(t)) // #nosec G204 -- PHP comes from the test environment.
+	cmd.Stdin = bytes.NewReader(encoded)
+	cmd.Env = environ
 	output, err := cmd.Output()
 	if err != nil {
 		var stderr []byte
