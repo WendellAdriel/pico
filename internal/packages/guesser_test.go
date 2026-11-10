@@ -1,0 +1,344 @@
+package packages
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+
+	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/testphp"
+)
+
+// The PHP side of TestGuesserMatchesComposer: VersionGuesser on each checkout.
+const guesserScript = `
+use Composer\Config;
+use Composer\IO\BufferIO;
+use Composer\Package\Version\VersionGuesser;
+use Composer\Semver\VersionParser;
+use Composer\Util\ProcessExecutor;
+
+$results = array();
+foreach ($input['cases'] as $case) {
+	$config = new Config(false, $case['dir']);
+	$config->merge(array('config' => array('home' => $case['dir'], 'cache-dir' => $case['dir'])));
+	$process = new ProcessExecutor();
+	$process->enableAsync();
+	// Factory gives the guesser an IO, which turns git's ownership refusal into a warning.
+	$io = $case['io'] ? new BufferIO() : null;
+	$guesser = new VersionGuesser($config, $process, new VersionParser(), $io);
+	try {
+		$result = array('ok' => $guesser->guessVersion(json_decode($case['config'], true), $case['dir']));
+	} catch (\Exception $e) {
+		$result = array('error' => $e->getMessage());
+	}
+	$result['warnings'] = $io === null ? '' : $io->getOutput();
+	$results[] = $result;
+}
+echo json_encode($results);
+`
+
+type guessCase struct {
+	name   string
+	config string
+	setup  func(t *testing.T, dir string)
+}
+
+// withoutIO names the cases guessed without Composer's IO, where git's ownership refusal is an error.
+var withoutIO = map[string]bool{"dubious-ownership-no-io": true}
+
+func TestGuesserMatchesComposer(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the hg, fossil and svn stand-ins are shell scripts")
+	}
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+	root := t.TempDir()
+	bin := filepath.Join(root, "bin")
+	writeStubs(t, bin)
+	environ := append(os.Environ(),
+		"PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"),
+		"GIT_CEILING_DIRECTORIES="+root,
+		"GIT_AUTHOR_NAME=Pico", "GIT_AUTHOR_EMAIL=pico@example.com", "GIT_COMMITTER_NAME=Pico", "GIT_COMMITTER_EMAIL=pico@example.com",
+		"GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1",
+	)
+
+	cases := guessCases(environ)
+	type phpCase struct {
+		Dir    string `json:"dir"`
+		Config string `json:"config"`
+		IO     bool   `json:"io"`
+	}
+	input := make([]phpCase, len(cases))
+	for i, c := range cases {
+		dir := filepath.Join(root, c.name)
+		if err := os.MkdirAll(dir, 0o750); err != nil {
+			t.Fatal(err)
+		}
+		c.setup(t, dir)
+		input[i] = phpCase{dir, c.config, !withoutIO[c.name]}
+	}
+
+	var out []struct {
+		OK *struct {
+			Version              string  `json:"version"`
+			Commit               *string `json:"commit"`
+			PrettyVersion        *string `json:"pretty_version"`
+			FeatureVersion       *string `json:"feature_version"`
+			FeaturePrettyVersion *string `json:"feature_pretty_version"`
+		} `json:"ok"`
+		Error    *string `json:"error"`
+		Warnings string  `json:"warnings"`
+	}
+	testphp.ComposerEnv(t, guesserScript, environ, map[string]any{"cases": input}, &out)
+
+	for i, c := range cases {
+		config, err := phpjson.Decode([]byte(c.config), true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		guesser := Guesser{Environ: environ}
+		var warnings strings.Builder
+		if !withoutIO[c.name] {
+			guesser.Warn = func(message string) { warnings.WriteString("<warning>" + message + "</warning>\n") }
+		}
+		got, err := guesser.Guess(t.Context(), config.(*phpjson.Array), input[i].Dir)
+		want := out[i]
+		if warnings.String() != want.Warnings {
+			t.Errorf("%s: warnings %q, want %q", c.name, warnings.String(), want.Warnings)
+		}
+		if want.Error != nil || err != nil {
+			if want.Error == nil || err == nil || err.Error() != *want.Error {
+				t.Errorf("%s: error %v, want %s", c.name, err, deref(want.Error))
+			}
+			continue
+		}
+		if want.OK == nil || got == nil {
+			if want.OK != nil || got != nil {
+				t.Errorf("%s: got %+v, want %+v", c.name, got, want.OK)
+			}
+			continue
+		}
+		wantData := VersionData{
+			Version: want.OK.Version, PrettyVersion: deref0(want.OK.PrettyVersion), Commit: deref0(want.OK.Commit),
+			FeatureVersion: deref0(want.OK.FeatureVersion), FeaturePrettyVersion: deref0(want.OK.FeaturePrettyVersion),
+		}
+		if *got != wantData {
+			t.Errorf("%s: got %+v, want %+v", c.name, *got, wantData)
+		}
+	}
+}
+
+func guessCases(environ []string) []guessCase {
+	git := func(t *testing.T, dir string, args ...string) string {
+		t.Helper()
+		cmd := exec.CommandContext(t.Context(), "git", args...) // #nosec G204 -- git commands the test builds.
+		cmd.Dir, cmd.Env = dir, environ
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	commit := func(t *testing.T, dir, message string) {
+		t.Helper()
+		git(t, dir, "commit", "--allow-empty", "-q", "-m", message)
+	}
+	repo := func(t *testing.T, dir string) {
+		t.Helper()
+		git(t, dir, "init", "-q", "-b", "main")
+		commit(t, dir, "first")
+	}
+	// versionBranches gives main and the 1.9, 1.10 and 2.x branches commits of their own.
+	versionBranches := func(t *testing.T, dir string) {
+		t.Helper()
+		repo(t, dir)
+		for _, branch := range []string{"1.9", "1.10", "2.x"} {
+			git(t, dir, "checkout", "-q", "-b", branch, "main")
+			commit(t, dir, branch)
+		}
+		git(t, dir, "checkout", "-q", "main")
+		commit(t, dir, "main")
+	}
+	write := func(t *testing.T, dir, name, contents string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(contents), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	svnInfo := func(url string) string {
+		return "<?xml version=\"1.0\"?>\n<info>\n<entry kind=\"dir\" path=\".\" revision=\"3\">\n<url>" + url + "</url>\n</entry>\n</info>\n"
+	}
+
+	// dubious makes the git stand-in refuse the checkout, as git does for another user's repository.
+	dubious := func(t *testing.T, dir string) {
+		repo(t, dir)
+		write(t, dir, ".git-dubious", "")
+	}
+
+	return []guessCase{
+		{"no-vcs", `{}`, func(*testing.T, string) {}},
+		{"empty-repo", `{}`, func(t *testing.T, dir string) { git(t, dir, "init", "-q", "-b", "main") }},
+		{"main", `{}`, repo},
+		{"version-branch", `{}`, func(t *testing.T, dir string) {
+			repo(t, dir)
+			git(t, dir, "checkout", "-q", "-b", "1.x")
+		}},
+		{"tagged-main", `{}`, func(t *testing.T, dir string) {
+			repo(t, dir)
+			git(t, dir, "tag", "v1.2.3")
+		}},
+		{"detached-tag", `{}`, func(t *testing.T, dir string) {
+			repo(t, dir)
+			git(t, dir, "tag", "v1.2.3")
+			git(t, dir, "checkout", "-q", "--detach")
+		}},
+		{"detached-untagged", `{}`, func(t *testing.T, dir string) {
+			repo(t, dir)
+			commit(t, dir, "second")
+			git(t, dir, "checkout", "-q", "HEAD~1")
+		}},
+		{"detached-bad-tag", `{}`, func(t *testing.T, dir string) {
+			repo(t, dir)
+			git(t, dir, "tag", "not-a-version")
+			git(t, dir, "checkout", "-q", "--detach")
+		}},
+		{"feature-from-1.10", `{}`, func(t *testing.T, dir string) {
+			versionBranches(t, dir)
+			git(t, dir, "checkout", "-q", "-b", "feature", "1.10")
+			commit(t, dir, "feature")
+		}},
+		{"feature-from-main", `{}`, func(t *testing.T, dir string) {
+			versionBranches(t, dir)
+			git(t, dir, "checkout", "-q", "-b", "feature", "main")
+		}},
+		{"feature-tied", `{}`, func(t *testing.T, dir string) {
+			versionBranches(t, dir)
+			git(t, dir, "checkout", "-q", "-b", "1.11", "1.10")
+			git(t, dir, "checkout", "-q", "-b", "feature", "1.10")
+		}},
+		{"feature-aliased", `{"extra": {"branch-alias": {"dev-feature": "3.x-dev"}}}`, func(t *testing.T, dir string) {
+			versionBranches(t, dir)
+			git(t, dir, "checkout", "-q", "-b", "feature", "1.9")
+		}},
+		{"feature-aliased-self-version", `{"extra": {"branch-alias": {"dev-feature": "3.x-dev"}}, "require": {"a/b": "self.version"}}`, func(t *testing.T, dir string) {
+			versionBranches(t, dir)
+			git(t, dir, "checkout", "-q", "-b", "feature", "1.9")
+		}},
+		{"non-feature-branch", `{"non-feature-branches": ["release-.*", "feature"]}`, func(t *testing.T, dir string) {
+			versionBranches(t, dir)
+			git(t, dir, "checkout", "-q", "-b", "feature", "1.9")
+		}},
+		{"feature-from-clone", `{}`, func(t *testing.T, dir string) {
+			upstream := dir + "-upstream"
+			if err := os.MkdirAll(upstream, 0o750); err != nil {
+				t.Fatal(err)
+			}
+			versionBranches(t, upstream)
+			git(t, dir, "clone", "-q", upstream, ".")
+			git(t, dir, "checkout", "-q", "-b", "feature", "origin/2.x")
+			commit(t, dir, "work")
+		}},
+		{"dubious-ownership", `{}`, dubious},
+		{"dubious-ownership-no-io", `{}`, dubious},
+		{"hg-default", `{}`, func(t *testing.T, dir string) { write(t, dir, ".hg-branch", "default\n") }},
+		{"hg-version", `{}`, func(t *testing.T, dir string) { write(t, dir, ".hg-branch", "1.2\n") }},
+		{"fossil-branch", `{}`, func(t *testing.T, dir string) { write(t, dir, ".fossil-branch", "trunk\n") }},
+		{"fossil-tag", `{}`, func(t *testing.T, dir string) {
+			write(t, dir, ".fossil-branch", "trunk\n")
+			write(t, dir, ".fossil-tag", "v2.0.1\n")
+		}},
+		{"svn-trunk", `{}`, func(t *testing.T, dir string) {
+			write(t, dir, ".svn-info", svnInfo("https://svn.example.com/repo/trunk"))
+		}},
+		{"svn-branch", `{}`, func(t *testing.T, dir string) {
+			write(t, dir, ".svn-info", svnInfo("https://svn.example.com/repo/branches/1.4"))
+		}},
+		{"svn-tag", `{}`, func(t *testing.T, dir string) {
+			write(t, dir, ".svn-info", svnInfo("https://svn.example.com/repo/tags/v3.0.0"))
+		}},
+		{"svn-custom-paths", `{"trunk-path": "Main", "branches-path": "Feat+ures", "tags-path": "Rel"}`, func(t *testing.T, dir string) {
+			write(t, dir, ".svn-info", svnInfo("https://svn.example.com/repo/Rel/2.1"))
+		}},
+		{"svn-quoted-path", `{"branches-path": "my.branches"}`, func(t *testing.T, dir string) {
+			write(t, dir, ".svn-info", svnInfo("https://svn.example.com/repo/my.branches/1.0"))
+		}},
+		{"svn-bad-trunk", `{"trunk-path": "head"}`, func(t *testing.T, dir string) {
+			write(t, dir, ".svn-info", svnInfo("https://svn.example.com/repo/head"))
+		}},
+	}
+}
+
+// writeStubs installs hg, fossil and svn stand-ins that print a file from the checkout, or fail.
+func writeStubs(t *testing.T, bin string) {
+	t.Helper()
+	if err := os.MkdirAll(bin, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	git, err := exec.LookPath("git")
+	if err != nil {
+		t.Fatal(err)
+	}
+	stubs := map[string]string{
+		"git":    `[ -f .git-dubious ] && { echo "fatal: detected dubious ownership in repository at '$PWD'" >&2; exit 128; }; exec ` + git + ` "$@"`,
+		"hg":     `[ "$1" = branch ] && [ -f .hg-branch ] && exec cat .hg-branch`,
+		"fossil": `[ "$1" = branch ] && [ -f .fossil-branch ] && exec cat .fossil-branch; [ "$1" = tag ] && [ -f .fossil-tag ] && exec cat .fossil-tag`,
+		"svn":    `[ "$1" = info ] && [ -f .svn-info ] && exec cat .svn-info`,
+	}
+	for name, body := range stubs {
+		script := "#!/bin/sh\n" + body + "\nexit 1\n"
+		if err := os.WriteFile(filepath.Join(bin, name), []byte(script), 0o700); err != nil { // #nosec G306 -- test executables.
+			t.Fatal(err)
+		}
+	}
+}
+
+func deref0(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
+}
+
+// TestGuesserRejectsPatternsRE2CannotUse reports a non-feature-branches lookahead, which Composer's PCRE
+// accepts, instead of guessing with different rules. A checkout without a branch never reads it.
+func TestGuesserRejectsPatternsRE2CannotUse(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+	root := t.TempDir()
+	environ := append(os.Environ(), "GIT_CEILING_DIRECTORIES="+root, "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1",
+		"GIT_AUTHOR_NAME=Pico", "GIT_AUTHOR_EMAIL=pico@example.com", "GIT_COMMITTER_NAME=Pico", "GIT_COMMITTER_EMAIL=pico@example.com")
+	config, err := phpjson.Decode([]byte(`{"non-feature-branches": ["(?!x)release"]}`), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	guesser := Guesser{Environ: environ}
+
+	plain := filepath.Join(root, "plain")
+	if err := os.MkdirAll(plain, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := guesser.Guess(t.Context(), config.(*phpjson.Array), plain); err != nil {
+		t.Errorf("without a checkout: %v", err)
+	}
+
+	repo := filepath.Join(root, "repo")
+	if err := os.MkdirAll(repo, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"init", "-q", "-b", "feature"}, {"commit", "--allow-empty", "-q", "-m", "first"}} {
+		cmd := exec.CommandContext(t.Context(), "git", args...) // #nosec G204 -- fixed git commands.
+		cmd.Dir, cmd.Env = repo, environ
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	_, err = guesser.Guess(t.Context(), config.(*phpjson.Array), repo)
+	if err == nil || !strings.Contains(err.Error(), `non-feature-branches "(?!x)release"`) {
+		t.Errorf("on a feature branch: error %v, want the rejected pattern", err)
+	}
+}
