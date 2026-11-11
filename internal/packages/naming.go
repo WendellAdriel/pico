@@ -51,3 +51,38 @@ func isASCII(s string) bool {
 	}
 	return true
 }
+
+// NameToRegexp is BasePackage::packageNameToRegexp: a case-insensitive whole-name pattern where "*"
+// matches anything.
+func NameToRegexp(pattern string) *regexp.Regexp {
+	quoted := strings.ReplaceAll(regexp.QuoteMeta(pattern), `\*`, `.*`)
+	return regexp.MustCompile(`^` + FoldASCII(quoted) + `\n?$`)
+}
+
+// FoldASCII makes a quoted pattern match ASCII letters in either case. It spells out [aA] classes
+// because Go's (?i) also folds K (U+212A) and ſ (U+017F), which PCRE's byte patterns never match.
+func FoldASCII(quoted string) string {
+	var b strings.Builder
+	for i := range len(quoted) {
+		c := quoted[i]
+		switch {
+		case 'a' <= c && c <= 'z':
+			b.WriteString("[" + string(c) + string(c-'a'+'A') + "]")
+		case 'A' <= c && c <= 'Z':
+			b.WriteString("[" + string(c-'A'+'a') + string(c) + "]")
+		default:
+			b.WriteByte(c)
+		}
+	}
+	return b.String()
+}
+
+// NamesToRegexp is BasePackage::packageNamesToRegexp: a case-insensitive pattern that matches any of
+// the names exactly, where "*" matches anything.
+func NamesToRegexp(patterns []string) *regexp.Regexp {
+	quoted := make([]string, len(patterns))
+	for i, pattern := range patterns {
+		quoted[i] = FoldASCII(strings.ReplaceAll(regexp.QuoteMeta(pattern), `\*`, `.*`))
+	}
+	return regexp.MustCompile(`^(?:` + strings.Join(quoted, "|") + `)$`)
+}

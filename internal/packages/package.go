@@ -99,6 +99,10 @@ type Interface interface {
 	Links(linkType string) Links
 	// Data is the package itself, or for an alias the package it aliases.
 	Data() *Package
+	// Names is getNames: the name, then the provided (when asked) and replaced names.
+	Names(provides bool) []string
+	Repository() Repository
+	SetRepository(repo Repository) error
 }
 
 // Package holds a package version's data. Values decoded from JSON stay PHP values (phpjson) so that
@@ -110,6 +114,7 @@ type Package struct {
 	version, prettyVersion string
 	stability              string
 	links                  map[string]Links
+	repository             Repository
 
 	Type               string
 	TargetDir          *string
@@ -308,6 +313,7 @@ type Alias struct {
 	version, prettyVersion string
 	stability              string
 	links                  map[string]Links
+	repository             Repository
 	// RootPackageAlias marks an alias from the root's inline "x as y" requirements, not a RootAliasPackage.
 	RootPackageAlias       bool
 	HasSelfVersionRequires bool
