@@ -59,7 +59,7 @@ foreach ($input['repos'] as $repoConfig) {
 	} catch (\Exception $e) {
 		$result['error'] = $e->getMessage();
 	}
-	$result['output'] = $io->getOutput();
+	$result['output'] = str_replace("\r\n", "\n", $io->getOutput());
 	$out[] = $result;
 }
 echo json_encode($out);
@@ -197,7 +197,7 @@ func compareVCS(t *testing.T, repos []string, environ []string, config func(pref
 				_ = os.WriteFile(filepath.Join(dir, "got"+strconv.Itoa(i)+".json"), []byte(g), 0o600)  // #nosec G703 -- debug dump to a developer-chosen dir.
 				_ = os.WriteFile(filepath.Join(dir, "want"+strconv.Itoa(i)+".json"), []byte(w), 0o600) // #nosec G703 -- See above.
 			}
-			t.Errorf("vcs #%d %s differs", i, repos[i])
+			t.Errorf("vcs #%d %s differs at byte %d:\n pico     %s\n composer %s", i, repos[i], firstDifference(g, w), around(g, w, g), around(g, w, w))
 		}
 	}
 }
@@ -293,4 +293,18 @@ func TestDetectedDeferredDriverIsUnsupported(t *testing.T) {
 			t.Errorf("%s: got %v, want unsupported %s", url, err, typ)
 		}
 	}
+}
+
+func firstDifference(a, b string) int {
+	i := 0
+	for i < len(a) && i < len(b) && a[i] == b[i] {
+		i++
+	}
+	return i
+}
+
+// around is the part of s near the first difference between a and b.
+func around(a, b, s string) string {
+	at := firstDifference(a, b)
+	return s[max(0, at-80):min(len(s), at+120)]
 }

@@ -52,7 +52,7 @@ foreach ($input['createRepos'] as $configs) {
 	} catch (\Throwable $e) {
 		$result = ['error' => $e->getMessage()];
 	}
-	$out['createRepos'][] = ['result' => $result, 'output' => $io->getOutput()];
+	$out['createRepos'][] = ['result' => $result, 'output' => str_replace("\r\n", "\n", $io->getOutput())];
 }
 
 foreach ($input['fromString'] as $case) {
@@ -380,7 +380,7 @@ func runManagerScenarios(t *testing.T, input managerInput) map[string]json.RawMe
 
 	var filesystem []any
 	for i, content := range input.Filesystem {
-		path := filepath.Join(input.Tmp, "go-installed"+string(rune('0'+i))+".json")
+		path := input.Tmp + "/go-installed" + string(rune('0'+i)) + ".json" // Composer joins the path with "/".
 		if content != nil {
 			writeFiles(t, input.Tmp, map[string]string{filepath.Base(path): *content})
 		}

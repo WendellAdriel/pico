@@ -156,7 +156,7 @@ foreach ($input['runs'] as $run) {
 			$results[] = ['error' => $e->getMessage()];
 		}
 	}
-	$out[] = ['results' => $results, 'output' => $io->getOutput()];
+	$out[] = ['results' => $results, 'output' => str_replace("\r\n", "\n", $io->getOutput())];
 }
 echo json_encode($out, JSON_UNESCAPED_SLASHES);
 `

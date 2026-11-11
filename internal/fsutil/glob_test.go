@@ -34,7 +34,7 @@ func TestGlobDirsMatchesPHP(t *testing.T) {
 chdir($input['root']);
 $out = [];
 foreach ($input['patterns'] as $p) {
-	$out[] = array_map(function ($v) { return rtrim($v, '/'); }, glob($p, GLOB_MARK | GLOB_ONLYDIR | GLOB_BRACE));
+	$out[] = array_map(function ($v) { return rtrim(str_replace(DIRECTORY_SEPARATOR, '/', $v), '/'); }, glob($p, GLOB_MARK | GLOB_ONLYDIR | GLOB_BRACE));
 }
 echo json_encode($out);
 `, map[string]any{"root": root, "patterns": patterns}, &want)
