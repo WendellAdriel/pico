@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/WendellAdriel/pico/internal/phpfilter"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 )
 
@@ -533,7 +534,7 @@ func checkFormat(errs []schemaError, value any, schema *phpjson.Array, path []st
 	}
 	switch format {
 	case "email":
-		if !validEmail(s) {
+		if !phpfilter.ValidEmail(s, true) {
 			errs = append(errs, newError(path, "emailFormat", "Invalid email", format))
 		}
 	case "uri":

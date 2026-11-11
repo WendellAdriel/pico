@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/WendellAdriel/pico/internal/phpfilter"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/testphp"
 )
@@ -107,8 +108,8 @@ func TestFormatsMatchPHP(t *testing.T) {
 		}
 		echo json_encode($out);`, formatInputs, &want)
 	for i, s := range formatInputs {
-		if got := validEmail(s); got != want[i][0] {
-			t.Errorf("validEmail(%q) = %v, want %v", s, got, want[i][0])
+		if got := phpfilter.ValidEmail(s, true); got != want[i][0] {
+			t.Errorf("phpfilter.ValidEmail(%q) = %v, want %v", s, got, want[i][0])
 		}
 		if got := validURI(s); got != want[i][1] {
 			t.Errorf("validURI(%q) = %v, want %v", s, got, want[i][1])
