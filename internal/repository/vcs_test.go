@@ -190,7 +190,7 @@ func compareVCS(t *testing.T, repos []string, environ []string, config func(pref
 		t.Fatalf("Composer returned %d results for %d repositories", len(want), len(repos))
 	}
 	for i := range repos {
-		g := strings.ReplaceAll(string(mustJSON(t, got[i])), "/go-", "/php-")
+		g := strings.NewReplacer("/go-", "/php-", `\\go-`, `\\php-`).Replace(string(mustJSON(t, got[i])))
 		w := string(mustJSON(t, want[i]))
 		if g != w {
 			if dir := os.Getenv("PICO_DUMP_DIFF"); dir != "" {
