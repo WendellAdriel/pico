@@ -35,7 +35,7 @@ func LockRequirements(lockData *phpjson.Array, withDev bool) (packages.Links, er
 		section, ok := value.(*phpjson.Array)
 		if !ok {
 			// Composer fails with a TypeError here.
-			return nil, fmt.Errorf("the lock file's %s should be an object, got %s", key, debugType(value))
+			return nil, fmt.Errorf("the lock file's %s should be an object, got %s", key, phpjson.DebugType(value))
 		}
 		links, err := packages.ParseLinks("__root__", "1.0.0", packages.Require, section)
 		if err != nil {

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/packages"
@@ -75,7 +74,7 @@ func New(facts *Facts, overrides *phpjson.Array) (*Repository, error) {
 			}
 			o.disable = true
 		default:
-			return nil, fmt.Errorf("config.platform.%s should be a string or false, but got %s %s", name, debugType(value), varExport(value, ""))
+			return nil, fmt.Errorf("config.platform.%s should be a string or false, but got %s %s", name, phpjson.DebugType(value), phpjson.VarExport(value, ""))
 		}
 		key := asciiLower(name)
 		if _, seen := r.overrides[key]; !seen {
@@ -335,62 +334,4 @@ func asciiLower(s string) string {
 		}
 		return r
 	}, s)
-}
-
-func debugType(v any) string {
-	switch v.(type) {
-	case nil:
-		return "null"
-	case bool:
-		return "bool"
-	case int64:
-		return "int"
-	case float64:
-		return "float"
-	case *phpjson.Array:
-		return "array"
-	}
-	return "string"
-}
-
-// varExport is PHP's var_export for decoded JSON values.
-func varExport(v any, indent string) string {
-	switch v := v.(type) {
-	case nil:
-		return "NULL"
-	case bool:
-		return strconv.FormatBool(v)
-	case int64:
-		return strconv.FormatInt(v, 10)
-	case float64:
-		s := phpjson.FormatFloat(v, true)
-		if !strings.ContainsAny(s, ".EN") {
-			s += ".0"
-		}
-		return s
-	case string:
-		return "'" + strings.NewReplacer(`\`, `\\`, `'`, `\'`, "\x00", `' . "\0" . '`).Replace(v) + "'"
-	case *phpjson.Array:
-		var b strings.Builder
-		b.WriteString("array (\n")
-		for _, key := range v.Keys() {
-			value, _ := v.Get(key)
-			b.WriteString(indent + "  ")
-			if key.IsInt() {
-				b.WriteString(key.String())
-			} else {
-				b.WriteString(varExport(key.String(), ""))
-			}
-			b.WriteString(" => ")
-			if _, nested := value.(*phpjson.Array); nested {
-				b.WriteString("\n" + indent + "  " + varExport(value, indent+"  "))
-			} else {
-				b.WriteString(varExport(value, indent+"  "))
-			}
-			b.WriteString(",\n")
-		}
-		b.WriteString(indent + ")")
-		return b.String()
-	}
-	return ""
 }
