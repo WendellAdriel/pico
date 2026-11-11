@@ -15,6 +15,8 @@ type UserAgentInfo struct {
 	// PlatformPHP is config.platform.php, when set.
 	PlatformPHP string
 	CI          bool
+	// Agent is the coding agent running Pico, from AIAgent, or empty.
+	Agent string
 	// Command is the running command, with an operation such as "update" appended when it differs.
 	Command string
 }
@@ -22,7 +24,7 @@ type UserAgentInfo struct {
 var commandChars = regexp.MustCompile(`[^a-zA-Z0-9:_-]`)
 
 // UserAgent is Pico's User-Agent, in the shape of Composer's (decision 0003):
-// Pico/<version> (<os>; <release>; PHP <x>; Go <x>; Platform-PHP <x>; CI; cmd:<x>).
+// Pico/<version> (<os>; <release>; PHP <x>; Go <x>; Platform-PHP <x>; CI; agent:<x>; cmd:<x>).
 func UserAgent(info UserAgentInfo) string {
 	osName, osRelease := uname()
 	fields := []string{osName, osRelease}
@@ -35,6 +37,9 @@ func UserAgent(info UserAgentInfo) string {
 	}
 	if info.CI {
 		fields = append(fields, "CI")
+	}
+	if info.Agent != "" {
+		fields = append(fields, "agent:"+info.Agent)
 	}
 	if command := commandChars.ReplaceAllString(info.Command, ""); command != "" {
 		fields = append(fields, "cmd:"+command)

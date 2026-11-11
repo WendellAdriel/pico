@@ -50,7 +50,7 @@
     {
         "behavior": "User-Agent header",
         "composer": "`Composer/2.11.2 (<os>; <release>; PHP <x>; <http client>; Platform-PHP <x>; CI; agent:<x>; cmd:<x>)`.",
-        "pico": "`Pico/<version> (<os>; <release>; PHP <x>; Go <x>; Platform-PHP <x>; CI; cmd:<x>)`. The PHP field appears only when Pico already started PHP for another reason, and Pico does not add the `agent:` field.",
+        "pico": "`Pico/<version> (<os>; <release>; PHP <x>; Go <x>; Platform-PHP <x>; CI; agent:<x>; cmd:<x>)`. The PHP field appears only when Pico already started PHP for another reason. The `agent:` field names the coding agent running Pico, detected as Composer detects it.",
         "decision": "0003"
     }
 ]
