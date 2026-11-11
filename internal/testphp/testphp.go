@@ -58,7 +58,7 @@ func ComposerEnv(t *testing.T, script string, environ []string, input, out any) 
 	prelude := `Phar::loadPhar($argv[1], 'composer.phar'); require 'phar://composer.phar/vendor/autoload.php';
 		$input = json_decode(stream_get_contents(STDIN), true);
 		`
-	cmd := exec.CommandContext(t.Context(), Binary(), "-d", "error_reporting=E_ALL & ~E_DEPRECATED", "-r", prelude+script, Phar(t)) // #nosec G204 -- PHP comes from the test environment.
+	cmd := exec.CommandContext(t.Context(), Binary(), "-d", "error_reporting=E_ALL & ~E_DEPRECATED", "-d", "display_errors=stderr", "-r", prelude+script, Phar(t)) // #nosec G204 -- PHP comes from the test environment.
 	cmd.Stdin = bytes.NewReader(encoded)
 	cmd.Env = environ
 	output, err := cmd.Output()
