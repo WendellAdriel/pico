@@ -215,9 +215,12 @@ func guessCases(environ []string) []guessCase {
 			git(t, dir, "checkout", "-q", "-b", "feature", "main")
 		}},
 		{"feature-tied", `{}`, func(t *testing.T, dir string) {
+			// A commit keeps the tied diffs non-empty: Composer cancels its other jobs at the first empty
+			// diff, so with no commit its pick depends on which git process finishes first.
 			versionBranches(t, dir)
 			git(t, dir, "checkout", "-q", "-b", "1.11", "1.10")
 			git(t, dir, "checkout", "-q", "-b", "feature", "1.10")
+			commit(t, dir, "feature")
 		}},
 		{"feature-aliased", `{"extra": {"branch-alias": {"dev-feature": "3.x-dev"}}}`, func(t *testing.T, dir string) {
 			versionBranches(t, dir)
