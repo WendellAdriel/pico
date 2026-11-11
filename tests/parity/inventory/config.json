@@ -43,9 +43,9 @@
     },
     {
         "name": "bearer",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer). Takes effect in phase 9."
     },
     {
         "name": "bin-compat",
@@ -62,14 +62,14 @@
     {
         "name": "bitbucket-expose-hostname",
         "phase": 5,
-        "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
+        "status": "done",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Composer 2.11.2 stores this setting but nothing reads it, so Pico does the same."
     },
     {
         "name": "bitbucket-oauth",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer). The prompt that creates and stores a token is not compared with Composer yet. Takes effect in phase 9."
     },
     {
         "name": "bump-after-update",
@@ -79,9 +79,9 @@
     },
     {
         "name": "cache-dir",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). The repository and VCS caches live under it by default (TestRepositoryManagerMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "cache-files-dir",
@@ -103,39 +103,39 @@
     },
     {
         "name": "cache-read-only",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Caches read but never write when it is set (TestReadOnlyCacheReadsButNeverWrites). Takes effect in phase 9."
     },
     {
         "name": "cache-repo-dir",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Holds repository metadata caches with Composer's folder and file names (TestComposerRepositoryV2MatchesComposer, TestVCSRepositoryMatchesComposer, TestKeysMatchComposer). Takes effect in phase 9."
     },
     {
         "name": "cache-ttl",
-        "phase": 5,
+        "phase": 7,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Composer reads it as the default of cache-files-ttl for downloaded files. Takes effect in phase 7."
     },
     {
         "name": "cache-vcs-dir",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Holds git mirrors with Composer's folder names (TestVCSRepositoryMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "cafile",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Used to verify TLS connections (TestGitHubDriverMatchesComposer and the other hosted driver tests). Takes effect in phase 9."
     },
     {
         "name": "capath",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Used to verify TLS connections; not compared with Composer yet. Takes effect in phase 9."
     },
     {
         "name": "classmap-authoritative",
@@ -145,15 +145,15 @@
     },
     {
         "name": "client-certificate",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Applied as Composer's AuthHelper applies it (TestAuthHeadersMatchComposer). Takes effect in phase 9."
     },
     {
         "name": "custom-headers",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent in their configured order, and rejected with Composer's warning when they are not a list of header strings (TestAuthHeadersMatchComposer). Takes effect in phase 9."
     },
     {
         "name": "data-dir",
@@ -163,9 +163,9 @@
     },
     {
         "name": "disable-tls",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Turns off TLS verification as in Composer; not compared with Composer yet. Takes effect in phase 9."
     },
     {
         "name": "discard-changes",
@@ -175,63 +175,63 @@
     },
     {
         "name": "forgejo-domains",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Selects the Forgejo driver as in Composer (TestForgejoDriverMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "forgejo-token",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as HTTP basic credentials, as Composer sends it (TestAuthHeadersMatchComposer). The prompt that stores a token is not compared with Composer yet. Takes effect in phase 9."
     },
     {
         "name": "github-domains",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Selects the GitHub driver and GitHub authentication as in Composer (TestGitHubDriverMatchesComposer, TestURLMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "github-expose-hostname",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Read when Pico asks for a new GitHub token; that prompt is not compared with Composer yet. Takes effect in phase 9."
     },
     {
         "name": "github-oauth",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer). The prompt that creates and stores a token is not compared with Composer yet. Takes effect in phase 9."
     },
     {
         "name": "github-protocols",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Read when git commands run against GitHub URLs; not compared with Composer yet. Takes effect in phase 9."
     },
     {
         "name": "gitlab-domains",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Selects the GitLab driver and GitLab authentication as in Composer (TestGitLabDriverMatchesComposer, TestURLMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "gitlab-oauth",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer). The prompt that creates and stores a token is not compared with Composer yet. Takes effect in phase 9."
     },
     {
         "name": "gitlab-protocol",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Picks the clone URL as Composer does (TestGitLabDriverMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "gitlab-token",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer, TestGitLabTokenFromConfig). Takes effect in phase 9."
     },
     {
         "name": "htaccess-protect",
@@ -241,9 +241,9 @@
     },
     {
         "name": "http-basic",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer). Saving credentials entered at a prompt is not compared with Composer yet. Takes effect in phase 9."
     },
     {
         "name": "lock",
@@ -301,9 +301,9 @@
     },
     {
         "name": "secure-http",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Plain http URLs are refused with Composer's message (TestSecureHTTPRejectsPlainURLs, TestGitLabDriverMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "secure-svn-domains",
@@ -325,9 +325,9 @@
     },
     {
         "name": "store-auths",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Read when Pico asks for credentials (TestUnauthorizedAsksForCredentialsAndRetries); saving them to auth.json is not compared with Composer yet. Takes effect in phase 9."
     },
     {
         "name": "strict-psr-autoloader",
@@ -343,9 +343,9 @@
     },
     {
         "name": "use-github-api",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Read by the GitHub driver; not compared with Composer yet. Takes effect in phase 9."
     },
     {
         "name": "use-include-path",

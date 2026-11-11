@@ -14,10 +14,10 @@ Pico is compared against Composer 2.11.2 (commit `12c820dbc3f030954b1d09f5884fcf
 | Command options | 298 | 16 | 0 | 282 | 0 |
 | Global options | 11 | 8 | 3 | 0 | 0 |
 | composer.json properties | 39 | 2 | 37 | 0 | 0 |
-| Config keys | 61 | 2 | 59 | 0 | 0 |
-| Environment variables | 90 | 34 | 0 | 54 | 2 |
+| Config keys | 61 | 3 | 58 | 0 | 0 |
+| Environment variables | 90 | 36 | 15 | 37 | 2 |
 | composer.lock properties | 13 | 0 | 0 | 13 | 0 |
-| Repository types | 15 | 0 | 0 | 14 | 1 |
+| Repository types | 15 | 0 | 10 | 4 | 1 |
 | Downloaders | 13 | 0 | 0 | 13 | 0 |
 | Installers | 4 | 0 | 0 | 4 | 0 |
 | Events | 25 | 0 | 0 | 25 | 0 |
@@ -37,6 +37,7 @@ These outputs differ from Composer on purpose.
 | Parent directory and root messages | Symfony-styled lines about using a parent directory's composer.json and about running as root. | The same prompts, defaults, and exit codes, with Pico's wording and symbols on stderr. |
 | `composer`, `composer-plugin-api` and `composer-runtime-api` platform packages | Reports its own release and APIs: `composer` 2.11.2, `composer-plugin-api` 2.11.0, `composer-runtime-api` 2.2.2. | Reports the same versions as Composer 2.11.2, the release Pico targets, so packages that require them resolve the same way. |
 | Version comparison on Windows and macOS | Uses PHP's `version_compare`, which relies on the C library. On Windows it reads each number part as a 32-bit value, so parts above 2147483647 compare as equal. On macOS, bytes above 0x7f are classified differently than on Linux. | Compares versions the same way on every operating system: number parts up to 64 bits, and bytes above 0x7f never count as letters or digits. This matches Composer on Linux. |
+| User-Agent header | `Composer/2.11.2 (<os>; <release>; PHP <x>; <http client>; Platform-PHP <x>; CI; agent:<x>; cmd:<x>)`. | `Pico/<version> (<os>; <release>; PHP <x>; Go <x>; Platform-PHP <x>; CI; cmd:<x>)`. The PHP field appears only when Pico already started PHP for another reason, and Pico does not add the `agent:` field. |
 
 ## Commands
 
@@ -479,9 +480,9 @@ These outputs differ from Composer on purpose.
 | `bin` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 8. |
 | `config` | done | Merged over the global config with Composer's precedence, and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). |
 | `conflict` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Takes effect in phase 6. |
-| `default-branch` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 5. |
+| `default-branch` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). VCS repositories mark the default branch on the packages they load as Composer does (TestVCSRepositoryMatchesComposer). Takes effect in phase 9. |
 | `description` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 12. |
-| `dist` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 5. |
+| `dist` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). VCS repositories fill it on the packages they load as Composer does (TestVCSRepositoryMatchesComposer). Takes effect in phase 7. |
 | `extra` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 11. |
 | `funding` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
 | `homepage` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 12. |
@@ -490,19 +491,19 @@ These outputs differ from Composer on purpose.
 | `license` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 12. |
 | `minimum-stability` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 6. |
 | `name` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Loaded and checked as Composer's RootPackageLoader does (TestRootLoaderMatchesComposer). Takes effect in phase 6. |
-| `non-feature-branches` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Used for root version guessing as Composer uses it (TestGuesserMatchesComposer), except that patterns needing PCRE-only syntax, such as lookarounds or backreferences, are reported as errors (TestGuesserRejectsPatternsRE2CannotUse). Takes effect in phase 5. |
+| `non-feature-branches` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Used for root version guessing as Composer uses it (TestGuesserMatchesComposer), except that patterns needing PCRE-only syntax, such as lookarounds or backreferences, are reported as errors (TestGuesserRejectsPatternsRE2CannotUse). Mercurial checkouts are guessed the same way (TestGuesserMatchesComposer). Takes effect in phase 9. |
 | `php-ext` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
 | `prefer-stable` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 6. |
 | `provide` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Takes effect in phase 6. |
 | `readme` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
 | `replace` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Takes effect in phase 6. |
-| `repositories` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 5. |
+| `repositories` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Turned into repositories as Composer's RepositoryFactory and RepositoryManager do (TestRepositoryManagerMatchesComposer). Takes effect in phase 9. |
 | `require` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with stability flags, references, inline aliases and self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Takes effect in phase 6. |
 | `require-dev` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with stability flags, references, inline aliases and self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Takes effect in phase 6. |
 | `scripts` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 10. |
 | `scripts-aliases` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 10. |
 | `scripts-descriptions` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 10. |
-| `source` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 5. |
+| `source` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). VCS repositories fill it on the packages they load as Composer does (TestVCSRepositoryMatchesComposer). Takes effect in phase 7. |
 | `suggest` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 9. |
 | `support` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
 | `target-dir` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 8. |
@@ -521,40 +522,40 @@ These outputs differ from Composer on purpose.
 | `archive-format` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 12. |
 | `audit` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 11. |
 | `autoloader-suffix` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
-| `bearer` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5. |
+| `bearer` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer). Takes effect in phase 9. |
 | `bin-compat` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
 | `bin-dir` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
-| `bitbucket-expose-hostname` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5. |
-| `bitbucket-oauth` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5. |
+| `bitbucket-expose-hostname` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Composer 2.11.2 stores this setting but nothing reads it, so Pico does the same. |
+| `bitbucket-oauth` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer). The prompt that creates and stores a token is not compared with Composer yet. Takes effect in phase 9. |
 | `bump-after-update` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 9. |
-| `cache-dir` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5. |
+| `cache-dir` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). The repository and VCS caches live under it by default (TestRepositoryManagerMatchesComposer). Takes effect in phase 9. |
 | `cache-files-dir` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 7. |
 | `cache-files-maxsize` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 7. |
 | `cache-files-ttl` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 7. |
-| `cache-read-only` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5. |
-| `cache-repo-dir` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5. |
-| `cache-ttl` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5. |
-| `cache-vcs-dir` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5. |
-| `cafile` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5. |
-| `capath` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5. |
+| `cache-read-only` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Caches read but never write when it is set (TestReadOnlyCacheReadsButNeverWrites). Takes effect in phase 9. |
+| `cache-repo-dir` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Holds repository metadata caches with Composer's folder and file names (TestComposerRepositoryV2MatchesComposer, TestVCSRepositoryMatchesComposer, TestKeysMatchComposer). Takes effect in phase 9. |
+| `cache-ttl` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Composer reads it as the default of cache-files-ttl for downloaded files. Takes effect in phase 7. |
+| `cache-vcs-dir` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Holds git mirrors with Composer's folder names (TestVCSRepositoryMatchesComposer). Takes effect in phase 9. |
+| `cafile` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Used to verify TLS connections (TestGitHubDriverMatchesComposer and the other hosted driver tests). Takes effect in phase 9. |
+| `capath` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Used to verify TLS connections; not compared with Composer yet. Takes effect in phase 9. |
 | `classmap-authoritative` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
-| `client-certificate` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5. |
-| `custom-headers` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5. |
+| `client-certificate` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Applied as Composer's AuthHelper applies it (TestAuthHeadersMatchComposer). Takes effect in phase 9. |
+| `custom-headers` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent in their configured order, and rejected with Composer's warning when they are not a list of header strings (TestAuthHeadersMatchComposer). Takes effect in phase 9. |
 | `data-dir` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 12. |
-| `disable-tls` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5. |
+| `disable-tls` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Turns off TLS verification as in Composer; not compared with Composer yet. Takes effect in phase 9. |
 | `discard-changes` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
-| `forgejo-domains` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5. |
-| `forgejo-token` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5. |
-| `github-domains` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5. |
-| `github-expose-hostname` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5. |
-| `github-oauth` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5. |
-| `github-protocols` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5. |
-| `gitlab-domains` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5. |
-| `gitlab-oauth` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5. |
-| `gitlab-protocol` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5. |
-| `gitlab-token` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5. |
+| `forgejo-domains` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Selects the Forgejo driver as in Composer (TestForgejoDriverMatchesComposer). Takes effect in phase 9. |
+| `forgejo-token` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as HTTP basic credentials, as Composer sends it (TestAuthHeadersMatchComposer). The prompt that stores a token is not compared with Composer yet. Takes effect in phase 9. |
+| `github-domains` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Selects the GitHub driver and GitHub authentication as in Composer (TestGitHubDriverMatchesComposer, TestURLMatchesComposer). Takes effect in phase 9. |
+| `github-expose-hostname` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Read when Pico asks for a new GitHub token; that prompt is not compared with Composer yet. Takes effect in phase 9. |
+| `github-oauth` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer). The prompt that creates and stores a token is not compared with Composer yet. Takes effect in phase 9. |
+| `github-protocols` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Read when git commands run against GitHub URLs; not compared with Composer yet. Takes effect in phase 9. |
+| `gitlab-domains` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Selects the GitLab driver and GitLab authentication as in Composer (TestGitLabDriverMatchesComposer, TestURLMatchesComposer). Takes effect in phase 9. |
+| `gitlab-oauth` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer). The prompt that creates and stores a token is not compared with Composer yet. Takes effect in phase 9. |
+| `gitlab-protocol` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Picks the clone URL as Composer does (TestGitLabDriverMatchesComposer). Takes effect in phase 9. |
+| `gitlab-token` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer, TestGitLabTokenFromConfig). Takes effect in phase 9. |
 | `htaccess-protect` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Pico writes the .htaccess files Composer writes. |
-| `http-basic` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5. |
+| `http-basic` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer). Saving credentials entered at a prompt is not compared with Composer yet. Takes effect in phase 9. |
 | `lock` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 9. |
 | `notify-on-install` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
 | `optimize-autoloader` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
@@ -564,14 +565,14 @@ These outputs differ from Composer on purpose.
 | `preferred-install` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 7. |
 | `prepend-autoloader` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
 | `process-timeout` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 10. |
-| `secure-http` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5. |
+| `secure-http` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Plain http URLs are refused with Composer's message (TestSecureHTTPRejectsPlainURLs, TestGitLabDriverMatchesComposer). Takes effect in phase 9. |
 | `secure-svn-domains` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 12. |
 | `sort-packages` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 9. |
 | `source-fallback` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 7. |
-| `store-auths` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5. |
+| `store-auths` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Read when Pico asks for credentials (TestUnauthorizedAsksForCredentialsAndRetries); saving them to auth.json is not compared with Composer yet. Takes effect in phase 9. |
 | `strict-psr-autoloader` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
 | `update-with-minimal-changes` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 9. |
-| `use-github-api` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 5. |
+| `use-github-api` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Read by the GitHub driver; not compared with Composer yet. Takes effect in phase 9. |
 | `use-include-path` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
 | `use-parent-dir` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Pico looks for composer.json in parent directories as Composer does. |
 | `vendor-dir` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
@@ -581,7 +582,7 @@ These outputs differ from Composer on purpose.
 | Name | Status | Notes |
 | --- | --- | --- |
 | `APPDATA` | done | Home directory on Windows (TestWindowsHomeCacheAndDataDirectories). |
-| `CI` | missing |  |
+| `CI` | partial | Adds `; CI` to the User-Agent header as Composer does. Composer also uses it to hide install progress, which comes with phase 8. Takes effect in phase 8. |
 | `COMPOSER` | done | Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer). |
 | `COMPOSER_ALLOW_SUPERUSER` | done | Skips the root checks (TestAllowedSuperuserSkipsRootChecks). |
 | `COMPOSER_ALLOW_UNSAFE_PHAR_METADATA` | missing | Controls PHAR handling in Composer's own PHP process. Its meaning for Pico is not decided yet. |
@@ -605,17 +606,17 @@ These outputs differ from Composer on purpose.
 | `COMPOSER_DEFAULT_LICENSE` | missing |  |
 | `COMPOSER_DEFAULT_VENDOR` | missing |  |
 | `COMPOSER_DEV_MODE` | missing |  |
-| `COMPOSER_DISABLE_NETWORK` | missing |  |
+| `COMPOSER_DISABLE_NETWORK` | partial | Network requests fail with Composer's 499 error while local files still load, and git skips remote updates (TestDisabledNetwork). Takes effect in phase 9. |
 | `COMPOSER_DISABLE_XDEBUG_WARN` | missing | Controls Composer's own PHP process. Its meaning for Pico is not decided yet. |
 | `COMPOSER_DISCARD_CHANGES` | done | Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer). |
 | `COMPOSER_FUND` | missing |  |
 | `COMPOSER_HOME` | done | Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer). |
 | `COMPOSER_HTACCESS_PROTECT` | done | Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer). |
-| `COMPOSER_HTTP_STALL_TIMEOUT` | missing |  |
+| `COMPOSER_HTTP_STALL_TIMEOUT` | partial | Stalled transfers fail after the timeout as in Composer (TestStalledTransferFails). Takes effect in phase 9. |
 | `COMPOSER_IGNORE_PLATFORM_REQ` | missing |  |
 | `COMPOSER_IGNORE_PLATFORM_REQS` | missing |  |
-| `COMPOSER_IPRESOLVE` | missing |  |
-| `COMPOSER_MAX_PARALLEL_HTTP` | missing |  |
+| `COMPOSER_IPRESOLVE` | partial | Restricts connections to IPv4 or IPv6 as Composer does; not compared with Composer yet. Takes effect in phase 9. |
+| `COMPOSER_MAX_PARALLEL_HTTP` | partial | Limits parallel requests, clamped to 1-50 as in Composer (TestParallelRequestsStayWithinMaxJobs). Takes effect in phase 9. |
 | `COMPOSER_MAX_PARALLEL_PROCESSES` | missing |  |
 | `COMPOSER_MEMORY_LIMIT` | missing | Controls Composer's own PHP process. Its meaning for Pico is not decided yet. |
 | `COMPOSER_MINIMAL_CHANGES` | missing |  |
@@ -647,20 +648,20 @@ These outputs differ from Composer on purpose.
 | `COMPOSER_VENDOR_DIR` | done | Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer). |
 | `COMPOSER_WITH_ALL_DEPENDENCIES` | missing |  |
 | `COMPOSER_WITH_DEPENDENCIES` | missing |  |
-| `DYLD_LIBRARY_PATH` | missing |  |
+| `DYLD_LIBRARY_PATH` | partial | Removed from git's environment as Composer's Git::cleanEnv does. Takes effect in phase 9. |
 | `EDITOR` | done | Used by `pico config --editor` (TestConfigEditorOpensTheConfigOrAuthFile). |
 | `GITHUB_ACTIONS` | done | Errors get a ::error annotation, and an invalid composer.json gets its file and line, as in Composer (TestConfigMatchesComposer). |
-| `GIT_ASKPASS` | missing |  |
-| `GIT_DIR` | missing |  |
-| `GIT_TERMINAL_PROMPT` | missing |  |
-| `GIT_WORK_TREE` | missing |  |
+| `GIT_ASKPASS` | partial | Set for git older than 2.3 as Composer's Git::cleanEnv does. Takes effect in phase 9. |
+| `GIT_DIR` | partial | Removed from git's environment as Composer's Git::cleanEnv does. Takes effect in phase 9. |
+| `GIT_TERMINAL_PROMPT` | partial | Set to 0 for git 2.3 and later as Composer's Git::cleanEnv does. Takes effect in phase 9. |
+| `GIT_WORK_TREE` | partial | Removed from git's environment as Composer's Git::cleanEnv does. Takes effect in phase 9. |
 | `HOME` | done | Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer). |
-| `HTTPS_PROXY_REQUEST_FULLURI` | missing |  |
-| `HTTP_PROXY` | missing |  |
-| `HTTP_PROXY_REQUEST_FULLURI` | missing |  |
-| `LANGUAGE` | missing |  |
+| `HTTPS_PROXY_REQUEST_FULLURI` | done | Composer 2.11.2 no longer reads it, and neither does Pico. |
+| `HTTP_PROXY` | partial | Read as Composer's ProxyManager reads it (TestProxiesMatchComposer, TestRequestsGoThroughTheProxyUnlessExcluded). Takes effect in phase 9. |
+| `HTTP_PROXY_REQUEST_FULLURI` | done | Composer 2.11.2 no longer reads it, and neither does Pico. |
+| `LANGUAGE` | partial | Set to C for git commands as Composer's Git::cleanEnv does. Takes effect in phase 9. |
 | `LOCALAPPDATA` | done | Cache directory on Windows (TestWindowsHomeCacheAndDataDirectories). |
-| `NO_PROXY` | missing |  |
+| `NO_PROXY` | partial | Matched as Composer's NoProxyPattern matches it (TestNoProxyMatchesComposer, TestProxiesMatchComposer). Takes effect in phase 9. |
 | `PHP_BINARY` | missing |  |
 | `SHELL_VERBOSITY` | done |  |
 | `SUDO_UID` | done | Pico clears that user's sudo credentials when running as root (TestRootAbortsListWithoutInteraction). |
@@ -668,8 +669,8 @@ These outputs differ from Composer on purpose.
 | `XDG_CACHE_HOME` | done | Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer). |
 | `XDG_CONFIG_HOME` | done | Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer). |
 | `XDG_DATA_HOME` | done | Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer). |
-| `http_proxy` | missing |  |
-| `no_proxy` | missing |  |
+| `http_proxy` | partial | Read as Composer's ProxyManager reads it (TestProxiesMatchComposer, TestRequestsGoThroughTheProxyUnlessExcluded). Takes effect in phase 9. |
+| `no_proxy` | partial | Matched as Composer's NoProxyPattern matches it (TestNoProxyMatchesComposer, TestProxiesMatchComposer). Takes effect in phase 9. |
 
 ## composer.lock properties
 
@@ -693,21 +694,21 @@ These outputs differ from Composer on purpose.
 
 | Name | Status | Notes |
 | --- | --- | --- |
-| `artifact` | missing |  |
-| `bitbucket` | missing |  |
-| `composer` | missing |  |
-| `fossil` | missing |  |
-| `git` | missing |  |
-| `git-bitbucket` | missing |  |
-| `github` | missing |  |
-| `gitlab` | missing |  |
-| `hg` | missing |  |
-| `package` | missing |  |
-| `path` | missing |  |
+| `artifact` | partial | Reads zip and tar archives as Composer's ArtifactRepository does (TestArtifactRepositoryMatchesComposer, TestArchiveComposerJSONMatchesComposer). Takes effect in phase 9. |
+| `bitbucket` | partial | Reads repositories through the Bitbucket API as Composer's BitbucketDriver does (TestBitbucketDriverMatchesComposer). Takes effect in phase 9. |
+| `composer` | partial | Reads v1 and v2 metadata, provider listings, includes and partial packages as Composer's ComposerRepository does (TestComposerRepositoryV2MatchesComposer, TestComposerRepositoryV1MatchesComposer, TestComposerRepositoryProvidersMatchComposer, TestComposerRepositoryPartialPackagesMatchComposer). Takes effect in phase 9. |
+| `fossil` | missing | Detected as Composer detects it and reported as not supported yet (TestDeferredDriverSupportsMatchComposer, TestDetectedDeferredDriverIsUnsupported). |
+| `git` | partial | Reads local and remote git repositories as Composer's GitDriver does (TestVCSRepositoryMatchesComposer). Takes effect in phase 9. |
+| `git-bitbucket` | partial | Reads repositories through the Bitbucket API as Composer's BitbucketDriver does (TestBitbucketDriverMatchesComposer). Takes effect in phase 9. |
+| `github` | partial | Reads repositories through the GitHub API, with the git fallback, as Composer's GitHubDriver does (TestGitHubDriverMatchesComposer). Takes effect in phase 9. |
+| `gitlab` | partial | Reads repositories through the GitLab API, with the git fallback, as Composer's GitLabDriver does (TestGitLabDriverMatchesComposer). Takes effect in phase 9. |
+| `hg` | missing | Detected as Composer detects it and reported as not supported yet (TestDeferredDriverSupportsMatchComposer, TestDetectedDeferredDriverIsUnsupported). |
+| `package` | partial | Loads inline packages as Composer's PackageRepository does (TestLocalRepositoriesMatchComposer, TestRepositoryManagerMatchesComposer). Takes effect in phase 9. |
+| `path` | partial | Loads local packages as Composer's PathRepository does (TestLocalRepositoriesMatchComposer). Takes effect in phase 9. |
 | `pear` | rejected-in-composer | Composer 2 rejects PEAR repositories. Pico rejects them the same way. |
-| `perforce` | missing |  |
-| `svn` | missing |  |
-| `vcs` | missing |  |
+| `perforce` | missing | Detected as Composer detects it and reported as not supported yet (TestDeferredDriverSupportsMatchComposer, TestDetectedDeferredDriverIsUnsupported). |
+| `svn` | missing | Detected as Composer detects it and reported as not supported yet (TestDeferredDriverSupportsMatchComposer, TestDetectedDeferredDriverIsUnsupported). |
+| `vcs` | partial | Picks the driver in Composer's order and loads tags and branches as Composer's VcsRepository does (TestVCSRepositoryMatchesComposer and the driver tests). Mercurial, Subversion, Fossil and Perforce repositories are detected and reported as not supported yet. Takes effect in phase 9. |
 
 ## Downloaders
 

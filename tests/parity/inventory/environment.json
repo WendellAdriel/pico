@@ -7,8 +7,9 @@
     },
     {
         "name": "CI",
-        "phase": 5,
-        "status": "missing"
+        "phase": 8,
+        "status": "partial",
+        "notes": "Adds `; CI` to the User-Agent header as Composer does. Composer also uses it to hide install progress, which comes with phase 8. Takes effect in phase 8."
     },
     {
         "name": "COMPOSER",
@@ -143,8 +144,9 @@
     },
     {
         "name": "COMPOSER_DISABLE_NETWORK",
-        "phase": 5,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Network requests fail with Composer's 499 error while local files still load, and git skips remote updates (TestDisabledNetwork). Takes effect in phase 9."
     },
     {
         "name": "COMPOSER_DISABLE_XDEBUG_WARN",
@@ -177,8 +179,9 @@
     },
     {
         "name": "COMPOSER_HTTP_STALL_TIMEOUT",
-        "phase": 5,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Stalled transfers fail after the timeout as in Composer (TestStalledTransferFails). Takes effect in phase 9."
     },
     {
         "name": "COMPOSER_IGNORE_PLATFORM_REQ",
@@ -192,13 +195,15 @@
     },
     {
         "name": "COMPOSER_IPRESOLVE",
-        "phase": 5,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Restricts connections to IPv4 or IPv6 as Composer does; not compared with Composer yet. Takes effect in phase 9."
     },
     {
         "name": "COMPOSER_MAX_PARALLEL_HTTP",
-        "phase": 5,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Limits parallel requests, clamped to 1-50 as in Composer (TestParallelRequestsStayWithinMaxJobs). Takes effect in phase 9."
     },
     {
         "name": "COMPOSER_MAX_PARALLEL_PROCESSES",
@@ -366,8 +371,9 @@
     },
     {
         "name": "DYLD_LIBRARY_PATH",
-        "phase": 5,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Removed from git's environment as Composer's Git::cleanEnv does. Takes effect in phase 9."
     },
     {
         "name": "EDITOR",
@@ -383,23 +389,27 @@
     },
     {
         "name": "GIT_ASKPASS",
-        "phase": 5,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Set for git older than 2.3 as Composer's Git::cleanEnv does. Takes effect in phase 9."
     },
     {
         "name": "GIT_DIR",
-        "phase": 5,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Removed from git's environment as Composer's Git::cleanEnv does. Takes effect in phase 9."
     },
     {
         "name": "GIT_TERMINAL_PROMPT",
-        "phase": 5,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Set to 0 for git 2.3 and later as Composer's Git::cleanEnv does. Takes effect in phase 9."
     },
     {
         "name": "GIT_WORK_TREE",
-        "phase": 5,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Removed from git's environment as Composer's Git::cleanEnv does. Takes effect in phase 9."
     },
     {
         "name": "HOME",
@@ -410,22 +420,26 @@
     {
         "name": "HTTPS_PROXY_REQUEST_FULLURI",
         "phase": 5,
-        "status": "missing"
+        "status": "done",
+        "notes": "Composer 2.11.2 no longer reads it, and neither does Pico."
     },
     {
         "name": "HTTP_PROXY",
-        "phase": 5,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Read as Composer's ProxyManager reads it (TestProxiesMatchComposer, TestRequestsGoThroughTheProxyUnlessExcluded). Takes effect in phase 9."
     },
     {
         "name": "HTTP_PROXY_REQUEST_FULLURI",
         "phase": 5,
-        "status": "missing"
+        "status": "done",
+        "notes": "Composer 2.11.2 no longer reads it, and neither does Pico."
     },
     {
         "name": "LANGUAGE",
-        "phase": 5,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Set to C for git commands as Composer's Git::cleanEnv does. Takes effect in phase 9."
     },
     {
         "name": "LOCALAPPDATA",
@@ -435,8 +449,9 @@
     },
     {
         "name": "NO_PROXY",
-        "phase": 5,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Matched as Composer's NoProxyPattern matches it (TestNoProxyMatchesComposer, TestProxiesMatchComposer). Takes effect in phase 9."
     },
     {
         "name": "PHP_BINARY",
@@ -480,12 +495,14 @@
     },
     {
         "name": "http_proxy",
-        "phase": 5,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Read as Composer's ProxyManager reads it (TestProxiesMatchComposer, TestRequestsGoThroughTheProxyUnlessExcluded). Takes effect in phase 9."
     },
     {
         "name": "no_proxy",
-        "phase": 5,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Matched as Composer's NoProxyPattern matches it (TestNoProxyMatchesComposer, TestProxiesMatchComposer). Takes effect in phase 9."
     }
 ]

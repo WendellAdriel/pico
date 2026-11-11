@@ -55,9 +55,9 @@
     },
     {
         "name": "default-branch",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 5."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). VCS repositories mark the default branch on the packages they load as Composer does (TestVCSRepositoryMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "description",
@@ -67,9 +67,9 @@
     },
     {
         "name": "dist",
-        "phase": 5,
+        "phase": 7,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 5."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). VCS repositories fill it on the packages they load as Composer does (TestVCSRepositoryMatchesComposer). Takes effect in phase 7."
     },
     {
         "name": "extra",
@@ -121,9 +121,9 @@
     },
     {
         "name": "non-feature-branches",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Used for root version guessing as Composer uses it (TestGuesserMatchesComposer), except that patterns needing PCRE-only syntax, such as lookarounds or backreferences, are reported as errors (TestGuesserRejectsPatternsRE2CannotUse). Takes effect in phase 5."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Used for root version guessing as Composer uses it (TestGuesserMatchesComposer), except that patterns needing PCRE-only syntax, such as lookarounds or backreferences, are reported as errors (TestGuesserRejectsPatternsRE2CannotUse). Mercurial checkouts are guessed the same way (TestGuesserMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "php-ext",
@@ -157,9 +157,9 @@
     },
     {
         "name": "repositories",
-        "phase": 5,
+        "phase": 9,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 5."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Turned into repositories as Composer's RepositoryFactory and RepositoryManager do (TestRepositoryManagerMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "require",
@@ -193,9 +193,9 @@
     },
     {
         "name": "source",
-        "phase": 5,
+        "phase": 7,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 5."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). VCS repositories fill it on the packages they load as Composer does (TestVCSRepositoryMatchesComposer). Takes effect in phase 7."
     },
     {
         "name": "suggest",

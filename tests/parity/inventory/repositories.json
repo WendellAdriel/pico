@@ -1,65 +1,76 @@
 [
     {
         "name": "artifact",
-        "phase": 5,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Reads zip and tar archives as Composer's ArtifactRepository does (TestArtifactRepositoryMatchesComposer, TestArchiveComposerJSONMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "bitbucket",
-        "phase": 5,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Reads repositories through the Bitbucket API as Composer's BitbucketDriver does (TestBitbucketDriverMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "composer",
-        "phase": 5,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Reads v1 and v2 metadata, provider listings, includes and partial packages as Composer's ComposerRepository does (TestComposerRepositoryV2MatchesComposer, TestComposerRepositoryV1MatchesComposer, TestComposerRepositoryProvidersMatchComposer, TestComposerRepositoryPartialPackagesMatchComposer). Takes effect in phase 9."
     },
     {
         "name": "fossil",
         "phase": 12,
-        "status": "missing"
+        "status": "missing",
+        "notes": "Detected as Composer detects it and reported as not supported yet (TestDeferredDriverSupportsMatchComposer, TestDetectedDeferredDriverIsUnsupported)."
     },
     {
         "name": "git",
-        "phase": 5,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Reads local and remote git repositories as Composer's GitDriver does (TestVCSRepositoryMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "git-bitbucket",
-        "phase": 5,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Reads repositories through the Bitbucket API as Composer's BitbucketDriver does (TestBitbucketDriverMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "github",
-        "phase": 5,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Reads repositories through the GitHub API, with the git fallback, as Composer's GitHubDriver does (TestGitHubDriverMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "gitlab",
-        "phase": 5,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Reads repositories through the GitLab API, with the git fallback, as Composer's GitLabDriver does (TestGitLabDriverMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "hg",
         "phase": 12,
-        "status": "missing"
+        "status": "missing",
+        "notes": "Detected as Composer detects it and reported as not supported yet (TestDeferredDriverSupportsMatchComposer, TestDetectedDeferredDriverIsUnsupported)."
     },
     {
         "name": "package",
-        "phase": 5,
-        "status": "missing",
+        "phase": 9,
+        "status": "partial",
         "cases": [
             "install-without-lock",
             "locked-install",
             "missing-locked-requirement",
             "selected-update",
             "solver-failure"
-        ]
+        ],
+        "notes": "Loads inline packages as Composer's PackageRepository does (TestLocalRepositoriesMatchComposer, TestRepositoryManagerMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "path",
-        "phase": 5,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Loads local packages as Composer's PathRepository does (TestLocalRepositoriesMatchComposer). Takes effect in phase 9."
     },
     {
         "name": "pear",
@@ -70,16 +81,19 @@
     {
         "name": "perforce",
         "phase": 12,
-        "status": "missing"
+        "status": "missing",
+        "notes": "Detected as Composer detects it and reported as not supported yet (TestDeferredDriverSupportsMatchComposer, TestDetectedDeferredDriverIsUnsupported)."
     },
     {
         "name": "svn",
         "phase": 12,
-        "status": "missing"
+        "status": "missing",
+        "notes": "Detected as Composer detects it and reported as not supported yet (TestDeferredDriverSupportsMatchComposer, TestDetectedDeferredDriverIsUnsupported)."
     },
     {
         "name": "vcs",
-        "phase": 5,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Picks the driver in Composer's order and loads tags and branches as Composer's VcsRepository does (TestVCSRepositoryMatchesComposer and the driver tests). Mercurial, Subversion, Fossil and Perforce repositories are detected and reported as not supported yet. Takes effect in phase 9."
     }
 ]
