@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"github.com/WendellAdriel/pico/internal/composerconfig"
+	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/phpurl"
 	"github.com/WendellAdriel/pico/internal/ui"
@@ -262,12 +263,7 @@ func (d *Downloader) readLocal(rawURL, copyTo string) (*Response, error) {
 	}
 	body, err := os.ReadFile(path) // #nosec G304 -- a repository URL the user configured.
 	if err != nil {
-		reason := err.Error()
-		if errno := syscall.Errno(0); errors.As(err, &errno) {
-			reason = errno.Error()
-			reason = strings.ToUpper(reason[:1]) + reason[1:]
-		}
-		return nil, &TransportError{Message: `The "` + rawURL + `" file could not be downloaded: Failed to open stream: ` + reason}
+		return nil, &TransportError{Message: `The "` + rawURL + `" file could not be downloaded: Failed to open stream: ` + fsutil.StreamError(err)}
 	}
 	if copyTo == "" {
 		return &Response{URL: rawURL, Body: body}, nil

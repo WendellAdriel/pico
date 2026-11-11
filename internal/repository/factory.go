@@ -5,7 +5,6 @@ import (
 	"os"
 	"regexp"
 	"strings"
-	"syscall"
 
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
@@ -69,13 +68,7 @@ func jsonExtension(path string) bool {
 func readRepositoryJSON(path string) (*phpjson.Array, error) {
 	content, err := os.ReadFile(path) // #nosec G304 -- a repository file the user named.
 	if err != nil {
-		reason := err.Error()
-		var errno syscall.Errno
-		if errors.As(err, &errno) {
-			reason = errno.Error()
-			reason = strings.ToUpper(reason[:1]) + reason[1:]
-		}
-		return nil, errors.New(`The "` + transport.Sanitize(path) + `" file could not be downloaded: Failed to open stream: ` + reason)
+		return nil, errors.New(`The "` + transport.Sanitize(path) + `" file could not be downloaded: Failed to open stream: ` + fsutil.StreamError(err))
 	}
 	parsed, err := jsonfile.ParseJSON(string(content), path)
 	if err != nil {

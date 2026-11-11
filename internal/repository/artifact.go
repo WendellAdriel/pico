@@ -10,9 +10,9 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-	"syscall"
 
 	"github.com/WendellAdriel/pico/internal/composerconfig"
+	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/gitutil"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
 	"github.com/WendellAdriel/pico/internal/packages"
@@ -96,15 +96,7 @@ func (r *Artifact) scanDirectory(path string, top bool) error {
 
 // directoryError is the message PHP's directory iterator throws for a directory it cannot open.
 func directoryError(path string, err error) error {
-	reason := err.Error()
-	var errno syscall.Errno
-	if errors.As(err, &errno) {
-		reason = errno.Error()
-	}
-	if reason != "" {
-		reason = strings.ToUpper(reason[:1]) + reason[1:]
-	}
-	return errors.New("RecursiveDirectoryIterator::__construct(" + path + "): Failed to open directory: " + reason)
+	return errors.New("RecursiveDirectoryIterator::__construct(" + path + "): " + fsutil.DirectoryWarning(path, err))
 }
 
 func (r *Artifact) composerInformation(pathname string) (packages.Interface, error) {
