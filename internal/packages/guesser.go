@@ -7,12 +7,12 @@ import (
 	"errors"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 	"sync"
 
+	"github.com/WendellAdriel/pico/internal/gitutil"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/version"
 )
@@ -44,8 +44,8 @@ func (g Guesser) Guess(ctx context.Context, config *phpjson.Array, dir string) (
 	if data, err := r.gitVersion(config); err != nil || data.Version != "" {
 		return postprocess(data), err
 	}
-	if data, ok := r.hgVersion(); ok {
-		return postprocess(data), nil
+	if data, ok, err := r.hgVersion(config); ok || err != nil {
+		return postprocess(data), err
 	}
 	if data := r.fossilVersion(); data.Version != "" {
 		return postprocess(data), nil
@@ -73,13 +73,12 @@ func postprocess(data VersionData) *VersionData {
 }
 
 var (
-	currentBranch  = regexp.MustCompile(`^(?:\* ) *(\(no branch\)|\(detached from \S+\)|\(HEAD detached at \S+\)|\S+) *([a-f0-9]+) .*$`)
-	remoteHead     = regexp.MustCompile(`^ *.+/HEAD `)
-	listedBranch   = regexp.MustCompile(`^(?:\* )? *((?:remotes/(?:origin|upstream)/)?[^\s/]+) *([a-f0-9]+) .*$`)
-	remotePrefix   = regexp.MustCompile(`^remotes/\S+/`)
-	commitHeader   = regexp.MustCompile(`(?m)^commit [a-f0-9]{40}\n?`)
-	gitVersionLine = regexp.MustCompile(`(?m)^git version (\d+(?:\.\d+)+)`)
-	lineBreak      = regexp.MustCompile(`\r?\n`)
+	currentBranch = regexp.MustCompile(`^(?:\* ) *(\(no branch\)|\(detached from \S+\)|\(HEAD detached at \S+\)|\S+) *([a-f0-9]+) .*$`)
+	remoteHead    = regexp.MustCompile(`^ *.+/HEAD `)
+	listedBranch  = regexp.MustCompile(`^(?:\* )? *((?:remotes/(?:origin|upstream)/)?[^\s/]+) *([a-f0-9]+) .*$`)
+	remotePrefix  = regexp.MustCompile(`^remotes/\S+/`)
+	commitHeader  = regexp.MustCompile(`(?m)^commit [a-f0-9]{40}\n?`)
+	lineBreak     = regexp.MustCompile(`\r?\n`)
 )
 
 func (r *vcs) gitVersion(config *phpjson.Array) (VersionData, error) {
@@ -161,22 +160,33 @@ func (r *vcs) gitVersion(config *phpjson.Array) (VersionData, error) {
 	return data, nil
 }
 
-// hgVersion reads the Mercurial branch. For a feature branch, Composer looks for the nearest version
-// branch through its Mercurial driver, which Pico does not have yet; it keeps the feature branch.
-func (r *vcs) hgVersion() (VersionData, bool) {
+// hgVersion reads the Mercurial branch; for a feature branch it looks for the nearest version branch.
+func (r *vcs) hgVersion(config *phpjson.Array) (VersionData, bool, error) {
 	out, ok := r.run("hg", "branch")
 	if !ok {
-		return VersionData{}, false
+		return VersionData{}, false, nil
 	}
 	branch := strings.Trim(out, phpTrimChars)
 	v := version.NormalizeBranch(branch)
 	if v == version.DefaultBranchAlias {
-		return VersionData{Version: v, PrettyVersion: "dev-" + branch}, true
+		return VersionData{Version: v, PrettyVersion: "dev-" + branch}, true, nil
 	}
 	if !strings.HasPrefix(v, "dev-") {
-		return VersionData{Version: v, PrettyVersion: v}, true
+		return VersionData{Version: v, PrettyVersion: v}, true, nil
 	}
-	return VersionData{Version: v, PrettyVersion: v, FeatureVersion: v, FeaturePrettyVersion: v}, true
+	// Composer builds its HgDriver without initializing it, so these run in the current directory.
+	branchesOut, _, _ := r.execIn("", "hg", "branches")
+	bookmarksOut, _, _ := r.execIn("", "hg", "bookmarks")
+	var branches []string
+	for _, key := range HgBranches(branchesOut, bookmarksOut).Keys() {
+		branches = append(branches, key.String())
+	}
+	data := VersionData{FeatureVersion: v, FeaturePrettyVersion: v}
+	var err error
+	data.Version, data.PrettyVersion, err = r.featureVersion(config, v, branches, func(candidate, branch string) []string {
+		return []string{"hg", "log", "-r", "not ancestors('" + candidate + "') and ancestors('" + branch + "')", "--template", `"{node}\n"`}
+	})
+	return data, true, err
 }
 
 func (r *vcs) fossilVersion() VersionData {
@@ -343,23 +353,8 @@ type vcs struct {
 
 // cleanGitEnv is GitUtil::cleanEnv: no credential prompts, no hook variables, C messages.
 func (r *vcs) cleanGitEnv() {
-	if out, ok := r.output("git", "--version"); ok {
-		if m := gitVersionLine.FindStringSubmatch(out); m != nil {
-			r.git = m[1]
-		}
-	}
-	if r.gitAtLeast("2.3.0") {
-		r.environ = setEnv(r.environ, "GIT_TERMINAL_PROMPT", "0")
-	} else {
-		r.environ = setEnv(r.environ, "GIT_ASKPASS", "echo")
-	}
-	for _, name := range []string{"GIT_DIR", "GIT_WORK_TREE"} {
-		if value, ok := lookupEnv(r.environ, name); ok && phpjson.Truthy(value) {
-			r.environ = unsetEnv(r.environ, name)
-		}
-	}
-	r.environ = setEnv(r.environ, "LANGUAGE", "C")
-	r.environ = unsetEnv(r.environ, "DYLD_LIBRARY_PATH")
+	g := gitutil.New(r.ctx, r.environ)
+	r.environ, r.git = g.Environ, g.Version
 }
 
 func (r *vcs) gitAtLeast(min string) bool {
@@ -380,34 +375,22 @@ func (r *vcs) output(args ...string) (string, bool) {
 }
 
 func (r *vcs) exec(args ...string) (string, string, bool) {
-	program, err := lookPath(args[0], r.environ)
+	return r.execIn(r.dir, args...)
+}
+
+// execIn runs a command in dir; an empty dir is the current directory.
+func (r *vcs) execIn(dir string, args ...string) (string, string, bool) {
+	program, err := gitutil.LookPath(args[0], r.environ)
 	if err != nil {
 		return "", "", false
 	}
 	cmd := exec.CommandContext(r.ctx, program, args[1:]...) // #nosec G204 -- fixed VCS commands.
-	cmd.Dir = r.dir
+	cmd.Dir = dir
 	cmd.Env = r.environ
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	err = cmd.Run()
 	return stdout.String(), stderr.String(), err == nil
-}
-
-// lookPath finds a program on the PATH of the environment the commands run in.
-func lookPath(name string, environ []string) (string, error) {
-	path, ok := lookupEnv(environ, "PATH")
-	if !ok {
-		return exec.LookPath(name)
-	}
-	for _, dir := range filepath.SplitList(path) {
-		if dir == "" {
-			dir = "."
-		}
-		if program, err := exec.LookPath(filepath.Join(dir, name)); err == nil {
-			return program, nil
-		}
-	}
-	return "", exec.ErrNotFound
 }
 
 // splitLines is ProcessExecutor::splitLines.
@@ -417,26 +400,6 @@ func splitLines(output string) []string {
 		return nil
 	}
 	return lineBreak.Split(output, -1)
-}
-
-func lookupEnv(environ []string, name string) (string, bool) {
-	for _, entry := range slices.Backward(environ) {
-		if key, value, ok := strings.Cut(entry, "="); ok && key == name {
-			return value, true
-		}
-	}
-	return "", false
-}
-
-func setEnv(environ []string, name, value string) []string {
-	return append(unsetEnv(environ, name), name+"="+value)
-}
-
-func unsetEnv(environ []string, name string) []string {
-	return slices.DeleteFunc(slices.Clone(environ), func(entry string) bool {
-		key, _, _ := strings.Cut(entry, "=")
-		return key == name
-	})
 }
 
 // pregQuote is preg_quote with "#" as the delimiter.

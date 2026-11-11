@@ -59,7 +59,12 @@ func TestGuesserMatchesComposer(t *testing.T) {
 	root := t.TempDir()
 	bin := filepath.Join(root, "bin")
 	writeStubs(t, bin)
+	hgFixture := filepath.Join(root, "hg-fixture")
+	write(t, hgFixture, "branches", "default                        5:aaaaaaaaaaaa\n2.x                            4:bbbbbbbbbbbb\n"+
+		"feature-x                      3:cccccccccccc (inactive)\n1.x                            2:dddddddddddd\n-weird      1:eeeeeeeeeeee\n123     0:abcdef\nnohash 9:XYZ\n")
+	write(t, hgFixture, "bookmarks", " * 3.x                       6:ffffffffffff\n   2.x                       4:999999999999\n   12                        7:aaaa\n   -skip   1:x\n")
 	environ := append(os.Environ(),
+		"HG_FIXTURE="+hgFixture,
 		"PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"),
 		"GIT_CEILING_DIRECTORIES="+root,
 		"GIT_AUTHOR_NAME=Pico", "GIT_AUTHOR_EMAIL=pico@example.com", "GIT_COMMITTER_NAME=Pico", "GIT_COMMITTER_EMAIL=pico@example.com",
@@ -163,12 +168,6 @@ func guessCases(environ []string) []guessCase {
 		git(t, dir, "checkout", "-q", "main")
 		commit(t, dir, "main")
 	}
-	write := func(t *testing.T, dir, name, contents string) {
-		t.Helper()
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(contents), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
 	svnInfo := func(url string) string {
 		return "<?xml version=\"1.0\"?>\n<info>\n<entry kind=\"dir\" path=\".\" revision=\"3\">\n<url>" + url + "</url>\n</entry>\n</info>\n"
 	}
@@ -246,6 +245,12 @@ func guessCases(environ []string) []guessCase {
 		{"dubious-ownership-no-io", `{}`, dubious},
 		{"hg-default", `{}`, func(t *testing.T, dir string) { write(t, dir, ".hg-branch", "default\n") }},
 		{"hg-version", `{}`, func(t *testing.T, dir string) { write(t, dir, ".hg-branch", "1.2\n") }},
+		{"hg-feature", `{}`, func(t *testing.T, dir string) {
+			write(t, dir, ".hg-branch", "feature-x\n")
+			write(t, dir, ".hg-log-1.x", "a\nb\nc\n")
+			write(t, dir, ".hg-log-2.x", "a\n")
+			write(t, dir, ".hg-log-3.x", "")
+		}},
 		{"fossil-branch", `{}`, func(t *testing.T, dir string) { write(t, dir, ".fossil-branch", "trunk\n") }},
 		{"fossil-tag", `{}`, func(t *testing.T, dir string) {
 			write(t, dir, ".fossil-branch", "trunk\n")
@@ -272,6 +277,16 @@ func guessCases(environ []string) []guessCase {
 	}
 }
 
+func write(t *testing.T, dir, name, contents string) {
+	t.Helper()
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, name), []byte(contents), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // writeStubs installs hg, fossil and svn stand-ins that print a file from the checkout, or fail.
 func writeStubs(t *testing.T, bin string) {
 	t.Helper()
@@ -283,8 +298,14 @@ func writeStubs(t *testing.T, bin string) {
 		t.Fatal(err)
 	}
 	stubs := map[string]string{
-		"git":    `[ -f .git-dubious ] && { echo "fatal: detected dubious ownership in repository at '$PWD'" >&2; exit 128; }; exec ` + git + ` "$@"`,
-		"hg":     `[ "$1" = branch ] && [ -f .hg-branch ] && exec cat .hg-branch`,
+		"git": `[ -f .git-dubious ] && { echo "fatal: detected dubious ownership in repository at '$PWD'" >&2; exit 128; }; exec ` + git + ` "$@"`,
+		"hg": `[ "$1" = branch ] && [ -f .hg-branch ] && exec cat .hg-branch
+[ "$1" = branches ] && exec cat "$HG_FIXTURE/branches"
+[ "$1" = bookmarks ] && exec cat "$HG_FIXTURE/bookmarks"
+if [ "$1" = log ]; then
+	candidate=$(printf '%s' "$3" | sed "s/^not ancestors('\([^']*\)').*/\1/")
+	[ -f ".hg-log-$candidate" ] && exec cat ".hg-log-$candidate"
+fi`,
 		"fossil": `[ "$1" = branch ] && [ -f .fossil-branch ] && exec cat .fossil-branch; [ "$1" = tag ] && [ -f .fossil-tag ] && exec cat .fossil-tag`,
 		"svn":    `[ "$1" = info ] && [ -f .svn-info ] && exec cat .svn-info`,
 	}
