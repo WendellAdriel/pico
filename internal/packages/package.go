@@ -3,6 +3,7 @@
 package packages
 
 import (
+	"maps"
 	"regexp"
 	"strings"
 	"time"
@@ -103,6 +104,9 @@ type Interface interface {
 	Names(provides bool) []string
 	Repository() Repository
 	SetRepository(repo Repository) error
+	// ID is the package's literal in the last solver pool that took it, or -1.
+	ID() int
+	SetID(id int)
 }
 
 // Package holds a package version's data. Values decoded from JSON stay PHP values (phpjson) so that
@@ -115,6 +119,7 @@ type Package struct {
 	stability              string
 	links                  map[string]Links
 	repository             Repository
+	id                     int
 
 	Type               string
 	TargetDir          *string
@@ -174,7 +179,7 @@ const RootPackageDefaultPrettyVersion = "1.0.0+no-version-set"
 
 // New creates a package from its name, normalized version and version as written.
 func New(kind Kind, name, normalized, pretty string) *Package {
-	p := &Package{Kind: kind, prettyName: name, name: asciiLower(name), links: map[string]Links{}}
+	p := &Package{Kind: kind, prettyName: name, name: asciiLower(name), links: map[string]Links{}, id: -1}
 	if kind == KindRoot {
 		p.MinimumStability = "stable"
 	}
@@ -189,6 +194,8 @@ func (p *Package) PrettyVersion() string { return p.prettyVersion }
 func (p *Package) Stability() string     { return p.stability }
 func (p *Package) IsDev() bool           { return p.stability == "dev" }
 func (p *Package) Data() *Package        { return p }
+func (p *Package) ID() int               { return p.id }
+func (p *Package) SetID(id int)          { p.id = id }
 
 func (p *Package) Links(linkType string) Links { return p.links[linkType] }
 
@@ -314,6 +321,7 @@ type Alias struct {
 	stability              string
 	links                  map[string]Links
 	repository             Repository
+	id                     int
 	// RootPackageAlias marks an alias from the root's inline "x as y" requirements, not a RootAliasPackage.
 	RootPackageAlias       bool
 	HasSelfVersionRequires bool
@@ -321,7 +329,7 @@ type Alias struct {
 
 // NewAlias aliases a package to another normalized and pretty version.
 func NewAlias(of *Package, normalized, pretty string) *Alias {
-	a := &Alias{of: of, version: normalized, prettyVersion: pretty, stability: version.ParseStability(normalized), links: map[string]Links{}}
+	a := &Alias{of: of, version: normalized, prettyVersion: pretty, stability: version.ParseStability(normalized), links: map[string]Links{}, id: -1}
 	for _, linkType := range []string{Require, DevRequire, Provide, Conflict, Replace} {
 		a.links[linkType] = a.replaceSelfVersion(of.Links(linkType), linkType)
 	}
@@ -338,6 +346,8 @@ func (a *Alias) Stability() string     { return a.stability }
 func (a *Alias) IsDev() bool           { return a.stability == "dev" }
 func (a *Alias) Data() *Package        { return a.of }
 func (a *Alias) AliasOf() *Package     { return a.of }
+func (a *Alias) ID() int               { return a.id }
+func (a *Alias) SetID(id int)          { a.id = id }
 
 func (a *Alias) Links(linkType string) Links { return a.links[linkType] }
 
@@ -389,4 +399,29 @@ func (a *Alias) replaceSelfVersion(links Links, linkType string) Links {
 		result = append(result, link)
 	}
 	return result
+}
+
+// Clone is PHP's clone of a package: a copy outside any repository or pool. Cloning a root alias also
+// clones the root package it aliases, as RootAliasPackage::__clone does.
+func Clone(pkg Interface) Interface {
+	switch p := pkg.(type) {
+	case *Package:
+		return p.clone()
+	case *Alias:
+		c := *p
+		c.links = maps.Clone(p.links)
+		c.repository, c.id = nil, -1
+		if p.of.Kind == KindRoot {
+			c.of = p.of.clone()
+		}
+		return &c
+	}
+	return pkg
+}
+
+func (p *Package) clone() *Package {
+	c := *p
+	c.links = maps.Clone(p.links)
+	c.repository, c.id = nil, -1
+	return &c
 }

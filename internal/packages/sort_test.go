@@ -64,3 +64,15 @@ echo json_encode(array('nat' => $nat, 'ksort' => json_encode($keys), 'values' =>
 		t.Errorf("sort\n got %s\nwant %s", got, out.Values)
 	}
 }
+
+// Expectations from PHP 8.5's is_numeric.
+func TestIsNumericMatchesPHP(t *testing.T) {
+	for s, want := range map[string]bool{
+		"0": true, "0 ": true, "0\n": true, " 0": true, "1.5e3": true, ".5": true, "+0": true,
+		"nan": false, "inf": false, "0x1p4": false, "": false, "abc": false, "1e": false,
+	} {
+		if got := IsNumeric(s); got != want {
+			t.Errorf("IsNumeric(%q) = %v, want %v", s, got, want)
+		}
+	}
+}

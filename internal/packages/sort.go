@@ -27,7 +27,7 @@ func ksort(a *phpjson.Array) *phpjson.Array {
 func sortValues(a *phpjson.Array) *phpjson.Array {
 	values := slices.Clone(a.Values())
 	slices.SortStableFunc(values, func(x, y any) int {
-		return compareStrings(phpjson.ToString(x), phpjson.ToString(y))
+		return CompareStrings(phpjson.ToString(x), phpjson.ToString(y))
 	})
 	return phpjson.List(values...)
 }
@@ -38,17 +38,17 @@ func compareKeys(x, y phpjson.Key) int {
 		return cmp.Compare(x.Int(), y.Int())
 	case x.IsInt():
 		if _, ok := numeric(y.String()); ok {
-			return compareStrings(x.String(), y.String())
+			return CompareStrings(x.String(), y.String())
 		}
 		return strings.Compare(x.String(), y.String())
 	case y.IsInt():
 		return -compareKeys(y, x)
 	}
-	return compareStrings(x.String(), y.String())
+	return CompareStrings(x.String(), y.String())
 }
 
-// compareStrings is PHP 8's == ordering for two strings: numeric strings compare as numbers.
-func compareStrings(x, y string) int {
+// CompareStrings is PHP 8's == ordering for two strings: numeric strings compare as numbers.
+func CompareStrings(x, y string) int {
 	nx, xok := numeric(x)
 	ny, yok := numeric(y)
 	if !xok || !yok {
@@ -65,6 +65,12 @@ func compareStrings(x, y string) int {
 }
 
 var numericString = regexp.MustCompile(`^[ \t\n\r\v\f]*([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)[ \t\n\r\v\f]*$`)
+
+// IsNumeric is PHP 8's is_numeric for strings.
+func IsNumeric(s string) bool {
+	_, ok := numeric(s)
+	return ok
+}
 
 // numeric returns the number in a PHP numeric string, without the whitespace around it.
 func numeric(s string) (string, bool) {
