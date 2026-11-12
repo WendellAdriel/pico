@@ -24,6 +24,11 @@ func ContentHash(composerJSON []byte) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if root.Kind == '[' {
+		// A JSON list has none of the relevant keys, so PHP hashes an empty array.
+		sum := md5.Sum([]byte("[]")) // #nosec G401 -- see the import comment.
+		return hex.EncodeToString(sum[:]), nil
+	}
 	if root.Kind != '{' {
 		return "", fmt.Errorf("composer.json is not an object")
 	}

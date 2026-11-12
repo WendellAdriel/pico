@@ -1,0 +1,33 @@
+--TEST--
+A dry run prints problem version lists condensed, as at normal verbosity
+--COMPOSER--
+{
+    "repositories": [
+        {
+            "type": "package",
+            "package": [
+                { "name": "a/a", "version": "1.0.0", "require": { "c/c": "^2.0" } },
+                { "name": "a/a", "version": "1.1.0", "require": { "c/c": "^2.0" } },
+                { "name": "a/a", "version": "1.2.0", "require": { "c/c": "^2.0" } },
+                { "name": "c/c", "version": "1.0.0" }
+            ]
+        }
+    ],
+    "require": {
+        "a/a": "*"
+    }
+}
+--RUN--
+update --dry-run
+--EXPECT-OUTPUT--
+Loading composer repositories with package information
+Updating dependencies
+Your requirements could not be resolved to an installable set of packages.
+
+  Problem 1
+    - Root composer.json requires a/a * -> satisfiable by a/a[1.0.0, 1.1.0, 1.2.0].
+    - a/a[1.0.0, ..., 1.2.0] require c/c ^2.0 -> found c/c[1.0.0] but it does not match the constraint.
+
+--EXPECT-EXIT-CODE--
+2
+--EXPECT--

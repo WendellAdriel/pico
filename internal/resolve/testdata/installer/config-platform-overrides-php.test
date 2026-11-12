@@ -1,0 +1,24 @@
+--TEST--
+config.platform overrides the PHP version the solver resolves against
+--COMPOSER--
+{
+    "repositories": [
+        {
+            "type": "package",
+            "package": [
+                { "name": "a/a", "version": "1.0.0", "require": { "php": "^7.4" } },
+                { "name": "a/a", "version": "2.0.0", "require": { "php": "^8.0" } }
+            ]
+        }
+    ],
+    "require": {
+        "a/a": "*"
+    },
+    "config": {
+        "platform": { "php": "7.4.33" }
+    }
+}
+--RUN--
+update
+--EXPECT--
+Installing a/a (1.0.0)
