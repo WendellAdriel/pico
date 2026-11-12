@@ -265,9 +265,9 @@
     },
     {
         "name": "platform",
-        "phase": 6,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Overrides and disabled packages apply to the platform repository as in Composer (TestRepositoryMatchesComposer). Takes effect in phase 6."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Overrides and disabled packages apply to the platform repository as in Composer (TestRepositoryMatchesComposer). The solver resolves against the overridden platform as in Composer (TestInstallerLocalFixtures). Takes effect in phase 9."
     },
     {
         "name": "platform-check",

@@ -15,7 +15,7 @@ Pico is compared against Composer 2.11.2 (commit `12c820dbc3f030954b1d09f5884fcf
 | Global options | 11 | 8 | 3 | 0 | 0 |
 | composer.json properties | 39 | 2 | 37 | 0 | 0 |
 | Config keys | 61 | 3 | 58 | 0 | 0 |
-| Environment variables | 90 | 36 | 15 | 37 | 2 |
+| Environment variables | 90 | 36 | 17 | 35 | 2 |
 | composer.lock properties | 13 | 0 | 0 | 13 | 0 |
 | Repository types | 15 | 0 | 10 | 4 | 1 |
 | Downloaders | 13 | 0 | 0 | 13 | 0 |
@@ -479,7 +479,7 @@ These outputs differ from Composer on purpose.
 | `autoload-dev` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 8. |
 | `bin` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 8. |
 | `config` | done | Merged over the global config with Composer's precedence, and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). |
-| `conflict` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Takes effect in phase 6. |
+| `conflict` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Applied by the native solver as Composer's rules apply it (TestInstallerFixtures, TestSolverMatchesComposer). Takes effect in phase 9. |
 | `default-branch` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). VCS repositories mark the default branch on the packages they load as Composer does (TestVCSRepositoryMatchesComposer). Takes effect in phase 9. |
 | `description` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 12. |
 | `dist` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). VCS repositories fill it on the packages they load as Composer does (TestVCSRepositoryMatchesComposer). Takes effect in phase 7. |
@@ -489,17 +489,17 @@ These outputs differ from Composer on purpose.
 | `include-path` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 8. |
 | `keywords` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 12. |
 | `license` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 12. |
-| `minimum-stability` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 6. |
-| `name` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Loaded and checked as Composer's RootPackageLoader does (TestRootLoaderMatchesComposer). Takes effect in phase 6. |
+| `minimum-stability` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Filters the pool as Composer's PoolBuilder filters it (TestInstallerFixtures, TestPoolBuilderFixtures, TestSolverMatchesComposer). Takes effect in phase 9. |
+| `name` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Loaded and checked as Composer's RootPackageLoader does (TestRootLoaderMatchesComposer). Used for the root package during resolution as in Composer (TestInstallerFixtures). Takes effect in phase 9. |
 | `non-feature-branches` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Used for root version guessing as Composer uses it (TestGuesserMatchesComposer), except that patterns needing PCRE-only syntax, such as lookarounds or backreferences, are reported as errors (TestGuesserRejectsPatternsRE2CannotUse). Mercurial checkouts are guessed the same way (TestGuesserMatchesComposer). Takes effect in phase 9. |
 | `php-ext` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
-| `prefer-stable` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 6. |
-| `provide` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Takes effect in phase 6. |
+| `prefer-stable` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Orders candidates as Composer's DefaultPolicy orders them (TestInstallerFixtures, TestPolicySelectNewest, TestSolverMatchesComposer). Takes effect in phase 9. |
+| `provide` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Applied by the native solver as Composer's rules apply it (TestInstallerFixtures, TestSolverMatchesComposer). Takes effect in phase 9. |
 | `readme` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
-| `replace` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Takes effect in phase 6. |
+| `replace` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Applied by the native solver as Composer's rules apply it (TestInstallerFixtures, TestSolverMatchesComposer). Takes effect in phase 9. |
 | `repositories` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Turned into repositories as Composer's RepositoryFactory and RepositoryManager do (TestRepositoryManagerMatchesComposer). Takes effect in phase 9. |
-| `require` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with stability flags, references, inline aliases and self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Takes effect in phase 6. |
-| `require-dev` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with stability flags, references, inline aliases and self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Takes effect in phase 6. |
+| `require` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with stability flags, references, inline aliases and self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Resolved by the native solver as Composer's Installer resolves it (TestInstallerFixtures, TestSolverMatchesComposer). Takes effect in phase 9. |
+| `require-dev` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with stability flags, references, inline aliases and self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Resolved by the native solver as Composer's Installer resolves it, and split from the non-dev packages as in Composer (TestInstallerFixtures, TestSolverMatchesComposer). Takes effect in phase 9. |
 | `scripts` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 10. |
 | `scripts-aliases` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 10. |
 | `scripts-descriptions` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 10. |
@@ -509,7 +509,7 @@ These outputs differ from Composer on purpose.
 | `target-dir` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 8. |
 | `time` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
 | `type` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 8. |
-| `version` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Loaded as Composer's RootPackageLoader loads it, falling back to COMPOSER_ROOT_VERSION and the git, fossil or svn checkout (TestRootLoaderMatchesComposer, TestGuesserMatchesComposer). Takes effect in phase 6. |
+| `version` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Loaded as Composer's RootPackageLoader loads it, falling back to COMPOSER_ROOT_VERSION and the git, fossil or svn checkout (TestRootLoaderMatchesComposer, TestGuesserMatchesComposer). Used for the root package during resolution, including self.version links, as in Composer (TestInstallerFixtures). Takes effect in phase 9. |
 
 ## Config keys
 
@@ -559,7 +559,7 @@ These outputs differ from Composer on purpose.
 | `lock` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 9. |
 | `notify-on-install` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
 | `optimize-autoloader` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
-| `platform` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Overrides and disabled packages apply to the platform repository as in Composer (TestRepositoryMatchesComposer). Takes effect in phase 6. |
+| `platform` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Overrides and disabled packages apply to the platform repository as in Composer (TestRepositoryMatchesComposer). The solver resolves against the overridden platform as in Composer (TestInstallerLocalFixtures). Takes effect in phase 9. |
 | `platform-check` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 9. |
 | `policy` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 11. |
 | `preferred-install` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 7. |
@@ -632,8 +632,8 @@ These outputs differ from Composer on purpose.
 | `COMPOSER_POLICY_COOLDOWN_BLOCK` | missing |  |
 | `COMPOSER_POLICY_COOLDOWN_PERIOD` | missing |  |
 | `COMPOSER_POLICY_MALWARE_BLOCK` | missing |  |
-| `COMPOSER_POOL_OPTIMIZER` | missing |  |
-| `COMPOSER_PREFER_DEV_OVER_PRERELEASE` | missing |  |
+| `COMPOSER_POOL_OPTIMIZER` | partial | Turns the pool optimizer on or off as in Composer; every installer fixture runs both ways (TestInstallerFixtures). Takes effect in phase 9. |
+| `COMPOSER_PREFER_DEV_OVER_PRERELEASE` | partial | Makes prefer-lowest pick dev versions over pre-releases as Composer's DefaultPolicy does (TestPolicySelectLowestWithPreferDevOverPrerelease). Takes effect in phase 9. |
 | `COMPOSER_PREFER_LOWEST` | missing |  |
 | `COMPOSER_PREFER_STABLE` | missing |  |
 | `COMPOSER_PROCESS_TIMEOUT` | done | Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer). |

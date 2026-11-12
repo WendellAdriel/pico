@@ -285,12 +285,14 @@
     {
         "name": "COMPOSER_POOL_OPTIMIZER",
         "phase": 9,
-        "status": "missing"
+        "status": "partial",
+        "notes": "Turns the pool optimizer on or off as in Composer; every installer fixture runs both ways (TestInstallerFixtures). Takes effect in phase 9."
     },
     {
         "name": "COMPOSER_PREFER_DEV_OVER_PRERELEASE",
-        "phase": 6,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Makes prefer-lowest pick dev versions over pre-releases as Composer's DefaultPolicy does (TestPolicySelectLowestWithPreferDevOverPrerelease). Takes effect in phase 9."
     },
     {
         "name": "COMPOSER_PREFER_LOWEST",

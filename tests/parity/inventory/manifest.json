@@ -49,9 +49,9 @@
     },
     {
         "name": "conflict",
-        "phase": 6,
+        "phase": 9,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Takes effect in phase 6."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Applied by the native solver as Composer's rules apply it (TestInstallerFixtures, TestSolverMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "default-branch",
@@ -109,15 +109,15 @@
     },
     {
         "name": "minimum-stability",
-        "phase": 6,
+        "phase": 9,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 6."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Filters the pool as Composer's PoolBuilder filters it (TestInstallerFixtures, TestPoolBuilderFixtures, TestSolverMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "name",
-        "phase": 6,
+        "phase": 9,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Loaded and checked as Composer's RootPackageLoader does (TestRootLoaderMatchesComposer). Takes effect in phase 6."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Loaded and checked as Composer's RootPackageLoader does (TestRootLoaderMatchesComposer). Used for the root package during resolution as in Composer (TestInstallerFixtures). Takes effect in phase 9."
     },
     {
         "name": "non-feature-branches",
@@ -133,15 +133,15 @@
     },
     {
         "name": "prefer-stable",
-        "phase": 6,
+        "phase": 9,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 6."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Orders candidates as Composer's DefaultPolicy orders them (TestInstallerFixtures, TestPolicySelectNewest, TestSolverMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "provide",
-        "phase": 6,
+        "phase": 9,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Takes effect in phase 6."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Applied by the native solver as Composer's rules apply it (TestInstallerFixtures, TestSolverMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "readme",
@@ -151,9 +151,9 @@
     },
     {
         "name": "replace",
-        "phase": 6,
+        "phase": 9,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Takes effect in phase 6."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Applied by the native solver as Composer's rules apply it (TestInstallerFixtures, TestSolverMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "repositories",
@@ -163,15 +163,15 @@
     },
     {
         "name": "require",
-        "phase": 6,
+        "phase": 9,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with stability flags, references, inline aliases and self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Takes effect in phase 6."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with stability flags, references, inline aliases and self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Resolved by the native solver as Composer's Installer resolves it (TestInstallerFixtures, TestSolverMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "require-dev",
-        "phase": 6,
+        "phase": 9,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with stability flags, references, inline aliases and self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Takes effect in phase 6."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with stability flags, references, inline aliases and self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Resolved by the native solver as Composer's Installer resolves it, and split from the non-dev packages as in Composer (TestInstallerFixtures, TestSolverMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "scripts",
@@ -229,8 +229,8 @@
     },
     {
         "name": "version",
-        "phase": 6,
+        "phase": 9,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Loaded as Composer's RootPackageLoader loads it, falling back to COMPOSER_ROOT_VERSION and the git, fossil or svn checkout (TestRootLoaderMatchesComposer, TestGuesserMatchesComposer). Takes effect in phase 6."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Loaded as Composer's RootPackageLoader loads it, falling back to COMPOSER_ROOT_VERSION and the git, fossil or svn checkout (TestRootLoaderMatchesComposer, TestGuesserMatchesComposer). Used for the root package during resolution, including self.version links, as in Composer (TestInstallerFixtures). Takes effect in phase 9."
     }
 ]
