@@ -318,8 +318,9 @@
     },
     {
         "name": "COMPOSER_RUNTIME_ENV",
-        "phase": 7,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "`virtualbox` makes file operations wait 200 ms, as Platform::workaroundFilesystemIssues does (TestVirtualBoxGuestMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "COMPOSER_SECURITY_BLOCKING_ABANDONED",

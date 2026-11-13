@@ -67,9 +67,9 @@
     },
     {
         "name": "dist",
-        "phase": 7,
+        "phase": 9,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). VCS repositories fill it on the packages they load as Composer does (TestVCSRepositoryMatchesComposer). Takes effect in phase 7."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). VCS repositories fill it on the packages they load as Composer does (TestVCSRepositoryMatchesComposer). Downloaded, checked against shasum, extracted and stored as the dist downloaders do (TestFetchImportsIntoTheStoreOnce, TestShasumMismatchFailsLikeComposer). Takes effect in phase 9."
     },
     {
         "name": "extra",
@@ -193,9 +193,9 @@
     },
     {
         "name": "source",
-        "phase": 7,
+        "phase": 9,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). VCS repositories fill it on the packages they load as Composer does (TestVCSRepositoryMatchesComposer). Takes effect in phase 7."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). VCS repositories fill it on the packages they load as Composer does (TestVCSRepositoryMatchesComposer). Git sources are cloned and updated as GitDownloader does, and chosen over dist as DownloadManager chooses (TestGitInstallAndUpdate, TestInstallSourcesMatchComposer). Takes effect in phase 9."
     },
     {
         "name": "suggest",

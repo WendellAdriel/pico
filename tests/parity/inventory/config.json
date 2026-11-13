@@ -85,21 +85,21 @@
     },
     {
         "name": "cache-files-dir",
-        "phase": 7,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 7."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Holds downloaded archives under Composer's cache keys, so Composer and Pico share it. Pico's extracted packages live in a separate store (TestDownloadStoresInTheFilesCache, TestCachedFileWithAnotherShasumIsDownloadedAgain). Takes effect in phase 9."
     },
     {
         "name": "cache-files-maxsize",
-        "phase": 7,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 7."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Caps the archive cache in the garbage collection FileDownloader runs (TestGarbageCollectionRunsOncePerProcess). Takes effect in phase 9."
     },
     {
         "name": "cache-files-ttl",
-        "phase": 7,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 7."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Expires archives in the garbage collection FileDownloader runs (TestGarbageCollectionRunsOncePerProcess). Takes effect in phase 9."
     },
     {
         "name": "cache-read-only",
@@ -115,9 +115,9 @@
     },
     {
         "name": "cache-ttl",
-        "phase": 7,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Composer reads it as the default of cache-files-ttl for downloaded files. Takes effect in phase 7."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Composer reads it as the default of cache-files-ttl for downloaded files. Takes effect in phase 9."
     },
     {
         "name": "cache-vcs-dir",
@@ -283,9 +283,9 @@
     },
     {
         "name": "preferred-install",
-        "phase": 7,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 7."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Picks source or dist per package as DownloadManager does, including patterns and the fallback from source to dist (TestInstallSources, TestInstallSourcesMatchComposer, TestFallbackOnlyGoesFromSourceToDist). Takes effect in phase 9."
     },
     {
         "name": "prepend-autoloader",
@@ -319,9 +319,9 @@
     },
     {
         "name": "source-fallback",
-        "phase": 7,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 7."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Parsed only, as in Composer 2.11.2, which reads it nowhere. Takes effect in phase 9."
     },
     {
         "name": "store-auths",

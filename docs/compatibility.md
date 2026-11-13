@@ -15,10 +15,10 @@ Pico is compared against Composer 2.11.2 (commit `12c820dbc3f030954b1d09f5884fcf
 | Global options | 11 | 8 | 3 | 0 | 0 |
 | composer.json properties | 39 | 2 | 37 | 0 | 0 |
 | Config keys | 61 | 3 | 58 | 0 | 0 |
-| Environment variables | 90 | 36 | 17 | 35 | 2 |
+| Environment variables | 90 | 36 | 18 | 34 | 2 |
 | composer.lock properties | 13 | 0 | 0 | 13 | 0 |
 | Repository types | 15 | 0 | 10 | 4 | 1 |
-| Downloaders | 13 | 0 | 0 | 13 | 0 |
+| Downloaders | 13 | 0 | 8 | 5 | 0 |
 | Installers | 4 | 0 | 0 | 4 | 0 |
 | Events | 25 | 0 | 0 | 25 | 0 |
 | Runtime API | 34 | 0 | 0 | 34 | 0 |
@@ -38,6 +38,10 @@ These outputs differ from Composer on purpose.
 | `composer`, `composer-plugin-api` and `composer-runtime-api` platform packages | Reports its own release and APIs: `composer` 2.11.2, `composer-plugin-api` 2.11.0, `composer-runtime-api` 2.2.2. | Reports the same versions as Composer 2.11.2, the release Pico targets, so packages that require them resolve the same way. |
 | Version comparison on Windows and macOS | Uses PHP's `version_compare`, which relies on the C library. On Windows it reads each number part as a 32-bit value, so parts above 2147483647 compare as equal. On macOS, bytes above 0x7f are classified differently than on Linux. | Compares versions the same way on every operating system: number parts up to 64 bits, and bytes above 0x7f never count as letters or digits. This matches Composer on Linux. |
 | User-Agent header | `Composer/2.11.2 (<os>; <release>; PHP <x>; <http client>; Platform-PHP <x>; CI; agent:<x>; cmd:<x>)`. | `Pico/<version> (<os>; <release>; PHP <x>; Go <x>; Platform-PHP <x>; CI; agent:<x>; cmd:<x>)`. The PHP field appears only when Pico already started PHP for another reason. The `agent:` field names the coding agent running Pico, detected as Composer detects it. |
+| Archive extraction | Runs `unzip` when it is installed and falls back to PHP's ZipArchive. Tar, gzip and phar archives go through PHP. Nothing limits what an archive writes besides `max_file_size` on the download, and the zip bomb ratio check looks at five random entries, only when ZipArchive extracts. | Reads zip, tar, gzip and phar archives itself and still runs `tar` for xz and `unrar` for rar. Entries with `..`, absolute or drive paths, or links that point outside the package are rejected. Extraction stops past 4 GiB, 500,000 entries or 4096-byte paths, and the zip bomb ratio check looks at every entry. |
+| An archive whose only top-level entry is a link to a directory | Follows the link and installs the directory it points to as the package. | Keeps the link as the package's only entry, so extraction never reads through a link. |
+| File modes of extracted packages | Keeps each tar and phar entry's permission bits, so a 0600 file stays 0600. Zip files keep their modes when `unzip` extracts them. | Writes every package file as 0644, or 0755 when any execute bit is set, whatever the archive type. The store keeps only the execute bit. |
+| Phar and tar extraction on older PHP | Follows the running PHP's Phar extension. On PHP 8.1, `Phar::extractTo` also creates the phar's empty directories, and `PharData::extractTo` skips every tar entry whose name starts with `.phar`, such as `.pharx`. | Follows PHP 8.5 on every system: a phar's empty directories are not created, and only `.phar` and entries under `.phar/` are skipped. |
 
 ## Commands
 
@@ -482,7 +486,7 @@ These outputs differ from Composer on purpose.
 | `conflict` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Applied by the native solver as Composer's rules apply it (TestInstallerFixtures, TestSolverMatchesComposer). Takes effect in phase 9. |
 | `default-branch` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). VCS repositories mark the default branch on the packages they load as Composer does (TestVCSRepositoryMatchesComposer). Takes effect in phase 9. |
 | `description` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 12. |
-| `dist` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). VCS repositories fill it on the packages they load as Composer does (TestVCSRepositoryMatchesComposer). Takes effect in phase 7. |
+| `dist` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). VCS repositories fill it on the packages they load as Composer does (TestVCSRepositoryMatchesComposer). Downloaded, checked against shasum, extracted and stored as the dist downloaders do (TestFetchImportsIntoTheStoreOnce, TestShasumMismatchFailsLikeComposer). Takes effect in phase 9. |
 | `extra` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 11. |
 | `funding` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
 | `homepage` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 12. |
@@ -503,7 +507,7 @@ These outputs differ from Composer on purpose.
 | `scripts` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 10. |
 | `scripts-aliases` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 10. |
 | `scripts-descriptions` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 10. |
-| `source` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). VCS repositories fill it on the packages they load as Composer does (TestVCSRepositoryMatchesComposer). Takes effect in phase 7. |
+| `source` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). VCS repositories fill it on the packages they load as Composer does (TestVCSRepositoryMatchesComposer). Git sources are cloned and updated as GitDownloader does, and chosen over dist as DownloadManager chooses (TestGitInstallAndUpdate, TestInstallSourcesMatchComposer). Takes effect in phase 9. |
 | `suggest` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 9. |
 | `support` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
 | `target-dir` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 8. |
@@ -529,12 +533,12 @@ These outputs differ from Composer on purpose.
 | `bitbucket-oauth` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer). The prompt that creates and stores a token is not compared with Composer yet. Takes effect in phase 9. |
 | `bump-after-update` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 9. |
 | `cache-dir` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). The repository and VCS caches live under it by default (TestRepositoryManagerMatchesComposer). Takes effect in phase 9. |
-| `cache-files-dir` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 7. |
-| `cache-files-maxsize` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 7. |
-| `cache-files-ttl` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 7. |
+| `cache-files-dir` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Holds downloaded archives under Composer's cache keys, so Composer and Pico share it. Pico's extracted packages live in a separate store (TestDownloadStoresInTheFilesCache, TestCachedFileWithAnotherShasumIsDownloadedAgain). Takes effect in phase 9. |
+| `cache-files-maxsize` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Caps the archive cache in the garbage collection FileDownloader runs (TestGarbageCollectionRunsOncePerProcess). Takes effect in phase 9. |
+| `cache-files-ttl` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Expires archives in the garbage collection FileDownloader runs (TestGarbageCollectionRunsOncePerProcess). Takes effect in phase 9. |
 | `cache-read-only` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Caches read but never write when it is set (TestReadOnlyCacheReadsButNeverWrites). Takes effect in phase 9. |
 | `cache-repo-dir` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Holds repository metadata caches with Composer's folder and file names (TestComposerRepositoryV2MatchesComposer, TestVCSRepositoryMatchesComposer, TestKeysMatchComposer). Takes effect in phase 9. |
-| `cache-ttl` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Composer reads it as the default of cache-files-ttl for downloaded files. Takes effect in phase 7. |
+| `cache-ttl` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Composer reads it as the default of cache-files-ttl for downloaded files. Takes effect in phase 9. |
 | `cache-vcs-dir` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Holds git mirrors with Composer's folder names (TestVCSRepositoryMatchesComposer). Takes effect in phase 9. |
 | `cafile` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Used to verify TLS connections (TestGitHubDriverMatchesComposer and the other hosted driver tests). Takes effect in phase 9. |
 | `capath` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Used to verify TLS connections; not compared with Composer yet. Takes effect in phase 9. |
@@ -562,13 +566,13 @@ These outputs differ from Composer on purpose.
 | `platform` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Overrides and disabled packages apply to the platform repository as in Composer (TestRepositoryMatchesComposer). The solver resolves against the overridden platform as in Composer (TestInstallerLocalFixtures). Takes effect in phase 9. |
 | `platform-check` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 9. |
 | `policy` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 11. |
-| `preferred-install` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 7. |
+| `preferred-install` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Picks source or dist per package as DownloadManager does, including patterns and the fallback from source to dist (TestInstallSources, TestInstallSourcesMatchComposer, TestFallbackOnlyGoesFromSourceToDist). Takes effect in phase 9. |
 | `prepend-autoloader` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
 | `process-timeout` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 10. |
 | `secure-http` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Plain http URLs are refused with Composer's message (TestSecureHTTPRejectsPlainURLs, TestGitLabDriverMatchesComposer). Takes effect in phase 9. |
 | `secure-svn-domains` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 12. |
 | `sort-packages` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 9. |
-| `source-fallback` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 7. |
+| `source-fallback` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Parsed only, as in Composer 2.11.2, which reads it nowhere. Takes effect in phase 9. |
 | `store-auths` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Read when Pico asks for credentials (TestUnauthorizedAsksForCredentialsAndRetries); saving them to auth.json is not compared with Composer yet. Takes effect in phase 9. |
 | `strict-psr-autoloader` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
 | `update-with-minimal-changes` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 9. |
@@ -638,7 +642,7 @@ These outputs differ from Composer on purpose.
 | `COMPOSER_PREFER_STABLE` | missing |  |
 | `COMPOSER_PROCESS_TIMEOUT` | done | Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer). |
 | `COMPOSER_ROOT_VERSION` | done | Read as Composer's RootPackageLoader reads it (TestRootLoaderMatchesComposer). |
-| `COMPOSER_RUNTIME_ENV` | missing |  |
+| `COMPOSER_RUNTIME_ENV` | partial | `virtualbox` makes file operations wait 200 ms, as Platform::workaroundFilesystemIssues does (TestVirtualBoxGuestMatchesComposer). Takes effect in phase 9. |
 | `COMPOSER_SECURITY_BLOCKING_ABANDONED` | done | Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer). |
 | `COMPOSER_SELF_UPDATE_TARGET` | missing | Will apply to Pico's own binary, not composer.phar. |
 | `COMPOSER_SKIP_SCRIPTS` | missing |  |
@@ -714,19 +718,19 @@ These outputs differ from Composer on purpose.
 
 | Name | Status | Notes |
 | --- | --- | --- |
-| `file` | missing |  |
+| `file` | partial | Copied as FileDownloader copies it, keeping the URL's file name (TestFileDistKeepsTheURLsFileName). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). Takes effect in phase 9. |
 | `fossil` | missing |  |
-| `git` | missing |  |
-| `gzip` | missing |  |
+| `git` | partial | Private checkouts cloned from the cache-vcs-dir mirror, then updated, checked for local and unpushed changes, and cleaned as GitDownloader does with discard-changes and its prompts (TestGitInstallAndUpdate, TestGitInstallErrors, TestGitLocalChanges, TestGitCleanChangesFollowsDiscardChanges, TestGitStashSurvivesUpdate, TestGitCleanChangesAsks, TestGitUnpushedChanges, TestFetchRefOrSyncMirror). Takes effect in phase 9. |
+| `gzip` | partial | Extracted natively into one file named as GzipDownloader names it (TestGzipWritesOneFileNamedAfterTheURL). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). Takes effect in phase 9. |
 | `hg` | missing |  |
 | `path` | missing |  |
 | `perforce` | missing |  |
-| `phar` | missing |  |
-| `rar` | missing |  |
+| `phar` | partial | Read by Pico's own phar reader, which checks the signature and each entry's CRC as PHP does, with PHP's error text (TestPharMatchesPHP, FuzzPhar). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). Takes effect in phase 9. |
+| `rar` | partial | Extracted with `unrar x` as RarDownloader does, with Composer's error when the tool is missing, and the output is checked against the same limits and path rules (TestMissingToolFailsLikeComposer). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). Takes effect in phase 9. |
 | `svn` | missing |  |
-| `tar` | missing |  |
-| `xz` | missing |  |
-| `zip` | missing |  |
+| `tar` | partial | Extracted natively, plain or compressed with gzip or bzip2, writing what PharData writes (TestTarFollowsPharData, TestTarMatchesPharData, TestTarRejectsTraversal, FuzzTar). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). Takes effect in phase 9. |
+| `xz` | partial | Extracted with `tar -xJf` as XzDownloader does, and the output is checked against the same limits and path rules (TestXzUsesTarAndChecksItsOutput, TestMissingToolFailsLikeComposer). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). Takes effect in phase 9. |
+| `zip` | partial | Downloaded with FileDownloader's cache, shasum checks, retries and mirrors (TestDownloadStoresInTheFilesCache, TestShasumMismatchFailsLikeComposer, TestTruncatedZipIsRetried). Extracted natively with ZipDownloader's checks and error text, and entries that leave the package, archive bombs and oversized archives are rejected (TestZipExtractsFilesModesAndContainedLinks, TestZipBombMatchesComposer, TestZipOpenErrorsMatchComposer, TestValidateZipFindsTruncatedDownloads, TestUnsafeEntriesAreRejected, TestLimits, FuzzZip). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). Takes effect in phase 9. |
 
 ## Installers
 
