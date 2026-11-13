@@ -1,0 +1,220 @@
+package lock
+
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/WendellAdriel/pico/internal/config"
+	"github.com/WendellAdriel/pico/internal/fsutil"
+	"github.com/WendellAdriel/pico/internal/jsonfile"
+	"github.com/WendellAdriel/pico/internal/phpjson"
+)
+
+// Paths are a project's manifest, its two lock files and pico.json.
+type Paths struct {
+	Composer, ComposerLock, PicoLock, PicoJSON string
+}
+
+// ProjectPaths names composer.lock as Composer's Factory::getLockFile does: the manifest's name with .json
+// replaced by .lock, or .lock appended. pico.lock and pico.json sit next to the manifest.
+func ProjectPaths(composerFile string) Paths {
+	dir := filepath.Dir(composerFile)
+	composerLock := composerFile + ".lock"
+	if strings.HasSuffix(composerFile, ".json") {
+		composerLock = strings.TrimSuffix(composerFile, "json") + "lock"
+	}
+	return Paths{Composer: composerFile, ComposerLock: composerLock, PicoLock: filepath.Join(dir, "pico.lock"), PicoJSON: filepath.Join(dir, "pico.json")}
+}
+
+// Loaded is what an install reads from a project's lock files (decision 0002).
+type Loaded struct {
+	Source LockSource
+	Lock   PicoLock
+	// Imported means Lock came from composer.lock and pico.lock must be written with it.
+	Imported bool
+	// ComposerData is composer.lock decoded with arrays for objects, when it matches Lock. installed.json is
+	// built from it, because only composer.lock has the registry metadata Composer writes there.
+	ComposerData *phpjson.Array
+	// Stale means the lock was resolved for another composer.json.
+	Stale bool
+	// ComposerLockStale means pico.lock is newer than composer.lock, which the next write replaces.
+	ComposerLockStale bool
+	// ComposerLockMissing means composer-lock is on but composer.lock is gone, so it must be rebuilt.
+	ComposerLockMissing bool
+}
+
+// FrozenError is a lock that a frozen install cannot use as it is.
+type FrozenError struct{ Reason string }
+
+func (e *FrozenError) Error() string {
+	return "the lock files cannot be used for a frozen install: " + e.Reason
+}
+
+// Load reads the lock files without writing anything and decides which one is current. With composer-lock
+// off, composer.lock belongs to someone else and only matters while there is no pico.lock. A frozen load
+// fails rather than import a newer composer.lock or use a lock resolved for another composer.json.
+func Load(paths Paths, frozen bool) (*Loaded, error) {
+	composerJSON, err := os.ReadFile(paths.Composer)
+	if err != nil {
+		return nil, err
+	}
+	contentHash, err := ContentHash(composerJSON)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", paths.Composer, err)
+	}
+	picoData, err := readOptional(paths.PicoLock)
+	if err != nil {
+		return nil, err
+	}
+	composerData, err := readOptional(paths.ComposerLock)
+	if err != nil {
+		return nil, err
+	}
+	settings, err := config.LoadConfig(filepath.Dir(paths.PicoJSON))
+	if err != nil {
+		return nil, err
+	}
+	writesComposerLock := composerData != nil
+	if settings.Lock.ComposerLock != nil {
+		writesComposerLock = *settings.Lock.ComposerLock
+	}
+	compared := composerData
+	if picoData != nil && !writesComposerLock {
+		compared = nil
+	}
+	source, err := Choose(picoData, compared, contentHash)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", paths.PicoLock, err)
+	}
+
+	loaded := &Loaded{Source: source}
+	switch source {
+	case NeedsUpdate:
+		if frozen {
+			return nil, &FrozenError{Reason: "there is no lock file"}
+		}
+		return loaded, nil
+	case FromComposerLock:
+		if frozen && picoData != nil {
+			return nil, &FrozenError{Reason: filepath.Base(paths.ComposerLock) + " changed after pico.lock was written"}
+		}
+		if err := loaded.importComposerLock(composerData, picoData); err != nil {
+			return nil, fmt.Errorf("%s: %w", paths.ComposerLock, err)
+		}
+	case FromPicoLock:
+		if loaded.Lock, err = ParsePicoLock(picoData); err != nil {
+			return nil, fmt.Errorf("%s: %w", paths.PicoLock, err)
+		}
+		if writesComposerLock {
+			if err := loaded.matchComposerLock(composerData); err != nil {
+				return nil, fmt.Errorf("%s: %w", paths.ComposerLock, err)
+			}
+		}
+	}
+	loaded.Stale = loaded.Lock.ContentHash != contentHash
+	if frozen && loaded.Stale {
+		return nil, &FrozenError{Reason: "the lock file is not up to date with " + filepath.Base(paths.Composer)}
+	}
+	return loaded, nil
+}
+
+// importComposerLock converts composer.lock, keeping the integrity values of an earlier pico.lock.
+func (l *Loaded) importComposerLock(composerData, picoData []byte) error {
+	lock, err := Import(composerData)
+	if err != nil {
+		return err
+	}
+	if picoData != nil {
+		previous, err := ParsePicoLock(picoData)
+		if err != nil {
+			return err
+		}
+		lock.KeepIntegrity(previous)
+	}
+	l.Lock, l.Imported = lock, true
+	l.ComposerData, err = decodeLock(composerData)
+	return err
+}
+
+func (l *Loaded) matchComposerLock(composerData []byte) error {
+	switch {
+	case composerData == nil:
+		l.ComposerLockMissing = true
+	case composerLockDigest(composerData) == l.Lock.ComposerLock:
+		var err error
+		l.ComposerData, err = decodeLock(composerData)
+		return err
+	default:
+		l.ComposerLockStale = true
+	}
+	return nil
+}
+
+func decodeLock(data []byte) (*phpjson.Array, error) {
+	decoded, err := phpjson.DecodeString(string(data), true)
+	if err != nil {
+		return nil, err
+	}
+	lock, ok := decoded.(*phpjson.Array)
+	if !ok {
+		return nil, errors.New("the lock file is not a JSON object")
+	}
+	return lock, nil
+}
+
+// Save publishes a lock. composer.lock is written first and pico.lock last, recording composer.lock's
+// digest, so a crash between them leaves a composer.lock that Load sees as newer and imports again. A nil
+// composerLock means composer-lock is off. The first save records the setting in pico.json.
+func Save(paths Paths, lock PicoLock, composerLock []byte) error {
+	_, err := os.Stat(paths.PicoLock)
+	first := errors.Is(err, fs.ErrNotExist)
+	lock.ComposerLock = ""
+	if composerLock != nil {
+		if err := fsutil.SafeFilePutContents(paths.ComposerLock, composerLock, 0o666); err != nil {
+			return err
+		}
+		lock.ComposerLock = composerLockDigest(composerLock)
+	}
+	if first {
+		if err := recordComposerLockSetting(paths.PicoJSON, composerLock != nil); err != nil {
+			return err
+		}
+	}
+	return fsutil.SafeFilePutContents(paths.PicoLock, lock.Encode(), 0o666)
+}
+
+// recordComposerLockSetting writes lock.composer-lock to pico.json unless it is already set.
+func recordComposerLockSetting(path string, enabled bool) error {
+	settings, err := config.LoadConfig(filepath.Dir(path))
+	if err != nil || settings.Lock.ComposerLock != nil {
+		return err
+	}
+	contents, err := readOptional(path)
+	if err != nil {
+		return err
+	}
+	if contents == nil {
+		contents = []byte("{\n}\n")
+	}
+	manipulator, err := jsonfile.NewManipulator(string(contents))
+	if err != nil {
+		return fmt.Errorf("%s: %w", path, err)
+	}
+	if ok, err := manipulator.AddSubNode("lock", "composer-lock", enabled, false); err != nil || !ok {
+		return errors.Join(err, fmt.Errorf("%s: could not record lock.composer-lock", path))
+	}
+	return fsutil.SafeFilePutContents(path, []byte(manipulator.Contents()), 0o666)
+}
+
+// readOptional returns nil for a missing file.
+func readOptional(path string) ([]byte, error) {
+	data, err := os.ReadFile(path) // #nosec G304 -- the project's own files.
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	return data, err
+}
