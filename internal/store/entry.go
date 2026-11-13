@@ -63,12 +63,11 @@ func (s *Store) Import(dir, expected string) (*Entry, error) {
 			return nil, err
 		}
 	}
-	target, err := s.packagePath(entry.Integrity)
+	target, err := s.packagePath(entry.ID())
 	if err != nil {
 		return nil, err
 	}
-	// The tree hash leaves out modes, so the first index published for an integrity is the one every caller gets.
-	if stored, found, err := s.Entry(entry.Integrity); err != nil || found {
+	if stored, found, err := s.Entry(entry.ID()); err != nil || found {
 		return stored, err
 	}
 	if err := s.publishJSON(target, entry); err != nil {
@@ -167,9 +166,32 @@ func renameUnlessPresent(from, to string) error {
 	return err
 }
 
-// Entry loads the package tree with this integrity and checks its paths before anything uses them.
-func (s *Store) Entry(integrity string) (*Entry, bool, error) {
-	p, err := s.packagePath(integrity)
+// ID names the entry's index: its integrity, plus a digest of its executable paths when it has any, so
+// trees with the same files but other execute bits each keep their own bits.
+func (e *Entry) ID() string {
+	var executables []string
+	for _, f := range e.Files {
+		if f.Exec {
+			executables = append(executables, f.Path)
+		}
+	}
+	if len(executables) == 0 {
+		return e.Integrity
+	}
+	slices.Sort(executables)
+	sum := sha256.Sum256([]byte(strings.Join(executables, "\n")))
+	return e.Integrity + ".x" + hex.EncodeToString(sum[:8])
+}
+
+// IntegrityOf returns the tree hash an index ID starts with.
+func IntegrityOf(id string) string {
+	integrity, _, _ := strings.Cut(id, ".")
+	return integrity
+}
+
+// Entry loads the package tree with this index ID and checks its paths before anything uses them.
+func (s *Store) Entry(id string) (*Entry, bool, error) {
+	p, err := s.packagePath(id)
 	if err != nil {
 		return nil, false, err
 	}
@@ -178,8 +200,8 @@ func (s *Store) Entry(integrity string) (*Entry, bool, error) {
 	if !ok || err != nil {
 		return nil, false, err
 	}
-	if entry.Integrity != integrity {
-		return nil, false, fmt.Errorf("%s: the index names another package (%s)", p, entry.Integrity)
+	if entry.ID() != id {
+		return nil, false, fmt.Errorf("%s: the index names another package (%s)", p, entry.ID())
 	}
 	if err := entry.validate(); err != nil {
 		return nil, false, fmt.Errorf("%s: %w", p, err)
@@ -188,8 +210,8 @@ func (s *Store) Entry(integrity string) (*Entry, bool, error) {
 }
 
 // Touch records that a package was used at the given time, which prune reads.
-func (s *Store) Touch(integrity string, at time.Time) error {
-	p, err := s.packagePath(integrity)
+func (s *Store) Touch(id string, at time.Time) error {
+	p, err := s.packagePath(id)
 	if err != nil {
 		return err
 	}
@@ -270,4 +292,14 @@ func (s *Store) verifyFile(sum string) (bool, error) {
 func sortedUnique(values []string) []string {
 	slices.Sort(values)
 	return slices.Compact(values)
+}
+
+// ReadFile returns the content of one regular file of an entry, such as the package's composer.json.
+func (s *Store) ReadFile(entry *Entry, path string) ([]byte, error) {
+	for _, f := range entry.Files {
+		if f.Path == path && f.Link == "" {
+			return os.ReadFile(s.filePath(f.SHA256)) // #nosec G304 -- a content-addressed store file.
+		}
+	}
+	return nil, fmt.Errorf("%s: %w", path, fs.ErrNotExist)
 }

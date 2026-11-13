@@ -37,7 +37,7 @@ func (s *Store) Prune(ctx context.Context, now time.Time, keep time.Duration) (P
 	used := map[string]bool{}
 	removed := map[string]bool{}
 	err = s.walkPackages(func(path string, entry *Entry, info fs.FileInfo) error {
-		if leased[entry.Integrity] || now.Sub(info.ModTime()) < keep {
+		if leased[entry.ID()] || now.Sub(info.ModTime()) < keep {
 			for _, f := range entry.Files {
 				used[f.SHA256] = true
 			}
@@ -46,14 +46,14 @@ func (s *Store) Prune(ctx context.Context, now time.Time, keep time.Duration) (P
 		if err := os.Remove(path); err != nil {
 			return err
 		}
-		removed[entry.Integrity] = true
+		removed[entry.ID()] = true
 		report.Packages++
 		return nil
 	})
 	if err != nil {
 		return report, err
 	}
-	if err := s.removeKeys(func(r KeyRecord) bool { return removed[r.Integrity] }); err != nil {
+	if err := s.removeKeys(func(r KeyRecord) bool { return removed[r.Index] }); err != nil {
 		return report, err
 	}
 	err = s.walkFiles(func(path, sum string, info fs.FileInfo) error {
@@ -90,8 +90,8 @@ func (s *Store) liveLeases() (map[string]bool, error) {
 			}
 			continue
 		}
-		for _, integrity := range lease.Integrities {
-			live[integrity] = true
+		for _, id := range lease.Indexes {
+			live[id] = true
 		}
 	}
 	return live, nil

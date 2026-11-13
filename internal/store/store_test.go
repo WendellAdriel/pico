@@ -228,8 +228,17 @@ func TestKeysRecordProvenance(t *testing.T) {
 		t.Fatal(err)
 	}
 	record, ok, err := s.Resolve(key)
-	if err != nil || !ok || record.Integrity != entry.Integrity || record.Provenance != ShasumVerified {
+	if err != nil || !ok || record.Index != entry.ID() || record.Provenance != ShasumVerified {
 		t.Fatalf("record = %+v, %v, %v", record, ok, err)
+	}
+
+	// A record from before index IDs has no "index" field; it reads as unknown, so the package is fetched again.
+	old := `{"key": "` + key + `", "integrity": "` + entry.Integrity + `", "provenance": "computed"}`
+	if err := os.WriteFile(s.keyPath(key), []byte(old), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok, err := s.Resolve(key); ok || err != nil {
+		t.Fatalf("an old record resolved (%v, %v)", ok, err)
 	}
 }
 
@@ -297,7 +306,7 @@ func TestVerifyAndRepair(t *testing.T) {
 		t.Fatal(err)
 	}
 	problems, err := s.Verify()
-	if err != nil || len(problems) != 1 || problems[0].Integrity != bad.Integrity {
+	if err != nil || len(problems) != 1 || problems[0].ID != bad.ID() {
 		t.Fatalf("problems = %v, %v", problems, err)
 	}
 	if _, err := s.Repair(context.Background(), problems); err != nil {
@@ -441,15 +450,36 @@ func TestImportRejectsALinkLeavingThePackage(t *testing.T) {
 	}
 }
 
-func TestImportReturnsTheStoredIndex(t *testing.T) {
+func TestImportKeepsExecuteBitsPerIndex(t *testing.T) {
 	s := openStore(t)
-	first := importFiles(t, s, map[string]string{"bin": "x"})
-	second := importFiles(t, s, map[string]string{"bin": "exec:x"})
-	stored, _, err := s.Entry(first.Integrity)
-	if err != nil {
-		t.Fatal(err)
+	plain := importFiles(t, s, map[string]string{"bin": "x"})
+	executable := importFiles(t, s, map[string]string{"bin": "exec:x"})
+	if plain.Integrity != executable.Integrity || plain.ID() == executable.ID() {
+		t.Fatalf("ids %s and %s, integrities %s and %s", plain.ID(), executable.ID(), plain.Integrity, executable.Integrity)
 	}
-	if second.Integrity != first.Integrity || second.Files[0].Exec != stored.Files[0].Exec {
-		t.Fatalf("second import %+v, stored %+v", second.Files, stored.Files)
+	if plain.ID() != plain.Integrity || IntegrityOf(executable.ID()) != executable.Integrity {
+		t.Fatalf("plain id %s, executable id %s", plain.ID(), executable.ID())
+	}
+	for _, want := range []*Entry{plain, executable} {
+		stored, ok, err := s.Entry(want.ID())
+		if err != nil || !ok || stored.Files[0].Exec != want.Files[0].Exec {
+			t.Fatalf("Entry(%s) = %+v, %v, %v", want.ID(), stored, ok, err)
+		}
+	}
+	if storedFiles(t, s) != 1 {
+		t.Fatal("the shared content was stored twice")
+	}
+}
+
+// A package's composer.json is readable from its entry, without materializing the package.
+func TestReadFileReturnsAnEntryFile(t *testing.T) {
+	s := openStore(t)
+	entry := importFiles(t, s, map[string]string{"composer.json": `{"name": "acme/x"}`, "src/A.php": "<?php"})
+	data, err := s.ReadFile(entry, "composer.json")
+	if err != nil || string(data) != `{"name": "acme/x"}` {
+		t.Fatalf("got %q, %v", data, err)
+	}
+	if _, err := s.ReadFile(entry, "missing.json"); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("missing file: %v", err)
 	}
 }

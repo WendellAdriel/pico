@@ -29,8 +29,8 @@ func (d *Downloader) Fetch(ctx context.Context, s *store.Store, dist Dist, expec
 
 	if record, ok, err := s.Resolve(key); err != nil {
 		return nil, "", err
-	} else if ok && (expected == "" || record.Integrity == expected) {
-		if entry, found, err := s.Entry(record.Integrity); err != nil || found {
+	} else if ok && (expected == "" || store.IntegrityOf(record.Index) == expected) {
+		if entry, found, err := s.Entry(record.Index); err != nil || found {
 			return entry, record.Provenance, err
 		}
 	}
@@ -76,7 +76,7 @@ func (d *Downloader) Fetch(ctx context.Context, s *store.Store, dist Dist, expec
 	case expected != "":
 		provenance = store.LockVerified
 	}
-	if err := s.Remember(key, entry.Integrity, provenance); err != nil {
+	if err := s.Remember(key, entry.ID(), provenance); err != nil {
 		return nil, "", err
 	}
 	return entry, provenance, nil

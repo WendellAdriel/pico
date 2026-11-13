@@ -19,7 +19,7 @@ import (
 const FormatVersion = "v1"
 
 // Store is the shared content store (decision 0010). Content files live under files/ by SHA-256 and carry
-// no mode; packages/ holds each package tree's index, keyed by its integrity; keys/ maps a package's
+// no mode; packages/ holds each package tree's index, keyed by its ID (Entry.ID); keys/ maps a package's
 // download identity to the tree it produced. Everything is published by an atomic rename.
 type Store struct {
 	base string
@@ -87,12 +87,30 @@ func (s *Store) filePath(sum string) string {
 	return filepath.Join(s.root, "files", sum[:2], sum[2:])
 }
 
-func (s *Store) packagePath(integrity string) (string, error) {
+func (s *Store) packagePath(id string) (string, error) {
+	integrity, modes, hasModes := strings.Cut(id, ".")
 	digest, err := digestHex(integrity)
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(s.root, "packages", digest[:2], digest[2:]+".json"), nil
+	name := digest[2:]
+	if hasModes {
+		if !validModes(modes) {
+			return "", fmt.Errorf("%q is not a package index ID", id)
+		}
+		name += "." + modes
+	}
+	return filepath.Join(s.root, "packages", digest[:2], name+".json"), nil
+}
+
+// validModes accepts the "x" and 16 hex digits Entry.ID appends for executable files.
+func validModes(modes string) bool {
+	digits, ok := strings.CutPrefix(modes, "x")
+	if !ok || len(digits) != 16 {
+		return false
+	}
+	_, err := hex.DecodeString(digits)
+	return err == nil
 }
 
 func hashName(value string) string {

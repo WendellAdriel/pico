@@ -21,7 +21,7 @@ const maxExportFile = 4 << 30
 
 // Export writes the package trees, their files and their key records as a tar stream: files first, then
 // indexes, then keys, so ImportExport can check each part against what came before.
-func (s *Store) Export(w io.Writer, integrities []string) error {
+func (s *Store) Export(w io.Writer, ids []string) error {
 	tw := tar.NewWriter(w)
 	if err := writeTarFile(tw, exportFormat, []byte(FormatVersion)); err != nil {
 		return err
@@ -29,15 +29,15 @@ func (s *Store) Export(w io.Writer, integrities []string) error {
 	wanted := map[string]bool{}
 	var entries []*Entry
 	written := map[string]bool{}
-	for _, integrity := range sortedUnique(append([]string(nil), integrities...)) {
-		entry, ok, err := s.Entry(integrity)
+	for _, id := range sortedUnique(append([]string(nil), ids...)) {
+		entry, ok, err := s.Entry(id)
 		if err != nil {
 			return err
 		}
 		if !ok {
-			return fmt.Errorf("the store has no package with integrity %s", integrity)
+			return fmt.Errorf("the store has no package %s", id)
 		}
-		wanted[integrity] = true
+		wanted[id] = true
 		entries = append(entries, entry)
 		for _, f := range entry.Files {
 			if f.Link != "" || written[f.SHA256] {
@@ -54,12 +54,12 @@ func (s *Store) Export(w io.Writer, integrities []string) error {
 		if err != nil {
 			return err
 		}
-		if err := writeTarFile(tw, "packages/"+entry.Integrity, data); err != nil {
+		if err := writeTarFile(tw, "packages/"+entry.ID(), data); err != nil {
 			return err
 		}
 	}
 	err := s.walkKeys(func(record KeyRecord) error {
-		if !wanted[record.Integrity] {
+		if !wanted[record.Index] {
 			return nil
 		}
 		data, err := json.Marshal(record)
@@ -159,12 +159,12 @@ func (s *Store) importExportedFile(r io.Reader, sum string) error {
 	return s.publishFile(temp.Name(), sum)
 }
 
-func (s *Store) importExportedPackage(r io.Reader, integrity string) error {
+func (s *Store) importExportedPackage(r io.Reader, id string) error {
 	var entry Entry
 	if err := json.NewDecoder(io.LimitReader(r, maxExportFile)).Decode(&entry); err != nil {
 		return err
 	}
-	if entry.Integrity != integrity || entry.treeHash() != integrity {
+	if entry.ID() != id || entry.treeHash() != entry.Integrity {
 		return errors.New("the file list does not match the integrity value")
 	}
 	if err := entry.validate(); err != nil {
@@ -178,7 +178,7 @@ func (s *Store) importExportedPackage(r io.Reader, integrity string) error {
 			return fmt.Errorf("file %s is missing or changed", f.Path)
 		}
 	}
-	target, err := s.packagePath(integrity)
+	target, err := s.packagePath(id)
 	if err != nil {
 		return err
 	}
@@ -190,14 +190,14 @@ func (s *Store) importExportedKey(r io.Reader, name string, packages map[string]
 	if err := json.NewDecoder(io.LimitReader(r, 1<<20)).Decode(&record); err != nil {
 		return err
 	}
-	if hashName(record.Key) != name || !packages[record.Integrity] {
+	if hashName(record.Key) != name || !packages[record.Index] {
 		return errors.New("the key names no package in the export")
 	}
 	if !record.Provenance.known() {
 		return fmt.Errorf("unknown provenance %q", record.Provenance)
 	}
 	// The exporting machine's verification can't be checked here, so the key is trusted as computed only.
-	return s.Remember(record.Key, record.Integrity, Computed)
+	return s.Remember(record.Key, record.Index, Computed)
 }
 
 func (s *Store) walkKeys(visit func(KeyRecord) error) error {

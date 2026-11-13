@@ -59,3 +59,9 @@ func lockFile(ctx context.Context, path string, exclusive bool) (Unlock, error) 
 		}
 	}
 }
+
+// LockExclusive takes an exclusive lock on the file at path, creating it, and waits until the lock is
+// free or ctx ends. Projects use it to keep two runs from changing vendor at the same time.
+func LockExclusive(ctx context.Context, path string) (Unlock, error) {
+	return lockFile(ctx, path, true)
+}

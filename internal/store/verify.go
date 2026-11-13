@@ -9,13 +9,13 @@ import (
 
 // Problem is a package tree whose stored files no longer match it.
 type Problem struct {
-	Integrity string
-	Path      string
-	Reason    string
+	ID     string
+	Path   string
+	Reason string
 }
 
 func (p Problem) String() string {
-	return fmt.Sprintf("%s: %s (%s)", p.Integrity, p.Path, p.Reason)
+	return fmt.Sprintf("%s: %s (%s)", p.ID, p.Path, p.Reason)
 }
 
 // Verify rehashes every stored file and reports each package tree that uses a missing or changed one.
@@ -35,10 +35,10 @@ func (s *Store) Verify() ([]Problem, error) {
 // check verifies one package tree; checked caches file results shared between trees.
 func (s *Store) check(entry *Entry, checked map[string]bool) (Problem, bool, error) {
 	if reason := invalidReason(entry); reason != "" {
-		return Problem{Integrity: entry.Integrity, Reason: reason}, true, nil
+		return Problem{ID: entry.ID(), Reason: reason}, true, nil
 	}
 	if entry.treeHash() != entry.Integrity {
-		return Problem{Integrity: entry.Integrity, Reason: "the file list does not match the integrity value"}, true, nil
+		return Problem{ID: entry.ID(), Reason: "the file list does not match the integrity value"}, true, nil
 	}
 	for _, f := range entry.Files {
 		if f.Link != "" {
@@ -53,7 +53,7 @@ func (s *Store) check(entry *Entry, checked map[string]bool) (Problem, bool, err
 			checked[f.SHA256] = ok
 		}
 		if !ok {
-			return Problem{Integrity: entry.Integrity, Path: f.Path, Reason: "missing or changed"}, true, nil
+			return Problem{ID: entry.ID(), Path: f.Path, Reason: "missing or changed"}, true, nil
 		}
 	}
 	return Problem{}, false, nil
@@ -69,7 +69,7 @@ func (s *Store) Repair(ctx context.Context, problems []Problem) (int, error) {
 	defer func() { _ = unlock() }()
 	removed := map[string]bool{}
 	for _, p := range problems {
-		entry, ok, err := s.Entry(p.Integrity)
+		entry, ok, err := s.Entry(p.ID)
 		if err == nil && ok {
 			for _, f := range entry.Files {
 				if f.Link == "" {
@@ -79,16 +79,16 @@ func (s *Store) Repair(ctx context.Context, problems []Problem) (int, error) {
 				}
 			}
 		}
-		path, err := s.packagePath(p.Integrity)
+		path, err := s.packagePath(p.ID)
 		if err != nil {
 			return len(removed), err
 		}
 		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 			return len(removed), err
 		}
-		removed[p.Integrity] = true
+		removed[p.ID] = true
 	}
-	return len(removed), s.removeKeys(func(r KeyRecord) bool { return removed[r.Integrity] })
+	return len(removed), s.removeKeys(func(r KeyRecord) bool { return removed[r.Index] })
 }
 
 func invalidReason(entry *Entry) string {
