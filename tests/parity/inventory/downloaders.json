@@ -29,8 +29,9 @@
     },
     {
         "name": "path",
-        "phase": 8,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Symlinks, junctions or mirrors the package as PathDownloader does, honoring transport-options and COMPOSER_MIRROR_PATH_REPOS, and never copies it into the store (TestPathInstallMatchesComposer, TestPathRemoveKeepsTheSource, TestExecuteMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "perforce",

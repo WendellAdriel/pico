@@ -15,13 +15,13 @@ Pico is compared against Composer 2.11.2 (commit `12c820dbc3f030954b1d09f5884fcf
 | Global options | 11 | 8 | 3 | 0 | 0 |
 | composer.json properties | 39 | 2 | 37 | 0 | 0 |
 | Config keys | 61 | 3 | 58 | 0 | 0 |
-| Environment variables | 90 | 36 | 18 | 34 | 2 |
-| composer.lock properties | 13 | 0 | 0 | 13 | 0 |
+| Environment variables | 90 | 36 | 19 | 33 | 2 |
+| composer.lock properties | 13 | 0 | 13 | 0 | 0 |
 | Repository types | 15 | 0 | 10 | 4 | 1 |
-| Downloaders | 13 | 0 | 8 | 5 | 0 |
-| Installers | 4 | 0 | 0 | 4 | 0 |
+| Downloaders | 13 | 0 | 9 | 4 | 0 |
+| Installers | 4 | 0 | 3 | 1 | 0 |
 | Events | 25 | 0 | 0 | 25 | 0 |
-| Runtime API | 34 | 0 | 0 | 34 | 0 |
+| Runtime API | 34 | 0 | 34 | 0 | 0 |
 
 ## Deliberate differences
 
@@ -42,6 +42,9 @@ These outputs differ from Composer on purpose.
 | An archive whose only top-level entry is a link to a directory | Follows the link and installs the directory it points to as the package. | Keeps the link as the package's only entry, so extraction never reads through a link. |
 | File modes of extracted packages | Keeps each tar and phar entry's permission bits, so a 0600 file stays 0600. Zip files keep their modes when `unzip` extracts them. | Writes every package file as 0644, or 0755 when any execute bit is set, whatever the archive type. The store keeps only the execute bit. |
 | Phar and tar extraction on older PHP | Follows the running PHP's Phar extension. On PHP 8.1, `Phar::extractTo` also creates the phar's empty directories, and `PharData::extractTo` skips every tar entry whose name starts with `.phar`, such as `.pharx`. | Follows PHP 8.5 on every system: a phar's empty directories are not created, and only `.phar` and entries under `.phar/` are skipped. |
+| `installed.json` without `composer.lock` | Builds `installed.json` from the lock or the repository metadata, with `time`, `notification-url`, `support`, `funding` and `license` as the registry gives them. | Builds it from `composer.lock` while that file is current. With `lock.composer-lock` off, it builds it from `pico.lock` and each package's own `composer.json`: `time` and `notification-url` are missing, `support` and `funding` are missing when the package's `composer.json` lacks them, and `license` keeps the package's own spelling. |
+| Class scanning with `short_open_tag` | Strips files that contain a backtick with the running PHP's `php_strip_whitespace`, which follows the `short_open_tag` setting. | Strips those files as PHP does with `short_open_tag` off, the setting in PHP's recommended `php.ini` files. Files without a backtick are scanned the same way in both. |
+| A failed install operation | Stops at the failing operation. The package can be left half installed, and `installed.json` lists the operations done so far. | Stages dist and path packages and journals every move. A failed operation restores the previous package, and the next run keeps an interrupted operation `installed.json` already records and rolls back any other. Git source updates run in place, as in Composer. A rollback does not restore removed bin proxies. Script side effects are not rolled back. |
 
 ## Commands
 
@@ -479,9 +482,9 @@ These outputs differ from Composer on purpose.
 | `abandoned` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
 | `archive` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
 | `authors` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
-| `autoload` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 8. |
-| `autoload-dev` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 8. |
-| `bin` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 8. |
+| `autoload` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). PSR-4, PSR-0, classmap, files and exclude-from-classmap generate the same autoload files as Composer, and PHP loads through them (TestDumpMatchesComposer, TestDumpMatchesComposerOnProjects, TestDumpedAutoloaderLoadsClasses). Takes effect in phase 9. |
+| `autoload-dev` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Merged into the root autoload in dev mode, as AutoloadGenerator does (TestDumpMatchesComposer, TestDumpedAutoloaderLoadsClasses). Takes effect in phase 9. |
+| `bin` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Installed as BinaryInstaller installs it (TestInstallMatchesComposer, TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
 | `config` | done | Merged over the global config with Composer's precedence, and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). |
 | `conflict` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Applied by the native solver as Composer's rules apply it (TestInstallerFixtures, TestSolverMatchesComposer). Takes effect in phase 9. |
 | `default-branch` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). VCS repositories mark the default branch on the packages they load as Composer does (TestVCSRepositoryMatchesComposer). Takes effect in phase 9. |
@@ -490,7 +493,7 @@ These outputs differ from Composer on purpose.
 | `extra` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 11. |
 | `funding` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
 | `homepage` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 12. |
-| `include-path` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 8. |
+| `include-path` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Written to include_paths.php (TestDumpMatchesComposer). Takes effect in phase 9. |
 | `keywords` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 12. |
 | `license` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 12. |
 | `minimum-stability` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Filters the pool as Composer's PoolBuilder filters it (TestInstallerFixtures, TestPoolBuilderFixtures, TestSolverMatchesComposer). Takes effect in phase 9. |
@@ -510,9 +513,9 @@ These outputs differ from Composer on purpose.
 | `source` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). VCS repositories fill it on the packages they load as Composer does (TestVCSRepositoryMatchesComposer). Git sources are cloned and updated as GitDownloader does, and chosen over dist as DownloadManager chooses (TestGitInstallAndUpdate, TestInstallSourcesMatchComposer). Takes effect in phase 9. |
 | `suggest` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 9. |
 | `support` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
-| `target-dir` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 8. |
+| `target-dir` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Applied to install paths and to PSR-0 and classmap autoloading, including the root package's loader (TestDumpMatchesComposer, TestDumpedAutoloaderLoadsClasses). Takes effect in phase 9. |
 | `time` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
-| `type` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 8. |
+| `type` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Metapackages get no install path, as in Composer (TestExecuteMatchesComposer). Takes effect in phase 9. |
 | `version` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Loaded as Composer's RootPackageLoader loads it, falling back to COMPOSER_ROOT_VERSION and the git, fossil or svn checkout (TestRootLoaderMatchesComposer, TestGuesserMatchesComposer). Used for the root package during resolution, including self.version links, as in Composer (TestInstallerFixtures). Takes effect in phase 9. |
 
 ## Config keys
@@ -521,14 +524,14 @@ These outputs differ from Composer on purpose.
 | --- | --- | --- |
 | `allow-missing-requirements` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 9. |
 | `allow-plugins` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 11. |
-| `apcu-autoloader` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
+| `apcu-autoloader` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). The generated autoload_real.php sets the configured or a random APCu prefix as AutoloadGenerator does (TestDumpMatchesComposer). Takes effect in phase 9. |
 | `archive-dir` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 12. |
 | `archive-format` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 12. |
 | `audit` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 11. |
-| `autoloader-suffix` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
+| `autoloader-suffix` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Names the autoloader classes, falling back to the suffix in vendor/autoload.php, then the lock's content hash, then a random one (TestDumpMatchesComposer). Takes effect in phase 9. |
 | `bearer` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer). Takes effect in phase 9. |
-| `bin-compat` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
-| `bin-dir` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
+| `bin-compat` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Picks the proxies BinaryInstaller writes, including .bat proxies for full (TestInstallMatchesComposer). Takes effect in phase 9. |
+| `bin-dir` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Receives the binary proxies and links BinaryInstaller writes, and is removed when it empties (TestInstallMatchesComposer, TestRemoveDeletesProxiesAndEmptyBinDir). Takes effect in phase 9. |
 | `bitbucket-expose-hostname` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Composer 2.11.2 stores this setting but nothing reads it, so Pico does the same. |
 | `bitbucket-oauth` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer). The prompt that creates and stores a token is not compared with Composer yet. Takes effect in phase 9. |
 | `bump-after-update` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 9. |
@@ -542,12 +545,12 @@ These outputs differ from Composer on purpose.
 | `cache-vcs-dir` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Holds git mirrors with Composer's folder names (TestVCSRepositoryMatchesComposer). Takes effect in phase 9. |
 | `cafile` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Used to verify TLS connections (TestGitHubDriverMatchesComposer and the other hosted driver tests). Takes effect in phase 9. |
 | `capath` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Used to verify TLS connections; not compared with Composer yet. Takes effect in phase 9. |
-| `classmap-authoritative` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
+| `classmap-authoritative` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Scans PSR folders into the class map and loads classes only from it (TestDumpMatchesComposer, TestDumpedAutoloaderLoadsClasses). Takes effect in phase 9. |
 | `client-certificate` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Applied as Composer's AuthHelper applies it (TestAuthHeadersMatchComposer). Takes effect in phase 9. |
 | `custom-headers` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent in their configured order, and rejected with Composer's warning when they are not a list of header strings (TestAuthHeadersMatchComposer). Takes effect in phase 9. |
 | `data-dir` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 12. |
 | `disable-tls` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Turns off TLS verification as in Composer; not compared with Composer yet. Takes effect in phase 9. |
-| `discard-changes` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
+| `discard-changes` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Applied to git checkouts with local changes on update and uninstall (TestGitCleanChangesFollowsDiscardChanges, TestGitStashSurvivesUpdate, TestGitUnpushedChanges). Takes effect in phase 9. |
 | `forgejo-domains` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Selects the Forgejo driver as in Composer (TestForgejoDriverMatchesComposer). Takes effect in phase 9. |
 | `forgejo-token` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as HTTP basic credentials, as Composer sends it (TestAuthHeadersMatchComposer). The prompt that stores a token is not compared with Composer yet. Takes effect in phase 9. |
 | `github-domains` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Selects the GitHub driver and GitHub authentication as in Composer (TestGitHubDriverMatchesComposer, TestURLMatchesComposer). Takes effect in phase 9. |
@@ -561,32 +564,32 @@ These outputs differ from Composer on purpose.
 | `htaccess-protect` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Pico writes the .htaccess files Composer writes. |
 | `http-basic` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer). Saving credentials entered at a prompt is not compared with Composer yet. Takes effect in phase 9. |
 | `lock` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 9. |
-| `notify-on-install` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
-| `optimize-autoloader` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
+| `notify-on-install` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Install notifications are sent by the install and update commands. Takes effect in phase 9. |
+| `optimize-autoloader` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Scans PSR-0 and PSR-4 folders into the class map with Composer's PSR violation warnings (TestDumpMatchesComposer, TestDumpMatchesComposerOnProjects). Takes effect in phase 9. |
 | `platform` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Overrides and disabled packages apply to the platform repository as in Composer (TestRepositoryMatchesComposer). The solver resolves against the overridden platform as in Composer (TestInstallerLocalFixtures). Takes effect in phase 9. |
 | `platform-check` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 9. |
 | `policy` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 11. |
 | `preferred-install` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Picks source or dist per package as DownloadManager does, including patterns and the fallback from source to dist (TestInstallSources, TestInstallSourcesMatchComposer, TestFallbackOnlyGoesFromSourceToDist). Takes effect in phase 9. |
-| `prepend-autoloader` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
+| `prepend-autoloader` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sets the prepend argument of the generated autoloader's registration (TestDumpMatchesComposer). Takes effect in phase 9. |
 | `process-timeout` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 10. |
 | `secure-http` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Plain http URLs are refused with Composer's message (TestSecureHTTPRejectsPlainURLs, TestGitLabDriverMatchesComposer). Takes effect in phase 9. |
 | `secure-svn-domains` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 12. |
 | `sort-packages` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 9. |
 | `source-fallback` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Parsed only, as in Composer 2.11.2, which reads it nowhere. Takes effect in phase 9. |
 | `store-auths` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Read when Pico asks for credentials (TestUnauthorizedAsksForCredentialsAndRetries); saving them to auth.json is not compared with Composer yet. Takes effect in phase 9. |
-| `strict-psr-autoloader` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
+| `strict-psr-autoloader` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). The dump returns the PSR violations the command turns into exit code 6 (TestDumpMatchesComposer). Takes effect in phase 9. |
 | `update-with-minimal-changes` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 9. |
 | `use-github-api` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Read by the GitHub driver; not compared with Composer yet. Takes effect in phase 9. |
-| `use-include-path` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
+| `use-include-path` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Makes the generated autoloader search the include path (TestDumpMatchesComposer). Takes effect in phase 9. |
 | `use-parent-dir` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Pico looks for composer.json in parent directories as Composer does. |
-| `vendor-dir` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8. |
+| `vendor-dir` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Packages, installed.json, installed.php and the autoload files are written under it, with paths in the generated code relative to it (TestExecuteMatchesComposer, TestDumpMatchesComposer, TestDumpMatchesComposerOnProjects). Takes effect in phase 9. |
 
 ## Environment variables
 
 | Name | Status | Notes |
 | --- | --- | --- |
 | `APPDATA` | done | Home directory on Windows (TestWindowsHomeCacheAndDataDirectories). |
-| `CI` | partial | Adds `; CI` to the User-Agent header as Composer does. Composer also uses it to hide install progress, which comes with phase 8. Takes effect in phase 8. |
+| `CI` | partial | Adds `; CI` to the User-Agent header as Composer does. Composer also uses it to hide install progress, which the install commands show. Takes effect in phase 9. |
 | `COMPOSER` | done | Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer). |
 | `COMPOSER_ALLOW_SUPERUSER` | done | Skips the root checks (TestAllowedSuperuserSkipsRootChecks). |
 | `COMPOSER_ALLOW_UNSAFE_PHAR_METADATA` | missing | Controls PHAR handling in Composer's own PHP process. Its meaning for Pico is not decided yet. |
@@ -621,10 +624,10 @@ These outputs differ from Composer on purpose.
 | `COMPOSER_IGNORE_PLATFORM_REQS` | missing |  |
 | `COMPOSER_IPRESOLVE` | partial | Restricts connections to IPv4 or IPv6 as Composer does; not compared with Composer yet. Takes effect in phase 9. |
 | `COMPOSER_MAX_PARALLEL_HTTP` | partial | Limits parallel requests, clamped to 1-50 as in Composer (TestParallelRequestsStayWithinMaxJobs). Takes effect in phase 9. |
-| `COMPOSER_MAX_PARALLEL_PROCESSES` | missing |  |
+| `COMPOSER_MAX_PARALLEL_PROCESSES` | missing | Composer limits its parallel processes with it. Pico's install manager has a worker limit that the install commands set. |
 | `COMPOSER_MEMORY_LIMIT` | missing | Controls Composer's own PHP process. Its meaning for Pico is not decided yet. |
 | `COMPOSER_MINIMAL_CHANGES` | missing |  |
-| `COMPOSER_MIRROR_PATH_REPOS` | missing |  |
+| `COMPOSER_MIRROR_PATH_REPOS` | partial | Makes path packages mirror instead of symlink, as PathDownloader does (TestPathInstallMatchesComposer). Takes effect in phase 9. |
 | `COMPOSER_NO_AUDIT` | missing |  |
 | `COMPOSER_NO_BLOCKING` | missing |  |
 | `COMPOSER_NO_DEV` | missing |  |
@@ -680,19 +683,19 @@ These outputs differ from Composer on purpose.
 
 | Name | Status | Notes |
 | --- | --- | --- |
-| `_readme` | missing |  |
-| `aliases` | missing |  |
-| `content-hash` | missing |  |
-| `minimum-stability` | missing |  |
-| `packages` | missing |  |
-| `packages-dev` | missing |  |
-| `platform` | missing |  |
-| `platform-dev` | missing |  |
-| `platform-overrides` | missing |  |
-| `plugin-api-version` | missing |  |
-| `prefer-lowest` | missing |  |
-| `prefer-stable` | missing |  |
-| `stability-flags` | missing |  |
+| `_readme` | partial | Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). Takes effect in phase 9. |
+| `aliases` | partial | Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). Takes effect in phase 9. |
+| `content-hash` | partial | Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). Takes effect in phase 9. |
+| `minimum-stability` | partial | Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). Takes effect in phase 9. |
+| `packages` | partial | Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). Takes effect in phase 9. |
+| `packages-dev` | partial | Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). Takes effect in phase 9. |
+| `platform` | partial | Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). Takes effect in phase 9. |
+| `platform-dev` | partial | Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). Takes effect in phase 9. |
+| `platform-overrides` | partial | Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). Takes effect in phase 9. |
+| `plugin-api-version` | partial | Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). Takes effect in phase 9. |
+| `prefer-lowest` | partial | Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). Takes effect in phase 9. |
+| `prefer-stable` | partial | Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). Takes effect in phase 9. |
+| `stability-flags` | partial | Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). Takes effect in phase 9. |
 
 ## Repository types
 
@@ -723,7 +726,7 @@ These outputs differ from Composer on purpose.
 | `git` | partial | Private checkouts cloned from the cache-vcs-dir mirror, then updated, checked for local and unpushed changes, and cleaned as GitDownloader does with discard-changes and its prompts (TestGitInstallAndUpdate, TestGitInstallErrors, TestGitLocalChanges, TestGitCleanChangesFollowsDiscardChanges, TestGitStashSurvivesUpdate, TestGitCleanChangesAsks, TestGitUnpushedChanges, TestFetchRefOrSyncMirror). Takes effect in phase 9. |
 | `gzip` | partial | Extracted natively into one file named as GzipDownloader names it (TestGzipWritesOneFileNamedAfterTheURL). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). Takes effect in phase 9. |
 | `hg` | missing |  |
-| `path` | missing |  |
+| `path` | partial | Symlinks, junctions or mirrors the package as PathDownloader does, honoring transport-options and COMPOSER_MIRROR_PATH_REPOS, and never copies it into the store (TestPathInstallMatchesComposer, TestPathRemoveKeepsTheSource, TestExecuteMatchesComposer). Takes effect in phase 9. |
 | `perforce` | missing |  |
 | `phar` | partial | Read by Pico's own phar reader, which checks the signature and each entry's CRC as PHP does, with PHP's error text (TestPharMatchesPHP, FuzzPhar). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). Takes effect in phase 9. |
 | `rar` | partial | Extracted with `unrar x` as RarDownloader does, with Composer's error when the tool is missing, and the output is checked against the same limits and path rules (TestMissingToolFailsLikeComposer). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). Takes effect in phase 9. |
@@ -736,9 +739,9 @@ These outputs differ from Composer on purpose.
 
 | Name | Status | Notes |
 | --- | --- | --- |
-| `BinaryInstaller` | missing |  |
-| `LibraryInstaller` | missing |  |
-| `MetapackageInstaller` | missing |  |
+| `BinaryInstaller` | partial | Writes the same proxies and links with the same permissions, and removes them with the package (TestInstallMatchesComposer, TestRemoveDeletesProxiesAndEmptyBinDir, TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `LibraryInstaller` | partial | Installs, updates and removes packages with the same output and vendor layout, staged and journaled so a failed or interrupted run restores the previous package (TestExecuteMatchesComposer, TestDistExecuteMatchesComposer, TestSourceExecuteMatchesComposer, TestFailedOperationRestoresThePreviousPackage, TestNextRunRepairsAnInterruptedOperation, TestDownloadFailureChangesNothing). Takes effect in phase 9. |
+| `MetapackageInstaller` | partial | Records metapackages in installed.json without an install path, with Composer's output (TestExecuteMatchesComposer). Takes effect in phase 9. |
 | `PluginInstaller` | missing |  |
 
 ## Events
@@ -775,37 +778,37 @@ These outputs differ from Composer on purpose.
 
 | Name | Status | Notes |
 | --- | --- | --- |
-| `ClassLoader::add` | missing |  |
-| `ClassLoader::addClassMap` | missing |  |
-| `ClassLoader::addPsr4` | missing |  |
-| `ClassLoader::findFile` | missing |  |
-| `ClassLoader::getApcuPrefix` | missing |  |
-| `ClassLoader::getClassMap` | missing |  |
-| `ClassLoader::getFallbackDirs` | missing |  |
-| `ClassLoader::getFallbackDirsPsr4` | missing |  |
-| `ClassLoader::getPrefixes` | missing |  |
-| `ClassLoader::getPrefixesPsr4` | missing |  |
-| `ClassLoader::getRegisteredLoaders` | missing |  |
-| `ClassLoader::getUseIncludePath` | missing |  |
-| `ClassLoader::isClassMapAuthoritative` | missing |  |
-| `ClassLoader::loadClass` | missing |  |
-| `ClassLoader::register` | missing |  |
-| `ClassLoader::set` | missing |  |
-| `ClassLoader::setApcuPrefix` | missing |  |
-| `ClassLoader::setClassMapAuthoritative` | missing |  |
-| `ClassLoader::setPsr4` | missing |  |
-| `ClassLoader::setUseIncludePath` | missing |  |
-| `ClassLoader::unregister` | missing |  |
-| `InstalledVersions::getAllRawData` | missing |  |
-| `InstalledVersions::getInstallPath` | missing |  |
-| `InstalledVersions::getInstalledPackages` | missing |  |
-| `InstalledVersions::getInstalledPackagesByType` | missing |  |
-| `InstalledVersions::getPrettyVersion` | missing |  |
-| `InstalledVersions::getRawData` | missing |  |
-| `InstalledVersions::getReference` | missing |  |
-| `InstalledVersions::getRootPackage` | missing |  |
-| `InstalledVersions::getVersion` | missing |  |
-| `InstalledVersions::getVersionRanges` | missing |  |
-| `InstalledVersions::isInstalled` | missing |  |
-| `InstalledVersions::reload` | missing |  |
-| `InstalledVersions::satisfies` | missing |  |
+| `ClassLoader::add` | partial | Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `ClassLoader::addClassMap` | partial | Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `ClassLoader::addPsr4` | partial | Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `ClassLoader::findFile` | partial | Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `ClassLoader::getApcuPrefix` | partial | Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `ClassLoader::getClassMap` | partial | Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `ClassLoader::getFallbackDirs` | partial | Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `ClassLoader::getFallbackDirsPsr4` | partial | Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `ClassLoader::getPrefixes` | partial | Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `ClassLoader::getPrefixesPsr4` | partial | Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `ClassLoader::getRegisteredLoaders` | partial | Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `ClassLoader::getUseIncludePath` | partial | Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `ClassLoader::isClassMapAuthoritative` | partial | Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `ClassLoader::loadClass` | partial | Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `ClassLoader::register` | partial | Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `ClassLoader::set` | partial | Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `ClassLoader::setApcuPrefix` | partial | Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `ClassLoader::setClassMapAuthoritative` | partial | Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `ClassLoader::setPsr4` | partial | Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `ClassLoader::setUseIncludePath` | partial | Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `ClassLoader::unregister` | partial | Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `InstalledVersions::getAllRawData` | partial | Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `InstalledVersions::getInstallPath` | partial | Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `InstalledVersions::getInstalledPackages` | partial | Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `InstalledVersions::getInstalledPackagesByType` | partial | Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `InstalledVersions::getPrettyVersion` | partial | Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `InstalledVersions::getRawData` | partial | Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `InstalledVersions::getReference` | partial | Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `InstalledVersions::getRootPackage` | partial | Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `InstalledVersions::getVersion` | partial | Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `InstalledVersions::getVersionRanges` | partial | Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `InstalledVersions::isInstalled` | partial | Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `InstalledVersions::reload` | partial | Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Takes effect in phase 9. |
+| `InstalledVersions::satisfies` | partial | Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Takes effect in phase 9. |

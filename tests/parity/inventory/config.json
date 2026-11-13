@@ -13,9 +13,9 @@
     },
     {
         "name": "apcu-autoloader",
-        "phase": 8,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). The generated autoload_real.php sets the configured or a random APCu prefix as AutoloadGenerator does (TestDumpMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "archive-dir",
@@ -37,9 +37,9 @@
     },
     {
         "name": "autoloader-suffix",
-        "phase": 8,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Names the autoloader classes, falling back to the suffix in vendor/autoload.php, then the lock's content hash, then a random one (TestDumpMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "bearer",
@@ -49,15 +49,15 @@
     },
     {
         "name": "bin-compat",
-        "phase": 8,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Picks the proxies BinaryInstaller writes, including .bat proxies for full (TestInstallMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "bin-dir",
-        "phase": 8,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Receives the binary proxies and links BinaryInstaller writes, and is removed when it empties (TestInstallMatchesComposer, TestRemoveDeletesProxiesAndEmptyBinDir). Takes effect in phase 9."
     },
     {
         "name": "bitbucket-expose-hostname",
@@ -139,9 +139,9 @@
     },
     {
         "name": "classmap-authoritative",
-        "phase": 8,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Scans PSR folders into the class map and loads classes only from it (TestDumpMatchesComposer, TestDumpedAutoloaderLoadsClasses). Takes effect in phase 9."
     },
     {
         "name": "client-certificate",
@@ -169,9 +169,9 @@
     },
     {
         "name": "discard-changes",
-        "phase": 8,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Applied to git checkouts with local changes on update and uninstall (TestGitCleanChangesFollowsDiscardChanges, TestGitStashSurvivesUpdate, TestGitUnpushedChanges). Takes effect in phase 9."
     },
     {
         "name": "forgejo-domains",
@@ -253,15 +253,15 @@
     },
     {
         "name": "notify-on-install",
-        "phase": 8,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Install notifications are sent by the install and update commands. Takes effect in phase 9."
     },
     {
         "name": "optimize-autoloader",
-        "phase": 8,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Scans PSR-0 and PSR-4 folders into the class map with Composer's PSR violation warnings (TestDumpMatchesComposer, TestDumpMatchesComposerOnProjects). Takes effect in phase 9."
     },
     {
         "name": "platform",
@@ -289,9 +289,9 @@
     },
     {
         "name": "prepend-autoloader",
-        "phase": 8,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sets the prepend argument of the generated autoloader's registration (TestDumpMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "process-timeout",
@@ -331,9 +331,9 @@
     },
     {
         "name": "strict-psr-autoloader",
-        "phase": 8,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). The dump returns the PSR violations the command turns into exit code 6 (TestDumpMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "update-with-minimal-changes",
@@ -349,9 +349,9 @@
     },
     {
         "name": "use-include-path",
-        "phase": 8,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Makes the generated autoloader search the include path (TestDumpMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "use-parent-dir",
@@ -361,8 +361,8 @@
     },
     {
         "name": "vendor-dir",
-        "phase": 8,
+        "phase": 9,
         "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 8."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Packages, installed.json, installed.php and the autoload files are written under it, with paths in the generated code relative to it (TestExecuteMatchesComposer, TestDumpMatchesComposer, TestDumpMatchesComposerOnProjects). Takes effect in phase 9."
     }
 ]

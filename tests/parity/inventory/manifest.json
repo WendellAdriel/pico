@@ -25,21 +25,21 @@
     },
     {
         "name": "autoload",
-        "phase": 8,
+        "phase": 9,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 8."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). PSR-4, PSR-0, classmap, files and exclude-from-classmap generate the same autoload files as Composer, and PHP loads through them (TestDumpMatchesComposer, TestDumpMatchesComposerOnProjects, TestDumpedAutoloaderLoadsClasses). Takes effect in phase 9."
     },
     {
         "name": "autoload-dev",
-        "phase": 8,
+        "phase": 9,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 8."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Merged into the root autoload in dev mode, as AutoloadGenerator does (TestDumpMatchesComposer, TestDumpedAutoloaderLoadsClasses). Takes effect in phase 9."
     },
     {
         "name": "bin",
-        "phase": 8,
+        "phase": 9,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 8."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Installed as BinaryInstaller installs it (TestInstallMatchesComposer, TestInstalledProjectRunsInPHP). Takes effect in phase 9."
     },
     {
         "name": "config",
@@ -91,9 +91,9 @@
     },
     {
         "name": "include-path",
-        "phase": 8,
+        "phase": 9,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 8."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Written to include_paths.php (TestDumpMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "keywords",
@@ -211,9 +211,9 @@
     },
     {
         "name": "target-dir",
-        "phase": 8,
+        "phase": 9,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 8."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Applied to install paths and to PSR-0 and classmap autoloading, including the root package's loader (TestDumpMatchesComposer, TestDumpedAutoloaderLoadsClasses). Takes effect in phase 9."
     },
     {
         "name": "time",
@@ -223,9 +223,9 @@
     },
     {
         "name": "type",
-        "phase": 8,
+        "phase": 9,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 8."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Metapackages get no install path, as in Composer (TestExecuteMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "version",

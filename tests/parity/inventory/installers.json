@@ -1,23 +1,26 @@
 [
     {
         "name": "BinaryInstaller",
-        "phase": 8,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Writes the same proxies and links with the same permissions, and removes them with the package (TestInstallMatchesComposer, TestRemoveDeletesProxiesAndEmptyBinDir, TestInstalledProjectRunsInPHP). Takes effect in phase 9."
     },
     {
         "name": "LibraryInstaller",
-        "phase": 8,
-        "status": "missing",
+        "phase": 9,
+        "status": "partial",
         "cases": [
             "install-without-lock",
             "locked-install",
             "selected-update"
-        ]
+        ],
+        "notes": "Installs, updates and removes packages with the same output and vendor layout, staged and journaled so a failed or interrupted run restores the previous package (TestExecuteMatchesComposer, TestDistExecuteMatchesComposer, TestSourceExecuteMatchesComposer, TestFailedOperationRestoresThePreviousPackage, TestNextRunRepairsAnInterruptedOperation, TestDownloadFailureChangesNothing). Takes effect in phase 9."
     },
     {
         "name": "MetapackageInstaller",
-        "phase": 8,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Records metapackages in installed.json without an install path, with Composer's output (TestExecuteMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "PluginInstaller",

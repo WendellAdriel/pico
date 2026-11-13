@@ -7,9 +7,9 @@
     },
     {
         "name": "CI",
-        "phase": 8,
+        "phase": 9,
         "status": "partial",
-        "notes": "Adds `; CI` to the User-Agent header as Composer does. Composer also uses it to hide install progress, which comes with phase 8. Takes effect in phase 8."
+        "notes": "Adds `; CI` to the User-Agent header as Composer does. Composer also uses it to hide install progress, which the install commands show. Takes effect in phase 9."
     },
     {
         "name": "COMPOSER",
@@ -207,8 +207,9 @@
     },
     {
         "name": "COMPOSER_MAX_PARALLEL_PROCESSES",
-        "phase": 8,
-        "status": "missing"
+        "phase": 9,
+        "status": "missing",
+        "notes": "Composer limits its parallel processes with it. Pico's install manager has a worker limit that the install commands set."
     },
     {
         "name": "COMPOSER_MEMORY_LIMIT",
@@ -223,8 +224,9 @@
     },
     {
         "name": "COMPOSER_MIRROR_PATH_REPOS",
-        "phase": 8,
-        "status": "missing"
+        "phase": 9,
+        "status": "partial",
+        "notes": "Makes path packages mirror instead of symlink, as PathDownloader does (TestPathInstallMatchesComposer). Takes effect in phase 9."
     },
     {
         "name": "COMPOSER_NO_AUDIT",
