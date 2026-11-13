@@ -430,6 +430,47 @@ func (g *Git) SyncMirror(ctx context.Context, rawURL, dir string) (bool, error) 
 	return true, nil
 }
 
+// FetchRefOrSyncMirror is fetchRefOrSyncMirror: it syncs the mirror unless it already has ref, and
+// reports whether the mirror ends up with it.
+func (g *Git) FetchRefOrSyncMirror(ctx context.Context, rawURL, dir, ref, prettyVersion string) (bool, error) {
+	in, err := g.refInMirror(ctx, dir, ref)
+	if err != nil {
+		return false, err
+	}
+	if !in {
+		if ok, err := g.SyncMirror(ctx, rawURL, dir); !ok || err != nil {
+			return false, err
+		}
+		return g.refInMirror(ctx, dir, ref)
+	}
+	if !fullHash.MatchString(ref) || prettyVersion == "" {
+		return true, nil
+	}
+	// A tag created after the commit was cached is missing from the mirror, so sync to fetch it.
+	branch := regexp.QuoteMeta(devAffixes.ReplaceAllString(prettyVersion, ""))
+	branches, haveBranches := g.execute(ctx, dir, "git", "branch")
+	tags, haveTags := g.execute(ctx, dir, "git", "tag")
+	if haveBranches && !regexp.MustCompile(`(?m)^[\s*]*v?`+branch+`$`).MatchString(branches) &&
+		haveTags && !regexp.MustCompile(`(?m)^[\s*]*`+branch+`$`).MatchString(tags) {
+		if _, err := g.SyncMirror(ctx, rawURL, dir); err != nil {
+			return false, err
+		}
+	}
+	return true, nil
+}
+
+// refInMirror is checkRefIsInMirror.
+func (g *Git) refInMirror(ctx context.Context, dir, ref string) (bool, error) {
+	if isDir(dir) {
+		if out, ok := g.execute(ctx, dir, "git", "rev-parse", "--git-dir"); ok && strings.TrimSpace(out) == "." {
+			if _, ok := g.execute(ctx, dir, "git", "rev-parse", "--quiet", "--verify", ref+"^{commit}"); ok {
+				return true, nil
+			}
+		}
+	}
+	return false, CheckOwnership(g.errs, dir)
+}
+
 // FetchUpdatesMirrorHead reports whether git 2.48+ keeps a mirror's HEAD on the remote default branch.
 func (g *Git) FetchUpdatesMirrorHead() bool { return g.git.AtLeast("2.48.0") }
 
