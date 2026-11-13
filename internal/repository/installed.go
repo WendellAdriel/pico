@@ -130,8 +130,7 @@ func (r *InstalledArray) IsFresh() bool {
 }
 func (r *InstalledArray) installedKind() {}
 
-// Filesystem is FilesystemRepository reading a JSON package list such as installed.json. Writing it
-// comes with installation in Phase 8.
+// Filesystem is FilesystemRepository: a JSON package list such as installed.json.
 type Filesystem struct {
 	Array
 	file *jsonfile.File
@@ -141,6 +140,10 @@ type Filesystem struct {
 	DevMode *bool
 	// RestoreHeaders puts back the HTTP headers that writing left out, as the repository manager does.
 	RestoreHeaders func(pkg packages.Interface)
+	// RemoveRestorableHeaders drops the HTTP headers RestoreHeaders can put back, before writing.
+	RemoveRestorableHeaders func(pkg packages.Interface, data *phpjson.Array) *phpjson.Array
+	// RootPackage turns on installed.php and InstalledVersions.php, which describe it too.
+	RootPackage packages.Interface
 }
 
 // NewFilesystem reads the package list at path when its packages are first needed.
