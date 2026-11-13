@@ -102,3 +102,13 @@ func Realpath(path string) (string, bool) {
 	resolved, err := filepath.EvalSymlinks(absolute)
 	return resolved, err == nil
 }
+
+// FilePutContentsIfModified is Filesystem::filePutContentsIfModified: it replaces the file only when its
+// content differs.
+func FilePutContentsIfModified(path string, content []byte) error {
+	current, err := os.ReadFile(path) // #nosec G304 -- files Pico generates.
+	if err == nil && string(current) == string(content) {
+		return nil
+	}
+	return SafeFilePutContents(path, content, 0o666)
+}

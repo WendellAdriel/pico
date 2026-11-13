@@ -22,6 +22,9 @@ func DebugType(v any) string {
 	return "string"
 }
 
+// exportEscapes are var_export's escapes for single-quoted strings.
+var exportEscapes = strings.NewReplacer(`\`, `\\`, `'`, `\'`, "\x00", `' . "\0" . '`)
+
 // VarExport is PHP's var_export for decoded JSON values, nested arrays indented by indent.
 func VarExport(v any, indent string) string {
 	switch v := v.(type) {
@@ -38,7 +41,7 @@ func VarExport(v any, indent string) string {
 		}
 		return s
 	case string:
-		return "'" + strings.NewReplacer(`\`, `\\`, `'`, `\'`, "\x00", `' . "\0" . '`).Replace(v) + "'"
+		return "'" + exportEscapes.Replace(v) + "'"
 	case *Array:
 		var b strings.Builder
 		b.WriteString("array (\n")

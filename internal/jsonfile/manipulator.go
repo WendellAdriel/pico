@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/phpsort"
 )
 
 // Manipulator edits JSON text in place, as Composer's JsonManipulator does, so untouched parts keep their
@@ -204,7 +205,7 @@ func sortedPackages(links *phpjson.Array) *phpjson.Array {
 	}
 	keys := slices.Clone(links.Keys())
 	slices.SortStableFunc(keys, func(a, b phpjson.Key) int {
-		return strnatcmp(prefix(a.String()), prefix(b.String()))
+		return phpsort.Strnatcmp(prefix(a.String()), prefix(b.String()))
 	})
 	sorted := phpjson.NewArray()
 	for _, k := range keys {
@@ -212,120 +213,6 @@ func sortedPackages(links *phpjson.Array) *phpjson.Array {
 		sorted.Set(k, v)
 	}
 	return sorted
-}
-
-// strnatcmp is PHP's case-sensitive natural order comparison.
-func strnatcmp(a, b string) int {
-	if a == "" || b == "" {
-		return cmpInt(len(a), len(b))
-	}
-	at := func(s string, i int) byte {
-		if i < len(s) {
-			return s[i]
-		}
-		return 0
-	}
-	ai, bi := 0, 0
-	leading := true
-	for {
-		ca, cb := at(a, ai), at(b, bi)
-		for leading && ca == '0' && ai+1 < len(a) && isDigit(a[ai+1]) {
-			ai++
-			ca = a[ai]
-		}
-		for leading && cb == '0' && bi+1 < len(b) && isDigit(b[bi+1]) {
-			bi++
-			cb = b[bi]
-		}
-		leading = false
-		for isSpace(ca) {
-			ai++
-			ca = at(a, ai)
-		}
-		for isSpace(cb) {
-			bi++
-			cb = at(b, bi)
-		}
-		if isDigit(ca) && isDigit(cb) {
-			var result int
-			if ca == '0' || cb == '0' {
-				result = compareLeft(a, &ai, b, &bi)
-			} else {
-				result = compareRight(a, &ai, b, &bi)
-			}
-			switch {
-			case result != 0:
-				return result
-			case ai == len(a) && bi == len(b):
-				return 0
-			case ai == len(a):
-				return -1
-			case bi == len(b):
-				return 1
-			}
-			ca, cb = a[ai], b[bi]
-		}
-		if ca != cb {
-			return cmpInt(int(ca), int(cb))
-		}
-		ai++
-		bi++
-		switch {
-		case ai >= len(a) && bi >= len(b):
-			return 0
-		case ai >= len(a):
-			return -1
-		case bi >= len(b):
-			return 1
-		}
-	}
-}
-
-func digitAt(s string, i int) bool {
-	return i < len(s) && isDigit(s[i])
-}
-
-func compareRight(a string, ai *int, b string, bi *int) int {
-	bias := 0
-	for ; ; *ai, *bi = *ai+1, *bi+1 {
-		da, db := digitAt(a, *ai), digitAt(b, *bi)
-		switch {
-		case !da && !db:
-			return bias
-		case !da:
-			return -1
-		case !db:
-			return 1
-		case bias == 0:
-			bias = cmpInt(int(a[*ai]), int(b[*bi]))
-		}
-	}
-}
-
-func compareLeft(a string, ai *int, b string, bi *int) int {
-	for ; ; *ai, *bi = *ai+1, *bi+1 {
-		da, db := digitAt(a, *ai), digitAt(b, *bi)
-		switch {
-		case !da && !db:
-			return 0
-		case !da:
-			return -1
-		case !db:
-			return 1
-		case a[*ai] != b[*bi]:
-			return cmpInt(int(a[*ai]), int(b[*bi]))
-		}
-	}
-}
-
-func cmpInt(a, b int) int {
-	switch {
-	case a < b:
-		return -1
-	case a > b:
-		return 1
-	}
-	return 0
 }
 
 // AddRepository adds a repository to the list, converting an object of repositories to a list first.

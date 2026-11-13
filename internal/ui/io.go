@@ -53,6 +53,13 @@ func (o *IO) WriteErrorAt(v Verbosity, message string) {
 	}
 }
 
+// WriteErrorInline prints to stderr at normal verbosity without ending the line.
+func (o *IO) WriteErrorInline(message string) {
+	if Normal <= o.Verbosity {
+		write(o.Err, Format(message, o.ErrDecorated))
+	}
+}
+
 // WriteRaw prints data to stdout unchanged, for machine formats such as JSON and XML.
 func (o *IO) WriteRaw(data string) {
 	if o.Verbosity > Quiet {

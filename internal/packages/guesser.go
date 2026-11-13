@@ -2,7 +2,6 @@ package packages
 
 import (
 	"bytes"
-	"cmp"
 	"context"
 	"errors"
 	"os"
@@ -14,6 +13,7 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/gitutil"
 	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/phpsort"
 	"github.com/WendellAdriel/pico/internal/version"
 )
 
@@ -261,7 +261,7 @@ func (r *vcs) featureVersion(config *phpjson.Array, v string, branches []string,
 			}
 			return -1
 		}
-		return strnatcmp(b, a, true)
+		return phpsort.Strnatcasecmp(b, a)
 	})
 
 	type candidate struct {
@@ -418,119 +418,4 @@ func pregQuote(s string) string {
 		}
 	}
 	return b.String()
-}
-
-// strnatcmp is PHP's strnatcmp_ex: digit runs compare as numbers, or left-aligned after a leading zero.
-func strnatcmp(a, b string, caseInsensitive bool) int {
-	if a == "" || b == "" {
-		return cmp.Compare(len(a), len(b))
-	}
-	ai, bi := 0, 0
-	leading := true
-	for {
-		if leading {
-			for ai+1 < len(a) && a[ai] == '0' && isDigit(a[ai+1]) {
-				ai++
-			}
-			for bi+1 < len(b) && b[bi] == '0' && isDigit(b[bi+1]) {
-				bi++
-			}
-			leading = false
-		}
-		for ai < len(a) && isSpace(a[ai]) {
-			ai++
-		}
-		for bi < len(b) && isSpace(b[bi]) {
-			bi++
-		}
-		ca, cb := byteAt(a, ai), byteAt(b, bi)
-		if isDigit(ca) && isDigit(cb) {
-			var result int
-			if ca == '0' || cb == '0' {
-				result, ai, bi = compareLeft(a, ai, b, bi)
-			} else {
-				result, ai, bi = compareRight(a, ai, b, bi)
-			}
-			switch {
-			case result != 0:
-				return result
-			case ai == len(a) && bi == len(b):
-				return 0
-			case ai == len(a):
-				return -1
-			case bi == len(b):
-				return 1
-			}
-			ca, cb = a[ai], b[bi]
-		}
-		if caseInsensitive {
-			ca, cb = upper(ca), upper(cb)
-		}
-		if ca != cb {
-			return cmp.Compare(int(ca), int(cb))
-		}
-		ai++
-		bi++
-		switch {
-		case ai >= len(a) && bi >= len(b):
-			return 0
-		case ai >= len(a):
-			return -1
-		case bi >= len(b):
-			return 1
-		}
-	}
-}
-
-// compareRight compares right-aligned digit runs: the longer run wins, then the first difference.
-func compareRight(a string, ai int, b string, bi int) (int, int, int) {
-	bias := 0
-	for ; ; ai, bi = ai+1, bi+1 {
-		aDigit, bDigit := ai < len(a) && isDigit(a[ai]), bi < len(b) && isDigit(b[bi])
-		switch {
-		case !aDigit && !bDigit:
-			return bias, ai, bi
-		case !aDigit:
-			return -1, ai, bi
-		case !bDigit:
-			return 1, ai, bi
-		case bias == 0 && a[ai] != b[bi]:
-			bias = cmp.Compare(int(a[ai]), int(b[bi]))
-		}
-	}
-}
-
-// compareLeft compares left-aligned digit runs: the first difference wins.
-func compareLeft(a string, ai int, b string, bi int) (int, int, int) {
-	for ; ; ai, bi = ai+1, bi+1 {
-		aDigit, bDigit := ai < len(a) && isDigit(a[ai]), bi < len(b) && isDigit(b[bi])
-		switch {
-		case !aDigit && !bDigit:
-			return 0, ai, bi
-		case !aDigit:
-			return -1, ai, bi
-		case !bDigit:
-			return 1, ai, bi
-		case a[ai] != b[bi]:
-			return cmp.Compare(int(a[ai]), int(b[bi])), ai, bi
-		}
-	}
-}
-
-func byteAt(s string, i int) byte {
-	if i < len(s) {
-		return s[i]
-	}
-	return 0
-}
-
-func isDigit(c byte) bool { return c >= '0' && c <= '9' }
-
-func isSpace(c byte) bool { return c == ' ' || c >= '\t' && c <= '\r' }
-
-func upper(c byte) byte {
-	if c >= 'a' && c <= 'z' {
-		return c - 'a' + 'A'
-	}
-	return c
 }

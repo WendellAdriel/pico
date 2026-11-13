@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/phpsort"
 	"github.com/WendellAdriel/pico/internal/testphp"
 )
 
@@ -53,7 +54,7 @@ echo json_encode(array('nat' => $nat, 'ksort' => json_encode($keys), 'values' =>
 `, map[string]any{"pairs": pairs, "keys": phpjson.MustEncode(keys, 0), "values": phpjson.MustEncode(values, 0)}, &out)
 
 	for i, pair := range pairs {
-		if got := strnatcmp(pair[0], pair[1], true); got != out.Nat[i] {
+		if got := phpsort.Strnatcasecmp(pair[0], pair[1]); got != out.Nat[i] {
 			t.Errorf("strnatcasecmp(%q, %q) = %d, want %d", pair[0], pair[1], got, out.Nat[i])
 		}
 	}

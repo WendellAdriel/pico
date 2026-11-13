@@ -1,6 +1,7 @@
 package phpjson
 
 import (
+	"slices"
 	"strconv"
 )
 
@@ -105,7 +106,7 @@ func (a *Array) Keys() []Key {
 	if a == nil {
 		return nil
 	}
-	return a.keys
+	return slices.Clone(a.keys)
 }
 
 // Values returns the values in order.
