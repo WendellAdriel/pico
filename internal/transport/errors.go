@@ -6,6 +6,8 @@ type TransportError struct {
 	StatusCode int
 	Headers    []string
 	Body       []byte
+	// MaxFileSizeExceeded is MaxFileSizeExceededException, which downloads never retry.
+	MaxFileSizeExceeded bool
 }
 
 func (e *TransportError) Error() string {

@@ -745,7 +745,7 @@ func (d *Downloader) send(ctx context.Context, a *attempt, opts Options, copyTo 
 
 	resp := &Response{URL: a.url, StatusCode: httpResp.StatusCode, Headers: headerLines(httpResp)}
 	if opts.MaxFileSize > 0 && httpResp.ContentLength > opts.MaxFileSize {
-		return nil, nil, &TransportError{Message: fmt.Sprintf("Maximum allowed download size reached. Content-length header indicates %d bytes. Allowed %d bytes for %s", httpResp.ContentLength, opts.MaxFileSize, Sanitize(a.url))}
+		return nil, nil, &TransportError{Message: fmt.Sprintf("Maximum allowed download size reached. Content-length header indicates %d bytes. Allowed %d bytes for %s", httpResp.ContentLength, opts.MaxFileSize, Sanitize(a.url)), MaxFileSizeExceeded: true}
 	}
 	reader := io.Reader(stallReader{httpResp.Body, stall})
 	if copyTo != "" && resp.StatusCode < 300 {
@@ -755,7 +755,7 @@ func (d *Downloader) send(ctx context.Context, a *attempt, opts Options, copyTo 
 		written, err := writeFile(copyTo+"~", reader)
 		if err == nil && opts.MaxFileSize > 0 && written > opts.MaxFileSize {
 			_ = os.Remove(copyTo + "~")
-			return nil, nil, &TransportError{Message: fmt.Sprintf("Maximum allowed download size reached. Downloaded %d of allowed %d bytes for %s", written, opts.MaxFileSize, Sanitize(a.url))}
+			return nil, nil, &TransportError{Message: fmt.Sprintf("Maximum allowed download size reached. Downloaded %d of allowed %d bytes for %s", written, opts.MaxFileSize, Sanitize(a.url)), MaxFileSizeExceeded: true}
 		}
 		if err != nil {
 			_ = os.Remove(copyTo + "~")
