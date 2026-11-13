@@ -1,0 +1,75 @@
+package exclude
+
+import (
+	"io/fs"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+
+	"github.com/WendellAdriel/pico/internal/fsutil"
+)
+
+// vcsDirs are the directories Symfony Finder's ignoreVCS skips at any depth.
+var vcsDirs = map[string]bool{".svn": true, "_svn": true, "CVS": true, "_darcs": true, ".arch-params": true, ".monotone": true, ".bzr": true, ".git": true, ".hg": true}
+
+// Files lists what Composer's ArchivableFilesFinder keeps under source with no archive excludes, as paths
+// relative to source: files and links not excluded by .gitattributes, and directories only when empty.
+// Links resolving outside source are left out, and linked directories are not walked.
+func Files(source string) ([]string, error) {
+	real, err := filepath.EvalSymlinks(source)
+	if err != nil {
+		return nil, err
+	}
+	if real, err = filepath.Abs(real); err != nil {
+		return nil, err
+	}
+	sources := fsutil.NormalizePath(real)
+	filter, err := GitFilter(real)
+	if err != nil {
+		return nil, err
+	}
+	var kept []string
+	err = filepath.WalkDir(real, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if path == real {
+			return nil
+		}
+		info, statErr := os.Stat(path)
+		isDir := statErr == nil && info.IsDir()
+		if isDir && vcsDirs[entry.Name()] {
+			if entry.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if keep(path, entry, isDir, sources, filter) {
+			rel, _ := filepath.Rel(real, path)
+			kept = append(kept, rel)
+		}
+		return nil
+	})
+	sort.Strings(kept)
+	return kept, err
+}
+
+func keep(path string, entry fs.DirEntry, isDir bool, sources string, filter *Filter) bool {
+	resolved, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return false
+	}
+	resolved = fsutil.NormalizePath(resolved)
+	if entry.Type()&fs.ModeSymlink != 0 && !strings.HasPrefix(resolved, sources) {
+		return false
+	}
+	if filter.Exclude(strings.TrimPrefix(resolved, sources), false) {
+		return false
+	}
+	if !isDir {
+		return true
+	}
+	entries, err := os.ReadDir(path)
+	return err == nil && len(entries) == 0
+}
