@@ -36,24 +36,37 @@ func TreeHash(dir string) (string, error) {
 			if err != nil {
 				return err
 			}
-			// Hashing the target keeps every line "<hex> <path>", so a space in a target cannot shift the fields.
-			linkSum := sha256.Sum256([]byte(filepath.ToSlash(target)))
-			sum = "link-" + hex.EncodeToString(linkSum[:])
+			sum = linkSum(target)
 		} else if sum, err = fileSum(path); err != nil {
 			return err
 		}
-		lines = append(lines, sum+" "+rel+"\n")
+		lines = append(lines, treeLine(sum, rel))
 		return nil
 	})
 	if err != nil {
 		return "", err
 	}
+	return hashLines(lines), nil
+}
+
+// treeLine is one file's line in a tree hash: its content hash, or "link-" and its target's hash.
+func treeLine(sum, rel string) string {
+	return sum + " " + rel + "\n"
+}
+
+func linkSum(target string) string {
+	// Hashing the target keeps every line "<hex> <path>", so a space in a target cannot shift the fields.
+	sum := sha256.Sum256([]byte(filepath.ToSlash(target)))
+	return "link-" + hex.EncodeToString(sum[:])
+}
+
+func hashLines(lines []string) string {
 	slices.Sort(lines)
 	h := sha256.New()
 	for _, line := range lines {
 		_, _ = io.WriteString(h, line)
 	}
-	return "sha256-" + base64.StdEncoding.EncodeToString(h.Sum(nil)), nil
+	return "sha256-" + base64.StdEncoding.EncodeToString(h.Sum(nil))
 }
 
 func fileSum(path string) (string, error) {
