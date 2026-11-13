@@ -29,6 +29,8 @@ type SourcePackage struct {
 	Reference string
 	// SingleUseClone is the git.single_use_clone transport option.
 	SingleUseClone bool
+	// UpdateLine is UpdateOperation::format for the update that moves to this package, when there is one.
+	UpdateLine string
 }
 
 // GitDownloader is Composer's GitDownloader with VcsDownloader: source installs are private git checkouts
@@ -49,6 +51,15 @@ func NewGitDownloader(ctx context.Context, env *Env) *GitDownloader {
 }
 
 func (d *GitDownloader) write(message string) { d.env.IO.WriteErrorAt(ui.Normal, message) }
+
+// writeInline leaves the line open when the IO can, as writeError($message, false) does.
+func (d *GitDownloader) writeInline(message string) {
+	if inline, ok := d.env.IO.(interface{ WriteErrorInline(string) }); ok {
+		inline.WriteErrorInline(message)
+		return
+	}
+	d.write(message)
+}
 
 func (d *GitDownloader) mirrorPath(rawURL string) string {
 	dir, _ := d.env.Config.Get("cache-vcs-dir", 0)
@@ -129,7 +140,7 @@ func (d *GitDownloader) Download(ctx context.Context, pkg SourcePackage) error {
 
 // Install is doInstall: a clone of the mirror (or the remote), then a checkout of the reference.
 func (d *GitDownloader) Install(ctx context.Context, pkg SourcePackage, path string) error {
-	d.env.IO.WriteErrorAt(ui.Normal, "  - Installing <info>"+pkg.Name+"</info> (<comment>"+pkg.FullPrettyVersion+"</comment>): ")
+	d.writeInline("  - Installing <info>" + pkg.PrettyName + "</info> (<comment>" + pkg.FullPrettyVersion + "</comment>): ")
 	return d.eachURL(pkg, func(u string) error { return d.install(ctx, pkg, path, u) })
 }
 
@@ -175,7 +186,11 @@ func (d *GitDownloader) install(ctx context.Context, pkg SourcePackage, path, u 
 
 // Update is doUpdate: fetch the target reference when the checkout lacks it, then check it out.
 func (d *GitDownloader) Update(ctx context.Context, initial, target SourcePackage, path string) error {
-	d.env.IO.WriteErrorAt(ui.Normal, "  - Upgrading <info>"+target.Name+"</info> (<comment>"+initial.FullPrettyVersion+"</comment> => <comment>"+target.FullPrettyVersion+"</comment>): ")
+	line := target.UpdateLine
+	if line == "" {
+		line = "Upgrading <info>" + target.PrettyName + "</info> (<comment>" + initial.FullPrettyVersion + "</comment> => <comment>" + target.FullPrettyVersion + "</comment>)"
+	}
+	d.writeInline("  - " + line + ": ")
 	err := d.eachURL(target, func(u string) error { return d.update(ctx, target, path, u) })
 	if err == nil && hasGitMetadata(path) {
 		d.writeCommitLogs(ctx, initial.Reference, target.Reference, path)
