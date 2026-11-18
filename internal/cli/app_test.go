@@ -270,6 +270,7 @@ func TestPicoWording(t *testing.T) {
 		"Read more at https://getcomposer.org/doc/":        "Read more at https://getcomposer.org/doc/",
 		`c:\Users\<user>\AppData\Roaming\Composer`:         `c:\Users\<user>\AppData\Roaming\Composer`,
 		"--type=composer-plugin":                           "--type=composer-plugin",
+		"use `composer suggest` to see details":            "use `pico suggest` to see details",
 	} {
 		if got := PicoWording(text); got != want {
 			t.Errorf("PicoWording(%q) = %q, want %q", text, got, want)
@@ -289,3 +290,43 @@ func TestVersionDrawsTheLogoOnlyForColorTerminals(t *testing.T) {
 		t.Errorf("quiet version printed %q", r.stdout)
 	}
 }
+
+// In a color terminal, Pico reports its status with OSC 7501 as Composer does: working at the start, then
+// done or error, with the variable set to off for child processes while the command runs.
+func TestTerminalStatus(t *testing.T) {
+	const working, done, failed = "\x1b]7501;state=working:app=composer\x1b\\", "\x1b]7501;state=done:app=composer\x1b\\", "\x1b]7501;state=error:app=composer\x1b\\"
+	var during string
+	r := runApp(t, []string{"list"}, withTerminals(), withEnv("TERM", "xterm-256color"), func(e *Env, vars map[string]string) {
+		write := e.Stdout
+		e.Stdout = writerFunc(func(p []byte) (int, error) {
+			during = vars["COMPOSER_TERMINAL_STATUS"]
+			return write.Write(p)
+		})
+	})
+	if r.code != 0 || !strings.HasPrefix(r.stderr, working) || !strings.HasSuffix(r.stderr, done) {
+		t.Errorf("list: code %d, stderr %q", r.code, r.stderr)
+	}
+	if _, set := r.env["COMPOSER_TERMINAL_STATUS"]; during != "off" || (set && r.env["COMPOSER_TERMINAL_STATUS"] != "") {
+		t.Errorf("COMPOSER_TERMINAL_STATUS was %q while running and %q after", during, r.env["COMPOSER_TERMINAL_STATUS"])
+	}
+
+	r = runApp(t, []string{"list", "--unknown"}, withTerminals(), withEnv("TERM", "xterm-256color"))
+	if r.code != 1 || !strings.HasPrefix(r.stderr, working+failed) {
+		t.Errorf("failure: code %d, stderr %q", r.code, r.stderr)
+	}
+	for name, option := range map[string]runOption{
+		"off":       withEnv("COMPOSER_TERMINAL_STATUS", "off"),
+		"no-ansi":   func(e *Env, _ map[string]string) { e.Args = append(e.Args, "--no-ansi") },
+		"piped":     func(e *Env, _ map[string]string) { e.StderrTerminal = false },
+		"quiet":     func(e *Env, _ map[string]string) { e.Args = append(e.Args, "-q") },
+		"_complete": func(e *Env, _ map[string]string) { e.Args = []string{"pico", "_complete", "-n"} },
+	} {
+		if r := runApp(t, []string{"list"}, withTerminals(), withEnv("TERM", "xterm-256color"), option); strings.Contains(r.stderr, "\x1b]7501") {
+			t.Errorf("%s: stderr %q", name, r.stderr)
+		}
+	}
+}
+
+type writerFunc func([]byte) (int, error)
+
+func (f writerFunc) Write(p []byte) (int, error) { return f(p) }

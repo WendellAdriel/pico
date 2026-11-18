@@ -41,9 +41,14 @@ type Env struct {
 	// Environ lists the environment as KEY=value pairs. Nil means os.Environ.
 	Environ func() []string
 	Setenv  func(key, value string) error
-	Chdir   func(dir string) error
-	Getwd   func() (string, error)
-	Stat    func(name string) (os.FileInfo, error)
+	// Unsetenv removes a variable. Nil means os.Unsetenv when Setenv is nil too, and otherwise setting it empty.
+	Unsetenv func(key string) error
+	Chdir    func(dir string) error
+	Getwd    func() (string, error)
+	Stat     func(name string) (os.FileInfo, error)
+	// DetachNotifications sends notify-on-install's POSTs from a separate Pico process started from
+	// Executable, so installs end without waiting for the server.
+	DetachNotifications bool
 }
 
 // Context is what a running command gets.
@@ -58,14 +63,16 @@ type Context struct {
 
 // App is Pico's command line application: Composer's commands and global options.
 type App struct {
-	name     string
-	version  string
-	date     string
-	global   Definition
-	registry *registry
-	self     string
-	path     string
-	width    int
+	// sudoCleared closes once sudo's cached credentials are dropped (rootChecks).
+	sudoCleared chan struct{}
+	name        string
+	version     string
+	date        string
+	global      Definition
+	registry    *registry
+	self        string
+	path        string
+	width       int
 
 	// NoPlugins and NoScripts record --no-plugins and --no-scripts for the commands that load them.
 	NoPlugins bool
@@ -100,17 +107,37 @@ func (e *NotImplementedError) Error() string {
 
 // New builds the application with every Composer 2.11.2 command. version has no "v" prefix.
 func New(version, date string) *App {
-	commands := make([]*Command, len(composerCommands))
+	commands := make([]*Command, 0, len(composerCommands)+len(picoCommands))
 	for i := range composerCommands {
-		command := withPicoWording(composerCommands[i])
-		commands[i] = &command
+		command := withPicoOptions(composerCommands[i])
+		commands = append(commands, &command)
+	}
+	for i := range picoCommands {
+		commands = append(commands, &picoCommands[i])
 	}
 	app := &App{name: "Pico", version: version, date: date, global: withPicoWording(Command{Definition: composerGlobal}).Definition}
 	app.registry = newRegistry(commands)
 	app.registry.byName["help"].Run = runHelp
 	app.registry.byName["list"].Run = runList
 	app.registry.byName["config"].Run = runConfig
+	app.registry.byName["install"].Run = runInstall
+	app.registry.byName["update"].Run = runUpdate
+	app.registry.byName["remove"].Run = runRemove
+	app.registry.byName["require"].Run = runRequire
+	app.registry.byName["dump-autoload"].Run = runDumpAutoload
+	app.registry.byName["reinstall"].Run = runReinstall
+	app.registry.byName["validate"].Run = runValidate
+	app.registry.byName["check-platform-reqs"].Run = runCheckPlatformReqs
+	app.registry.byName["show"].Run = runShow
 	return app
+}
+
+// waitSudoCleared waits for rootChecks' clearing of sudo credentials, which must finish before anything
+// Pico starts could use sudo, and before Pico exits.
+func (a *App) waitSudoCleared() {
+	if a.sudoCleared != nil {
+		<-a.sudoCleared
+	}
 }
 
 func (a *App) displayVersion() string {
@@ -155,8 +182,17 @@ func (a *App) versionBanner(decorated bool) string {
 
 // Run runs one command line and returns the exit code, following Composer's Application::run and doRun.
 func (a *App) Run(ctx context.Context, env *Env) int {
+	defer a.waitSudoCleared()
 	if env.Getenv == nil {
 		env.Getenv = os.LookupEnv
+	}
+	if env.Unsetenv == nil {
+		if env.Setenv == nil {
+			env.Unsetenv = os.Unsetenv
+		} else {
+			setenv := env.Setenv
+			env.Unsetenv = func(key string) error { return setenv(key, "") }
+		}
 	}
 	if env.Setenv == nil {
 		env.Setenv = os.Setenv
@@ -198,27 +234,71 @@ func (a *App) Run(ctx context.Context, env *Env) int {
 		Verbosity:    ui.Normal,
 		Interactive:  true,
 		Terminal:     env.StdinTerminal && env.StderrTerminal,
+		ErrTerminal:  env.StderrTerminal,
+		Width:        a.width,
 	}
 	a.configureIO(input, out, env)
+	if a.reportsStatus(out, env) {
+		defer a.restoreTerminalStatus(env)()
+	}
 
 	var running *Command
 	code, err := a.runComposer(ctx, input, out, env, &running)
 	if err == nil {
-		return code
+		return a.finished(ctx, out, code)
 	}
 	var exit *ExitError
 	if errors.As(err, &exit) && exit.Err == nil {
-		return exit.Code
+		return a.finished(ctx, out, exit.Code)
 	}
 	// Ctrl-C in a prompt arrives as a key in raw mode, not as a signal, and ends Pico as SIGINT would.
 	if errors.Is(err, ui.ErrCanceled) {
-		return 130
+		return a.finished(ctx, out, 130)
 	}
+	// Composer reports the error before the exception is rendered.
+	a.finished(ctx, out, 1)
 	a.renderError(out, err, running)
 	if errors.As(err, &exit) && exit.Code > 0 {
 		return min(exit.Code, 255)
 	}
 	return 1
+}
+
+// reportsStatus starts reporting the program status to the terminal, as Composer's doRun does, except
+// for shell completion.
+func (a *App) reportsStatus(out *ui.IO, env *Env) bool {
+	if len(env.Args) > 1 && env.Args[1] == "_complete" {
+		return false
+	}
+	if !out.EnableProgramStatus(env.Getenv) {
+		return false
+	}
+	out.StartProgramStatus()
+	return true
+}
+
+// restoreTerminalStatus turns status reporting off for child processes while the command runs, so only
+// this process reports, and returns the call that restores the variable.
+func (a *App) restoreTerminalStatus(env *Env) func() {
+	original, set := env.Getenv("COMPOSER_TERMINAL_STATUS")
+	_ = env.Setenv("COMPOSER_TERMINAL_STATUS", "off")
+	return func() {
+		if set {
+			_ = env.Setenv("COMPOSER_TERMINAL_STATUS", original)
+		} else {
+			_ = env.Unsetenv("COMPOSER_TERMINAL_STATUS")
+		}
+	}
+}
+
+// finished reports the exit code to the terminal. A signal means the person canceled the command.
+func (a *App) finished(ctx context.Context, out *ui.IO, code int) int {
+	status := ui.StatusFromExitCode(code)
+	if ctx.Err() != nil {
+		status = ui.ProgramStatus{State: ui.StateIdle}
+	}
+	out.WriteProgramStatus(status)
+	return code
 }
 
 // configureIO follows Symfony's Application::configureIO.
@@ -455,6 +535,7 @@ func (a *App) runCommand(ctx context.Context, command, helpTarget *Command, defa
 }
 
 func runList(c *Context) error {
+	c.App.registry.wording()
 	d := describer{app: c.App, io: c.IO, self: c.App.self}
 	return d.describeApplication(describeOptions{
 		format:    c.Input.OptionString("format"),
@@ -474,6 +555,7 @@ func runHelp(c *Context) error {
 		}
 		command = found
 	}
+	c.App.registry.wording()
 	d := describer{app: c.App, io: c.IO, self: c.App.self}
 	return d.describeCommand(command, describeOptions{format: c.Input.OptionString("format"), raw: c.Input.OptionBool("raw")})
 }

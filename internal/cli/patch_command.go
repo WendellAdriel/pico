@@ -1,0 +1,99 @@
+package cli
+
+import (
+	"path/filepath"
+
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
+	"github.com/WendellAdriel/pico/internal/project"
+	"github.com/WendellAdriel/pico/internal/ui"
+)
+
+// picoCommands are the commands Pico adds to Composer's, listed after them.
+var picoCommands = []Command{
+	{Name: "patch", Description: "Copies an installed package into a folder to edit for a patch",
+		Help: "The <info>patch</info> command copies an installed package, with the patches it already has, into a folder under vendor/.pico. " +
+			"Edit the files there, then save the changes as a patch with <info>patch-commit</info>:\n\n" +
+			"  <info>%command.full_name% vendor/package</info>",
+		Definition: Definition{Arguments: []Argument{
+			{Name: "package", Required: true, Description: "The installed package to edit"},
+		}},
+		Run: runPatch},
+	{Name: "patch-commit", Description: "Saves the edits in a patch folder as a patch and applies it",
+		Help: "The <info>patch-commit</info> command writes the changes made in a folder from <info>patch</info> to a file in patches/, " +
+			"adds that file to patches.json, which cweagans/composer-patches also reads, and reinstalls the package with it:\n\n" +
+			"  <info>%command.full_name% vendor/.pico/patch/vendor/package</info>",
+		Definition: Definition{
+			Arguments: []Argument{
+				{Name: "path", Required: true, Description: "The folder that patch made"},
+			},
+			Options: []Option{
+				{Name: "description", AcceptValue: true, ValueRequired: true, Description: "What the patch changes", Default: project.DefaultPatchDescription},
+			},
+		},
+		Run: runPatchCommit},
+}
+
+// PicoCommandNames lists the commands Pico adds, for tests that compare with Composer.
+func PicoCommandNames() []string {
+	names := make([]string, len(picoCommands))
+	for i, c := range picoCommands {
+		names[i] = c.Name
+	}
+	return names
+}
+
+func runPatch(c *Context) error {
+	c.IO.Wording = PicoWording
+	p, err := c.loadProject("patch", false, nil)
+	if err != nil {
+		return err
+	}
+	dir, err := p.StartPatch(c.Input.Argument("package").(string))
+	if err != nil {
+		return err
+	}
+	shown := displayPath(c, dir)
+	c.IO.WriteError("You can now edit the package in <info>" + ui.Escape(shown) + "</info>")
+	c.IO.WriteError("Then save your changes as a patch with <info>pico patch-commit " + ui.Escape(shellWord(shown)) + "</info>")
+	return nil
+}
+
+func runPatchCommit(c *Context) error {
+	c.IO.Wording = PicoWording
+	p, err := c.loadProject("patch-commit", false, nil)
+	if err != nil {
+		return err
+	}
+	dir := c.Input.Argument("path").(string)
+	if !filepath.IsAbs(dir) {
+		dir = filepath.Join(getwd(c.Env), dir)
+	}
+	name, path, err := p.CommitPatch(dir, c.Input.Option("description").(string))
+	if err != nil {
+		return err
+	}
+	c.IO.WriteError("Wrote <info>" + ui.Escape(displayPath(c, path)) + "</info>")
+	return p.Reinstall(project.ReinstallOptions{
+		InstallOptions: project.InstallOptions{DumpAutoloader: true, NoPlugins: c.App.NoPlugins, NoScripts: true},
+		Packages:       []string{name},
+	})
+}
+
+// plainWord matches a word a shell reads as it is.
+var plainWord = lazyregexp.New(`^[A-Za-z0-9_./-]+$`)
+
+// shellWord quotes s for a shell when it needs quoting.
+func shellWord(s string) string {
+	if plainWord.MatchString(s) {
+		return s
+	}
+	return escapeShellArg(s)
+}
+
+// displayPath is path relative to the working directory when it is inside it.
+func displayPath(c *Context, path string) string {
+	if rel, err := filepath.Rel(getwd(c.Env), path); err == nil && filepath.IsLocal(rel) {
+		return rel
+	}
+	return path
+}

@@ -3,13 +3,13 @@ package cli
 import (
 	"errors"
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 )
 
@@ -164,16 +164,16 @@ var (
 	nonCustomPolicyKeys   = append(slices.Clone(builtinPolicyLists), "ignore-unreachable")
 	ignoreUnreachableUses = []string{"audit", "install", "update"}
 	policyJSONMergeKeys   = []string{"policy.advisories.ignore-id", "policy.advisories.ignore", "policy.abandoned.ignore", "policy.malware.ignore", "policy.cooldown.ignore"}
-	customPolicyIgnore    = regexp.MustCompile(`^policy\.([^.]+)\.ignore$`)
-	policyList            = regexp.MustCompile(`^policy\.([^.]+)$`)
-	policyListSetting     = regexp.MustCompile(`^policy\.([^.]+)\.(block|block-scope|audit)$`)
-	policySources         = regexp.MustCompile(`^policy\.([^.]+)\.sources$`)
-	allowPluginsKey       = regexp.MustCompile(`^allow-plugins\.([a-zA-Z0-9/*-]+)`)
-	repositorySetting     = regexp.MustCompile(`^repos?(?:itories)?\.(.+)`)
-	authSetting           = regexp.MustCompile(`^(bitbucket-oauth|github-oauth|gitlab-oauth|gitlab-token|http-basic|custom-headers|bearer|forgejo-token)\.(.+)`)
-	headerFormat          = regexp.MustCompile(`^[^:]+:[ \t\n\r\v\f]*.+\n?$`)
-	cooldownUnits         = regexp.MustCompile(`^(\d+)[ \t\n\r\v\f]*(second|minute|hour|day|week)s?$`)
-	digitsOnly            = regexp.MustCompile(`^\d+$`)
+	customPolicyIgnore    = lazyregexp.New(`^policy\.([^.]+)\.ignore$`)
+	policyList            = lazyregexp.New(`^policy\.([^.]+)$`)
+	policyListSetting     = lazyregexp.New(`^policy\.([^.]+)\.(block|block-scope|audit)$`)
+	policySources         = lazyregexp.New(`^policy\.([^.]+)\.sources$`)
+	allowPluginsKey       = lazyregexp.New(`^allow-plugins\.([a-zA-Z0-9/*-]+)`)
+	repositorySetting     = lazyregexp.New(`^repos?(?:itories)?\.(.+)`)
+	authSetting           = lazyregexp.New(`^(bitbucket-oauth|github-oauth|gitlab-oauth|gitlab-token|http-basic|custom-headers|bearer|forgejo-token)\.(.+)`)
+	headerFormat          = lazyregexp.New(`^[^:]+:[ \t\n\r\v\f]*.+\n?$`)
+	cooldownUnits         = lazyregexp.New(`^(\d+)[ \t\n\r\v\f]*(second|minute|hour|day|week)s?$`)
+	digitsOnly            = lazyregexp.New(`^\d+$`)
 )
 
 // reservedPolicyName is PolicyConfig::getFutureReservedListNameError.

@@ -6,7 +6,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"runtime"
 	"slices"
 	"strings"
@@ -15,6 +14,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
 	"github.com/WendellAdriel/pico/internal/jsonschema"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
@@ -237,9 +237,9 @@ func escapeShellArg(arg string) string {
 }
 
 var (
-	repositoryKey = regexp.MustCompile(`^repos?(?:itories)?(?:\.(.+))?`)
-	nonAlnum      = regexp.MustCompile(`(?i)[^a-z0-9]`)
-	dashes        = regexp.MustCompile(`-+`)
+	repositoryKey = lazyregexp.New(`^repos?(?:itories)?(?:\.(.+))?`)
+	nonAlnum      = lazyregexp.New(`(?i)[^a-z0-9]`)
+	dashes        = lazyregexp.New(`-+`)
 )
 
 // configurableProperties are the composer.json properties pico config reads and writes.
@@ -443,7 +443,7 @@ func firstKeyNumeric(a *phpjson.Array) bool {
 	return first.IsInt() || isNumeric(first.String())
 }
 
-var numericString = regexp.MustCompile(`^[ \t\n\r\v\f]*[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?[ \t\n\r\v\f]*$`)
+var numericString = lazyregexp.New(`^[ \t\n\r\v\f]*[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?[ \t\n\r\v\f]*$`)
 
 // isNumeric is PHP 8's is_numeric for a string.
 func isNumeric(s string) bool {

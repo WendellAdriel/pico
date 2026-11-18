@@ -135,7 +135,13 @@ func (a *App) rootChecks(ctx context.Context, input *Input, out *ui.IO, env *Env
 	root := false
 	if runtime.GOOS != "windows" && !phpTruthy(allowed) && !isDocker() {
 		root = isRoot()
-		clearSudoCredentials(env, root)
+		// Nothing Pico runs before Run returns can use sudo yet, so the clearing overlaps the command.
+		cleared := make(chan struct{})
+		go func() {
+			defer close(cleared)
+			clearSudoCredentials(env, root)
+		}()
+		a.sudoCleared = cleared
 	}
 	mayNeedPlugins := !input.hasParameterOption([]string{"--version", "-V"}, false) &&
 		(!found || command == "" || command == "list" || command == "help" || (command == "_complete" && !root))

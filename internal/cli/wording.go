@@ -1,20 +1,21 @@
 package cli
 
 import (
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 )
 
 // Composer's own files, variables, package names, repository types, and links keep their names in Pico's text.
 var (
-	keptComposerWords = regexp.MustCompile(`https?://\S+|\bcomposer\.(?:json|lock)\b|\bCOMPOSER_[A-Z_]+|\$COMPOSER_[A-Z_]+|` +
+	keptComposerWords = lazyregexp.New(`https?://\S+|\bcomposer\.(?:json|lock)\b|\bCOMPOSER_[A-Z_]+|\$COMPOSER_[A-Z_]+|` +
 		`\bcomposer[-/][A-Za-z0-9]|[./]composer\b|Composer\\|\\Composer\b|\bthis composer package\b|\bsymfony composer\b|\b[a-z]+ composer https?:`)
-	pharCall     = regexp.MustCompile(`\bphp composer\.phar\b`)
-	pharFile     = regexp.MustCompile(`\bcomposer\.phar\b`)
-	composerCall = regexp.MustCompile(`\bcomposer ([a-z][a-z-]*)\b`)
-	composerWord = regexp.MustCompile(`(?i)\bcomposer\b`)
+	pharCall     = lazyregexp.New(`\bphp composer\.phar\b`)
+	pharFile     = lazyregexp.New(`\bcomposer\.phar\b`)
+	composerCall = lazyregexp.New(`\bcomposer ([a-z][a-z-]*)\b`)
+	composerWord = lazyregexp.New(`(?i)\bcomposer\b`)
 )
 
 // commandWords holds every command name and alias, to tell "composer require" from "composer config settings".
@@ -42,6 +43,8 @@ func PicoWording(text string) string {
 	})
 	// A command line names the pico executable. Everywhere else the product is Pico.
 	text = pharCall.ReplaceAllString(text, "pico")
+	// A command line in backticks can abbreviate the command, as `composer suggest` does.
+	text = strings.ReplaceAll(text, "`composer ", "`pico ")
 	text = composerCall.ReplaceAllStringFunc(text, func(match string) string {
 		if name := strings.TrimPrefix(match, "composer "); commandWords[name] {
 			return "pico " + name

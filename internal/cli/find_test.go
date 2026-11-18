@@ -8,7 +8,8 @@ import (
 func testRegistry() *registry {
 	commands := make([]*Command, len(composerCommands))
 	for i := range composerCommands {
-		commands[i] = &composerCommands[i]
+		command := withPicoOptions(composerCommands[i])
+		commands[i] = &command
 	}
 	return newRegistry(commands)
 }
@@ -18,7 +19,7 @@ func TestFindResolvesNamesAliasesAndAbbreviations(t *testing.T) {
 	for name, want := range map[string]string{
 		"install": "install", "i": "install", "inst": "install", "INSTALL": "install",
 		"why": "depends", "dump": "dump-autoload", "self": "self-update", "upgrade": "update", "u": "update",
-		"rem": "remove", "ru": "run-script",
+		"rem": "remove", "ru": "run-script", "r": "require", "add": "require", "rm": "remove", "uninstall": "remove",
 	} {
 		command, err := r.find(name, 80)
 		if err != nil {

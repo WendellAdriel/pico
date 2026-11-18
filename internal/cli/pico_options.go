@@ -1,0 +1,44 @@
+package cli
+
+// picoOptions are the options Pico adds to Composer's commands. Machine formats list them too, after
+// Composer's own.
+var picoOptions = map[string][]Option{
+	"install": {
+		{Name: "frozen", Description: "Fails with exit code 4 instead of importing or changing the lock files (for CI).", Default: false},
+	},
+}
+
+// picoAliases are the aliases Pico adds to Composer's commands, listed after Composer's own.
+var picoAliases = map[string][]string{
+	"require": {"add"},
+}
+
+// withPicoOptions returns a copy of a command with Pico's options and aliases added.
+func withPicoOptions(command Command) Command {
+	if aliases := picoAliases[command.Name]; len(aliases) > 0 {
+		command.Aliases = append(append([]string(nil), command.Aliases...), aliases...)
+	}
+	extra := picoOptions[command.Name]
+	if len(extra) == 0 {
+		return command
+	}
+	options := append(append([]Option(nil), command.Definition.Options...), extra...)
+	command.Definition = Definition{Arguments: command.Definition.Arguments, Options: options}
+	return command
+}
+
+// PicoOptionNames lists the long names of the options Pico adds, for tests that compare with Composer.
+func PicoOptionNames() []string {
+	var names []string
+	for _, options := range picoOptions {
+		for _, option := range options {
+			names = append(names, option.Name)
+		}
+	}
+	return names
+}
+
+// PicoAliases maps each command to the aliases Pico adds, for tests that compare with Composer.
+func PicoAliases() map[string][]string {
+	return picoAliases
+}

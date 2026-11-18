@@ -1,0 +1,135 @@
+package project
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/WendellAdriel/pico/internal/install"
+	"github.com/WendellAdriel/pico/internal/jsonfile"
+	"github.com/WendellAdriel/pico/internal/lock"
+	"github.com/WendellAdriel/pico/internal/packages"
+	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/platform"
+	"github.com/WendellAdriel/pico/internal/version"
+)
+
+// lockDataFromPicoLock rebuilds the lock data an install reads when composer.lock is missing, stale or
+// switched off (Phase 9 kickoff decision 3). Each package is its pico.lock line plus its own composer.json.
+// When rebuild is set, the result becomes the composer.lock this install writes, so entries come from
+// registry metadata for exactly the locked version where it can be found. Dev packages an install
+// without them leaves out keep their pico.lock line only.
+// Without m, every entry is its pico.lock line only.
+func (p *Project) lockDataFromPicoLock(m *install.Manager, locker *lock.Locker, rebuild, devMode bool, platformOverrides *phpjson.Array) (*phpjson.Array, error) {
+	entries := make([]*phpjson.Array, len(p.Lock.Lock.Packages))
+	var withoutManifest, withoutMetadata []string
+	for i, locked := range p.Lock.Lock.Packages {
+		if rebuild {
+			if entry := p.registryEntry(locker, locked); entry != nil {
+				entries[i] = entry
+				continue
+			}
+			withoutMetadata = append(withoutMetadata, locked.Name)
+		}
+		data, err := locked.PackageData(nil)
+		if err != nil {
+			return nil, err
+		}
+		if m != nil && (!locked.Dev || devMode || rebuild) {
+			manifest, err := packageManifest(m, data)
+			if err != nil {
+				return nil, err
+			}
+			if manifest == nil {
+				withoutManifest = append(withoutManifest, locked.Name)
+			} else if data, err = locked.PackageData(manifest); err != nil {
+				return nil, err
+			}
+		}
+		entries[i] = data
+	}
+	if len(withoutMetadata) > 0 {
+		p.warn("No registry metadata was found for " + strings.Join(withoutMetadata, ", ") + ", so their composer.lock entries come from pico.lock and their own composer.json.")
+	}
+	if len(withoutManifest) > 0 {
+		p.warn(strings.Join(withoutManifest, ", ") + " ship no composer.json, so without a current composer.lock Pico installs them without autoload, bin or extra settings.")
+	}
+	root := p.Root.Data()
+	data := p.Lock.Lock.Rebuild(entries, lock.Contents{
+		Platform:          platform.Requirements(p.Root.Links(packages.Require)),
+		PlatformDev:       platform.Requirements(p.Root.Links(packages.DevRequire)),
+		Aliases:           root.Aliases,
+		MinimumStability:  root.MinimumStability,
+		StabilityFlags:    root.StabilityFlags,
+		PreferStable:      root.PreferStable,
+		PlatformOverrides: platformOverrides,
+	})
+	encoded, err := jsonfile.Encode(data, jsonfile.DefaultIndent)
+	if err != nil {
+		return nil, err
+	}
+	if rebuild {
+		p.rebuiltComposerLock = []byte(encoded + "\n")
+	}
+	decoded, err := phpjson.DecodeString(encoded, true)
+	if err != nil {
+		return nil, err
+	}
+	return decoded.(*phpjson.Array), nil
+}
+
+// registryEntry is the lock entry the project's repositories give for exactly the locked version and
+// reference, or nil when none does, such as offline or for a version the registry removed.
+func (p *Project) registryEntry(locker *lock.Locker, locked lock.Locked) *phpjson.Array {
+	normalized, err := version.Normalize(locked.Version)
+	if err != nil {
+		return nil
+	}
+	constraint, err := version.ParseConstraints("==" + normalized)
+	if err != nil {
+		return nil
+	}
+	found, err := p.Repos.FindPackage(strings.ToLower(locked.Name), constraint)
+	if err != nil || found == nil {
+		return nil
+	}
+	if alias, ok := found.(*packages.Alias); ok {
+		found = alias.AliasOf()
+	}
+	data := found.Data()
+	if !sameReference(data.SourceReference, locked.Source) || !sameReference(data.DistReference, locked.Dist) {
+		return nil
+	}
+	entry, err := locker.LockEntry(found)
+	if err != nil {
+		return nil
+	}
+	return entry
+}
+
+func sameReference(reference *string, origin lock.Origin) bool {
+	if origin.Type == "" {
+		return true
+	}
+	return reference != nil && *reference == origin.Reference || reference == nil && origin.Reference == ""
+}
+
+// packageManifest reads a locked package's composer.json, fetching its dist into the store first.
+func packageManifest(m *install.Manager, data *phpjson.Array) (*phpjson.Array, error) {
+	pkg, err := packages.Loader{LoadOptions: true}.Load(data, packages.KindComplete)
+	if err != nil {
+		return nil, err
+	}
+	raw, err := m.Manifest(pkg)
+	if err != nil || raw == nil {
+		return nil, err
+	}
+	decoded, err := phpjson.DecodeString(string(raw), true)
+	if err != nil {
+		return nil, fmt.Errorf("%s's composer.json: %w", pkg.PrettyName(), err)
+	}
+	manifest, ok := decoded.(*phpjson.Array)
+	if !ok {
+		return nil, fmt.Errorf("%s's composer.json is not a JSON object", pkg.PrettyName())
+	}
+	return manifest, nil
+}

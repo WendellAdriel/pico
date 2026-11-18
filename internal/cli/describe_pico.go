@@ -25,7 +25,7 @@ var commandGroups = []struct {
 	title    string
 	commands []string
 }{
-	{"Dependencies", []string{"install", "update", "require", "remove", "reinstall", "bump"}},
+	{"Dependencies", []string{"install", "update", "require", "remove", "reinstall", "bump", "patch", "patch-commit"}},
 	{"Inspect", []string{"show", "outdated", "depends", "prohibits", "search", "browse", "licenses", "fund", "suggests", "status", "audit", "check-platform-reqs"}},
 	{"Project", []string{"init", "create-project", "validate", "dump-autoload", "run-script", "exec", "archive"}},
 	{"Configuration", []string{"config", "repository", "policy", "global"}},

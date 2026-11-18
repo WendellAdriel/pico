@@ -1,10 +1,10 @@
 package cli
 
 import (
-	"regexp"
 	"sort"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
@@ -26,7 +26,7 @@ type describeOptions struct {
 
 const globalNamespace = "_global"
 
-var lineBreaks = regexp.MustCompile(`\s*[\r\n]\s*`)
+var lineBreaks = lazyregexp.New(`\s*[\r\n]\s*`)
 
 // namespaceGroup is one namespace of ApplicationDescription, with command names and aliases sorted.
 type namespaceGroup struct {

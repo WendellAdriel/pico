@@ -5,6 +5,7 @@ import (
 	"context"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"sync/atomic"
 	"syscall"
 
@@ -19,8 +20,21 @@ var (
 	date    = ""
 )
 
+// gcPercent is Pico's default GOGC: resolution runs about 5 ms faster than at Go's 100 for about 6 MB
+// more memory. A GOGC environment variable still wins.
+const gcPercent = 150
+
 func main() {
-	os.Exit(run())
+	if _, set := os.LookupEnv("GOGC"); !set {
+		debug.SetGCPercent(gcPercent)
+	}
+	if len(os.Args) == 2 && os.Args[1] == cli.NotifyArgument {
+		os.Exit(cli.RunNotifier(context.Background(), os.Stdin))
+	}
+	stop := startProfile()
+	code := run()
+	stop()
+	os.Exit(code)
 }
 
 func run() int {
@@ -61,6 +75,8 @@ func run() int {
 		StdoutVT:       enableVirtualTerminal(os.Stdout),
 		StderrVT:       enableVirtualTerminal(os.Stderr),
 		Width:          width,
+
+		DetachNotifications: true,
 	})
 	if number := received.Load(); number > 0 {
 		return 128 + int(number)

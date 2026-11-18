@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 )
 
 // CommandNotFoundError carries the alternatives Symfony offers when a name matches no command.
@@ -25,6 +26,18 @@ type registry struct {
 	commands []*Command
 	byName   map[string]*Command
 	order    []string
+	// worded rewrites the commands' texts to name Pico the first time something shows them, so a run that
+	// shows no help skips the work.
+	worded sync.Once
+}
+
+// wording gives every command Pico's wording, once.
+func (r *registry) wording() {
+	r.worded.Do(func() {
+		for _, c := range r.commands {
+			*c = withPicoWording(*c)
+		}
+	})
 }
 
 func newRegistry(commands []*Command) *registry {
@@ -82,6 +95,7 @@ func (r *registry) find(name string, width int) (*Command, error) {
 		for _, match := range matches {
 			maxLen = max(maxLen, len(match))
 		}
+		r.wording()
 		var visible, suggestions []string
 		for _, match := range matches {
 			command := r.byName[match]
