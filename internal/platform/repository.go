@@ -3,10 +3,10 @@ package platform
 import (
 	"errors"
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/version"
@@ -168,7 +168,7 @@ func (r *Repository) initialize(facts *Facts) error {
 	return nil
 }
 
-var runtimeVersionSuffix = regexp.MustCompile(`^([^~+-]+).*$`)
+var runtimeVersionSuffix = lazyregexp.New(`^([^~+-]+).*$`)
 
 // normalizeRuntimeVersion drops a distribution suffix such as "-1+ubuntu" when the version needs it.
 func normalizeRuntimeVersion(pretty string) (string, string, error) {
@@ -233,7 +233,7 @@ func (r *Repository) addOverridden(o override, name string) (*packages.Package, 
 	return p, nil
 }
 
-var leadingVersion = regexp.MustCompile(`^(\d+\.\d+\.\d+(?:\.\d+)?)`)
+var leadingVersion = lazyregexp.New(`^(\d+\.\d+\.\d+(?:\.\d+)?)`)
 
 func (r *Repository) addExtension(name, pretty string) error {
 	extra := ""

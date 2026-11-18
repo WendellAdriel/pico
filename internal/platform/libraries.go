@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/version"
 )
@@ -293,9 +294,9 @@ func (r *Repository) addLibraries(rt phpRuntime, name string) error {
 }
 
 var (
-	opensslVersion = regexp.MustCompile(`^(?<version>[0-9.]+)(?<patch>[a-z]{0,2})(?<suffix>(?:-?(?:dev|pre|alpha|beta|rc|fips)[\d]*)*)(?:-\w+)?(?: \(.+?\))?\n?$`)
-	libjpegVersion = regexp.MustCompile(`^(?<major>\d+)(?<minor>[a-z]*)\n?$`)
-	zoneinfoYear   = regexp.MustCompile(`^(?<year>\d{4})(?<revision>[a-z]*)\n?$`)
+	opensslVersion = lazyregexp.New(`^(?<version>[0-9.]+)(?<patch>[a-z]{0,2})(?<suffix>(?:-?(?:dev|pre|alpha|beta|rc|fips)[\d]*)*)(?:-\w+)?(?: \(.+?\))?\n?$`)
+	libjpegVersion = lazyregexp.New(`^(?<major>\d+)(?<minor>[a-z]*)\n?$`)
+	zoneinfoYear   = lazyregexp.New(`^(?<year>\d{4})(?<revision>[a-z]*)\n?$`)
 	opensslSuffix  = strings.NewReplacer("-fips", "", "-pre", "-alpha")
 )
 

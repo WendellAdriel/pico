@@ -139,11 +139,50 @@ if (in_array('imagick', $extensions, true)) {
 	$version = $imagick->getVersion();
 	$facts['imagickVersion'] = $version['versionString'];
 }
+// The files whose change could change these facts, so Pico can cache them: the binary, its ini files and
+// folders and, on Linux, every file the process mapped, which covers extensions and shared libraries.
+$files = array(PHP_BINARY, dirname(PHP_BINARY), PHP_CONFIG_FILE_PATH, (string) ini_get('extension_dir'));
+$ini = php_ini_loaded_file();
+if ($ini !== false) {
+	$files[] = $ini;
+}
+$scanned = php_ini_scanned_files();
+if ($scanned !== false) {
+	foreach (explode(',', $scanned) as $file) {
+		if (trim($file) !== '') {
+			$files[] = trim($file);
+		}
+	}
+}
+$scanDirs = getenv('PHP_INI_SCAN_DIR');
+foreach (explode(PATH_SEPARATOR, $scanDirs === false ? PHP_CONFIG_FILE_SCAN_DIR : $scanDirs) as $dir) {
+	if ($dir !== '') {
+		$files[] = $dir;
+	}
+}
+$facts['filesComplete'] = PHP_OS_FAMILY === 'Linux' && is_readable('/proc/self/maps');
+if ($facts['filesComplete']) {
+	foreach (file('/proc/self/maps', FILE_IGNORE_NEW_LINES) as $line) {
+		$parts = preg_split('/\s+/', $line, 6);
+		if (isset($parts[5]) && substr($parts[5], 0, 1) === '/') {
+			$files[] = $parts[5];
+		}
+	}
+}
+$facts['files'] = array_values(array_unique($files));
 echo json_encode($facts, JSON_INVALID_UTF8_SUBSTITUTE);
 `
 
 // Probe runs php once to read the facts of its runtime. environ nil is the process environment.
 func Probe(ctx context.Context, php string, environ []string) (*Facts, error) {
+	output, err := runProbe(ctx, php, environ)
+	if err != nil {
+		return nil, err
+	}
+	return readProbe(ctx, output, environ)
+}
+
+func runProbe(ctx context.Context, php string, environ []string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, php, "-d", "display_errors=stderr", "-r", probeScript) // #nosec G204 -- PHP comes from Pico's configuration.
 	cmd.Env = environ
 	var stdout, stderr bytes.Buffer
@@ -151,7 +190,11 @@ func Probe(ctx context.Context, php string, environ []string) (*Facts, error) {
 	if err := cmd.Run(); err != nil {
 		return nil, errors.New("could not probe the PHP platform with " + php + ": " + strings.TrimSpace(err.Error()+"\n"+stderr.String()))
 	}
-	facts, err := ParseFacts(stdout.Bytes())
+	return stdout.Bytes(), nil
+}
+
+func readProbe(ctx context.Context, output []byte, environ []string) (*Facts, error) {
+	facts, err := ParseFacts(output)
 	if err != nil {
 		return nil, errors.New("could not read the PHP platform probe: " + err.Error())
 	}

@@ -2,6 +2,7 @@ package platform
 
 import (
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/packages"
@@ -41,6 +42,17 @@ func IgnoreList(requirements []string) Filter {
 		}
 	}
 	return Filter{kind: ignoreList, ignore: namesPattern(all), upperBound: namesPattern(upperBound)}
+}
+
+// String names the filter's rules, so caches can key on it.
+func (f Filter) String() string {
+	pattern := func(r *regexp.Regexp) string {
+		if r == nil {
+			return ""
+		}
+		return r.String()
+	}
+	return strconv.Itoa(int(f.kind)) + "\x00" + pattern(f.ignore) + "\x00" + pattern(f.upperBound)
 }
 
 // IgnoresAll reports whether this is the --ignore-platform-reqs filter.

@@ -117,3 +117,14 @@ func TestFilterMatchesComposer(t *testing.T) {
 	}
 	t.Logf("%d checks", i)
 }
+
+// The autoload memo key prints the filter, so two equal filters must print alike.
+func TestFilterPrintsItsRules(t *testing.T) {
+	a, b := fmt.Sprint(IgnoreList([]string{"ext-*", "php+"})), fmt.Sprint(IgnoreList([]string{"ext-*", "php+"}))
+	if a != b {
+		t.Fatalf("equal filters print %q and %q", a, b)
+	}
+	if fmt.Sprint(IgnoreList([]string{"ext-intl"})) == a || fmt.Sprint(IgnoreAll()) == fmt.Sprint(IgnoreNothing()) {
+		t.Fatal("different filters print alike")
+	}
+}
