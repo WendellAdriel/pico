@@ -28,6 +28,8 @@ const (
 	EventPatchFolder
 	// EventPatchWritten is patch-commit's patch file, File.
 	EventPatchWritten
+	// EventFetched has no Composer line: Row.Name's files are ready, FromStore when the store already had them.
+	EventFetched
 )
 
 // Row actions for package events.
@@ -67,6 +69,8 @@ type Event struct {
 	Stdout bool
 	// Dev is set on EventInstallingFromLock when require-dev packages are installed, and Optimized on EventAutoload.
 	Dev, Optimized bool
+	// FromStore is set on EventFetched when no download was needed.
+	FromStore bool
 }
 
 // View draws a command's events and messages in Pico's terminal design.

@@ -622,3 +622,25 @@ func TestInstallDrawsPicosDesignOnlyOnAColorTerminal(t *testing.T) {
 		t.Errorf("a replayed no-op must close with the summary:\n%s", replayed)
 	}
 }
+
+func TestInstallSummaryCountsPackagesFromTheStore(t *testing.T) {
+	dir := installProject(t, nil, "library")
+	options := []runOption{inDir(dir), withEnv("PICO_STORE_DIR", t.TempDir()), withTerminals(), withEnv("TERM", "xterm-256color")}
+	install := func() string {
+		t.Helper()
+		r := runApp(t, []string{"install"}, options...)
+		if r.code != 0 {
+			t.Fatalf("code %d\n%s", r.code, r.stderr)
+		}
+		return ansi.Strip(r.stderr)
+	}
+	if first := install(); !strings.Contains(first, "· 1 downloaded") || strings.Contains(first, "from the store") {
+		t.Errorf("first install:\n%s", first)
+	}
+	if err := os.RemoveAll(filepath.Join(dir, "vendor")); err != nil {
+		t.Fatal(err)
+	}
+	if again := install(); !strings.Contains(again, "· 1 from the store") || strings.Contains(again, "downloaded") {
+		t.Errorf("install from the store:\n%s", again)
+	}
+}

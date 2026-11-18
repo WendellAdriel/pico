@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -58,6 +59,8 @@ type CommandView struct {
 	live     *live
 	opsDone  int
 	opsTotal int
+	// fromStore and downloaded count the packages whose files the store already had, or that were fetched.
+	fromStore, downloaded int
 	// onLine receives each printed line while a no-op install is recorded.
 	onLine func(text string)
 }
@@ -107,6 +110,13 @@ func (v *CommandView) Event(e Event) {
 		v.status("Resolving dependencies")
 		return
 	case EventDownloading, EventPatchesResolving:
+		return
+	case EventFetched:
+		if e.FromStore {
+			v.fromStore++
+		} else {
+			v.downloaded++
+		}
 		return
 	case EventPackageOperation:
 		v.opsDone++
@@ -245,7 +255,16 @@ func (v *CommandView) Close(failed bool) {
 	case v.upToDate:
 		summary = "Up to date"
 	}
-	v.write("\n  <pico-success>" + summary + "</pico-success> <pico-muted>in " + formatElapsed(v.now().Sub(v.start)) + "</pico-muted>\n")
+	details := "in " + formatElapsed(v.now().Sub(v.start))
+	for _, part := range []struct {
+		n    int
+		text string
+	}{{v.fromStore, "from the store"}, {v.downloaded, "downloaded"}} {
+		if part.n > 0 {
+			details += " " + v.g.dot + " " + strconv.Itoa(part.n) + " " + part.text
+		}
+	}
+	v.write("\n  <pico-success>" + summary + "</pico-success> <pico-muted>" + details + "</pico-muted>\n")
 }
 
 func (v *CommandView) step(text string) {

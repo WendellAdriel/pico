@@ -258,10 +258,11 @@ func (m *Manager) fetch(pkg packages.Interface) error {
 	if m.Store == nil || m.Dists == nil {
 		return errors.New("dist installs are not configured")
 	}
-	entry, _, err := m.Dists.Fetch(m.context(), m.Store, distOf(pkg), m.integrityOf(pkg))
+	entry, fetched, err := m.Dists.Fetch(m.context(), m.Store, distOf(pkg), m.integrityOf(pkg))
 	if err != nil {
 		return err
 	}
+	m.IO.Emit(ui.Event{Kind: ui.EventFetched, Row: ui.PackageRow{Name: pkg.PrettyName()}, FromStore: fetched.FromStore})
 	if m.modeFor(pkg) == store.Hardlink {
 		if entry, err = m.linkable(pkg, entry); err != nil {
 			return err

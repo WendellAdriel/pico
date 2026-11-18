@@ -120,3 +120,14 @@ func TestCommandViewReplaysARecordedNoOp(t *testing.T) {
 		t.Errorf("replay:\n%s\nwant:\n%s", ansi.Strip(err2.String()), ansi.Strip(err.String()))
 	}
 }
+
+func TestCommandViewCountsPackagesFromTheStore(t *testing.T) {
+	o, view, err := newTestView(false)
+	o.Emit(Event{Kind: EventFetched, Row: PackageRow{Name: "acme/lib"}, FromStore: true})
+	o.Emit(Event{Kind: EventFetched, Row: PackageRow{Name: "acme/dependency"}})
+	lockInstall(o)
+	view.Close(false)
+	if got := ansi.Strip(err.String()); !strings.HasSuffix(got, "\n  1 installed · 1 updated in 42 ms · 1 from the store · 1 downloaded\n") {
+		t.Errorf("summary:\n%s", got)
+	}
+}

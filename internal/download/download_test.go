@@ -319,16 +319,16 @@ func TestFetchImportsIntoTheStoreOnce(t *testing.T) {
 	}
 	d := dist(server.URL + "/a.zip")
 	d.Shasum = sha1Hex(body)
-	entry, provenance, err := f.d.Fetch(context.Background(), s, d, "")
+	entry, fetched, err := f.d.Fetch(context.Background(), s, d, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if provenance != store.ShasumVerified || len(entry.Files) != 1 || entry.Files[0].Path != "a.php" {
-		t.Fatalf("entry = %+v, provenance %s", entry, provenance)
+	if fetched.Provenance != store.ShasumVerified || fetched.FromStore || len(entry.Files) != 1 || entry.Files[0].Path != "a.php" {
+		t.Fatalf("entry = %+v, fetched %+v", entry, fetched)
 	}
-	again, _, err := f.d.Fetch(context.Background(), s, d, entry.Integrity)
-	if err != nil || again.Integrity != entry.Integrity || hits.Load() != 1 {
-		t.Fatalf("second fetch: %v, hits %d", err, hits.Load())
+	again, fetched, err := f.d.Fetch(context.Background(), s, d, entry.Integrity)
+	if err != nil || again.Integrity != entry.Integrity || hits.Load() != 1 || !fetched.FromStore {
+		t.Fatalf("second fetch: %v, hits %d, fetched %+v", err, hits.Load(), fetched)
 	}
 	if _, _, err := f.d.Fetch(context.Background(), s, d, "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="); err == nil {
 		t.Fatal("a lock integrity mismatch was accepted")

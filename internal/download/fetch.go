@@ -16,34 +16,40 @@ func (d *Downloader) StoreKey(dist Dist) string {
 	return "dist " + dist.Type + " " + d.processURL(dist, dist.URL) + " " + dist.Reference + " " + dist.Shasum
 }
 
+// Fetched is how Fetch got a package tree: the provenance recorded for it, and whether the store had it.
+type Fetched struct {
+	Provenance store.Provenance
+	FromStore  bool
+}
+
 // Fetch makes sure the store holds the dist's package tree and returns it. expected is the lock's
 // integrity value, or "" when the lock has none yet. One process at a time works on a given download.
 // The caller holds the store's shared lock, so prune can't remove files before their index arrives.
-func (d *Downloader) Fetch(ctx context.Context, s *store.Store, dist Dist, expected string) (*store.Entry, store.Provenance, error) {
+func (d *Downloader) Fetch(ctx context.Context, s *store.Store, dist Dist, expected string) (*store.Entry, Fetched, error) {
 	key := d.StoreKey(dist)
 	unlock, err := s.LockKey(ctx, key)
 	if err != nil {
-		return nil, "", err
+		return nil, Fetched{}, err
 	}
 	defer func() { _ = unlock() }()
 
 	if record, ok, err := s.Resolve(key); err != nil {
-		return nil, "", err
+		return nil, Fetched{}, err
 	} else if ok && (expected == "" || store.IntegrityOf(record.Index) == expected) {
 		if entry, found, err := s.Entry(record.Index); err != nil || found {
-			return entry, record.Provenance, err
+			return entry, Fetched{Provenance: record.Provenance, FromStore: found}, err
 		}
 	}
 
 	staging, err := s.TempDir()
 	if err != nil {
-		return nil, "", err
+		return nil, Fetched{}, err
 	}
 	defer func() { _ = os.RemoveAll(staging) }()
 	file := filepath.Join(staging, "archive."+dist.Type)
 	cacheKey, err := d.Download(ctx, dist, file)
 	if err != nil {
-		return nil, "", err
+		return nil, Fetched{}, err
 	}
 	entry, corrupt, err := d.unpack(ctx, s, dist, file, expected)
 	if err != nil {
@@ -51,7 +57,7 @@ func (d *Downloader) Fetch(ctx context.Context, s *store.Store, dist Dist, expec
 		if corrupt && d.Cache != nil && !d.Cache.ReadOnly() {
 			d.Cache.Remove(cacheKey)
 		}
-		return nil, "", err
+		return nil, Fetched{}, err
 	}
 	provenance := store.Computed
 	switch {
@@ -61,9 +67,9 @@ func (d *Downloader) Fetch(ctx context.Context, s *store.Store, dist Dist, expec
 		provenance = store.LockVerified
 	}
 	if err := s.Remember(key, entry.ID(), provenance); err != nil {
-		return nil, "", err
+		return nil, Fetched{}, err
 	}
-	return entry, provenance, nil
+	return entry, Fetched{Provenance: provenance}, nil
 }
 
 // unpack adds the archive's package tree to the store. corrupt reports an archive that failed to extract
