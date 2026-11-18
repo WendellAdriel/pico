@@ -4,24 +4,26 @@ import (
 	"context"
 	"errors"
 	"io"
-	"regexp"
 	"strings"
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
+
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 )
 
 // ErrCanceled means the person ended a prompt with Ctrl-C or Esc.
 var ErrCanceled = errors.New("canceled")
 
-var yes = regexp.MustCompile(`(?i)^y`)
+var yes = lazyregexp.New(`(?i)^y`)
 
 // Confirm asks a yes/no question. Without interaction it returns the default, as Composer does.
 func (o *IO) Confirm(ctx context.Context, question string, fallback bool) (bool, error) {
 	if !o.Interactive {
 		return fallback, nil
 	}
+	defer o.blockedOn(question, KindPermission)()
 	answer, err := o.prompt(ctx, question, false)
 	if err != nil {
 		return false, err
@@ -43,6 +45,7 @@ func (o *IO) Ask(ctx context.Context, question, fallback string) (string, error)
 	if !o.Interactive {
 		return fallback, nil
 	}
+	defer o.blockedOn(question, KindQuestion)()
 	answer, err := o.prompt(ctx, question, false)
 	if err != nil {
 		return "", err
@@ -58,6 +61,7 @@ func (o *IO) AskSecret(ctx context.Context, question string) (string, error) {
 	if !o.Interactive {
 		return "", nil
 	}
+	defer o.blockedOn(question, KindAuth)()
 	return o.prompt(ctx, question, true)
 }
 

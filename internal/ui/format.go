@@ -4,11 +4,12 @@ package ui
 
 import (
 	"image/color"
-	"regexp"
 	"strings"
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
+
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 )
 
 // Styles are Composer's message tags. Composer adds highlight and warning to Symfony's four.
@@ -31,9 +32,9 @@ var colors = map[string]color.Color{
 }
 
 var (
-	tagPattern        = regexp.MustCompile(`(?i)<(([a-z](?:[^\\<>]*|\\.)*)|/([a-z][^<>]*)?)>`)
-	inlineStyle       = regexp.MustCompile(`([^=]+)=([^;]+)(;|$)`)
-	hexColor          = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+	tagPattern        = lazyregexp.New(`(?i)<(([a-z](?:[^\\<>]*|\\.)*)|/([a-z][^<>]*)?)>`)
+	inlineStyle       = lazyregexp.New(`([^=]+)=([^;]+)(;|$)`)
+	hexColor          = lazyregexp.New(`^#[0-9a-fA-F]{6}$`)
 	unescapeFormatted = strings.NewReplacer("\x00", `\`, `\<`, "<", `\>`, ">")
 )
 

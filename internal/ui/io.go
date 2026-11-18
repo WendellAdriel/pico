@@ -3,6 +3,9 @@ package ui
 import (
 	"io"
 	"strings"
+	"sync"
+
+	"github.com/charmbracelet/x/ansi"
 )
 
 // Verbosity uses Symfony Console's levels, so SHELL_VERBOSITY and -v flags mean the same as in Composer.
@@ -29,6 +32,19 @@ type IO struct {
 	Terminal bool
 	// ASCII limits drawing to ASCII characters, for terminals without Unicode support.
 	ASCII bool
+	// Wording rewrites messages for people before they reach stderr, such as Pico's name for Composer's.
+	Wording func(string) string
+	// ErrTerminal is true when Err is a terminal, and Width is its width in columns, 0 when unknown.
+	ErrTerminal bool
+	Width       int
+
+	// mu keeps whole messages together when parallel downloads write at once.
+	mu sync.Mutex
+	// statusShown means stderr ends in a status line that the next message must start below.
+	statusShown bool
+	// statusEncoders write the program status to the terminal, and programStatus is the last one written.
+	statusEncoders []statusEncoder
+	programStatus  *ProgramStatus
 }
 
 // Write prints a message line to stdout at normal verbosity.
@@ -43,21 +59,63 @@ func (o *IO) WriteError(message string) {
 
 func (o *IO) WriteAt(v Verbosity, message string) {
 	if v <= o.Verbosity {
+		o.mu.Lock()
+		defer o.mu.Unlock()
+		o.endStatus()
 		write(o.Out, Format(message, o.OutDecorated)+"\n")
 	}
 }
 
 func (o *IO) WriteErrorAt(v Verbosity, message string) {
 	if v <= o.Verbosity {
-		write(o.Err, Format(message, o.ErrDecorated)+"\n")
+		o.mu.Lock()
+		defer o.mu.Unlock()
+		o.endStatus()
+		write(o.Err, Format(o.reworded(message), o.ErrDecorated)+"\n")
 	}
 }
 
 // WriteErrorInline prints to stderr at normal verbosity without ending the line.
 func (o *IO) WriteErrorInline(message string) {
 	if Normal <= o.Verbosity {
-		write(o.Err, Format(message, o.ErrDecorated))
+		o.mu.Lock()
+		defer o.mu.Unlock()
+		o.endStatus()
+		write(o.Err, Format(o.reworded(message), o.ErrDecorated))
 	}
+}
+
+// StatusErrorAt shows a status line on stderr that the next status line replaces in place, where
+// Composer calls overwriteError. Piped, without colors, or when the line would wrap, each status
+// prints its own line instead.
+func (o *IO) StatusErrorAt(v Verbosity, message string) {
+	if v > o.Verbosity {
+		return
+	}
+	text := Format(o.reworded(message), o.ErrDecorated)
+	if !o.ErrTerminal || !o.ErrDecorated || o.Width <= 0 || ansi.StringWidth(text) >= o.Width {
+		o.WriteErrorAt(v, message)
+		return
+	}
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	write(o.Err, "\r"+text+"\x1b[K")
+	o.statusShown = true
+}
+
+// endStatus moves below a status line, so the next message starts on its own line.
+func (o *IO) endStatus() {
+	if o.statusShown {
+		o.statusShown = false
+		write(o.Err, "\n")
+	}
+}
+
+func (o *IO) reworded(message string) string {
+	if o.Wording == nil {
+		return message
+	}
+	return o.Wording(message)
 }
 
 // WriteRaw prints data to stdout unchanged, for machine formats such as JSON and XML.
