@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/charmbracelet/x/ansi"
 )
 
 const thingPatch = `--- a/src/Thing.php
@@ -310,5 +312,24 @@ func TestPatchWarnsAboutDependencyPatches(t *testing.T) {
 	r := runApp(t, []string{"patch", "acme/lib"}, inDir(dir), store)
 	if r.code != 0 || !strings.Contains(oneLine(r.stderr), "acme/lib also gets patches defined by acme/other") {
 		t.Fatalf("patch: code %d\n%s", r.code, r.stderr)
+	}
+}
+
+func TestPatchCommandsDrawStepsOnAColorTerminal(t *testing.T) {
+	dir := installProject(t, nil, "library")
+	options := []runOption{inDir(dir), withEnv("PICO_STORE_DIR", t.TempDir()), withTerminals(), withEnv("TERM", "xterm-256color")}
+	if r := runApp(t, []string{"install"}, options...); r.code != 0 {
+		t.Fatalf("install: code %d\n%s", r.code, r.stderr)
+	}
+	r := runApp(t, []string{"patch", "acme/lib"}, options...)
+	patch := ansi.Strip(r.stderr)
+	if r.code != 0 || !strings.Contains(patch, "✓ Copied acme/lib to vendor/.pico/patch/acme/lib") || !strings.Contains(patch, "save them as a patch with pico patch-commit vendor/.pico/patch/acme/lib") {
+		t.Fatalf("patch: code %d\n%s", r.code, patch)
+	}
+	writeFile(t, filepath.Join(dir, "vendor", ".pico", "patch", "acme", "lib", "NOTES.md"), []byte("new file\n"))
+	r = runApp(t, []string{"patch-commit", "vendor/.pico/patch/acme/lib"}, options...)
+	commit := ansi.Strip(r.stderr)
+	if r.code != 0 || !strings.Contains(commit, "✓ Patch written to patches/acme-lib.patch") || strings.Contains(commit, "Wrote ") {
+		t.Fatalf("patch-commit: code %d\n%s", r.code, commit)
 	}
 }

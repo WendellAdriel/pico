@@ -17,7 +17,7 @@ var picoCommands = []Command{
 		Definition: Definition{Arguments: []Argument{
 			{Name: "package", Required: true, Description: "The installed package to edit"},
 		}},
-		Run: runPatch},
+		Run: drawn("patch", runPatch)},
 	{Name: "patch-commit", Description: "Saves the edits in a patch folder as a patch and applies it",
 		Help: "The <info>patch-commit</info> command writes the changes made in a folder from <info>patch</info> to a file in patches/, " +
 			"adds that file to patches.json, which cweagans/composer-patches also reads, and reinstalls the package with it:\n\n" +
@@ -30,7 +30,7 @@ var picoCommands = []Command{
 				{Name: "description", AcceptValue: true, ValueRequired: true, Description: "What the patch changes", Default: project.DefaultPatchDescription},
 			},
 		},
-		Run: runPatchCommit},
+		Run: drawn("patch-commit", runPatchCommit)},
 }
 
 // PicoCommandNames lists the commands Pico adds, for tests that compare with Composer.
@@ -53,8 +53,14 @@ func runPatch(c *Context) error {
 		return err
 	}
 	shown := displayPath(c, dir)
-	c.IO.WriteError("You can now edit the package in <info>" + ui.Escape(shown) + "</info>")
-	c.IO.WriteError("Then save your changes as a patch with <info>pico patch-commit " + ui.Escape(shellWord(shown)) + "</info>")
+	commit := "pico patch-commit " + shellWord(shown)
+	c.IO.Emit(ui.Event{
+		Kind: ui.EventPatchFolder,
+		Text: "You can now edit the package in <info>" + ui.Escape(shown) + "</info>\n" +
+			"Then save your changes as a patch with <info>" + ui.Escape(commit) + "</info>",
+		Row:  ui.PackageRow{Name: c.Input.Argument("package").(string), Note: commit},
+		File: shown,
+	})
 	return nil
 }
 
@@ -72,7 +78,8 @@ func runPatchCommit(c *Context) error {
 	if err != nil {
 		return err
 	}
-	c.IO.WriteError("Wrote <info>" + ui.Escape(displayPath(c, path)) + "</info>")
+	shown := displayPath(c, path)
+	c.IO.Emit(ui.Event{Kind: ui.EventPatchWritten, Text: "Wrote <info>" + ui.Escape(shown) + "</info>", File: shown})
 	return p.Reinstall(project.ReinstallOptions{
 		InstallOptions: project.InstallOptions{DumpAutoloader: true, NoPlugins: c.App.NoPlugins, NoScripts: true},
 		Packages:       []string{name},
