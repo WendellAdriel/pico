@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"net"
@@ -21,6 +22,10 @@ type Tool struct {
 	Version string   `json:"version"`
 	Argv    []string `json:"-"`
 }
+
+// pico reports whether the tool is Pico, which keeps its packages in a store under the tool home and
+// runs no scripts or plugins yet.
+func (t Tool) pico() bool { return t.Name == "pico" }
 
 type Run struct {
 	WallMS   float64 `json:"wall_ms"`
@@ -60,6 +65,9 @@ type Suite struct {
 
 var Workloads = []string{"laravel", "symfony"}
 
+// scenario measures one command on a workload.
+type scenario func(ctx context.Context, workload string, variant Variant) (Result, error)
+
 // Variant is a set of extra arguments added to every scenario command.
 type Variant struct {
 	Name string
@@ -89,11 +97,27 @@ func (s *Suite) Execute(ctx context.Context) ([]Result, error) {
 					NotRun: "workload scripts need an installed vendor directory; live runs use the no-scripts variant"})
 				continue
 			}
-			var scenarios []func(context.Context, string, Variant) (Result, error)
+			if s.Tool.pico() && variant.Name == "default" {
+				results = append(results, Result{Workload: workload, Variant: variant.Name, Scenario: "all", Mode: s.Mode,
+					NotRun: "Pico cannot run scripts yet"})
+				continue
+			}
+			scenarios := []scenario{s.coldInstall}
 			if s.Mode == "mirror" {
-				scenarios = []func(context.Context, string, Variant) (Result, error){s.noopInstall, s.warmInstall, s.coldInstall, s.resolution, s.dumpAutoload}
-			} else {
-				scenarios = []func(context.Context, string, Variant) (Result, error){s.coldInstall, s.resolution}
+				scenarios = []scenario{s.noopInstall, s.warmInstall, s.coldInstall}
+			}
+			if s.Tool.pico() {
+				// Pico cannot run plugins yet. Rows of a workload with plugins never count as Pico-owned.
+				if s.hasPlugins(workload) {
+					variant.Args = append(slices.Clone(variant.Args), "--no-plugins")
+				}
+				if s.Mode == "mirror" {
+					scenarios = append(scenarios, s.offlineFrozenInstall)
+				}
+			}
+			scenarios = append(scenarios, s.resolution)
+			if s.Mode == "mirror" {
+				scenarios = append(scenarios, s.dumpAutoload)
 			}
 			for _, scenario := range scenarios {
 				result, err := scenario(ctx, workload, variant)
@@ -179,6 +203,11 @@ func (s *Suite) env(home string) []string {
 		"COMPOSER_HOME=" + filepath.Join(home, "composer"),
 		"COMPOSER_CACHE_DIR=" + filepath.Join(home, "cache"),
 		"COMPOSER_NO_INTERACTION=1",
+		"PICO_STORE_DIR=" + filepath.Join(home, "store"),
+	}
+	// PICO_STORE_MODE, such as copy, is passed through to compare a mode with the default.
+	if mode := os.Getenv("PICO_STORE_MODE"); mode != "" {
+		env = append(env, "PICO_STORE_MODE="+mode)
 	}
 	if s.Mode == "mirror" {
 		// Advisory checks would reach Packagist, so mirror runs skip them for every tool.
@@ -194,10 +223,15 @@ func (s *Suite) env(home string) []string {
 }
 
 func (s *Suite) exec(ctx context.Context, dir, home string, args ...string) (Run, error) {
+	return s.execEnv(ctx, dir, home, nil, args...)
+}
+
+// execEnv runs the tool with extra environment variables.
+func (s *Suite) execEnv(ctx context.Context, dir, home string, extraEnv []string, args ...string) (Run, error) {
 	// #nosec G204 -- the tool command comes from the benchmark configuration.
 	cmd := exec.CommandContext(ctx, s.Tool.Argv[0], append(slices.Clone(s.Tool.Argv[1:]), args...)...)
 	cmd.Dir = dir
-	cmd.Env = s.env(home)
+	cmd.Env = append(s.env(home), extraEnv...)
 	if s.mirror != nil {
 		s.mirror.ResetBytes()
 	}
@@ -350,9 +384,34 @@ func (s *Suite) coldInstall(ctx context.Context, workload string, variant Varian
 	return s.result(workload, variant, "cold install", runs), err
 }
 
+// offlineFrozenInstall reinstalls vendor/ from Pico's store with the network disabled and --frozen, as
+// CI does after a cached run.
+func (s *Suite) offlineFrozenInstall(ctx context.Context, workload string, variant Variant) (Result, error) {
+	dir, home, err := s.installed(ctx, workload, variant)
+	if err != nil {
+		return Result{}, err
+	}
+	var runs []Run
+	for range s.Runs {
+		if err := os.RemoveAll(filepath.Join(dir, "vendor")); err != nil {
+			return Result{}, err
+		}
+		run, err := s.execEnv(ctx, dir, home, []string{"COMPOSER_DISABLE_NETWORK=1"}, append([]string{"install", "--frozen"}, variant.Args...)...)
+		if err != nil {
+			return Result{}, err
+		}
+		runs = append(runs, run)
+	}
+	return s.result(workload, variant, "offline frozen install", runs), s.checkInstalled(workload, dir)
+}
+
 // resolution removes the lock and resolves again with installed vendor, writing a new lock without installing.
 // Mirror runs keep the metadata cache warm and revalidate it. Live runs start each run with an empty cache.
 func (s *Suite) resolution(ctx context.Context, workload string, variant Variant) (Result, error) {
+	if s.Tool.pico() && s.bumpsAfterUpdate(workload) {
+		return Result{Workload: workload, Variant: variant.Name, Scenario: "unlocked resolution", Mode: s.Mode,
+			NotRun: "the workload sets bump-after-update, which Pico cannot do yet"}, nil
+	}
 	var dir, home string
 	var err error
 	if s.Mode == "mirror" {
@@ -369,6 +428,9 @@ func (s *Suite) resolution(ctx context.Context, workload string, variant Variant
 			if home, err = s.home(name); err != nil {
 				return err
 			}
+		}
+		if err := os.Remove(filepath.Join(dir, "pico.lock")); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
 		}
 		return os.Remove(filepath.Join(dir, "composer.lock"))
 	}
@@ -391,13 +453,17 @@ func (s *Suite) disk(ctx context.Context, workload string) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	paths := []string{filepath.Join(home, "cache")}
+	paths := []string{filepath.Join(home, "cache"), filepath.Join(home, "store")}
+	args := []string{"install", "--no-scripts"}
+	if s.Tool.pico() && s.hasPlugins(workload) {
+		args = append(args, "--no-plugins")
+	}
 	for i := range 10 {
 		dir, err := s.project(workload, fmt.Sprintf("%s-disk-%d", workload, i))
 		if err != nil {
 			return Result{}, err
 		}
-		if _, err := s.exec(ctx, dir, home, "install", "--no-scripts"); err != nil {
+		if _, err := s.exec(ctx, dir, home, args...); err != nil {
 			return Result{}, err
 		}
 		if err := s.checkInstalled(workload, dir); err != nil {
@@ -431,6 +497,23 @@ func (s *Suite) hasPlugins(workload string) bool {
 		}
 	}
 	return false
+}
+
+// bumpsAfterUpdate reports whether the workload's composer.json turns on bump-after-update.
+func (s *Suite) bumpsAfterUpdate(workload string) bool {
+	data, err := os.ReadFile(filepath.Join(s.Root, "benchmarks", "workloads", workload, "composer.json"))
+	if err != nil {
+		return false
+	}
+	var manifest struct {
+		Config struct {
+			Bump any `json:"bump-after-update"`
+		} `json:"config"`
+	}
+	if json.Unmarshal(data, &manifest) != nil {
+		return false
+	}
+	return manifest.Config.Bump != nil && manifest.Config.Bump != false
 }
 
 // physicalSize sums allocated blocks under paths, counting each hard-linked file once.

@@ -12,7 +12,9 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"sync/atomic"
+	"time"
 )
 
 // Mirror serves Composer v2 metadata, dist archives, and the Symfony Flex index from Dir. Metadata files
@@ -21,6 +23,14 @@ type Mirror struct {
 	Dir   string
 	URL   string
 	bytes atomic.Int64
+	// rewritten keeps each metadata file after its dist URLs are rewritten, so requests cost what a
+	// static file does on Packagist instead of a decode and encode of up to a few megabytes.
+	rewritten sync.Map
+}
+
+type rewrittenFile struct {
+	modTime time.Time
+	data    []byte
 }
 
 var packageName = regexp.MustCompile(`^[a-z0-9_.-]+/[a-z0-9_.-]+(~dev)?$`)
@@ -75,15 +85,28 @@ func (m *Mirror) serveFile(w http.ResponseWriter, r *http.Request, rel string, t
 		http.NotFound(w, r)
 		return
 	}
-	data, err := root.ReadFile(rel)
+	data, err := m.contents(root, rel, info.ModTime(), transform)
 	if err != nil {
 		http.NotFound(w, r)
 		return
 	}
-	if transform != nil {
-		data = transform(data)
-	}
 	http.ServeContent(w, r, rel, info.ModTime(), bytes.NewReader(data))
+}
+
+func (m *Mirror) contents(root *os.Root, rel string, modTime time.Time, transform func([]byte) []byte) ([]byte, error) {
+	if transform == nil {
+		return root.ReadFile(rel)
+	}
+	if cached, ok := m.rewritten.Load(rel); ok && cached.(rewrittenFile).modTime.Equal(modTime) {
+		return cached.(rewrittenFile).data, nil
+	}
+	data, err := root.ReadFile(rel)
+	if err != nil {
+		return nil, err
+	}
+	data = transform(data)
+	m.rewritten.Store(rel, rewrittenFile{modTime: modTime, data: data})
+	return data, nil
 }
 
 type countingWriter struct {

@@ -40,5 +40,5 @@ jobs:
         if: always()
         with:
           name: bench-${{ matrix.os }}
-          path: .localfiles/benchmarks/
+          path: .cache/bench/results/
           if-no-files-found: warn
