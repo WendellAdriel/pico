@@ -34,6 +34,21 @@ export default defineConfig({
         ],
       },
       {
+        text: 'Commands',
+        items: [
+          { text: 'install', link: '/commands/install' },
+          { text: 'update', link: '/commands/update' },
+          { text: 'require', link: '/commands/require' },
+          { text: 'remove', link: '/commands/remove' },
+          { text: 'dump-autoload', link: '/commands/dump-autoload' },
+          { text: 'reinstall', link: '/commands/reinstall' },
+          { text: 'validate', link: '/commands/validate' },
+          { text: 'check-platform-reqs', link: '/commands/check-platform-reqs' },
+          { text: 'show', link: '/commands/show' },
+          { text: 'patch and patch-commit', link: '/commands/patch' },
+        ],
+      },
+      {
         text: 'Reference',
         items: [
           { text: 'Compatibility', link: '/compatibility' },

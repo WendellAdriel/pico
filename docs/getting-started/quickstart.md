@@ -1,6 +1,15 @@
 # Quickstart
 
-Pico accepts the same command lines as Composer. Today you can explore the commands and their options, and read or change configuration. Installing packages is not available yet.
+Pico accepts the same command lines as Composer. Today you can install and update a project's packages, explore the commands and their options, and read or change configuration.
+
+## Install and update packages
+
+```shell
+pico install
+pico update
+```
+
+See [install](/commands/install) and [update](/commands/update) for the lock files Pico writes and what they don't support yet.
 
 ## List the commands
 
@@ -55,7 +64,7 @@ Pico resolves abbreviations as Composer does, so `pico inst` means `pico install
 A command that Pico does not run yet stops with an error and exit code 1:
 
 ```text
-The "install" command is not implemented in Pico yet.
+The "browse" command is not implemented in Pico yet.
 ```
 
 The [compatibility page](/compatibility) shows what is done.

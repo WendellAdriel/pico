@@ -134,3 +134,42 @@ pico config --global use-parent-dir true
 ## Running as root
 
 Pico warns when it runs as root and asks whether to continue, as Composer does. In a session without a terminal, it disables plugins for safety. Set `COMPOSER_ALLOW_SUPERUSER=1` to allow root without the warning, for example in a container build.
+
+## Terminal status
+
+In a color terminal, Pico tells the terminal whether a command is working, waiting for an answer, done, or failed, as Composer does. It uses the OSC 7501 program status sequence, plus the OSC 9;4 progress sequence in Windows Terminal, ConEmu, Ghostty 1.2 or later, and iTerm2 3.6.6 or later. Piped output and `--no-ansi` get neither.
+
+Set `COMPOSER_TERMINAL_STATUS=off` to turn this off, or list the sequences to send, such as `COMPOSER_TERMINAL_STATUS=7501,9;4`.
+
+## Pico's package store
+
+Pico keeps every package it downloads in one store shared by all your projects, and puts the files into each project's `vendor/` from there. The store lives in `$XDG_DATA_HOME/pico/store` (usually `~/.local/share/pico/store`) on Linux, in `~/Library/Application Support/pico/store` on macOS and in `%LOCALAPPDATA%\pico\store` on Windows. Set `PICO_STORE_DIR` to move it.
+
+By default, Pico clones files into `vendor/` where the filesystem supports it (btrfs, XFS, APFS, ReFS). A clone is a private file that shares disk space with the store until either one changes, so a change in one project's `vendor/` never reaches another project.
+
+On filesystems that can't clone, such as ext4 and NTFS, Pico hardlinks files from the store instead. For ten copies of a Laravel project on ext4, links take the disk use from 930 MB to 284 MB, and a warm install from 83 ms to 62 ms. Pico tries a clone and a link once per install, on a small test file, and copies when neither works, for example when the store and the project are on different filesystems.
+
+`PICO_STORE_MODE` overrides the choice:
+
+- `copy` gives each project private files: clones where the filesystem supports them, copies otherwise.
+- `hardlink` links files even where Pico could clone them.
+
+```shell
+export PICO_STORE_MODE=copy
+pico install
+```
+
+The new mode applies to the packages the next install writes.
+
+### Hardlinks
+
+A hardlink is the same file in two places, so it comes with risks:
+
+- Changing a file in `vendor/` in place, with an editor or a patch tool that writes into the file, changes it in the store and in every project that links it. So does `chmod` or `touch`.
+- Tools that replace a file (write a new one, then rename it over the old one) keep the change in that project, as do deleting a file and `pico install` itself.
+- Executable files are always copied, because a linked file shares its permissions with the store.
+- Linked files carry a fixed modification time between 1980 and 2020, derived from their content. PHP's opcache and other tools still see a new time when a package changes, because different content has a different time.
+
+Before Pico links a file into a project, it checks the store's copy. A file whose permissions or time changed, but whose content is the same, is restored. A file whose content changed is removed from the store, and Pico downloads that package again, with a warning. Projects that already linked the changed file keep it until you reinstall the package there. Pico doesn't notice a change that keeps the file's size, permissions and time, which only happens when a tool restores the old time on purpose.
+
+If you edit files in `vendor/` in place, set `PICO_STORE_MODE=copy`.
