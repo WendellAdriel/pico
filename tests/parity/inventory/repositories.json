@@ -2,20 +2,20 @@
     {
         "name": "artifact",
         "phase": 9,
-        "status": "partial",
-        "notes": "Reads zip and tar archives as Composer's ArtifactRepository does (TestArtifactRepositoryMatchesComposer, TestArchiveComposerJSONMatchesComposer). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Reads zip and tar archives as Composer's ArtifactRepository does (TestArtifactRepositoryMatchesComposer, TestArchiveComposerJSONMatchesComposer). The dependency commands load packages from it."
     },
     {
         "name": "bitbucket",
         "phase": 9,
-        "status": "partial",
-        "notes": "Reads repositories through the Bitbucket API as Composer's BitbucketDriver does (TestBitbucketDriverMatchesComposer). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Reads repositories through the Bitbucket API as Composer's BitbucketDriver does (TestBitbucketDriverMatchesComposer). The dependency commands load packages from it."
     },
     {
         "name": "composer",
         "phase": 9,
-        "status": "partial",
-        "notes": "Reads v1 and v2 metadata, provider listings, includes and partial packages as Composer's ComposerRepository does (TestComposerRepositoryV2MatchesComposer, TestComposerRepositoryV1MatchesComposer, TestComposerRepositoryProvidersMatchComposer, TestComposerRepositoryPartialPackagesMatchComposer). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Reads v1 and v2 metadata, provider listings, includes and partial packages as Composer's ComposerRepository does (TestComposerRepositoryV2MatchesComposer, TestComposerRepositoryV1MatchesComposer, TestComposerRepositoryProvidersMatchComposer, TestComposerRepositoryPartialPackagesMatchComposer). The dependency commands load packages from it."
     },
     {
         "name": "fossil",
@@ -26,26 +26,26 @@
     {
         "name": "git",
         "phase": 9,
-        "status": "partial",
-        "notes": "Reads local and remote git repositories as Composer's GitDriver does (TestVCSRepositoryMatchesComposer). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Reads local and remote git repositories as Composer's GitDriver does (TestVCSRepositoryMatchesComposer). The dependency commands load packages from it."
     },
     {
         "name": "git-bitbucket",
         "phase": 9,
-        "status": "partial",
-        "notes": "Reads repositories through the Bitbucket API as Composer's BitbucketDriver does (TestBitbucketDriverMatchesComposer). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Reads repositories through the Bitbucket API as Composer's BitbucketDriver does (TestBitbucketDriverMatchesComposer). The dependency commands load packages from it."
     },
     {
         "name": "github",
         "phase": 9,
-        "status": "partial",
-        "notes": "Reads repositories through the GitHub API, with the git fallback, as Composer's GitHubDriver does (TestGitHubDriverMatchesComposer). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Reads repositories through the GitHub API, with the git fallback, as Composer's GitHubDriver does (TestGitHubDriverMatchesComposer). The dependency commands load packages from it."
     },
     {
         "name": "gitlab",
         "phase": 9,
-        "status": "partial",
-        "notes": "Reads repositories through the GitLab API, with the git fallback, as Composer's GitLabDriver does (TestGitLabDriverMatchesComposer). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Reads repositories through the GitLab API, with the git fallback, as Composer's GitLabDriver does (TestGitLabDriverMatchesComposer). The dependency commands load packages from it."
     },
     {
         "name": "hg",
@@ -56,7 +56,7 @@
     {
         "name": "package",
         "phase": 9,
-        "status": "partial",
+        "status": "done",
         "cases": [
             "install-without-lock",
             "locked-install",
@@ -64,13 +64,13 @@
             "selected-update",
             "solver-failure"
         ],
-        "notes": "Loads inline packages as Composer's PackageRepository does (TestLocalRepositoriesMatchComposer, TestRepositoryManagerMatchesComposer). Takes effect in phase 9."
+        "notes": "Loads inline packages as Composer's PackageRepository does (TestLocalRepositoriesMatchComposer, TestRepositoryManagerMatchesComposer). The dependency commands load packages from it."
     },
     {
         "name": "path",
         "phase": 9,
-        "status": "partial",
-        "notes": "Loads local packages as Composer's PathRepository does (TestLocalRepositoriesMatchComposer). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Loads local packages as Composer's PathRepository does (TestLocalRepositoriesMatchComposer). The dependency commands load packages from it."
     },
     {
         "name": "pear",
@@ -94,6 +94,6 @@
         "name": "vcs",
         "phase": 9,
         "status": "partial",
-        "notes": "Picks the driver in Composer's order and loads tags and branches as Composer's VcsRepository does (TestVCSRepositoryMatchesComposer and the driver tests). Mercurial, Subversion, Fossil and Perforce repositories are detected and reported as not supported yet. Takes effect in phase 9."
+        "notes": "Picks the driver in Composer's order and loads tags and branches as Composer's VcsRepository does (TestVCSRepositoryMatchesComposer and the driver tests). Mercurial, Subversion, Fossil and Perforce repositories are detected and reported as not supported until phase 12."
     }
 ]

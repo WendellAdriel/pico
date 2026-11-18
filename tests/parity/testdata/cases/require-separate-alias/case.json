@@ -1,0 +1,7 @@
+{
+    "description": "An inline alias must be quoted as one argument.",
+    "fixture": "versions",
+    "pico": true,
+    "run": ["require", "acme/lib:dev-main", "as", "1.0.x-dev"],
+    "expect": {"exit_code": 1}
+}

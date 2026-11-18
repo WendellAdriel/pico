@@ -1,0 +1,14 @@
+{
+    "name": "acme/app",
+    "repositories": [
+        {
+            "packagist.org": false
+        }
+    ],
+    "autoload": {
+        "classmap": [
+            "src/a/",
+            "src/b/"
+        ]
+    }
+}

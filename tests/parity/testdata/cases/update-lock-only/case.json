@@ -1,0 +1,8 @@
+{
+    "description": "--lock refreshes the lock's hash and metadata without changing versions.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update", "--prefer-lowest"]],
+    "run": ["update", "--lock"],
+    "expect": {"exit_code": 0, "locked": {"acme/lib": "1.0.0", "acme/dep": "1.0.0"}}
+}

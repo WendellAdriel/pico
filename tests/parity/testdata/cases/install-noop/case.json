@@ -1,0 +1,9 @@
+{
+    "description": "A second install with nothing to change keeps vendor/ as it is.",
+    "fixture": "app",
+    "pico": true,
+    "setup": [["update", "--no-install"]],
+    "before": [["install"]],
+    "run": ["install"],
+    "expect": {"exit_code": 0}
+}

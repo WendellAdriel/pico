@@ -1,0 +1,9 @@
+{
+    "description": "--strict exits with 1 when packages are listed, as no latest version shows them up to date.",
+    "fixture": "show",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--strict", "--name-only"],
+    "expect": {"exit_code": 1}
+}

@@ -1,0 +1,8 @@
+{
+    "description": "--fixed is refused for a library's require section.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update"]],
+    "run": ["require", "--fixed", "acme/dep"],
+    "expect": {"exit_code": 1}
+}

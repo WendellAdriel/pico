@@ -1,0 +1,9 @@
+{
+    "description": "--name-only with --no-dev lists the names the root's require needs.",
+    "fixture": "show",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--name-only", "--no-dev"],
+    "expect": {"exit_code": 0}
+}

@@ -1,0 +1,8 @@
+{
+    "description": "Listing packages together with mirrors is rejected.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update", "--prefer-lowest"]],
+    "run": ["update", "mirrors", "acme/lib"],
+    "expect": {"exit_code": 255, "oracle_output_contains": ["You cannot simultaneously update only a selection of packages"]}
+}

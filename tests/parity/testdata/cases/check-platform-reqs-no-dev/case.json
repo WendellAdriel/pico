@@ -1,0 +1,8 @@
+{
+    "description": "--no-dev leaves out the dev packages and the root's dev requirements.",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update", "--ignore-platform-reqs"]],
+    "run": ["check-platform-reqs", "--no-dev"],
+    "expect": {"exit_code": 1}
+}

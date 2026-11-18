@@ -1,0 +1,8 @@
+{
+    "description": "--dev after a --no-dev install adds the dev autoload rules of what is installed.",
+    "fixture": "app",
+    "pico": true,
+    "setup": [["update"], ["install", "--no-dev"]],
+    "run": ["dump-autoload", "--dev"],
+    "expect": {"exit_code": 0}
+}

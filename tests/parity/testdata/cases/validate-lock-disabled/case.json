@@ -1,0 +1,7 @@
+{
+    "description": "With the lock setting off, the lock is not read.",
+    "pico": true,
+    "compare_output": true,
+    "run": ["validate"],
+    "expect": {"exit_code": 0}
+}

@@ -1,0 +1,7 @@
+{
+    "description": "--with narrows a root requirement for this update only.",
+    "fixture": "versions",
+    "pico": true,
+    "run": ["update", "--with", "acme/lib:1.0.*"],
+    "expect": {"exit_code": 0, "locked": {"acme/lib": "1.0.1", "acme/dep": "1.0.1"}}
+}

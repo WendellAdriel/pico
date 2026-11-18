@@ -1,0 +1,7 @@
+{
+    "description": "A repeated key is a warning with its line.",
+    "pico": true,
+    "compare_output": true,
+    "run": ["validate"],
+    "expect": {"exit_code": 0}
+}

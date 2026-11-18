@@ -1,0 +1,7 @@
+{
+    "description": "The file argument validates another file, here with loader errors and warnings.",
+    "pico": true,
+    "compare_output": true,
+    "run": ["validate", "other.json"],
+    "expect": {"exit_code": 2}
+}

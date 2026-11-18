@@ -2,87 +2,87 @@
     {
         "name": "_readme",
         "phase": 9,
-        "status": "partial",
-        "notes": "Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). install, update, require and remove read and write it, and their parity cases compare composer.lock with Composer's."
     },
     {
         "name": "aliases",
         "phase": 9,
-        "status": "partial",
-        "notes": "Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). install, update, require and remove read and write it, and their parity cases compare composer.lock with Composer's."
     },
     {
         "name": "content-hash",
         "phase": 9,
-        "status": "partial",
-        "notes": "Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). install, update, require and remove read and write it, and their parity cases compare composer.lock with Composer's."
     },
     {
         "name": "minimum-stability",
         "phase": 9,
-        "status": "partial",
-        "notes": "Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). install, update, require and remove read and write it, and their parity cases compare composer.lock with Composer's."
     },
     {
         "name": "packages",
         "phase": 9,
-        "status": "partial",
+        "status": "done",
         "cases": [
             "install-without-lock",
             "locked-install",
             "selected-update"
         ],
-        "notes": "Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). Takes effect in phase 9."
+        "notes": "Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). install, update, require and remove read and write it, and their parity cases compare composer.lock with Composer's."
     },
     {
         "name": "packages-dev",
         "phase": 9,
-        "status": "partial",
+        "status": "done",
         "cases": [
             "install-without-lock"
         ],
-        "notes": "Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). Takes effect in phase 9."
+        "notes": "Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). install, update, require and remove read and write it, and their parity cases compare composer.lock with Composer's."
     },
     {
         "name": "platform",
         "phase": 9,
-        "status": "partial",
-        "notes": "Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). install, update, require and remove read and write it, and their parity cases compare composer.lock with Composer's."
     },
     {
         "name": "platform-dev",
         "phase": 9,
-        "status": "partial",
-        "notes": "Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). install, update, require and remove read and write it, and their parity cases compare composer.lock with Composer's."
     },
     {
         "name": "platform-overrides",
         "phase": 9,
-        "status": "partial",
-        "notes": "Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). install, update, require and remove read and write it, and their parity cases compare composer.lock with Composer's."
     },
     {
         "name": "plugin-api-version",
         "phase": 9,
-        "status": "partial",
-        "notes": "Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). install, update, require and remove read and write it, and their parity cases compare composer.lock with Composer's."
     },
     {
         "name": "prefer-lowest",
         "phase": 9,
-        "status": "partial",
-        "notes": "Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). install, update, require and remove read and write it, and their parity cases compare composer.lock with Composer's."
     },
     {
         "name": "prefer-stable",
         "phase": 9,
-        "status": "partial",
-        "notes": "Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). install, update, require and remove read and write it, and their parity cases compare composer.lock with Composer's."
     },
     {
         "name": "stability-flags",
         "phase": 9,
-        "status": "partial",
-        "notes": "Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Read, written and hashed as Composer's Locker does, byte for byte (TestComposerLocksRoundTripByteForByte, TestContentHashMatchesTheWorkloadLocks, TestContentHashMatchesComposerOnEdgeCases, TestInstallerFixtures). Imported into pico.lock and checked for staleness as decision 0002 defines (TestLoadImportsComposerLockWithoutWriting, TestLoadReimportsAComposerLockChangedAfterPicoLock, TestLoadKeepsPicoLockWhenComposerLockIsStale, TestFrozenRejectsALockOutOfDateWithComposerJSON). install, update, require and remove read and write it, and their parity cases compare composer.lock with Composer's."
     }
 ]

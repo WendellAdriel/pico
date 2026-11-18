@@ -1,6 +1,7 @@
 {
     "description": "Install fails with exit code 4 when composer.json requires a package missing from the lock file.",
     "source": "composer/composer tests/Composer/Test/Fixtures/installer/install-from-incomplete-lock.test",
+    "pico": true,
     "run": ["install"],
     "expect": {
         "exit_code": 4,

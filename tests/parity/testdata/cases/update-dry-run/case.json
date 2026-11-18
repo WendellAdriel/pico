@@ -1,0 +1,8 @@
+{
+    "description": "--dry-run reports the changes and writes nothing.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update", "--prefer-lowest"]],
+    "run": ["update", "--dry-run"],
+    "expect": {"exit_code": 0, "locked": {"acme/lib": "1.0.0", "acme/dep": "1.0.0"}}
+}

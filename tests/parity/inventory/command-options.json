@@ -102,17 +102,31 @@
     {
         "name": "check-platform-reqs --format",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "check-platform-reqs-json"
+        ],
+        "notes": "Compared with Composer by check-platform-reqs-json."
     },
     {
         "name": "check-platform-reqs --lock",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "check-platform-reqs-lock",
+            "check-platform-reqs-nothing"
+        ],
+        "notes": "Compared with Composer by check-platform-reqs-lock and check-platform-reqs-nothing."
     },
     {
         "name": "check-platform-reqs --no-dev",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "check-platform-reqs-no-dev",
+            "check-platform-reqs-lock"
+        ],
+        "notes": "Compared with Composer by check-platform-reqs-no-dev and check-platform-reqs-lock."
     },
     {
         "name": "clear-cache --gc",
@@ -324,57 +338,101 @@
     {
         "name": "dump-autoload --apcu",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Compared with Composer through --apcu-prefix (dump-autoload-authoritative), which takes the same path."
     },
     {
         "name": "dump-autoload --apcu-prefix",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "dump-autoload-authoritative"
+        ],
+        "notes": "Compared with Composer by dump-autoload-authoritative."
     },
     {
         "name": "dump-autoload --classmap-authoritative",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "dump-autoload-authoritative"
+        ],
+        "notes": "Compared with Composer by dump-autoload-authoritative."
     },
     {
         "name": "dump-autoload --dev",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "dump-autoload-dev-after-no-dev",
+            "dump-autoload-dev-and-no-dev"
+        ],
+        "notes": "Compared with Composer by dump-autoload-dev-after-no-dev. With --no-dev it fails as in Composer (dump-autoload-dev-and-no-dev)."
     },
     {
         "name": "dump-autoload --dry-run",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "dump-autoload-dry-run"
+        ],
+        "notes": "Compared with Composer by dump-autoload-dry-run."
     },
     {
         "name": "dump-autoload --ignore-platform-req",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "dump-autoload-ignore-platform-req"
+        ],
+        "notes": "Shares install's platform filter for platform_check.php."
     },
     {
         "name": "dump-autoload --ignore-platform-reqs",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "dump-autoload-ignore-platform-reqs"
+        ],
+        "notes": "Shares install's platform filter for platform_check.php."
     },
     {
         "name": "dump-autoload --no-dev",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "dump-autoload-no-dev",
+            "dump-autoload-infers-no-dev"
+        ],
+        "notes": "Compared with Composer by dump-autoload-no-dev. Without either option the dump follows the last install (dump-autoload-infers-no-dev)."
     },
     {
         "name": "dump-autoload --optimize",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "dump-autoload-optimize"
+        ],
+        "notes": "Compared with Composer by dump-autoload-optimize."
     },
     {
         "name": "dump-autoload --strict-ambiguous",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "dump-autoload-strict-ambiguous"
+        ],
+        "notes": "Exits 2 on duplicate classes or path casings, also when the dump is reused (TestRepeatedDumpReportsTheSameResult)."
     },
     {
         "name": "dump-autoload --strict-psr",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "dump-autoload-strict-psr",
+            "dump-autoload-strict-psr-unoptimized"
+        ],
+        "notes": "Exits 1 on PSR violations, and fails without an optimized autoloader as Composer does (dump-autoload-strict-psr-unoptimized)."
     },
     {
         "name": "exec --list",
@@ -454,117 +512,169 @@
     {
         "name": "install --apcu-autoloader",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Turns on the APCu autoloader through the same path as --apcu-autoloader-prefix, which install-authoritative compares with Composer."
     },
     {
         "name": "install --apcu-autoloader-prefix",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "install-authoritative"
+        ],
+        "notes": "Compared with Composer by install-authoritative."
     },
     {
         "name": "install --audit",
-        "phase": 9,
-        "status": "missing"
+        "phase": 11,
+        "status": "missing",
+        "notes": "Rejected with an error until Pico runs audits (TestInstallRejectsScriptsAndPlugins)."
     },
     {
         "name": "install --audit-format",
-        "phase": 9,
-        "status": "missing"
+        "phase": 11,
+        "status": "missing",
+        "notes": "Only matters with --audit."
     },
     {
         "name": "install --classmap-authoritative",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "install-authoritative"
+        ],
+        "notes": "Compared with Composer by install-authoritative."
     },
     {
         "name": "install --dev",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Accepted with a deprecation warning, as in Composer (TestInstallMisuseMessages)."
     },
     {
         "name": "install --download-only",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "install-download-only"
+        ],
+        "notes": "Fetches every package into the store and leaves vendor/ alone (install-download-only)."
     },
     {
         "name": "install --dry-run",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "install-dry-run"
+        ],
+        "notes": "Compared with Composer by install-dry-run."
     },
     {
         "name": "install --ignore-platform-req",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "install-ignore-platform-req",
+            "install-platform-failure"
+        ],
+        "notes": "Filters the platform checks as Composer's Installer does, and COMPOSER_IGNORE_PLATFORM_REQ sets it with Composer's warning (TestInstallReadsOptionsFromTheEnvironment)."
     },
     {
         "name": "install --ignore-platform-reqs",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "install-ignore-platform-reqs",
+            "install-platform-failure"
+        ],
+        "notes": "Filters the platform checks as Composer's Installer does, and COMPOSER_IGNORE_PLATFORM_REQS sets it with Composer's warning."
     },
     {
         "name": "install --no-autoloader",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "install-no-autoloader"
+        ],
+        "notes": "Compared with Composer by install-no-autoloader."
     },
     {
         "name": "install --no-blocking",
-        "phase": 9,
-        "status": "missing"
+        "phase": 11,
+        "status": "missing",
+        "notes": "Accepted. Pico applies no block lists yet, so it changes nothing until the policy work."
     },
     {
         "name": "install --no-dev",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "install-no-dev-after-dev"
+        ],
+        "notes": "Compared with Composer by install-no-dev-after-dev. COMPOSER_NO_DEV sets it (TestInstallReadsOptionsFromTheEnvironment)."
     },
     {
         "name": "install --no-install",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Rejected with Composer's message (TestInstallMisuseMessages)."
     },
     {
         "name": "install --no-progress",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Accepted, and set by --no-ansi as in Composer. Pico draws no install progress bar to hide."
     },
     {
         "name": "install --no-security-blocking",
-        "phase": 9,
-        "status": "missing"
+        "phase": 11,
+        "status": "missing",
+        "notes": "Accepted. Pico applies no block lists yet, so it changes nothing until the policy work."
     },
     {
         "name": "install --no-suggest",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Accepted with a deprecation warning, as in Composer (TestInstallMisuseMessages)."
     },
     {
         "name": "install --optimize-autoloader",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Optimizes the autoloader through the same path as --classmap-authoritative, which install-authoritative compares with Composer."
     },
     {
         "name": "install --prefer-dist",
         "phase": 9,
-        "status": "missing"
+        "status": "partial",
+        "notes": "Chooses dist over source as DownloadManager does (TestInstallSourcesMatchComposer). Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12."
     },
     {
         "name": "install --prefer-install",
         "phase": 9,
-        "status": "missing"
+        "status": "partial",
+        "notes": "Chooses source or dist as DownloadManager does (TestInstallSourcesMatchComposer). Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12."
     },
     {
         "name": "install --prefer-source",
         "phase": 9,
-        "status": "missing"
+        "status": "partial",
+        "notes": "Installs git sources as DownloadManager chooses them (TestInstallSourcesMatchComposer). Mercurial, Subversion, Fossil and Perforce sources come in phase 12."
     },
     {
         "name": "install --strict-psr-autoloader",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "install-strict-psr-autoloader"
+        ],
+        "notes": "Exits 6 when PSR mappings are violated, and errors without an optimized autoloader as Composer does."
     },
     {
         "name": "install --verbose",
         "phase": 9,
-        "status": "missing"
+        "status": "partial",
+        "notes": "Shows the operations and details Composer's Installer shows at each level. Output is human text, not compared byte for byte (decision 0001)."
     },
     {
         "name": "licenses --format",
@@ -699,177 +809,267 @@
     {
         "name": "reinstall --apcu-autoloader",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Shares install's autoloader options, which install-authoritative compares with Composer."
     },
     {
         "name": "reinstall --apcu-autoloader-prefix",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Shares install's autoloader options, which install-authoritative compares with Composer."
     },
     {
         "name": "reinstall --classmap-authoritative",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Shares install's autoloader options, which install-authoritative compares with Composer."
     },
     {
         "name": "reinstall --ignore-platform-req",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "reinstall-ignore-platform-req"
+        ],
+        "notes": "Passed to the autoloader's platform check as install does."
     },
     {
         "name": "reinstall --ignore-platform-reqs",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "reinstall-ignore-platform-reqs"
+        ],
+        "notes": "Passed to the autoloader's platform check as install does."
     },
     {
         "name": "reinstall --no-autoloader",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "reinstall-no-autoloader"
+        ],
+        "notes": "Compared with Composer by reinstall-no-autoloader."
     },
     {
         "name": "reinstall --no-progress",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Accepted, and set by --no-ansi as in Composer. Pico draws no install progress bar to hide."
     },
     {
         "name": "reinstall --optimize-autoloader",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "reinstall-optimize"
+        ],
+        "notes": "Compared with Composer by reinstall-optimize."
     },
     {
         "name": "reinstall --prefer-dist",
         "phase": 9,
-        "status": "missing"
+        "status": "partial",
+        "notes": "Chooses source or dist as install does (TestInstallSourcesMatchComposer). Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12."
     },
     {
         "name": "reinstall --prefer-install",
         "phase": 9,
-        "status": "missing"
+        "status": "partial",
+        "notes": "Chooses source or dist as install does (TestInstallSourcesMatchComposer). Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12."
     },
     {
         "name": "reinstall --prefer-source",
         "phase": 9,
-        "status": "missing"
+        "status": "partial",
+        "notes": "Installs git sources as install does (TestInstallSourcesMatchComposer). Mercurial, Subversion, Fossil and Perforce sources come in phase 12."
     },
     {
         "name": "reinstall --type",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "reinstall-type",
+            "reinstall-type-unmatched",
+            "reinstall-names-and-type"
+        ],
+        "notes": "Exact types, a type nothing has, and the error with package names (reinstall-type, reinstall-type-unmatched, reinstall-names-and-type)."
     },
     {
         "name": "remove --apcu-autoloader",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Shares install's autoloader options (installOptions), which install-authoritative compares with Composer."
     },
     {
         "name": "remove --apcu-autoloader-prefix",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Shares install's autoloader options (installOptions), which install-authoritative compares with Composer."
     },
     {
         "name": "remove --audit-format",
-        "phase": 9,
-        "status": "missing"
+        "phase": 11,
+        "status": "missing",
+        "notes": "Only matters once Pico audits. Until then the update warns that it skipped the audit."
     },
     {
         "name": "remove --classmap-authoritative",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Shares install's autoloader options (installOptions), which install-authoritative compares with Composer."
     },
     {
         "name": "remove --dev",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "remove-dev",
+            "remove-from-other-section"
+        ],
+        "notes": "Removes from require-dev (remove-dev). Without it, a require-dev package stays unless confirmed interactively, and remove exits 2 (remove-from-other-section)."
     },
     {
         "name": "remove --dry-run",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "remove-dry-run"
+        ],
+        "notes": "Compared with Composer by remove-dry-run."
     },
     {
         "name": "remove --ignore-platform-req",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "remove-ignore-platform-req"
+        ],
+        "notes": "Shares install's platform filter."
     },
     {
         "name": "remove --ignore-platform-reqs",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "remove-ignore-platform-reqs"
+        ],
+        "notes": "Shares install's platform filter."
     },
     {
         "name": "remove --minimal-changes",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "remove-minimal-changes"
+        ],
+        "notes": "Passed to the update as update --minimal-changes is (selected-update)."
     },
     {
         "name": "remove --no-audit",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Pico cannot audit yet, so it only silences the warning that the audit was skipped, as for update."
     },
     {
         "name": "remove --no-blocking",
-        "phase": 9,
-        "status": "missing"
+        "phase": 11,
+        "status": "missing",
+        "notes": "Accepted. Pico applies no block lists yet, so it changes nothing until the phase 11 policy work."
     },
     {
         "name": "remove --no-cooldown",
-        "phase": 9,
-        "status": "missing"
+        "phase": 11,
+        "status": "missing",
+        "notes": "Accepted. Pico applies no cooldown yet, so it changes nothing until the phase 11 policy work."
     },
     {
         "name": "remove --no-install",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "remove-no-install"
+        ],
+        "notes": "Updates the lock and leaves vendor/ alone, so the package is still there and remove exits 2, as in Composer (remove-no-install)."
     },
     {
         "name": "remove --no-progress",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Accepted, and set by --no-ansi as in Composer. Pico draws no install progress bar to hide."
     },
     {
         "name": "remove --no-security-blocking",
-        "phase": 9,
-        "status": "missing"
+        "phase": 11,
+        "status": "missing",
+        "notes": "Accepted. Pico applies no block lists yet, so it changes nothing until the phase 11 policy work."
     },
     {
         "name": "remove --no-update",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "remove-no-update"
+        ],
+        "notes": "Compared with Composer by remove-no-update."
     },
     {
         "name": "remove --no-update-with-dependencies",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "remove-only-listed"
+        ],
+        "notes": "Keeps the removed package's dependencies locked (remove-only-listed)."
     },
     {
         "name": "remove --optimize-autoloader",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Shares install's autoloader options (installOptions), which install-authoritative compares with Composer."
     },
     {
         "name": "remove --unused",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "remove-unused",
+            "remove-unused-none"
+        ],
+        "notes": "Removes the locked packages nothing requires (remove-unused, remove-unused-none)."
     },
     {
         "name": "remove --update-no-dev",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "remove-update-no-dev"
+        ],
+        "notes": "Runs the update without dev packages, as require --update-no-dev does (require-update-no-dev)."
     },
     {
         "name": "remove --update-with-all-dependencies",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "remove-with-all-dependencies"
+        ],
+        "notes": "Passed to the solver as Request::UPDATE_LISTED_WITH_TRANSITIVE_DEPS."
     },
     {
         "name": "remove --update-with-dependencies",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Accepted with Composer's deprecation warning. It is the default."
     },
     {
         "name": "remove --with-all-dependencies",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "remove-with-all-dependencies"
+        ],
+        "notes": "Alias of --update-with-all-dependencies."
     },
     {
         "name": "repository --after",
@@ -899,152 +1099,232 @@
     {
         "name": "require --apcu-autoloader",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Shares install's autoloader options (installOptions), which install-authoritative compares with Composer."
     },
     {
         "name": "require --apcu-autoloader-prefix",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Shares install's autoloader options (installOptions), which install-authoritative compares with Composer."
     },
     {
         "name": "require --audit-format",
-        "phase": 9,
-        "status": "missing"
+        "phase": 11,
+        "status": "missing",
+        "notes": "Only matters once Pico audits. Until then the update warns that it skipped the audit."
     },
     {
         "name": "require --classmap-authoritative",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Shares install's autoloader options (installOptions), which install-authoritative compares with Composer."
     },
     {
         "name": "require --dev",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "require-dev",
+            "require-fixed-dev"
+        ],
+        "notes": "Compared with Composer by require-dev and require-fixed-dev."
     },
     {
         "name": "require --dry-run",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "require-dry-run"
+        ],
+        "notes": "Compared with Composer by require-dry-run."
     },
     {
         "name": "require --fixed",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "require-fixed-dev",
+            "require-fixed-library"
+        ],
+        "notes": "Writes the exact locked version (require-fixed-dev), and is refused for a library's require section (require-fixed-library)."
     },
     {
         "name": "require --ignore-platform-req",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "require-ignore-platform-req"
+        ],
+        "notes": "Shares install's platform filter."
     },
     {
         "name": "require --ignore-platform-reqs",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "require-ignore-platform-reqs"
+        ],
+        "notes": "Shares install's platform filter."
     },
     {
         "name": "require --minimal-changes",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "require-minimal-changes"
+        ],
+        "notes": "Passed to the update as update --minimal-changes is (selected-update)."
     },
     {
         "name": "require --no-audit",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Pico cannot audit yet, so it only silences the warning that the audit was skipped, as for update."
     },
     {
         "name": "require --no-blocking",
-        "phase": 9,
-        "status": "missing"
+        "phase": 11,
+        "status": "missing",
+        "notes": "Accepted. Pico applies no block lists yet, so it changes nothing until the phase 11 policy work."
     },
     {
         "name": "require --no-cooldown",
-        "phase": 9,
-        "status": "missing"
+        "phase": 11,
+        "status": "missing",
+        "notes": "Accepted. Pico applies no cooldown yet, so it changes nothing until the phase 11 policy work."
     },
     {
         "name": "require --no-install",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "require-no-install"
+        ],
+        "notes": "Passed to the update as update --no-install is (update-no-install)."
     },
     {
         "name": "require --no-progress",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Accepted, and set by --no-ansi as in Composer. Pico draws no install progress bar to hide."
     },
     {
         "name": "require --no-security-blocking",
-        "phase": 9,
-        "status": "missing"
+        "phase": 11,
+        "status": "missing",
+        "notes": "Accepted. Pico applies no block lists yet, so it changes nothing until the phase 11 policy work."
     },
     {
         "name": "require --no-suggest",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Accepted with Composer's deprecation warning."
     },
     {
         "name": "require --no-update",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "require-no-update"
+        ],
+        "notes": "Picks the constraint at once and only edits composer.json (require-no-update)."
     },
     {
         "name": "require --optimize-autoloader",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Shares install's autoloader options (installOptions), which install-authoritative compares with Composer."
     },
     {
         "name": "require --prefer-dist",
         "phase": 9,
-        "status": "missing"
+        "status": "partial",
+        "notes": "Shares install's choice of dist or source. Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12."
     },
     {
         "name": "require --prefer-install",
         "phase": 9,
-        "status": "missing"
+        "status": "partial",
+        "notes": "Shares install's choice of dist or source. Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12."
     },
     {
         "name": "require --prefer-lowest",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "require-prefer-lowest"
+        ],
+        "notes": "Passed to the update as update --prefer-lowest is (update-prefer-lowest)."
     },
     {
         "name": "require --prefer-source",
         "phase": 9,
-        "status": "missing"
+        "status": "partial",
+        "notes": "Shares install's choice of dist or source. Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12."
     },
     {
         "name": "require --prefer-stable",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "require-prefer-stable"
+        ],
+        "notes": "Passed to the solver policy and the lock as Composer does."
     },
     {
         "name": "require --sort-packages",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "require-sort-packages"
+        ],
+        "notes": "Compared with Composer by require-sort-packages."
     },
     {
         "name": "require --update-no-dev",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "require-update-no-dev"
+        ],
+        "notes": "Compared with Composer by require-update-no-dev."
     },
     {
         "name": "require --update-with-all-dependencies",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "require-with-all-dependencies"
+        ],
+        "notes": "Passed to the solver as Request::UPDATE_LISTED_WITH_TRANSITIVE_DEPS."
     },
     {
         "name": "require --update-with-dependencies",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "require-with-dependencies"
+        ],
+        "notes": "Passed to the solver as Request::UPDATE_LISTED_WITH_TRANSITIVE_DEPS_NO_ROOT_REQUIRE."
     },
     {
         "name": "require --with-all-dependencies",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "require-with-all-dependencies"
+        ],
+        "notes": "Alias of --update-with-all-dependencies."
     },
     {
         "name": "require --with-dependencies",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "require-with-dependencies"
+        ],
+        "notes": "Alias of --update-with-dependencies."
     },
     {
         "name": "run-script --dev",
@@ -1143,118 +1423,191 @@
     },
     {
         "name": "show --all",
-        "phase": 9,
-        "status": "missing"
+        "phase": 12,
+        "status": "missing",
+        "notes": "Rejected with an error until Pico reads remote package metadata (TestShowRejectsRemoteModes)."
     },
     {
         "name": "show --available",
-        "phase": 9,
-        "status": "missing"
+        "phase": 12,
+        "status": "missing",
+        "notes": "Rejected with an error until Pico reads remote package metadata (TestShowRejectsRemoteModes)."
     },
     {
         "name": "show --cooldown-period",
-        "phase": 9,
-        "status": "missing"
+        "phase": 12,
+        "status": "missing",
+        "notes": "Accepted, but only changes anything with --latest or --outdated, which Pico rejects until phase 12."
     },
     {
         "name": "show --direct",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "show-direct"
+        ],
+        "notes": "Compared with Composer by show-direct."
     },
     {
         "name": "show --format",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "show-json",
+            "show-package-json",
+            "show-tree-json",
+            "show-self-json",
+            "show-platform-json"
+        ],
+        "notes": "Compared with Composer by show-json, show-package-json, show-tree-json, show-self-json and show-platform-json."
     },
     {
         "name": "show --ignore",
-        "phase": 9,
-        "status": "missing"
+        "phase": 12,
+        "status": "partial",
+        "cases": [
+            "show-installed"
+        ],
+        "notes": "Warns that it only works with --outdated, as Composer does (show-installed). Accepted, but only changes anything with --latest or --outdated, which Pico rejects until phase 12."
     },
     {
         "name": "show --ignore-platform-req",
-        "phase": 9,
-        "status": "missing"
+        "phase": 12,
+        "status": "missing",
+        "notes": "Accepted, but only changes anything with --latest or --outdated, which Pico rejects until phase 12."
     },
     {
         "name": "show --ignore-platform-reqs",
-        "phase": 9,
-        "status": "missing"
+        "phase": 12,
+        "status": "missing",
+        "notes": "Accepted, but only changes anything with --latest or --outdated, which Pico rejects until phase 12."
     },
     {
         "name": "show --installed",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "show-installed"
+        ],
+        "notes": "Warns that it is deprecated, as Composer does (show-installed)."
     },
     {
         "name": "show --latest",
-        "phase": 9,
-        "status": "missing"
+        "phase": 12,
+        "status": "missing",
+        "notes": "Rejected with an error until Pico reads remote package metadata (TestShowRejectsRemoteModes)."
     },
     {
         "name": "show --locked",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "show-locked",
+            "show-locked-without-lock"
+        ],
+        "notes": "Compared with Composer by show-locked and show-locked-without-lock. Reads pico.lock without composer.lock (TestShowLockedReadsPicoLock)."
     },
     {
         "name": "show --major-only",
-        "phase": 9,
-        "status": "missing"
+        "phase": 12,
+        "status": "partial",
+        "notes": "Fails with another of --major-only, --minor-only or --patch-only, as Composer does. Accepted, but only changes anything with --latest or --outdated, which Pico rejects until phase 12."
     },
     {
         "name": "show --minor-only",
-        "phase": 9,
-        "status": "missing"
+        "phase": 12,
+        "status": "partial",
+        "notes": "Fails with another of --major-only, --minor-only or --patch-only, as Composer does. Accepted, but only changes anything with --latest or --outdated, which Pico rejects until phase 12."
     },
     {
         "name": "show --name-only",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "show-name-only",
+            "show-strict"
+        ],
+        "notes": "Compared with Composer by show-name-only and show-strict."
     },
     {
         "name": "show --no-dev",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "show-name-only"
+        ],
+        "notes": "Compared with Composer by show-name-only."
     },
     {
         "name": "show --outdated",
-        "phase": 9,
-        "status": "missing"
+        "phase": 12,
+        "status": "missing",
+        "notes": "Rejected with an error until Pico reads remote package metadata (TestShowRejectsRemoteModes)."
     },
     {
         "name": "show --patch-only",
-        "phase": 9,
-        "status": "missing"
+        "phase": 12,
+        "status": "partial",
+        "notes": "Fails with another of --major-only, --minor-only or --patch-only, as Composer does. Accepted, but only changes anything with --latest or --outdated, which Pico rejects until phase 12."
     },
     {
         "name": "show --path",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "show-path",
+            "show-after-install"
+        ],
+        "notes": "Compared with Composer by show-path and show-after-install. Prints null for a missing folder where Composer stops with a TypeError (TestShowPathOfMissingFolder)."
     },
     {
         "name": "show --platform",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "show-platform",
+            "show-platform-json"
+        ],
+        "notes": "Compared with Composer by show-platform and show-platform-json, with config.platform applied."
     },
     {
         "name": "show --self",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "show-self",
+            "show-self-json",
+            "show-locked"
+        ],
+        "notes": "Compared with Composer by show-self, show-self-json and show-locked."
     },
     {
         "name": "show --sort-by-age",
-        "phase": 9,
-        "status": "missing"
+        "phase": 12,
+        "status": "partial",
+        "cases": [
+            "show-sort-by-age"
+        ],
+        "notes": "Sorts by release date as Composer does (show-sort-by-age). The age column needs --latest, which Pico rejects until phase 12."
     },
     {
         "name": "show --strict",
-        "phase": 9,
-        "status": "missing"
+        "phase": 12,
+        "status": "partial",
+        "cases": [
+            "show-strict"
+        ],
+        "notes": "Exits 1 when it lists packages, as Composer does without a latest version (show-strict). With --outdated it waits for phase 12."
     },
     {
         "name": "show --tree",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "show-tree",
+            "show-tree-json"
+        ],
+        "notes": "Compared with Composer by show-tree and show-tree-json, cycles included."
     },
     {
         "name": "status --verbose",
@@ -1289,213 +1642,321 @@
     {
         "name": "update --apcu-autoloader",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Shares install's autoloader options (installOptions), which install-authoritative compares with Composer."
     },
     {
         "name": "update --apcu-autoloader-prefix",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Shares install's autoloader options (installOptions), which install-authoritative compares with Composer."
     },
     {
         "name": "update --audit-format",
-        "phase": 9,
-        "status": "missing"
+        "phase": 11,
+        "status": "missing",
+        "notes": "Only matters once Pico audits. Until then update warns that it skipped the audit (TestUpdateWarnsThatItDidNotAudit)."
     },
     {
         "name": "update --bump-after-update",
-        "phase": 9,
-        "status": "missing"
+        "phase": 12,
+        "status": "missing",
+        "notes": "Rejected with an error before any change until the bump command exists (TestUpdateRejectsWhatItCannotDoYet)."
     },
     {
         "name": "update --classmap-authoritative",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Shares install's autoloader options (installOptions), which install-authoritative compares with Composer."
     },
     {
         "name": "update --dev",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Accepted with Composer's deprecation warning."
     },
     {
         "name": "update --dry-run",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "update-dry-run"
+        ],
+        "notes": "Compared with Composer by update-dry-run."
     },
     {
         "name": "update --ignore-platform-req",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "update-ignore-platform-req",
+            "update-platform-failure"
+        ],
+        "notes": "Shares install's platform filter."
     },
     {
         "name": "update --ignore-platform-reqs",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "update-ignore-platform-reqs",
+            "update-platform-failure"
+        ],
+        "notes": "Shares install's platform filter."
     },
     {
         "name": "update --interactive",
-        "phase": 9,
-        "status": "missing"
+        "phase": 12,
+        "status": "missing",
+        "notes": "Rejected with an error before any change until Pico has the interactive package picker (TestUpdateRejectsWhatItCannotDoYet)."
     },
     {
         "name": "update --lock",
         "phase": 9,
-        "status": "missing",
+        "status": "done",
         "cases": [
             "locked-install",
-            "selected-update"
-        ]
+            "selected-update",
+            "update-lock-only",
+            "update-mirrors-with-packages"
+        ],
+        "notes": "Refreshes the lock hash and metadata without changing versions (update-lock-only). Listing packages with lock, nothing or mirrors is rejected as in Composer (update-mirrors-with-packages)."
     },
     {
         "name": "update --minimal-changes",
         "phase": 9,
-        "status": "missing",
+        "status": "done",
         "cases": [
             "selected-update"
-        ]
+        ],
+        "notes": "Compared with Composer by selected-update."
     },
     {
         "name": "update --no-audit",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Pico cannot audit yet, so it only silences the warning that the audit was skipped (TestUpdateWarnsThatItDidNotAudit)."
     },
     {
         "name": "update --no-autoloader",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Shares install's option, which install-no-autoloader compares with Composer."
     },
     {
         "name": "update --no-blocking",
-        "phase": 9,
-        "status": "missing"
+        "phase": 11,
+        "status": "missing",
+        "notes": "Accepted. Pico applies no block lists yet, so it changes nothing until the phase 11 policy work."
     },
     {
         "name": "update --no-cooldown",
-        "phase": 9,
-        "status": "missing"
+        "phase": 11,
+        "status": "missing",
+        "notes": "Accepted. Pico applies no cooldown yet, so it changes nothing until the phase 11 policy work."
     },
     {
         "name": "update --no-dev",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "update-no-dev"
+        ],
+        "notes": "Locks dev packages and leaves them uninstalled (update-no-dev)."
     },
     {
         "name": "update --no-install",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "update-no-install"
+        ],
+        "notes": "Writes the lock files and leaves vendor/ alone (update-no-install)."
     },
     {
         "name": "update --no-progress",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Accepted, and set by --no-ansi as in Composer. Pico draws no install progress bar to hide."
     },
     {
         "name": "update --no-security-blocking",
-        "phase": 9,
-        "status": "missing"
+        "phase": 11,
+        "status": "missing",
+        "notes": "Accepted. Pico applies no block lists yet, so it changes nothing until the phase 11 policy work."
     },
     {
         "name": "update --no-suggest",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Accepted with Composer's deprecation warning."
     },
     {
         "name": "update --optimize-autoloader",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Shares install's autoloader options (installOptions), which install-authoritative compares with Composer."
     },
     {
         "name": "update --patch-only",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "update-patch-only"
+        ],
+        "notes": "Compared with Composer by update-patch-only."
     },
     {
         "name": "update --prefer-dist",
         "phase": 9,
-        "status": "missing"
+        "status": "partial",
+        "notes": "Shares install's choice of dist or source. Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12."
     },
     {
         "name": "update --prefer-install",
         "phase": 9,
-        "status": "missing"
+        "status": "partial",
+        "notes": "Shares install's choice of dist or source. Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12."
     },
     {
         "name": "update --prefer-lowest",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "update-prefer-lowest"
+        ],
+        "notes": "Compared with Composer by update-prefer-lowest."
     },
     {
         "name": "update --prefer-source",
         "phase": 9,
-        "status": "missing"
+        "status": "partial",
+        "notes": "Shares install's choice of dist or source. Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12."
     },
     {
         "name": "update --prefer-stable",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "update-prefer-stable"
+        ],
+        "notes": "Passed to the solver policy and the lock as Composer does."
     },
     {
         "name": "update --root-reqs",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "update-root-reqs"
+        ],
+        "notes": "Compared with Composer by update-root-reqs."
     },
     {
         "name": "update --strict-psr-autoloader",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "update-strict-psr-autoloader"
+        ],
+        "notes": "Shares install's option: exits 6 on PSR violations."
     },
     {
         "name": "update --verbose",
         "phase": 9,
-        "status": "missing"
+        "status": "partial",
+        "notes": "Shows the operations and details Composer's Installer shows at each level. Output is human text, not compared byte for byte (decision 0001)."
     },
     {
         "name": "update --with",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "update-with-constraint",
+            "update-shorthand-constraint",
+            "update-with-conflict"
+        ],
+        "notes": "Compared with Composer by update-with-constraint, update-shorthand-constraint and update-with-conflict."
     },
     {
         "name": "update --with-all-dependencies",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "update-with-all-dependencies"
+        ],
+        "notes": "Passed to the solver as Request::UPDATE_LISTED_WITH_TRANSITIVE_DEPS. The solver side is tested in phase 6."
     },
     {
         "name": "update --with-dependencies",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "update-with-dependencies"
+        ],
+        "notes": "Compared with Composer by update-with-dependencies."
     },
     {
         "name": "validate --check-lock",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "validate-check-lock"
+        ],
+        "notes": "Compared with Composer by validate-check-lock."
     },
     {
         "name": "validate --no-check-all",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "validate-no-check-all"
+        ],
+        "notes": "Compared with Composer by validate-no-check-all."
     },
     {
         "name": "validate --no-check-lock",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "validate-no-check-lock"
+        ],
+        "notes": "Compared with Composer by validate-no-check-lock."
     },
     {
         "name": "validate --no-check-publish",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "validate-no-check-publish"
+        ],
+        "notes": "Compared with Composer by validate-no-check-publish."
     },
     {
         "name": "validate --no-check-version",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "validate-no-check-all"
+        ],
+        "notes": "Compared with Composer by validate-no-check-all."
     },
     {
         "name": "validate --strict",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "validate-warnings-strict",
+            "validate-no-check-lock"
+        ],
+        "notes": "Compared with Composer by validate-warnings-strict and validate-no-check-lock."
     },
     {
         "name": "validate --with-dependencies",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "validate-with-dependencies"
+        ],
+        "notes": "Compared with Composer by validate-with-dependencies."
     }
 ]

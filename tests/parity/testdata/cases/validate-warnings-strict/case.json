@@ -1,0 +1,7 @@
+{
+    "description": "--strict turns warnings into exit code 1.",
+    "pico": true,
+    "compare_output": true,
+    "run": ["validate", "--strict"],
+    "expect": {"exit_code": 1}
+}

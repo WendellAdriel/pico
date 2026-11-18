@@ -1,0 +1,8 @@
+{
+    "description": "Package names and --type together fail.",
+    "fixture": "app",
+    "pico": true,
+    "setup": [["update"]],
+    "run": ["reinstall", "acme/lib", "--type=library"],
+    "expect": {"exit_code": 1}
+}

@@ -1,0 +1,10 @@
+{
+    "description": "An update that needs a PHP version and extension the platform lacks fails.",
+    "pico": true,
+    "run": [
+        "update"
+    ],
+    "expect": {
+        "exit_code": 2
+    }
+}

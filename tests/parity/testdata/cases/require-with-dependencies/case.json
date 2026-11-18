@@ -1,0 +1,19 @@
+{
+    "description": "-w also updates the new requirement's dependencies that are not root requirements.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [
+        [
+            "update",
+            "--prefer-lowest"
+        ]
+    ],
+    "run": [
+        "require",
+        "acme/lib:^1.1",
+        "-w"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

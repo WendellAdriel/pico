@@ -1,0 +1,7 @@
+{
+    "description": "Warnings from ConfigValidator and the loader's constraint checks exit 0.",
+    "pico": true,
+    "compare_output": true,
+    "run": ["validate"],
+    "expect": {"exit_code": 0}
+}

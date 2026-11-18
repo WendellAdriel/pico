@@ -1,5 +1,6 @@
 {
     "description": "Update fails with exit code 2 and writes nothing when the requirements conflict.",
+    "pico": true,
     "run": ["update"],
     "expect": {
         "exit_code": 2,

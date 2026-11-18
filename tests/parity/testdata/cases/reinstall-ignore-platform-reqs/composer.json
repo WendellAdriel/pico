@@ -1,0 +1,33 @@
+{
+    "name": "acme/app",
+    "repositories": [
+        {
+            "packagist.org": false
+        },
+        {
+            "type": "package",
+            "package": [
+                {
+                    "name": "acme/shim",
+                    "version": "1.0.0",
+                    "type": "metapackage",
+                    "require": {
+                        "php": ">=99",
+                        "ext-fake": "^1.0"
+                    }
+                },
+                {
+                    "name": "acme/other",
+                    "version": "1.0.0",
+                    "type": "metapackage"
+                }
+            ]
+        }
+    ],
+    "require": {
+        "acme/shim": "^1.0",
+        "acme/other": "^1.0",
+        "ext-fake": "^1.0",
+        "php": ">=99"
+    }
+}

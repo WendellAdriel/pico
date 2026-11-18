@@ -1,0 +1,8 @@
+{
+    "description": "require without a constraint locks the newest version and writes the recommended constraint.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update"], ["remove", "--dev", "acme/tool"]],
+    "run": ["require", "acme/tool"],
+    "expect": {"exit_code": 0, "locked": {"acme/lib": "1.1.0", "acme/dep": "1.1.0", "acme/tool": "1.1.0"}, "files": ["vendor/acme/tool"]}
+}

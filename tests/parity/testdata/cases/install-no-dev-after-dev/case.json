@@ -1,0 +1,9 @@
+{
+    "description": "Installing again with --no-dev removes the dev packages and their autoload entries.",
+    "fixture": "app",
+    "pico": true,
+    "setup": [["update", "--no-install"]],
+    "before": [["install"]],
+    "run": ["install", "--no-dev"],
+    "expect": {"exit_code": 0, "installed": {"acme/lib": "1.0.0", "acme/helper": "1.0.0"}, "absent": ["vendor/acme/tool"]}
+}

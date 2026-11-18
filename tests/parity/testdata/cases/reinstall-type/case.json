@@ -1,0 +1,8 @@
+{
+    "description": "--type reinstalls the installed packages of that type.",
+    "fixture": "app",
+    "pico": true,
+    "setup": [["update"]],
+    "run": ["reinstall", "--type=library"],
+    "expect": {"exit_code": 0}
+}

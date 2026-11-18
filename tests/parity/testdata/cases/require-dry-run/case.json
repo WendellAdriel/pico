@@ -1,0 +1,8 @@
+{
+    "description": "--dry-run shows the update and leaves every file alone.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update"], ["remove", "--dev", "acme/tool"]],
+    "run": ["require", "acme/tool", "--dry-run"],
+    "expect": {"exit_code": 0, "absent": ["vendor/acme/tool"]}
+}

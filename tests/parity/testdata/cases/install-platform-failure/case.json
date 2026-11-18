@@ -1,0 +1,17 @@
+{
+    "description": "An install whose lock needs a PHP version and extension the platform lacks fails the platform check.",
+    "pico": true,
+    "setup": [
+        [
+            "update",
+            "--ignore-platform-reqs",
+            "--no-install"
+        ]
+    ],
+    "run": [
+        "install"
+    ],
+    "expect": {
+        "exit_code": 2
+    }
+}

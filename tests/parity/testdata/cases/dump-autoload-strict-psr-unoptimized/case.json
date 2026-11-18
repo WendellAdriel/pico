@@ -1,0 +1,8 @@
+{
+    "description": "--strict-psr needs an optimized autoloader.",
+    "fixture": "app",
+    "pico": true,
+    "setup": [["update"]],
+    "run": ["dump-autoload", "--strict-psr"],
+    "expect": {"exit_code": 1}
+}

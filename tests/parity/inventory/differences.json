@@ -67,8 +67,8 @@
     },
     {
         "behavior": "File modes of extracted packages",
-        "composer": "Keeps each tar and phar entry's permission bits, so a 0600 file stays 0600. Zip files keep their modes when `unzip` extracts them.",
-        "pico": "Writes every package file as 0644, or 0755 when any execute bit is set, whatever the archive type. The store keeps only the execute bit.",
+        "composer": "Keeps each tar and phar entry's permission bits, so a 0600 file stays 0600. Zip files keep their modes when `unzip` extracts them, and get 0666 minus the umask when PHP's zip extension does.",
+        "pico": "Writes every package file as 0644, or 0755 when any execute bit is set, whatever the archive type and umask. The store keeps only the execute bit.",
         "decision": "0010"
     },
     {
@@ -92,5 +92,81 @@
         "behavior": "A failed install operation",
         "composer": "Stops at the failing operation. The package can be left half installed, and `installed.json` lists the operations done so far.",
         "pico": "Stages dist and path packages and journals every move. A failed operation restores the previous package, and the next run keeps an interrupted operation `installed.json` already records and rolls back any other. Git source updates run in place, as in Composer. A rollback does not restore removed bin proxies. Script side effects are not rolled back."
+    },
+    {
+        "behavior": "A patch that does not apply",
+        "composer": "composer-patches throws after the package is extracted. The package stays in `vendor/` with the patches before the failing one applied, and `installed.json` records it, so the next install has nothing to do.",
+        "pico": "Applies patches before the package moves into `vendor/`. The error names the patch and the package, and the previous version, or nothing, stays installed."
+    },
+    {
+        "behavior": "`install --frozen`",
+        "composer": "Has no `--frozen` option.",
+        "pico": "Adds `--frozen` for CI. It never writes `pico.lock` or `composer.lock`, and exits 4 (Composer's code for an invalid lock file) when there is no `pico.lock`, when `composer.lock` changed after it, or when the lock is out of date with `composer.json`. Missing integrity values stay missing, and present ones are still checked. Help and list output show the option in every format.",
+        "decision": "0002"
+    },
+    {
+        "behavior": "Security audit after `update`, `require` and `remove`",
+        "composer": "Audits the locked packages after every update, including the ones require and remove run, unless `--no-audit` or `COMPOSER_NO_AUDIT` is set.",
+        "pico": "Cannot audit until the policy work. `update`, `require` and `remove` print a warning that they skipped the audit, which `--no-audit` or `COMPOSER_NO_AUDIT` silences. `install --audit` fails instead, because there the audit was asked for."
+    },
+    {
+        "behavior": "`pico add`",
+        "composer": "Has no `add` command or alias.",
+        "pico": "`add` is an alias of `require`. Help and list output show it after `r` in every format."
+    },
+    {
+        "behavior": "Patches from cweagans/composer-patches",
+        "composer": "The plugin patches packages as it installs or updates them, from `patches.lock.json` once that file exists. A changed definition or patch file takes effect only after `composer patches-relock` and `composer patches-repatch`, which reinstall every patched package. Without the plugin, nothing is patched.",
+        "pico": "Applies the same patches itself, with the plugin's git patchers, and writes the same `patches.lock.json`. When a definition or a local patch file changes, it rewrites `patches.lock.json` and patches again only the packages whose patches changed. It applies patches whether or not the plugin is installed, and none with `--no-plugins`. Patched packages are private copies in every store mode, so a patch never reaches the store or another project."
+    },
+    {
+        "behavior": "composer-patches features Pico does not have",
+        "composer": "The plugin has the `patches-relock`, `patches-repatch` and `patches-doctor` commands and a FreeformPatcher, patches path packages, and loads resolvers, downloaders and patchers from other plugins. Version 1.x reads another configuration.",
+        "pico": "Applies patches with `git apply` only and leaves path packages unpatched. The plugin's commands and other plugins' extensions are not available, and composer-patches 1.x stops the install as an unsupported plugin."
+    },
+    {
+        "behavior": "`pico patch` and `pico patch-commit`",
+        "composer": "Has no such commands.",
+        "pico": "`patch` copies an installed package into `vendor/.pico/patch` to edit. `patch-commit` writes the edits to `patches/<vendor>-<name>.patch`, adds that file to `patches.json`, which composer-patches also reads, and reinstalls the package with it."
+    },
+    {
+        "behavior": "`require` without package names",
+        "composer": "Asks for packages to search for when interactive.",
+        "pico": "Fails with an error when interactive, until Pico has the package picker. Without interaction it runs the update with no new requirement, as Composer does."
+    },
+    {
+        "behavior": "`require` and `remove` stopped by scripts",
+        "composer": "Runs the scripts.",
+        "pico": "Stops before the update, as `update` does, and restores `composer.json` and the lock files as Composer does after a failed update. Run with `--no-scripts` to go on without them."
+    },
+    {
+        "behavior": "`dump-autoload` with autoload scripts or plugins",
+        "composer": "Runs `pre-autoload-dump` and `post-autoload-dump` scripts and loads installed plugins.",
+        "pico": "Stops before writing until it can run them. `--no-scripts` and `--no-plugins` let it go on, and a plugin that `allow-plugins` disables does not stop it."
+    },
+    {
+        "behavior": "`validate`, `check-platform-reqs` and `show` with installed plugins",
+        "composer": "Loads the plugins, which can listen to the command and change its exit code, or install packages at other paths.",
+        "pico": "Runs without loading them, so their command listeners do not run and `show` gives the standard install paths."
+    },
+    {
+        "behavior": "A `time` value PHP's DateTime reads and Pico does not",
+        "composer": "Reads every format PHP's DateTime accepts, and reports the others as invalid.",
+        "pico": "Reads RFC 3339 and the common `Y-m-d H:i:s` forms. Any other value gets no error, and the license check treats the release date as unknown."
+    },
+    {
+        "behavior": "`validate` on values of the wrong type, such as a numeric license",
+        "composer": "Stops with a PHP TypeError.",
+        "pico": "Skips the value in its own checks. The schema errors still report it."
+    },
+    {
+        "behavior": "`show --path` for a package whose folder is missing",
+        "composer": "Stops with a TypeError from `strtok()`.",
+        "pico": "Prints `null` for that package in the list (`false` in JSON), and the name with an empty path for one package."
+    },
+    {
+        "behavior": "Install progress in a terminal",
+        "composer": "Draws a progress bar while it downloads and installs more than one package, unless CI is set or the output is debug, and reports the percentage to terminals that support OSC 9;4.",
+        "pico": "Prints each operation on its own line and draws no progress bar, so the OSC 9;4 indicator only shows when the command waits for an answer or fails."
     }
 ]

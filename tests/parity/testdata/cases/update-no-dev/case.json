@@ -1,0 +1,7 @@
+{
+    "description": "--no-dev still locks dev packages but does not install them.",
+    "fixture": "versions",
+    "pico": true,
+    "run": ["update", "--no-dev"],
+    "expect": {"exit_code": 0, "locked_dev": {"acme/tool": "1.1.0"}, "absent": ["vendor/acme/tool"]}
+}

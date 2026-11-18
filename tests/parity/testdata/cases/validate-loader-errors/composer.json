@@ -1,0 +1,6 @@
+{
+    "name": "con/app",
+    "description": "An app",
+    "license": "Apache 2",
+    "repositories": [{"packagist.org": false}]
+}

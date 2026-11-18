@@ -1,0 +1,13 @@
+{
+    "description": "require skips only the named platform requirements.",
+    "pico": true,
+    "run": [
+        "require",
+        "acme/other:^1.0",
+        "--ignore-platform-req=php",
+        "--ignore-platform-req=ext-fake"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

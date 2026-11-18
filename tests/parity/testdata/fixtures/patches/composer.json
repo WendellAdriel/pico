@@ -1,0 +1,108 @@
+{
+    "name": "acme/app",
+    "repositories": [
+        {
+            "packagist.org": false
+        },
+        {
+            "type": "package",
+            "package": [
+                {
+                    "name": "acme/lib",
+                    "version": "1.0.0",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/acme-lib-1.0.0.zip"
+                    },
+                    "require": {
+                        "acme/tool": "^1.0"
+                    },
+                    "autoload": {
+                        "psr-4": {
+                            "Acme\\Lib\\": "src/"
+                        }
+                    },
+                    "extra": {
+                        "patches": {
+                            "acme/tool": {
+                                "Mark the tool": "patches/tool.patch"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "acme/tool",
+                    "version": "1.0.0",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/acme-tool-1.0.0.zip"
+                    }
+                },
+                {
+                    "name": "cweagans/composer-configurable-plugin",
+                    "version": "2.0.0",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/cweagans-composer-configurable-plugin-2.0.0.zip"
+                    },
+                    "require": {
+                        "php": ">=8.0.0"
+                    },
+                    "type": "library",
+                    "autoload": {
+                        "psr-4": {
+                            "cweagans\\Composer\\": "src"
+                        }
+                    },
+                    "license": [
+                        "BSD-3-Clause"
+                    ]
+                },
+                {
+                    "name": "cweagans/composer-patches",
+                    "version": "2.0.0",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/cweagans-composer-patches-2.0.0.zip"
+                    },
+                    "require": {
+                        "composer-plugin-api": "^2.0",
+                        "cweagans/composer-configurable-plugin": "^2.0",
+                        "ext-json": "*",
+                        "php": ">=8.0.0"
+                    },
+                    "type": "composer-plugin",
+                    "extra": {
+                        "class": "cweagans\\Composer\\Plugin\\Patches",
+                        "plugin-modifies-downloads": true,
+                        "plugin-modifies-install-path": true
+                    },
+                    "autoload": {
+                        "psr-4": {
+                            "cweagans\\Composer\\": "src"
+                        }
+                    },
+                    "license": [
+                        "BSD-3-Clause"
+                    ]
+                }
+            ]
+        }
+    ],
+    "require": {
+        "acme/lib": "^1.0",
+        "cweagans/composer-patches": "2.0.0"
+    },
+    "config": {
+        "allow-plugins": {
+            "cweagans/composer-patches": true
+        }
+    },
+    "extra": {
+        "patches": {
+            "acme/lib": {
+                "Retitle the README": "patches/lib.patch"
+            }
+        }
+    }
+}

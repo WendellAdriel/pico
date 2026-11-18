@@ -1,0 +1,8 @@
+{
+    "description": "A reinstall keeps the dev mode of the last install.",
+    "fixture": "app",
+    "pico": true,
+    "setup": [["update"], ["install", "--no-dev"]],
+    "run": ["reinstall", "acme/lib"],
+    "expect": {"exit_code": 0}
+}

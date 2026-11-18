@@ -1,0 +1,9 @@
+{
+    "description": "--locked with --self lists the locked packages and the root package.",
+    "fixture": "show",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--locked", "--self"],
+    "expect": {"exit_code": 0}
+}

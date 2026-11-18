@@ -1,0 +1,8 @@
+{
+    "description": "--dev and --no-dev together fail.",
+    "fixture": "app",
+    "pico": true,
+    "setup": [["update"]],
+    "run": ["dump-autoload", "--dev", "--no-dev"],
+    "expect": {"exit_code": 1}
+}

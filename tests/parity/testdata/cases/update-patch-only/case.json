@@ -1,0 +1,8 @@
+{
+    "description": "--patch-only keeps every locked package within its current minor version.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update", "--prefer-lowest"]],
+    "run": ["update", "--patch-only"],
+    "expect": {"exit_code": 0, "locked": {"acme/lib": "1.0.1", "acme/dep": "1.0.1"}, "locked_dev": {"acme/tool": "1.0.0"}}
+}

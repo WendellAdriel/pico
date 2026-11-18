@@ -1,0 +1,9 @@
+{
+    "description": "--format=json shows the details of one package as JSON.",
+    "fixture": "show",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "acme/lib", "--format=json"],
+    "expect": {"exit_code": 0}
+}

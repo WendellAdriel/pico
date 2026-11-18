@@ -1,0 +1,7 @@
+{
+    "description": "A missing description and an unknown key are publish errors, which exit with code 2.",
+    "pico": true,
+    "compare_output": true,
+    "run": ["validate"],
+    "expect": {"exit_code": 2}
+}

@@ -1,0 +1,9 @@
+{
+    "description": "--sort-by-age puts the packages without a release date first.",
+    "fixture": "show",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--sort-by-age"],
+    "expect": {"exit_code": 0}
+}

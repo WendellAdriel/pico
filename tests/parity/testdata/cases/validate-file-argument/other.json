@@ -1,0 +1,8 @@
+{
+    "name": "acme/app",
+    "description": "An app",
+    "license": "Apache 2",
+    "repositories": [{"packagist.org": false}],
+    "bin": ["../tool", "ok"],
+    "require": {"acme/lib": "1.0.0"}
+}

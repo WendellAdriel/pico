@@ -1,0 +1,7 @@
+{
+    "description": "--locked needs a lock file.",
+    "fixture": "show",
+    "pico": true,
+    "run": ["show", "--locked"],
+    "expect": {"exit_code": 1}
+}

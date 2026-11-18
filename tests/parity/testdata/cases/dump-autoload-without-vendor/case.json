@@ -1,0 +1,8 @@
+{
+    "description": "Without an install, the autoloader holds the root package's rules only.",
+    "fixture": "app",
+    "pico": true,
+    "setup": [["config", "autoloader-suffix", "Fixed"]],
+    "run": ["dump-autoload"],
+    "expect": {"exit_code": 0, "files": ["vendor/autoload.php"]}
+}

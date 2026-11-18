@@ -1,0 +1,8 @@
+{
+    "description": "A partial update changes only the listed package, so its locked dependency holds it back.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update", "--prefer-lowest"]],
+    "run": ["update", "acme/lib"],
+    "expect": {"exit_code": 0, "locked": {"acme/lib": "1.0.1", "acme/dep": "1.0.0"}, "locked_dev": {"acme/tool": "1.0.0"}}
+}

@@ -1,0 +1,13 @@
+{
+    "description": "--prefer-stable is recorded in the lock.",
+    "fixture": "versions",
+    "pico": true,
+    "run": [
+        "require",
+        "acme/dep:^1.0",
+        "--prefer-stable"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

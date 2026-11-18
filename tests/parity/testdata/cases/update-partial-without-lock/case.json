@@ -1,0 +1,7 @@
+{
+    "description": "A partial update without a lock fails with code 3.",
+    "fixture": "versions",
+    "pico": true,
+    "run": ["update", "acme/lib"],
+    "expect": {"exit_code": 3, "absent": ["composer.lock", "vendor"]}
+}

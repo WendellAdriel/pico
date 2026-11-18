@@ -22,12 +22,17 @@
     {
         "name": "dump-autoload dumpautoload",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Resolves to dump-autoload (dump-autoload-authoritative, TestCLIMatchesComposer).",
+        "cases": [
+            "dump-autoload-authoritative"
+        ]
     },
     {
         "name": "install i",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Resolves to install (TestCLIMatchesComposer, TestFindResolvesNamesAliasesAndAbbreviations)."
     },
     {
         "name": "prohibits why-not",
@@ -37,12 +42,14 @@
     {
         "name": "remove rm",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Resolves to remove (TestCLIMatchesComposer, TestFindResolvesNamesAliasesAndAbbreviations)."
     },
     {
         "name": "remove uninstall",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Resolves to remove (TestCLIMatchesComposer, TestFindResolvesNamesAliasesAndAbbreviations)."
     },
     {
         "name": "repository repo",
@@ -52,7 +59,8 @@
     {
         "name": "require r",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Resolves to require (TestCLIMatchesComposer, TestFindResolvesNamesAliasesAndAbbreviations). Pico also accepts add."
     },
     {
         "name": "run-script run",
@@ -67,17 +75,22 @@
     {
         "name": "show info",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Resolves to show (show-abandoned).",
+        "cases": [
+            "show-abandoned"
+        ]
     },
     {
         "name": "update u",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Resolves to update (TestCLIMatchesComposer, TestFindResolvesNamesAliasesAndAbbreviations)."
     },
     {
         "name": "update upgrade",
         "phase": 9,
-        "status": "missing",
+        "status": "done",
         "notes": "Updates dependencies, as in Composer. It never updates Pico itself."
     }
 ]

@@ -1,0 +1,9 @@
+{
+    "description": "--tree and --path cannot be combined.",
+    "fixture": "show",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--tree", "--path"],
+    "expect": {"exit_code": 1}
+}

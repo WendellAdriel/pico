@@ -1,0 +1,8 @@
+{
+    "description": "--no-autoloader leaves the autoloader as the last install wrote it.",
+    "fixture": "app",
+    "pico": true,
+    "setup": [["update"], ["dump-autoload", "-o"]],
+    "run": ["reinstall", "acme/lib", "--no-autoloader"],
+    "expect": {"exit_code": 0}
+}

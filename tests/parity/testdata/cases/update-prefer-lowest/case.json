@@ -1,0 +1,7 @@
+{
+    "description": "--prefer-lowest locks the lowest versions that satisfy every requirement and records the flag in the lock.",
+    "fixture": "versions",
+    "pico": true,
+    "run": ["update", "--prefer-lowest"],
+    "expect": {"exit_code": 0, "locked": {"acme/lib": "1.0.0", "acme/dep": "1.0.0"}, "locked_dev": {"acme/tool": "1.0.0"}}
+}

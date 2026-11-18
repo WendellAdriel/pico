@@ -1,0 +1,9 @@
+{
+    "description": "--tree with a package name and --format=json gives that package's tree as JSON.",
+    "fixture": "show",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "acme/meta", "--tree", "--format=json"],
+    "expect": {"exit_code": 0}
+}

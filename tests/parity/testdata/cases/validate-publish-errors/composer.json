@@ -1,0 +1,6 @@
+{
+    "name": "acme/app",
+    "license": "GPL-2.0+",
+    "repositories": [{"packagist.org": false}],
+    "not-in-schema": true
+}

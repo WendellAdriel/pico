@@ -1,0 +1,20 @@
+{
+    "description": "-W also updates the removed package's dependencies.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [
+        [
+            "update",
+            "--prefer-lowest"
+        ]
+    ],
+    "run": [
+        "remove",
+        "acme/tool",
+        "--dev",
+        "-W"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

@@ -1,0 +1,8 @@
+{
+    "description": "--download-only fetches the packages and installs nothing.",
+    "fixture": "app",
+    "pico": true,
+    "setup": [["update", "--no-install"]],
+    "run": ["install", "--download-only"],
+    "expect": {"exit_code": 0, "absent": ["vendor/acme"]}
+}

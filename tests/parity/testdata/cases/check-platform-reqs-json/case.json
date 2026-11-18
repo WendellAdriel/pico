@@ -1,0 +1,8 @@
+{
+    "description": "--format=json lists the same results as JSON.",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update", "--ignore-platform-reqs"]],
+    "run": ["check-platform-reqs", "--format=json"],
+    "expect": {"exit_code": 1}
+}

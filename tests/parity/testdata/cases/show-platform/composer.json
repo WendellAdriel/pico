@@ -1,0 +1,4 @@
+{
+    "name": "acme/app",
+    "config": {"platform": {"php": "7.4.33", "ext-json": false, "ext-made-up": "1.2.3"}}
+}

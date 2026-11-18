@@ -33,7 +33,17 @@
     {
         "name": "check-platform-reqs",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Prints the same table or JSON and exit codes as Composer for installed packages, the lock, providers, dev requirements and missing extensions, checked against the real PHP without config.platform (each listed case). The table is Symfony's compact style (TestCompactTable). Without a lock it reads the packages pico.lock records.",
+        "cases": [
+            "check-platform-reqs",
+            "check-platform-reqs-no-dev",
+            "check-platform-reqs-lock",
+            "check-platform-reqs-json",
+            "check-platform-reqs-without-vendor",
+            "check-platform-reqs-without-lock",
+            "check-platform-reqs-nothing"
+        ]
     },
     {
         "name": "clear-cache",
@@ -69,7 +79,20 @@
     {
         "name": "dump-autoload",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Writes the same autoloader as Composer for the installed packages (each listed case), warns and exits 1 when an installed package is missing (TestDumpAutoloadReportsMissingPackages), and reuses an unchanged dump through the autoload cache. Autoload scripts and installed plugins stop it before it writes (TestDumpAutoloadRejectsScriptsAndPlugins).",
+        "cases": [
+            "dump-autoload",
+            "dump-autoload-optimize",
+            "dump-autoload-authoritative",
+            "dump-autoload-no-dev",
+            "dump-autoload-infers-no-dev",
+            "dump-autoload-dev-after-no-dev",
+            "dump-autoload-dry-run",
+            "dump-autoload-without-vendor",
+            "dump-autoload-dev-and-no-dev",
+            "dump-autoload-strict-psr-unoptimized"
+        ]
     },
     {
         "name": "exec",
@@ -100,12 +123,23 @@
     {
         "name": "install",
         "phase": 9,
-        "status": "missing",
+        "status": "partial",
         "cases": [
             "install-without-lock",
             "locked-install",
-            "missing-locked-requirement"
-        ]
+            "missing-locked-requirement",
+            "install-fresh",
+            "install-noop",
+            "install-no-dev-after-dev",
+            "install-authoritative",
+            "install-dry-run",
+            "install-download-only",
+            "install-no-autoloader",
+            "patches-install",
+            "patches-warm-install",
+            "patches-no-plugins"
+        ],
+        "notes": "Installs from the lock file with Composer's results. Each listed case except install-without-lock runs Composer and Pico in two copies of a project and compares exit codes and the whole tree (TestCommandsMatchComposer). Imports composer.lock into pico.lock, fills in integrity, installs from pico.lock alone and rebuilds a missing composer.lock (TestInstallImportsTheLockAndFillsIntegrity, TestInstallFromPicoLockAlone, TestRebuiltComposerLockMatchesComposer). Rejects scripts and enabled plugins until Pico can run them, except cweagans/composer-patches 2, whose patches Pico applies itself with the plugin's results (patches-install, patches-warm-install, patches-no-plugins). An edited patch is applied again without a reinstall, a patch that fails leaves nothing half patched, and patched packages never share files with the store (TestInstallFollowsPatchChanges, TestFailedPatchLeavesNothingInstalled, TestPatchesStayOutOfTheStore). Without a lock file it resolves and locks as update does (install-without-lock). Scripts come in phase 10 and plugins in phase 11, so the command stays partial until then."
     },
     {
         "name": "licenses",
@@ -136,12 +170,42 @@
     {
         "name": "reinstall",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Uninstalls the packages chosen by name pattern or --type, installs them again in dependency order and dumps the autoloader as Composer does (each listed case). A file edited in vendor/ comes back in every store mode (TestReinstallRestoresEditedFiles). Applies a package's patches again, as composer-patches does (patches-reinstall). Install scripts and installed plugins other than composer-patches 2 stop it before it changes vendor/ (TestReinstallRejectsScriptsAndPlugins).",
+        "cases": [
+            "reinstall",
+            "reinstall-pattern",
+            "reinstall-type",
+            "reinstall-type-unmatched",
+            "reinstall-unmatched",
+            "reinstall-no-packages",
+            "reinstall-names-and-type",
+            "reinstall-no-autoloader",
+            "reinstall-optimize",
+            "reinstall-after-no-dev",
+            "patches-reinstall"
+        ]
     },
     {
         "name": "remove",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Edits composer.json, updates and installs with Composer's results, removes allow-plugins entries, and restores composer.json when the update fails (each listed case, TestRemoveDropsItsAllowPluginsEntries, TestRequireAndRemoveRestoreFilesWhenTheyStop). Scripts and plugins stop it as they stop update.",
+        "cases": [
+            "remove-package",
+            "remove-dev",
+            "remove-from-other-section",
+            "remove-wildcard",
+            "remove-not-required",
+            "remove-no-update",
+            "remove-dry-run",
+            "remove-no-install",
+            "remove-only-listed",
+            "remove-unused",
+            "remove-unused-none",
+            "remove-without-lock",
+            "remove-missing-packages"
+        ]
     },
     {
         "name": "repository",
@@ -151,7 +215,26 @@
     {
         "name": "require",
         "phase": 9,
-        "status": "missing"
+        "status": "partial",
+        "notes": "Edits composer.json, updates and installs with Composer's results, picks the recommended constraint, and restores the files when the update fails (each listed case). Asking whether a dev-tagged package belongs in require-dev works as in Composer. The interactive package search is rejected with an error until Pico has the package picker, and a misspelled name lists Composer's suggestions without offering to pick one. Scripts and plugins stop it as they stop update. Scripts come in phase 10 and plugins in phase 11, so the command stays partial until then.",
+        "cases": [
+            "require-package",
+            "require-constraint",
+            "require-dev",
+            "require-moves-key",
+            "require-no-update",
+            "require-dry-run",
+            "require-fixed-library",
+            "require-fixed-dev",
+            "require-unknown-package",
+            "require-first",
+            "require-conflict",
+            "require-several",
+            "require-itself",
+            "require-sort-packages",
+            "require-update-no-dev",
+            "require-separate-alias"
+        ]
     },
     {
         "name": "run-script",
@@ -172,7 +255,34 @@
     {
         "name": "show",
         "phase": 9,
-        "status": "missing"
+        "status": "partial",
+        "notes": "Lists and details the installed, locked, platform and root packages, and draws their trees, with the same text, JSON and exit codes as Composer (each listed case, which also cover wildcards, --direct, --no-dev, --path and descriptions cut to the terminal width with mbstring's widths, TestMBWidthMatchesPHP). --latest, --outdated, --all and --available need remote metadata and are rejected until phase 12 (TestShowRejectsRemoteModes). --locked reads pico.lock without composer.lock (TestShowLockedReadsPicoLock).",
+        "cases": [
+            "show",
+            "show-json",
+            "show-package",
+            "show-package-json",
+            "show-abandoned",
+            "show-version",
+            "show-tree",
+            "show-tree-json",
+            "show-path",
+            "show-name-only",
+            "show-direct",
+            "show-self",
+            "show-self-json",
+            "show-locked",
+            "show-sort-by-age",
+            "show-strict",
+            "show-installed",
+            "show-not-found",
+            "show-usage-error",
+            "show-without-vendor",
+            "show-locked-without-lock",
+            "show-after-install",
+            "show-platform",
+            "show-platform-json"
+        ]
     },
     {
         "name": "status",
@@ -187,15 +297,52 @@
     {
         "name": "update",
         "phase": 9,
-        "status": "missing",
+        "status": "partial",
         "cases": [
             "selected-update",
-            "solver-failure"
-        ]
+            "solver-failure",
+            "update-full",
+            "update-without-lock",
+            "update-listed-only",
+            "update-with-dependencies",
+            "update-with-constraint",
+            "update-shorthand-constraint",
+            "update-with-conflict",
+            "update-patch-only",
+            "update-no-install",
+            "update-no-dev",
+            "update-dry-run",
+            "update-lock-only",
+            "update-partial-without-lock",
+            "update-mirrors-with-packages",
+            "update-root-reqs",
+            "update-prefer-lowest",
+            "patches-update"
+        ],
+        "notes": "Updates with Composer's results: each listed case runs Composer and Pico in two copies of a project and compares exit codes and the whole tree (TestCommandsMatchComposer). A new project gets pico.lock only, as decision 0002 sets (TestUpdateOfANewProjectWritesPicoLockOnly). Rejects scripts and enabled plugins in the new solution until Pico can run them, except cweagans/composer-patches 2, whose patches it applies itself (patches-update), rejects --interactive and bump-after-update, and warns that it skipped the audit. Scripts come in phase 10 and plugins in phase 11, so the command stays partial until then."
     },
     {
         "name": "validate",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Prints the same results, warnings and exit codes as Composer, output included (each listed case). ConfigValidator, the SPDX license checks and the loader's warnings are compared with Composer's PHP on many manifests (TestValidateMatchesComposer, TestValidSPDXLicenseMatchesComposer, TestValidatingLoaderMatchesComposer). Without composer.lock it checks pico.lock (TestValidateChecksPicoLock).",
+        "cases": [
+            "validate",
+            "validate-warnings",
+            "validate-warnings-strict",
+            "validate-no-check-all",
+            "validate-publish-errors",
+            "validate-no-check-publish",
+            "validate-loader-errors",
+            "validate-duplicate-key",
+            "validate-file-argument",
+            "validate-missing-file",
+            "validate-after-update",
+            "validate-with-dependencies",
+            "validate-stale-lock",
+            "validate-no-check-lock",
+            "validate-lock-disabled",
+            "validate-check-lock"
+        ]
     }
 ]

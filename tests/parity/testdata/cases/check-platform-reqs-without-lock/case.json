@@ -1,0 +1,6 @@
+{
+    "description": "Without installed packages or a lock it fails.",
+    "pico": true,
+    "run": ["check-platform-reqs"],
+    "expect": {"exit_code": 1}
+}

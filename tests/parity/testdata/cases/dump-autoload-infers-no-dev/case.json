@@ -1,0 +1,8 @@
+{
+    "description": "Without --dev or --no-dev, the dump follows the last install's dev mode.",
+    "fixture": "app",
+    "pico": true,
+    "setup": [["update"], ["install", "--no-dev"], ["dump-autoload", "-o"]],
+    "run": ["dump-autoload"],
+    "expect": {"exit_code": 0}
+}

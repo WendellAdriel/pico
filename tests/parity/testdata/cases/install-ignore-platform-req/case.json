@@ -1,0 +1,19 @@
+{
+    "description": "--ignore-platform-req skips the named requirements, and platform_check.php leaves them out.",
+    "pico": true,
+    "setup": [
+        [
+            "update",
+            "--ignore-platform-reqs",
+            "--no-install"
+        ]
+    ],
+    "run": [
+        "install",
+        "--ignore-platform-req=php",
+        "--ignore-platform-req=ext-fake"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

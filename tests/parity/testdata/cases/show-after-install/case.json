@@ -1,0 +1,10 @@
+{
+    "description": "Lists the paths of the packages each tool installed itself from the lock.",
+    "fixture": "show",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update", "--no-install"]],
+    "before": [["install"]],
+    "run": ["show", "--path", "--format=json"],
+    "expect": {"exit_code": 0}
+}

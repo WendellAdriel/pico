@@ -1,0 +1,8 @@
+{
+    "description": "Without package names or --type the command fails.",
+    "fixture": "app",
+    "pico": true,
+    "setup": [["update"]],
+    "run": ["reinstall"],
+    "expect": {"exit_code": 1}
+}

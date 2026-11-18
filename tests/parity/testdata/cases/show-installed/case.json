@@ -1,0 +1,9 @@
+{
+    "description": "--installed warns that it is deprecated, and --ignore that it only works with --outdated.",
+    "fixture": "show",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--installed", "--ignore=acme/lib", "--name-only"],
+    "expect": {"exit_code": 0}
+}

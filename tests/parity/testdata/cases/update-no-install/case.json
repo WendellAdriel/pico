@@ -1,0 +1,8 @@
+{
+    "description": "--no-install writes the lock and leaves vendor alone.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update", "--prefer-lowest", "--no-install"]],
+    "run": ["update", "--no-install"],
+    "expect": {"exit_code": 0, "locked": {"acme/lib": "1.1.0", "acme/dep": "1.1.0"}, "absent": ["vendor"]}
+}

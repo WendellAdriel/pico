@@ -35,6 +35,9 @@ var cliCases = [][]string{
 	{"help", "inst"},
 	{"help", "install", "--raw"},
 	{"help", "install", "--format=json"},
+	{"help", "require", "--format=json"},
+	{"help", "require", "--format=xml"},
+	{"help", "require", "--format=md"},
 	{"help", "install", "--format=xml"},
 	{"help", "install", "--format=md"},
 	{"help", "depends", "--format=md"},
@@ -89,7 +92,7 @@ func TestCLIMatchesComposer(t *testing.T) {
 				return
 			}
 			normalize := newNormalizer(oracle.Phar, pico)
-			compareText(t, "stdout", normalize.apply(got.Stdout), picoWording(normalize.apply(want.Stdout)))
+			compareText(t, "stdout", withoutPicoOptions(normalize.apply(got.Stdout)), picoWording(normalize.apply(want.Stdout)))
 		})
 	}
 }
@@ -99,6 +102,60 @@ func TestCLIMatchesComposer(t *testing.T) {
 func picoWording(text string) string {
 	text = strings.ReplaceAll(text, `\n`, "\x01\n")
 	return strings.ReplaceAll(cli.PicoWording(text), "\x01\n", `\n`)
+}
+
+// withoutPicoOptions removes the options, aliases and commands Pico adds to Composer's from every help and list format.
+func withoutPicoOptions(text string) string {
+	for _, name := range cli.PicoOptionNames() {
+		option := regexp.QuoteMeta("--" + name)
+		for _, pattern := range []string{
+			`(?m)^ +` + option + ` .*\n`,                                         // txt
+			` \[` + option + `(?: [A-Z-]+)?\]`,                                   // synopsis
+			`"` + regexp.QuoteMeta(name) + `":\{"name":"` + option + `"[^}]*\},`, // json
+			`\n *<option name="` + option + `"(?s:.*?)</option>`,                 // xml
+			"(?s)#### `" + option + "`\n.*?\\* Default: [^\n]*\n\n",              // md
+		} {
+			text = regexp.MustCompile(pattern).ReplaceAllString(text, "")
+		}
+	}
+	for _, name := range cli.PicoCommandNames() {
+		quoted := regexp.QuoteMeta(name)
+		for _, pattern := range []string{
+			`(?m)^` + quoted + ` +.*\n`,                                                    // raw
+			`,\{"name":"` + quoted + `",.*?"hidden":(?:true|false)\}`, `,"` + quoted + `"`, // json command, namespace list
+			`\n *<command id="` + quoted + `" (?s:.*?)</command>`, `\n *<command>` + quoted + `</command>`, // xml
+			"\\* \\[`" + quoted + "`\\]\\(#" + quoted + "\\)\n",      // md index
+			"(?s)`" + quoted + "`\n-+\n.*?(?:\n`[^`\n]+`\n-+\n|\\z)", // md section, up to the next one
+		} {
+			text = regexp.MustCompile(pattern).ReplaceAllStringFunc(text, keepNextSection)
+		}
+	}
+	for command, aliases := range cli.PicoAliases() {
+		for _, alias := range aliases {
+			quoted := regexp.QuoteMeta(alias)
+			for _, pattern := range []string{
+				`"` + quoted + `",`, `,"` + quoted + `"(\])`, // json namespace list, then usage list
+				`\n *<(?:usage|command)>` + quoted + `</(?:usage|command)>`,            // xml
+				"\\* \\[`" + quoted + "`\\]\\(#" + regexp.QuoteMeta(command) + "\\)\n", // md index
+				"\\* `" + quoted + "`\n", // md usage
+			} {
+				text = regexp.MustCompile(pattern).ReplaceAllString(text, "$1")
+			}
+		}
+	}
+	return text
+}
+
+// mdHeading is the heading of the markdown section a removed command's section ran into.
+var mdHeading = regexp.MustCompile("\n(`[^`\n]+`\n-+\n)$")
+
+// keepNextSection drops a removed match but keeps the next command's markdown heading, which the section
+// pattern has to reach to know where the removed section ends.
+func keepNextSection(match string) string {
+	if m := mdHeading.FindStringSubmatch(match); m != nil && !strings.HasPrefix(match, "\n") {
+		return m[1]
+	}
+	return ""
 }
 
 // machineOutput reports whether a command line asks for a format that scripts read. People read the

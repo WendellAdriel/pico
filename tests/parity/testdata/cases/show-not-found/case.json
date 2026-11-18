@@ -1,0 +1,8 @@
+{
+    "description": "A package that is only replaced is not found among the installed packages.",
+    "fixture": "show",
+    "pico": true,
+    "setup": [["update"]],
+    "run": ["show", "acme/legacy"],
+    "expect": {"exit_code": 1}
+}

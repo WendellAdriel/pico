@@ -1,0 +1,8 @@
+{
+    "description": "--root-reqs limits the update to root requirements, so transitive dependencies stay locked.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update", "--prefer-lowest"]],
+    "run": ["update", "--root-reqs"],
+    "expect": {"exit_code": 0, "locked": {"acme/lib": "1.0.1", "acme/dep": "1.0.0"}, "locked_dev": {"acme/tool": "1.1.0"}}
+}

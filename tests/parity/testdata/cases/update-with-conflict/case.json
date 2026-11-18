@@ -1,0 +1,7 @@
+{
+    "description": "A --with constraint outside the root requirement fails with code 1 before any change.",
+    "fixture": "versions",
+    "pico": true,
+    "run": ["update", "--with", "acme/lib:2.0.0"],
+    "expect": {"exit_code": 1, "absent": ["composer.lock", "vendor"], "oracle_output_contains": ["must be a subset of the constraint in your composer.json (^1.0)"]}
+}

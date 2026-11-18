@@ -1,0 +1,7 @@
+{
+    "description": "The root package cannot require itself.",
+    "fixture": "versions",
+    "pico": true,
+    "run": ["require", "acme/app:^1.0"],
+    "expect": {"exit_code": 1}
+}

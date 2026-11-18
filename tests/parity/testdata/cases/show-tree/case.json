@@ -1,0 +1,9 @@
+{
+    "description": "--tree draws what each direct requirement requires, and stops at cycles.",
+    "fixture": "show",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--tree"],
+    "expect": {"exit_code": 0}
+}

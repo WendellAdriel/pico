@@ -1,0 +1,12 @@
+{
+    "description": "--prefer-stable is recorded in the lock.",
+    "fixture": "versions",
+    "pico": true,
+    "run": [
+        "update",
+        "--prefer-stable"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

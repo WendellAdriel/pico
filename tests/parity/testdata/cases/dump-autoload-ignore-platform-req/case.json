@@ -1,0 +1,17 @@
+{
+    "description": "dump-autoload leaves only the named requirements out of platform_check.php.",
+    "pico": true,
+    "setup": [
+        [
+            "update",
+            "--ignore-platform-reqs"
+        ]
+    ],
+    "run": [
+        "dump-autoload",
+        "--ignore-platform-req=ext-fake"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

@@ -1,0 +1,8 @@
+{
+    "description": "A constraint after a listed package name is a --with shorthand and the name stays in the allow list.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update", "--prefer-lowest"]],
+    "run": ["update", "acme/lib:1.0.1"],
+    "expect": {"exit_code": 0, "locked": {"acme/lib": "1.0.1", "acme/dep": "1.0.0"}}
+}

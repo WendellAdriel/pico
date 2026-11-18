@@ -1,0 +1,8 @@
+{
+    "description": "--no-update picks the constraint at once and only edits composer.json.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update"], ["remove", "--dev", "acme/tool"]],
+    "run": ["require", "acme/tool", "--no-update"],
+    "expect": {"exit_code": 0, "locked": {"acme/lib": "1.1.0", "acme/dep": "1.1.0"}, "absent": ["vendor/acme/tool"]}
+}

@@ -1,0 +1,7 @@
+{
+    "description": "With --no-plugins composer-patches does not run, so nothing is patched and no patches.lock.json is written.",
+    "fixture": "patches",
+    "pico": true,
+    "run": ["install", "--no-plugins"],
+    "expect": {"exit_code": 0, "files": ["vendor/acme/lib/README.md"], "absent": ["patches.lock.json"]}
+}

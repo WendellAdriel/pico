@@ -1,0 +1,7 @@
+{
+    "description": "--no-check-publish hides publish errors, leaving the deprecated license warning.",
+    "pico": true,
+    "compare_output": true,
+    "run": ["validate", "--no-check-publish"],
+    "expect": {"exit_code": 0}
+}

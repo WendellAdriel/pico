@@ -1,0 +1,9 @@
+{
+    "description": "-A also validates each installed package's composer.json.",
+    "fixture": "app",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["validate", "-A"],
+    "expect": {"exit_code": 2}
+}

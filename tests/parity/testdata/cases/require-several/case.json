@@ -1,0 +1,8 @@
+{
+    "description": "Several requirements update together, so the locked packages can move to fit them.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update"]],
+    "run": ["require", "acme/dep:1.0.*", "acme/lib:1.0.*"],
+    "expect": {"exit_code": 0, "locked": {"acme/lib": "1.0.1", "acme/dep": "1.0.1"}}
+}

@@ -1,0 +1,17 @@
+{
+    "description": "dump-autoload writes platform_check.php without the ignored requirements.",
+    "pico": true,
+    "setup": [
+        [
+            "update",
+            "--ignore-platform-reqs"
+        ]
+    ],
+    "run": [
+        "dump-autoload",
+        "--ignore-platform-reqs"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

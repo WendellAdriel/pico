@@ -1,0 +1,8 @@
+{
+    "description": "An authoritative class map install scans every package into the class map.",
+    "fixture": "app",
+    "pico": true,
+    "setup": [["update", "--no-install"]],
+    "run": ["install", "--classmap-authoritative", "--apcu-autoloader-prefix=acme"],
+    "expect": {"exit_code": 0}
+}

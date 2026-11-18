@@ -1,0 +1,8 @@
+{
+    "description": "--no-install updates the lock but leaves vendor/, so the package is still installed and remove exits 2.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update"]],
+    "run": ["remove", "acme/lib", "--no-install"],
+    "expect": {"exit_code": 2, "locked_dev": {"acme/tool": "1.1.0"}, "files": ["vendor/acme/lib"]}
+}

@@ -1,0 +1,8 @@
+{
+    "description": "--dry-run writes nothing.",
+    "fixture": "app",
+    "pico": true,
+    "setup": [["update"], ["dump-autoload", "-a"]],
+    "run": ["dump-autoload", "--dry-run"],
+    "expect": {"exit_code": 0}
+}

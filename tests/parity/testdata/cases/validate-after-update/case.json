@@ -1,0 +1,9 @@
+{
+    "description": "The app fixture lacks a description and a license after an update with a fresh lock.",
+    "fixture": "app",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["validate"],
+    "expect": {"exit_code": 2}
+}

@@ -1,0 +1,20 @@
+{
+    "description": "--minimal-changes keeps the other locked packages.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [
+        [
+            "update",
+            "--prefer-lowest"
+        ]
+    ],
+    "run": [
+        "remove",
+        "acme/tool",
+        "--dev",
+        "--minimal-changes"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

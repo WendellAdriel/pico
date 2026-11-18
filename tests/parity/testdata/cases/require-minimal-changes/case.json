@@ -1,0 +1,20 @@
+{
+    "description": "--minimal-changes keeps locked dependencies when it can.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [
+        [
+            "update",
+            "--prefer-lowest"
+        ]
+    ],
+    "run": [
+        "require",
+        "acme/lib:^1.0",
+        "-W",
+        "--minimal-changes"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

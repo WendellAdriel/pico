@@ -1,6 +1,7 @@
 {
     "description": "Install from a fresh lock file uses the locked version even when a newer matching version exists.",
     "setup": [["update", "--lock", "--no-install"]],
+    "pico": true,
     "run": ["install"],
     "expect": {
         "exit_code": 0,

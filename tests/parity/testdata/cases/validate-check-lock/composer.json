@@ -1,0 +1,11 @@
+{
+    "name": "acme/app",
+    "description": "An app",
+    "license": "MIT",
+    "repositories": [
+        {"packagist.org": false},
+        {"type": "package", "package": [{"name": "acme/lib", "version": "1.0.0"}]}
+    ],
+    "require": {"acme/lib": "^1.0"},
+    "config": {"lock": false}
+}

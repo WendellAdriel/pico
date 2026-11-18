@@ -1,0 +1,8 @@
+{
+    "description": "--no-autoloader installs the packages and writes no autoloader.",
+    "fixture": "app",
+    "pico": true,
+    "setup": [["update", "--no-install"]],
+    "run": ["install", "--no-autoloader"],
+    "expect": {"exit_code": 0, "absent": ["vendor/autoload.php"]}
+}

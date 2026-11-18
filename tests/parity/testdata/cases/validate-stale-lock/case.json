@@ -1,0 +1,7 @@
+{
+    "description": "A stale lock that misses a requirement is a lock error.",
+    "pico": true,
+    "compare_output": true,
+    "run": ["validate"],
+    "expect": {"exit_code": 2}
+}

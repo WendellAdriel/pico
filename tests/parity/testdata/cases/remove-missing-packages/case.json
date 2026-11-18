@@ -1,0 +1,7 @@
+{
+    "description": "remove needs a package name or --unused.",
+    "fixture": "versions",
+    "pico": true,
+    "run": ["remove"],
+    "expect": {"exit_code": 1}
+}

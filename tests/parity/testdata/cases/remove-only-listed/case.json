@@ -1,0 +1,8 @@
+{
+    "description": "--no-update-with-dependencies keeps the removed package's dependencies locked.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["require", "acme/dep:^1.0", "--no-update"], ["update"]],
+    "run": ["remove", "acme/lib", "--no-update-with-dependencies"],
+    "expect": {"exit_code": 0, "locked": {"acme/dep": "1.1.0"}, "absent": ["vendor/acme/lib"]}
+}

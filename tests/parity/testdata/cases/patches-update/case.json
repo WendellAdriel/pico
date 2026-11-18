@@ -1,0 +1,8 @@
+{
+    "description": "An update that changes nothing keeps the patched packages and patches.lock.json.",
+    "fixture": "patches",
+    "pico": true,
+    "before": [["install"]],
+    "run": ["update"],
+    "expect": {"exit_code": 0, "files": ["patches.lock.json"]}
+}

@@ -1,0 +1,8 @@
+{
+    "description": "A requirement the locked packages rule out fails and restores composer.json and composer.lock.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update"]],
+    "run": ["require", "acme/dep:1.0.*"],
+    "expect": {"exit_code": 2, "locked": {"acme/lib": "1.1.0", "acme/dep": "1.1.0"}}
+}

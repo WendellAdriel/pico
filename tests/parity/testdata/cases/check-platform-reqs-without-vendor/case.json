@@ -1,0 +1,8 @@
+{
+    "description": "Without installed packages it falls back to the lock, and a missing extension exits with code 2.",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update", "--ignore-platform-reqs", "--no-install"]],
+    "run": ["check-platform-reqs"],
+    "expect": {"exit_code": 2}
+}

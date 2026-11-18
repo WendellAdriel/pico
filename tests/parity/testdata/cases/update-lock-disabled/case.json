@@ -1,0 +1,22 @@
+{
+    "description": "With the lock setting off, update installs without writing a lock file.",
+    "pico": true,
+    "run": [
+        "update"
+    ],
+    "expect": {
+        "exit_code": 0,
+        "installed": {
+            "acme/meta": "1.0.0",
+            "acme/other": "1.0.0",
+            "acme/lib": "1.0.0"
+        },
+        "absent": [
+            "composer.lock",
+            "pico.lock"
+        ],
+        "files": [
+            "vendor/acme/lib/Lib.php"
+        ]
+    }
+}

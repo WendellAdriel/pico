@@ -1,0 +1,9 @@
+{
+    "description": "--self shows the root package.",
+    "fixture": "show",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--self"],
+    "expect": {"exit_code": 0}
+}

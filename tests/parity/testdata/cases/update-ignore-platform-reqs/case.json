@@ -1,0 +1,11 @@
+{
+    "description": "--ignore-platform-reqs resolves without the platform.",
+    "pico": true,
+    "run": [
+        "update",
+        "--ignore-platform-reqs"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

@@ -1,0 +1,9 @@
+{
+    "description": "Lists the installed packages with their versions and descriptions cut to the terminal width.",
+    "fixture": "show",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show"],
+    "expect": {"exit_code": 0}
+}

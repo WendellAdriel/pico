@@ -1,0 +1,8 @@
+{
+    "description": "-o writes an optimized autoloader after the reinstall.",
+    "fixture": "app",
+    "pico": true,
+    "setup": [["update"]],
+    "run": ["reinstall", "acme/lib", "-o"],
+    "expect": {"exit_code": 0}
+}

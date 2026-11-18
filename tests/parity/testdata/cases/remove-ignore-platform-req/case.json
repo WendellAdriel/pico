@@ -1,0 +1,19 @@
+{
+    "description": "remove skips only the named platform requirements.",
+    "pico": true,
+    "setup": [
+        [
+            "update",
+            "--ignore-platform-reqs"
+        ]
+    ],
+    "run": [
+        "remove",
+        "acme/other",
+        "--ignore-platform-req=php",
+        "--ignore-platform-req=ext-fake"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

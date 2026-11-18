@@ -1,0 +1,19 @@
+{
+    "description": "-W also updates the listed package's dependencies that are root requirements.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [
+        [
+            "update",
+            "--prefer-lowest"
+        ]
+    ],
+    "run": [
+        "update",
+        "acme/lib",
+        "-W"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

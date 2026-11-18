@@ -1,0 +1,19 @@
+{
+    "description": "--update-no-dev keeps require-dev locked but uninstalled.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "run": [
+        "remove",
+        "acme/tool",
+        "--dev",
+        "--update-no-dev"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

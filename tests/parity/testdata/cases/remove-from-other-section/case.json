@@ -1,0 +1,8 @@
+{
+    "description": "Without --dev, a require-dev package is only removed after an interactive confirmation, so it stays and remove exits 2.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update"]],
+    "run": ["remove", "acme/tool"],
+    "expect": {"exit_code": 2, "locked_dev": {"acme/tool": "1.1.0"}}
+}

@@ -1,0 +1,46 @@
+{
+    "name": "acme/app",
+    "repositories": [
+        {
+            "packagist.org": false
+        },
+        {
+            "type": "package",
+            "package": [
+                {
+                    "name": "acme/meta",
+                    "version": "1.0.0",
+                    "type": "metapackage",
+                    "require": {
+                        "acme/other": "^1.0"
+                    }
+                },
+                {
+                    "name": "acme/other",
+                    "version": "1.0.0",
+                    "type": "metapackage"
+                },
+                {
+                    "name": "acme/lib",
+                    "version": "1.0.0",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/acme-lib-1.0.0.zip"
+                    },
+                    "autoload": {
+                        "psr-4": {
+                            "Acme\\Lib\\": "src/"
+                        }
+                    }
+                }
+            ]
+        }
+    ],
+    "require": {
+        "acme/meta": "^1.0",
+        "acme/lib": "^1.0"
+    },
+    "config": {
+        "lock": false
+    }
+}

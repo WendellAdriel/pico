@@ -1,0 +1,21 @@
+{
+    "description": "--strict-psr fails when a class does not match its PSR-4 path.",
+    "pico": true,
+    "setup": [
+        [
+            "update",
+            "--no-autoloader"
+        ]
+    ],
+    "run": [
+        "dump-autoload",
+        "-o",
+        "--strict-psr"
+    ],
+    "expect": {
+        "exit_code": 1,
+        "oracle_output_contains": [
+            "does not comply with psr-4 autoloading standard"
+        ]
+    }
+}

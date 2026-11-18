@@ -1,0 +1,8 @@
+{
+    "description": "remove drops the requirement, then updates the package and its dependencies out of the lock.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update"]],
+    "run": ["remove", "acme/lib"],
+    "expect": {"exit_code": 0, "locked_dev": {"acme/tool": "1.1.0"}, "absent": ["vendor/acme/lib", "vendor/acme/dep"]}
+}

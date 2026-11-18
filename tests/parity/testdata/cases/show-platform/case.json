@@ -1,0 +1,7 @@
+{
+    "description": "--platform lists the platform with config.platform applied, a disabled extension included.",
+    "pico": true,
+    "compare_output": true,
+    "run": ["show", "--platform"],
+    "expect": {"exit_code": 0}
+}

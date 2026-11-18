@@ -1,0 +1,8 @@
+{
+    "description": "--unused removes the locked packages nothing requires.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update"], ["remove", "acme/lib", "--no-update"]],
+    "run": ["remove", "--unused"],
+    "expect": {"exit_code": 0, "locked_dev": {"acme/tool": "1.1.0"}, "absent": ["vendor/acme/lib", "vendor/acme/dep"]}
+}

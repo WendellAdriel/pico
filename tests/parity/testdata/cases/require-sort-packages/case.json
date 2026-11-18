@@ -1,0 +1,8 @@
+{
+    "description": "--sort-packages keeps the require section sorted.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update"]],
+    "run": ["require", "acme/dep:^1.0", "--sort-packages"],
+    "expect": {"exit_code": 0, "locked": {"acme/lib": "1.1.0", "acme/dep": "1.1.0"}}
+}

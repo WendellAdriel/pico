@@ -1,0 +1,8 @@
+{
+    "description": "require writes a given constraint as it is.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update"], ["remove", "--dev", "acme/tool"]],
+    "run": ["require", "acme/tool:1.0.*"],
+    "expect": {"exit_code": 0, "locked": {"acme/lib": "1.1.0", "acme/dep": "1.1.0", "acme/tool": "1.0.0"}}
+}

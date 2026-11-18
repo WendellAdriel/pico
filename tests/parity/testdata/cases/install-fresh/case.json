@@ -1,0 +1,8 @@
+{
+    "description": "Install from a lock with dist, path and dev packages, bin proxies and the root autoload.",
+    "fixture": "app",
+    "pico": true,
+    "setup": [["update", "--no-install"]],
+    "run": ["install"],
+    "expect": {"exit_code": 0, "installed": {"acme/lib": "1.0.0", "acme/helper": "1.0.0", "acme/tool": "2.0.0"}, "files": ["vendor/bin/lib-tool", "vendor/bin/helper"]}
+}

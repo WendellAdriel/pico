@@ -1,0 +1,12 @@
+{
+    "description": "require resolves without the platform when told to.",
+    "pico": true,
+    "run": [
+        "require",
+        "acme/other:^1.0",
+        "--ignore-platform-reqs"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

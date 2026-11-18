@@ -1,0 +1,9 @@
+{
+    "description": "--self with --format=json shows the root package as JSON.",
+    "fixture": "show",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--self", "--format=json"],
+    "expect": {"exit_code": 0}
+}

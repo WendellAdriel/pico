@@ -1,0 +1,8 @@
+{
+    "description": "Checks the installed packages, providers and dev requirements against the real platform.",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update", "--ignore-platform-reqs"]],
+    "run": ["check-platform-reqs"],
+    "expect": {"exit_code": 1}
+}

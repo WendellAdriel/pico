@@ -1,0 +1,8 @@
+{
+    "description": "-a with an APCu prefix writes an authoritative class map with the APCu cache.",
+    "fixture": "app",
+    "pico": true,
+    "setup": [["update"]],
+    "run": ["dumpautoload", "-a", "--apcu-prefix=acme"],
+    "expect": {"exit_code": 0}
+}

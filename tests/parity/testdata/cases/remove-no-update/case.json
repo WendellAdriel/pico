@@ -1,0 +1,8 @@
+{
+    "description": "--no-update edits composer.json only.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update"]],
+    "run": ["remove", "acme/lib", "--no-update"],
+    "expect": {"exit_code": 0, "locked": {"acme/lib": "1.1.0", "acme/dep": "1.1.0"}, "files": ["vendor/acme/lib"]}
+}

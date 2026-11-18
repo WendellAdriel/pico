@@ -1,0 +1,9 @@
+{
+    "description": "--path lists where each package is installed, and null for a metapackage.",
+    "fixture": "show",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--path"],
+    "expect": {"exit_code": 0}
+}

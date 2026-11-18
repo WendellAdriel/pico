@@ -2,25 +2,25 @@
     {
         "name": "BinaryInstaller",
         "phase": 9,
-        "status": "partial",
-        "notes": "Writes the same proxies and links with the same permissions, and removes them with the package (TestInstallMatchesComposer, TestRemoveDeletesProxiesAndEmptyBinDir, TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Writes the same proxies and links with the same permissions, and removes them with the package (TestInstallMatchesComposer, TestRemoveDeletesProxiesAndEmptyBinDir, TestInstalledProjectRunsInPHP). install, update, require, remove and reinstall run it, and their parity cases compare the vendor tree with Composer's."
     },
     {
         "name": "LibraryInstaller",
         "phase": 9,
-        "status": "partial",
+        "status": "done",
         "cases": [
             "install-without-lock",
             "locked-install",
             "selected-update"
         ],
-        "notes": "Installs, updates and removes packages with the same output and vendor layout, staged and journaled so a failed or interrupted run restores the previous package (TestExecuteMatchesComposer, TestDistExecuteMatchesComposer, TestSourceExecuteMatchesComposer, TestFailedOperationRestoresThePreviousPackage, TestNextRunRepairsAnInterruptedOperation, TestDownloadFailureChangesNothing). Takes effect in phase 9."
+        "notes": "Installs, updates and removes packages with the same output and vendor layout, staged and journaled so a failed or interrupted run restores the previous package (TestExecuteMatchesComposer, TestDistExecuteMatchesComposer, TestSourceExecuteMatchesComposer, TestFailedOperationRestoresThePreviousPackage, TestNextRunRepairsAnInterruptedOperation, TestDownloadFailureChangesNothing). install, update, require, remove and reinstall run it, and their parity cases compare the vendor tree with Composer's."
     },
     {
         "name": "MetapackageInstaller",
         "phase": 9,
-        "status": "partial",
-        "notes": "Records metapackages in installed.json without an install path, with Composer's output (TestExecuteMatchesComposer). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Records metapackages in installed.json without an install path, with Composer's output (TestExecuteMatchesComposer). install, update, require, remove and reinstall run it, and their parity cases compare the vendor tree with Composer's."
     },
     {
         "name": "PluginInstaller",

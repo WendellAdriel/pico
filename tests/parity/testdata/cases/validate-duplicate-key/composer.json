@@ -1,0 +1,7 @@
+{
+    "name": "acme/app",
+    "description": "An app",
+    "license": "MIT",
+    "license": "MIT",
+    "repositories": [{"packagist.org": false}]
+}

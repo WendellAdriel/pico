@@ -1,0 +1,8 @@
+{
+    "description": "A second install with the patches already applied changes nothing.",
+    "fixture": "patches",
+    "pico": true,
+    "before": [["install"]],
+    "run": ["install"],
+    "expect": {"exit_code": 0, "files": ["patches.lock.json"]}
+}

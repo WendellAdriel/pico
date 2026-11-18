@@ -1,0 +1,8 @@
+{
+    "description": "Reinstalls one package and dumps the autoloader.",
+    "fixture": "app",
+    "pico": true,
+    "setup": [["update"]],
+    "run": ["reinstall", "acme/lib"],
+    "expect": {"exit_code": 0}
+}

@@ -8,8 +8,8 @@
     {
         "name": "CI",
         "phase": 9,
-        "status": "partial",
-        "notes": "Adds `; CI` to the User-Agent header as Composer does. Composer also uses it to hide install progress, which the install commands show. Takes effect in phase 9."
+        "status": "done",
+        "notes": "Adds `; CI` to the User-Agent header as Composer does. Pico draws no install progress bar, so there is nothing for it to hide. The dependency commands read it."
     },
     {
         "name": "COMPOSER",
@@ -145,8 +145,8 @@
     {
         "name": "COMPOSER_DISABLE_NETWORK",
         "phase": 9,
-        "status": "partial",
-        "notes": "Network requests fail with Composer's 499 error while local files still load, and git skips remote updates (TestDisabledNetwork). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Network requests fail with Composer's 499 error while local files still load, and git skips remote updates (TestDisabledNetwork). The dependency commands read it."
     },
     {
         "name": "COMPOSER_DISABLE_XDEBUG_WARN",
@@ -163,7 +163,8 @@
     {
         "name": "COMPOSER_FUND",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "0 hides the funding message after install, as Composer's Installer reads it (TestInstallerFixtures)."
     },
     {
         "name": "COMPOSER_HOME",
@@ -180,36 +181,38 @@
     {
         "name": "COMPOSER_HTTP_STALL_TIMEOUT",
         "phase": 9,
-        "status": "partial",
-        "notes": "Stalled transfers fail after the timeout as in Composer (TestStalledTransferFails). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Stalled transfers fail after the timeout as in Composer (TestStalledTransferFails). The dependency commands read it."
     },
     {
         "name": "COMPOSER_IGNORE_PLATFORM_REQ",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Sets --ignore-platform-req for every command that has the option, with Composer's warning where it prints one (TestInstallReadsOptionsFromTheEnvironment)."
     },
     {
         "name": "COMPOSER_IGNORE_PLATFORM_REQS",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Sets --ignore-platform-reqs for every command that has the option, with Composer's warning where it prints one (TestInstallReadsOptionsFromTheEnvironment)."
     },
     {
         "name": "COMPOSER_IPRESOLVE",
         "phase": 9,
         "status": "partial",
-        "notes": "Restricts connections to IPv4 or IPv6 as Composer does; not compared with Composer yet. Takes effect in phase 9."
+        "notes": "Restricts connections to IPv4 or IPv6 as Composer does; not compared with Composer yet."
     },
     {
         "name": "COMPOSER_MAX_PARALLEL_HTTP",
         "phase": 9,
-        "status": "partial",
-        "notes": "Limits parallel requests, clamped to 1-50 as in Composer (TestParallelRequestsStayWithinMaxJobs). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Limits parallel requests, clamped to 1-50 as in Composer (TestParallelRequestsStayWithinMaxJobs). The default is 50, where Composer uses 12 (TestMaxJobsDefaultsTo50). The dependency commands read it."
     },
     {
         "name": "COMPOSER_MAX_PARALLEL_PROCESSES",
         "phase": 9,
-        "status": "missing",
-        "notes": "Composer limits its parallel processes with it. Pico's install manager has a worker limit that the install commands set."
+        "status": "done",
+        "notes": "Bounds the xz and rar extraction tools running at once, read as ProcessExecutor reads it: 10 by default, kept between 1 and 50 (TestMaxProcessesFollowsComposer). Pico runs git one command at a time and unzips natively, so nothing else needs bounding."
     },
     {
         "name": "COMPOSER_MEMORY_LIMIT",
@@ -220,18 +223,20 @@
     {
         "name": "COMPOSER_MINIMAL_CHANGES",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Sets --minimal-changes through the shared environment options, which TestInstallReadsOptionsFromTheEnvironment covers for COMPOSER_NO_DEV."
     },
     {
         "name": "COMPOSER_MIRROR_PATH_REPOS",
         "phase": 9,
-        "status": "partial",
-        "notes": "Makes path packages mirror instead of symlink, as PathDownloader does (TestPathInstallMatchesComposer). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Makes path packages mirror instead of symlink, as PathDownloader does (TestPathInstallMatchesComposer). The dependency commands read it."
     },
     {
         "name": "COMPOSER_NO_AUDIT",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Sets --no-audit (TestUpdateWarnsThatItDidNotAudit)."
     },
     {
         "name": "COMPOSER_NO_BLOCKING",
@@ -241,7 +246,8 @@
     {
         "name": "COMPOSER_NO_DEV",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Sets --no-dev for every command that has the option, with Composer's warning where it prints one (TestInstallReadsOptionsFromTheEnvironment)."
     },
     {
         "name": "COMPOSER_NO_INTERACTION",
@@ -287,24 +293,26 @@
     {
         "name": "COMPOSER_POOL_OPTIMIZER",
         "phase": 9,
-        "status": "partial",
-        "notes": "Turns the pool optimizer on or off as in Composer; every installer fixture runs both ways (TestInstallerFixtures). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Turns the pool optimizer on or off as in Composer; every installer fixture runs both ways (TestInstallerFixtures). The dependency commands read it."
     },
     {
         "name": "COMPOSER_PREFER_DEV_OVER_PRERELEASE",
         "phase": 9,
-        "status": "partial",
-        "notes": "Makes prefer-lowest pick dev versions over pre-releases as Composer's DefaultPolicy does (TestPolicySelectLowestWithPreferDevOverPrerelease). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Makes prefer-lowest pick dev versions over pre-releases as Composer's DefaultPolicy does (TestPolicySelectLowestWithPreferDevOverPrerelease). The dependency commands read it."
     },
     {
         "name": "COMPOSER_PREFER_LOWEST",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Sets --prefer-lowest through the shared environment options, which TestInstallReadsOptionsFromTheEnvironment covers for COMPOSER_NO_DEV."
     },
     {
         "name": "COMPOSER_PREFER_STABLE",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Sets --prefer-stable through the shared environment options, which TestInstallReadsOptionsFromTheEnvironment covers for COMPOSER_NO_DEV."
     },
     {
         "name": "COMPOSER_PROCESS_TIMEOUT",
@@ -321,8 +329,8 @@
     {
         "name": "COMPOSER_RUNTIME_ENV",
         "phase": 9,
-        "status": "partial",
-        "notes": "`virtualbox` makes file operations wait 200 ms, as Platform::workaroundFilesystemIssues does (TestVirtualBoxGuestMatchesComposer). Takes effect in phase 9."
+        "status": "done",
+        "notes": "`virtualbox` makes file operations wait 200 ms, as Platform::workaroundFilesystemIssues does (TestVirtualBoxGuestMatchesComposer). The dependency commands read it."
     },
     {
         "name": "COMPOSER_SECURITY_BLOCKING_ABANDONED",
@@ -344,7 +352,8 @@
     {
         "name": "COMPOSER_TERMINAL_STATUS",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Picks the OSC 7501 and 9;4 status protocols as Composer's TerminalStatusPolicy does, with the same payloads, prompts reported as blocked, and the exit code as done, error or idle (TestProgramStatusMatchesComposer, TestProgramStatusWrites, TestTerminalStatus). Set to off for child processes while a command runs. Pico reports no progress percentages, because it draws no progress bar."
     },
     {
         "name": "COMPOSER_TESTS_ARE_RUNNING",
@@ -367,18 +376,20 @@
     {
         "name": "COMPOSER_WITH_ALL_DEPENDENCIES",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Sets --with-all-dependencies through the shared environment options, which TestInstallReadsOptionsFromTheEnvironment covers for COMPOSER_NO_DEV."
     },
     {
         "name": "COMPOSER_WITH_DEPENDENCIES",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Sets --with-dependencies through the shared environment options, which TestInstallReadsOptionsFromTheEnvironment covers for COMPOSER_NO_DEV."
     },
     {
         "name": "DYLD_LIBRARY_PATH",
         "phase": 9,
-        "status": "partial",
-        "notes": "Removed from git's environment as Composer's Git::cleanEnv does. Takes effect in phase 9."
+        "status": "done",
+        "notes": "Removed from git's environment as Composer's Git::cleanEnv does. The dependency commands read it."
     },
     {
         "name": "EDITOR",
@@ -395,26 +406,26 @@
     {
         "name": "GIT_ASKPASS",
         "phase": 9,
-        "status": "partial",
-        "notes": "Set for git older than 2.3 as Composer's Git::cleanEnv does. Takes effect in phase 9."
+        "status": "done",
+        "notes": "Set for git older than 2.3 as Composer's Git::cleanEnv does. The dependency commands read it."
     },
     {
         "name": "GIT_DIR",
         "phase": 9,
-        "status": "partial",
-        "notes": "Removed from git's environment as Composer's Git::cleanEnv does. Takes effect in phase 9."
+        "status": "done",
+        "notes": "Removed from git's environment as Composer's Git::cleanEnv does. The dependency commands read it."
     },
     {
         "name": "GIT_TERMINAL_PROMPT",
         "phase": 9,
-        "status": "partial",
-        "notes": "Set to 0 for git 2.3 and later as Composer's Git::cleanEnv does. Takes effect in phase 9."
+        "status": "done",
+        "notes": "Set to 0 for git 2.3 and later as Composer's Git::cleanEnv does. The dependency commands read it."
     },
     {
         "name": "GIT_WORK_TREE",
         "phase": 9,
-        "status": "partial",
-        "notes": "Removed from git's environment as Composer's Git::cleanEnv does. Takes effect in phase 9."
+        "status": "done",
+        "notes": "Removed from git's environment as Composer's Git::cleanEnv does. The dependency commands read it."
     },
     {
         "name": "HOME",
@@ -431,8 +442,8 @@
     {
         "name": "HTTP_PROXY",
         "phase": 9,
-        "status": "partial",
-        "notes": "Read as Composer's ProxyManager reads it (TestProxiesMatchComposer, TestRequestsGoThroughTheProxyUnlessExcluded). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Read as Composer's ProxyManager reads it (TestProxiesMatchComposer, TestRequestsGoThroughTheProxyUnlessExcluded). The dependency commands read it."
     },
     {
         "name": "HTTP_PROXY_REQUEST_FULLURI",
@@ -443,8 +454,8 @@
     {
         "name": "LANGUAGE",
         "phase": 9,
-        "status": "partial",
-        "notes": "Set to C for git commands as Composer's Git::cleanEnv does. Takes effect in phase 9."
+        "status": "done",
+        "notes": "Set to C for git commands as Composer's Git::cleanEnv does. The dependency commands read it."
     },
     {
         "name": "LOCALAPPDATA",
@@ -455,8 +466,8 @@
     {
         "name": "NO_PROXY",
         "phase": 9,
-        "status": "partial",
-        "notes": "Matched as Composer's NoProxyPattern matches it (TestNoProxyMatchesComposer, TestProxiesMatchComposer). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Matched as Composer's NoProxyPattern matches it (TestNoProxyMatchesComposer, TestProxiesMatchComposer). The dependency commands read it."
     },
     {
         "name": "PHP_BINARY",
@@ -501,13 +512,13 @@
     {
         "name": "http_proxy",
         "phase": 9,
-        "status": "partial",
-        "notes": "Read as Composer's ProxyManager reads it (TestProxiesMatchComposer, TestRequestsGoThroughTheProxyUnlessExcluded). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Read as Composer's ProxyManager reads it (TestProxiesMatchComposer, TestRequestsGoThroughTheProxyUnlessExcluded). The dependency commands read it."
     },
     {
         "name": "no_proxy",
         "phase": 9,
-        "status": "partial",
-        "notes": "Matched as Composer's NoProxyPattern matches it (TestNoProxyMatchesComposer, TestProxiesMatchComposer). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Matched as Composer's NoProxyPattern matches it (TestNoProxyMatchesComposer, TestProxiesMatchComposer). The dependency commands read it."
     }
 ]

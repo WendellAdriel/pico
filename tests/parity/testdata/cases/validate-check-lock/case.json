@@ -1,0 +1,7 @@
+{
+    "description": "--check-lock with the lock setting off still finds no lock to check.",
+    "pico": true,
+    "compare_output": true,
+    "run": ["validate", "--check-lock"],
+    "expect": {"exit_code": 0}
+}

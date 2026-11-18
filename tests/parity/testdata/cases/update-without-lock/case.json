@@ -1,0 +1,7 @@
+{
+    "description": "An update without a lock resolves, writes the lock and installs.",
+    "fixture": "versions",
+    "pico": true,
+    "run": ["update"],
+    "expect": {"exit_code": 0, "locked": {"acme/lib": "1.1.0", "acme/dep": "1.1.0"}, "files": ["composer.lock", "vendor/autoload.php"]}
+}

@@ -1,5 +1,6 @@
 {
     "description": "Install without a lock file resolves the newest matching versions, writes the lock, and keeps dev packages separate.",
+    "pico": true,
     "run": ["install"],
     "expect": {
         "exit_code": 0,

@@ -1,0 +1,12 @@
+{
+    "description": "--ignore-platform-req with a wildcard skips the matching requirements.",
+    "pico": true,
+    "run": [
+        "update",
+        "--ignore-platform-req=php",
+        "--ignore-platform-req=ext-*"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

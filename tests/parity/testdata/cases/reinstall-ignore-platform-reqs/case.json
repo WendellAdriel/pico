@@ -1,0 +1,18 @@
+{
+    "description": "reinstall writes platform_check.php without the ignored requirements.",
+    "pico": true,
+    "setup": [
+        [
+            "update",
+            "--ignore-platform-reqs"
+        ]
+    ],
+    "run": [
+        "reinstall",
+        "acme/other",
+        "--ignore-platform-reqs"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

@@ -1,0 +1,8 @@
+{
+    "description": "A full update moves every package to its newest allowed version and rewrites the lock.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update", "--prefer-lowest"]],
+    "run": ["update"],
+    "expect": {"exit_code": 0, "locked": {"acme/lib": "1.1.0", "acme/dep": "1.1.0"}, "locked_dev": {"acme/tool": "1.1.0"}, "installed": {"acme/lib": "1.1.0", "acme/dep": "1.1.0", "acme/tool": "1.1.0"}}
+}

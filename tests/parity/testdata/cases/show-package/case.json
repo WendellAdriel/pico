@@ -1,0 +1,9 @@
+{
+    "description": "Shows the details of one package: licenses, links, autoload rules and where it is installed.",
+    "fixture": "show",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "acme/lib"],
+    "expect": {"exit_code": 0}
+}

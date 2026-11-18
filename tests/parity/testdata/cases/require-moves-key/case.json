@@ -1,0 +1,8 @@
+{
+    "description": "Requiring a require-dev package without --dev warns and moves it to require.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update"]],
+    "run": ["require", "acme/tool:^1.0"],
+    "expect": {"exit_code": 0, "locked": {"acme/lib": "1.1.0", "acme/dep": "1.1.0", "acme/tool": "1.1.0"}}
+}

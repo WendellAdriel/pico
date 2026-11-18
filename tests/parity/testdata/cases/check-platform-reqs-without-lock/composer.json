@@ -1,0 +1,6 @@
+{
+    "name": "acme/app",
+    "repositories": [{"packagist.org": false}],
+    "require": {"php": ">=7.0", "ext-json": "*", "ext-nope": "^1.0"},
+    "require-dev": {"php": "<5"}
+}

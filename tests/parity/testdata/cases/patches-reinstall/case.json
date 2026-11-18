@@ -1,0 +1,8 @@
+{
+    "description": "Reinstalling a patched package applies its patches again.",
+    "fixture": "patches",
+    "pico": true,
+    "before": [["install"]],
+    "run": ["reinstall", "acme/lib"],
+    "expect": {"exit_code": 0, "files": ["vendor/acme/lib/README.md"]}
+}

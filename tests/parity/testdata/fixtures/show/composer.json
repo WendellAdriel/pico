@@ -1,0 +1,53 @@
+{
+    "name": "acme/app",
+    "description": "The application",
+    "keywords": ["app", "demo"],
+    "license": "MIT",
+    "homepage": "https://example.org/app",
+    "support": {"issues": "https://example.org/issues"},
+    "repositories": [
+        {"packagist.org": false},
+        {
+            "type": "package",
+            "package": [
+                {
+                    "name": "acme/lib", "version": "1.2.0",
+                    "description": "A library with a rather long description that does not fit in the eighty columns of a terminal\nSecond line",
+                    "keywords": ["lib"], "license": ["MIT", "GPL-2.0-or-later", "Proprietary-Thing", "GPL-2.0"],
+                    "homepage": "https://example.org/lib", "time": "2020-01-15T10:00:00+00:00",
+                    "support": {"source": "https://example.org/lib/src", "issues": "https://example.org/lib/issues"},
+                    "source": {"type": "git", "url": "https://example.org/lib.git", "reference": "abc"},
+                    "dist": {"type": "zip", "url": "dist/acme-lib-1.2.0.zip"},
+                    "require": {"acme/dep": "^1.0", "php": ">=7.4"},
+                    "suggest": {"acme/extra": "For extras"},
+                    "provide": {"acme/lib-impl": "1.0"},
+                    "conflict": {"acme/old": "<1.0"},
+                    "replace": {"acme/legacy": "self.version"},
+                    "autoload": {"psr-4": {"Acme\\Lib\\": "src/", "": "fallback/"}, "psr-0": {"Old_": ["old/", "older/"]}, "classmap": ["classes/"]},
+                    "include-path": ["inc/"]
+                },
+                {
+                    "name": "acme/dep", "version": "1.0.3",
+                    "description": "日本語の説明がとても長いのでターミナルに収まらないかもしれませんがどうでしょうか確認しましょう",
+                    "require": {"acme/lib": "^1.0"},
+                    "dist": {"type": "zip", "url": "dist/acme-dep-1.0.3.zip"},
+                    "abandoned": "acme/newdep"
+                },
+                {"name": "acme/meta", "version": "2.0.0", "type": "metapackage", "require": {"acme/dep": "^1.0"}, "description": "", "abandoned": true},
+                {
+                    "name": "acme/tool", "version": "v3.1.0", "description": "Dev tool",
+                    "source": {"type": "git", "url": "https://example.org/tool.git", "reference": "1234567890123456789012345678901234567890"},
+                    "dist": {"type": "zip", "url": "dist/acme-tool-3.1.0.zip"}
+                },
+                {
+                    "name": "acme/devpkg", "version": "dev-main", "description": "Branch package",
+                    "source": {"type": "git", "url": "https://example.org/devpkg.git", "reference": "abcdef1234567890abcdef1234567890abcdef12"},
+                    "dist": {"type": "zip", "url": "dist/acme-devpkg-dev-main.zip"},
+                    "extra": {"branch-alias": {"dev-main": "1.x-dev"}}
+                }
+            ]
+        }
+    ],
+    "require": {"acme/lib": "^1.2", "acme/meta": "^2.0", "php": ">=7.0", "acme/devpkg": "dev-main"},
+    "require-dev": {"acme/tool": "^3.0"}
+}

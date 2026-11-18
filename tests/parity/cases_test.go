@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -30,7 +31,7 @@ func TestComposerCases(t *testing.T) {
 			oracle := oracle
 			oracle.Home = t.TempDir()
 
-			for _, args := range c.Setup {
+			for _, args := range append(slices.Clone(c.Setup), c.Before...) {
 				result := mustRun(t, oracle, project, args)
 				if result.ExitCode != 0 {
 					t.Fatalf("setup %v exited %d:\n%s", args, result.ExitCode, result.Stderr)

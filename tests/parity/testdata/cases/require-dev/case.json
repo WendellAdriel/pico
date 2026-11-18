@@ -1,0 +1,8 @@
+{
+    "description": "--dev adds the requirement to require-dev.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update"]],
+    "run": ["require", "--dev", "acme/dep"],
+    "expect": {"exit_code": 0, "locked": {"acme/lib": "1.1.0", "acme/dep": "1.1.0"}}
+}

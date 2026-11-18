@@ -1,0 +1,8 @@
+{
+    "description": "--fixed with --dev writes the exact locked version.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update"]],
+    "run": ["require", "--dev", "--fixed", "acme/dep"],
+    "expect": {"exit_code": 0, "locked": {"acme/lib": "1.1.0", "acme/dep": "1.1.0"}}
+}

@@ -1,0 +1,6 @@
+{
+    "description": "A reserved name stops the project from loading, after the validation, so the command fails as Composer's does.",
+    "pico": true,
+    "run": ["validate"],
+    "expect": {"exit_code": 1}
+}

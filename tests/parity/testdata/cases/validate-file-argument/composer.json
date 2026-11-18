@@ -1,0 +1,8 @@
+{
+    "name": "acme/app",
+    "description": "An app",
+    "type": "project",
+    "license": "MIT",
+    "repositories": [{"packagist.org": false}],
+    "autoload": {"psr-4": {"App\\": "src/"}}
+}

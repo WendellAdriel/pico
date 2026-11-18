@@ -1,0 +1,8 @@
+{
+    "description": "A project without platform requirements prints only the heading.",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["check-platform-reqs", "--lock"],
+    "expect": {"exit_code": 0}
+}

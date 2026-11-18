@@ -1,0 +1,9 @@
+{
+    "description": "An abandoned package warns about its replacement after its details.",
+    "fixture": "show",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["info", "acme/dep"],
+    "expect": {"exit_code": 0}
+}

@@ -1,0 +1,7 @@
+{
+    "patches": {
+        "acme/lib": {
+            "Reword line four": "patches/two.patch"
+        }
+    }
+}

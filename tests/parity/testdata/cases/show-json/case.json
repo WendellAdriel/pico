@@ -1,0 +1,9 @@
+{
+    "description": "--format=json lists the installed packages with their links.",
+    "fixture": "show",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--format=json"],
+    "expect": {"exit_code": 0}
+}

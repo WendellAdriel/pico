@@ -1,0 +1,8 @@
+{
+    "description": "-o scans the PSR-4 folders into the class map.",
+    "fixture": "app",
+    "pico": true,
+    "setup": [["update"]],
+    "run": ["dump-autoload", "-o"],
+    "expect": {"exit_code": 0}
+}

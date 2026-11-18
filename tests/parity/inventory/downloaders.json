@@ -2,8 +2,8 @@
     {
         "name": "file",
         "phase": 9,
-        "status": "partial",
-        "notes": "Copied as FileDownloader copies it, keeping the URL's file name (TestFileDistKeepsTheURLsFileName). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Copied as FileDownloader copies it, keeping the URL's file name (TestFileDistKeepsTheURLsFileName). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). install, update, require, remove and reinstall fetch packages through it."
     },
     {
         "name": "fossil",
@@ -13,14 +13,14 @@
     {
         "name": "git",
         "phase": 9,
-        "status": "partial",
-        "notes": "Private checkouts cloned from the cache-vcs-dir mirror, then updated, checked for local and unpushed changes, and cleaned as GitDownloader does with discard-changes and its prompts (TestGitInstallAndUpdate, TestGitInstallErrors, TestGitLocalChanges, TestGitCleanChangesFollowsDiscardChanges, TestGitStashSurvivesUpdate, TestGitCleanChangesAsks, TestGitUnpushedChanges, TestFetchRefOrSyncMirror). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Private checkouts cloned from the cache-vcs-dir mirror, then updated, checked for local and unpushed changes, and cleaned as GitDownloader does with discard-changes and its prompts (TestGitInstallAndUpdate, TestGitInstallErrors, TestGitLocalChanges, TestGitCleanChangesFollowsDiscardChanges, TestGitStashSurvivesUpdate, TestGitCleanChangesAsks, TestGitUnpushedChanges, TestFetchRefOrSyncMirror). install, update, require, remove and reinstall fetch packages through it."
     },
     {
         "name": "gzip",
         "phase": 9,
-        "status": "partial",
-        "notes": "Extracted natively into one file named as GzipDownloader names it (TestGzipWritesOneFileNamedAfterTheURL). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Extracted natively into one file named as GzipDownloader names it (TestGzipWritesOneFileNamedAfterTheURL). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). install, update, require, remove and reinstall fetch packages through it."
     },
     {
         "name": "hg",
@@ -30,8 +30,8 @@
     {
         "name": "path",
         "phase": 9,
-        "status": "partial",
-        "notes": "Symlinks, junctions or mirrors the package as PathDownloader does, honoring transport-options and COMPOSER_MIRROR_PATH_REPOS, and never copies it into the store (TestPathInstallMatchesComposer, TestPathRemoveKeepsTheSource, TestExecuteMatchesComposer). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Symlinks, junctions or mirrors the package as PathDownloader does, honoring transport-options and COMPOSER_MIRROR_PATH_REPOS, and never copies it into the store (TestPathInstallMatchesComposer, TestPathRemoveKeepsTheSource, TestExecuteMatchesComposer). install, update, require, remove and reinstall fetch packages through it."
     },
     {
         "name": "perforce",
@@ -41,14 +41,14 @@
     {
         "name": "phar",
         "phase": 9,
-        "status": "partial",
-        "notes": "Read by Pico's own phar reader, which checks the signature and each entry's CRC as PHP does, with PHP's error text (TestPharMatchesPHP, FuzzPhar). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Read by Pico's own phar reader, which checks the signature and each entry's CRC as PHP does, with PHP's error text (TestPharMatchesPHP, FuzzPhar). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). install, update, require, remove and reinstall fetch packages through it."
     },
     {
         "name": "rar",
         "phase": 9,
-        "status": "partial",
-        "notes": "Extracted with `unrar x` as RarDownloader does, with Composer's error when the tool is missing, and the output is checked against the same limits and path rules (TestMissingToolFailsLikeComposer). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Extracted with `unrar x` as RarDownloader does, with Composer's error when the tool is missing, and the output is checked against the same limits and path rules (TestMissingToolFailsLikeComposer). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). install, update, require, remove and reinstall fetch packages through it."
     },
     {
         "name": "svn",
@@ -58,24 +58,24 @@
     {
         "name": "tar",
         "phase": 9,
-        "status": "partial",
-        "notes": "Extracted natively, plain or compressed with gzip or bzip2, writing what PharData writes (TestTarFollowsPharData, TestTarMatchesPharData, TestTarRejectsTraversal, FuzzTar). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Extracted natively, plain or compressed with gzip or bzip2, writing what PharData writes (TestTarFollowsPharData, TestTarMatchesPharData, TestTarRejectsTraversal, FuzzTar). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). install, update, require, remove and reinstall fetch packages through it."
     },
     {
         "name": "xz",
         "phase": 9,
-        "status": "partial",
-        "notes": "Extracted with `tar -xJf` as XzDownloader does, and the output is checked against the same limits and path rules (TestXzUsesTarAndChecksItsOutput, TestMissingToolFailsLikeComposer). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Extracted with `tar -xJf` as XzDownloader does, and the output is checked against the same limits and path rules (TestXzUsesTarAndChecksItsOutput, TestMissingToolFailsLikeComposer). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). install, update, require, remove and reinstall fetch packages through it."
     },
     {
         "name": "zip",
         "phase": 9,
-        "status": "partial",
+        "status": "done",
         "cases": [
             "install-without-lock",
             "locked-install",
             "selected-update"
         ],
-        "notes": "Downloaded with FileDownloader's cache, shasum checks, retries and mirrors (TestDownloadStoresInTheFilesCache, TestShasumMismatchFailsLikeComposer, TestTruncatedZipIsRetried). Extracted natively with ZipDownloader's checks and error text, and entries that leave the package, archive bombs and oversized archives are rejected (TestZipExtractsFilesModesAndContainedLinks, TestZipBombMatchesComposer, TestZipOpenErrorsMatchComposer, TestValidateZipFindsTruncatedDownloads, TestUnsafeEntriesAreRejected, TestLimits, FuzzZip). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). Takes effect in phase 9."
+        "notes": "Downloaded with FileDownloader's cache, shasum checks, retries and mirrors (TestDownloadStoresInTheFilesCache, TestShasumMismatchFailsLikeComposer, TestTruncatedZipIsRetried). Extracted natively with ZipDownloader's checks and error text, and entries that leave the package, archive bombs and oversized archives are rejected (TestZipExtractsFilesModesAndContainedLinks, TestZipBombMatchesComposer, TestZipOpenErrorsMatchComposer, TestValidateZipFindsTruncatedDownloads, TestUnsafeEntriesAreRejected, TestLimits, FuzzZip). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). install, update, require, remove and reinstall fetch packages through it."
     }
 ]

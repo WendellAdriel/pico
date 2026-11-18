@@ -14,13 +14,22 @@ import (
 
 // Case is one behavior both Composer and Pico must produce, stored under testdata/cases/<id>.
 type Case struct {
-	ID          string     `json:"-"`
-	Dir         string     `json:"-"`
-	Description string     `json:"description"`
-	Source      string     `json:"source,omitempty"`
-	Setup       [][]string `json:"setup,omitempty"`
-	Run         []string   `json:"run"`
-	Expect      Expect     `json:"expect"`
+	ID          string `json:"-"`
+	Dir         string `json:"-"`
+	Description string `json:"description"`
+	// Fixture names a project under testdata/fixtures to use instead of the case's own files.
+	Fixture string     `json:"fixture,omitempty"`
+	Source  string     `json:"source,omitempty"`
+	Setup   [][]string `json:"setup,omitempty"`
+	Run     []string   `json:"run"`
+	Expect  Expect     `json:"expect"`
+	// Before lists commands each tool runs itself ahead of Run, such as an earlier install.
+	Before [][]string `json:"before,omitempty"`
+	// Pico marks a case that Pico also runs, comparing its project tree with Composer's.
+	Pico bool `json:"pico,omitempty"`
+	// CompareOutput also compares Pico's stdout and stderr with Composer's, in Pico's wording and with the
+	// project folder replaced, for commands whose output is the result, such as validate.
+	CompareOutput bool `json:"compare_output,omitempty"`
 }
 
 // Expect lists observable results. OracleOutputContains checks Composer's wording only,
@@ -54,19 +63,30 @@ func LoadCases(root string) ([]Case, error) {
 		if err := json.Unmarshal(data, &c); err != nil {
 			return nil, fmt.Errorf("case %s: %w", c.ID, err)
 		}
+		if c.Fixture != "" {
+			c.Dir = filepath.Join(root, "..", "fixtures", c.Fixture)
+		}
 		cases = append(cases, c)
 	}
 	return cases, nil
 }
 
-// Prepare copies the case's project files into projectDir and zips each
-// packages/<vendor>/<name>/<version> directory into dist/<vendor>-<name>-<version>.zip.
+// Prepare copies the case's top-level files but case.json, its local/ path packages, src/ and patches/ into
+// projectDir, and zips each packages/<vendor>/<name>/<version> directory into dist/<vendor>-<name>-<version>.zip.
 func (c Case) Prepare(projectDir string) error {
-	for _, name := range []string{"composer.json", "composer.lock"} {
-		data, err := os.ReadFile(filepath.Join(c.Dir, name))
-		if os.IsNotExist(err) {
+	if err := copyTrees(c.Dir, projectDir); err != nil {
+		return err
+	}
+	entries, err := os.ReadDir(c.Dir)
+	if err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		name := entry.Name()
+		if !entry.Type().IsRegular() || name == "case.json" {
 			continue
 		}
+		data, err := os.ReadFile(filepath.Join(c.Dir, name)) // #nosec G304 -- the case's own files.
 		if err != nil {
 			return err
 		}
@@ -90,6 +110,45 @@ func (c Case) Prepare(projectDir string) error {
 		}
 	}
 	return nil
+}
+
+// copyTrees copies the fixture's path packages, root sources and patch files.
+func copyTrees(src, dst string) error {
+	for _, dir := range []string{"local", "src", "patches"} {
+		if err := copyTree(filepath.Join(src, dir), filepath.Join(dst, dir)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// copyTree copies a fixture directory with its file modes. A missing src copies nothing.
+func copyTree(src, dst string) error {
+	if _, err := os.Stat(src); os.IsNotExist(err) {
+		return nil
+	}
+	return filepath.WalkDir(src, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(src, path)
+		if err != nil {
+			return err
+		}
+		target := filepath.Join(dst, rel)
+		if entry.IsDir() {
+			return os.MkdirAll(target, 0o755)
+		}
+		info, err := entry.Info()
+		if err != nil {
+			return err
+		}
+		data, err := os.ReadFile(path) // #nosec G304 G122 -- a fixture from the repository.
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(target, data, info.Mode().Perm()) // #nosec G703 -- a fixture from the repository.
+	})
 }
 
 func zipDir(src, archive string) error {

@@ -1,0 +1,18 @@
+{
+    "description": "--ignore-platform-reqs skips every platform requirement.",
+    "pico": true,
+    "setup": [
+        [
+            "update",
+            "--ignore-platform-reqs",
+            "--no-install"
+        ]
+    ],
+    "run": [
+        "install",
+        "--ignore-platform-reqs"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

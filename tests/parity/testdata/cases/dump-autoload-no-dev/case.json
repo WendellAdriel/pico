@@ -1,0 +1,8 @@
+{
+    "description": "--no-dev leaves the dev packages out of the autoloader.",
+    "fixture": "app",
+    "pico": true,
+    "setup": [["update"]],
+    "run": ["dump-autoload", "--no-dev"],
+    "expect": {"exit_code": 0}
+}

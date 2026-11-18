@@ -1,0 +1,9 @@
+{
+    "description": "--direct with a wildcard lists the matching packages the root requires.",
+    "fixture": "show",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--direct", "acme/*e*"],
+    "expect": {"exit_code": 0}
+}

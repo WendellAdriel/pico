@@ -1,0 +1,8 @@
+{
+    "description": "-w also updates the listed package's dependencies that are not root requirements.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update", "--prefer-lowest"]],
+    "run": ["update", "acme/lib", "-w"],
+    "expect": {"exit_code": 0, "locked": {"acme/lib": "1.1.0", "acme/dep": "1.1.0"}, "locked_dev": {"acme/tool": "1.0.0"}}
+}

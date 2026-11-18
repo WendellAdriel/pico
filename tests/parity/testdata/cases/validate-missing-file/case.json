@@ -1,0 +1,7 @@
+{
+    "description": "A missing file exits with code 3.",
+    "pico": true,
+    "compare_output": true,
+    "run": ["validate", "missing.json"],
+    "expect": {"exit_code": 3}
+}

@@ -2,205 +2,205 @@
     {
         "name": "ClassLoader::add",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "ClassLoader::addClassMap",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "ClassLoader::addPsr4",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "ClassLoader::findFile",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "ClassLoader::getApcuPrefix",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "ClassLoader::getClassMap",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "ClassLoader::getFallbackDirs",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "ClassLoader::getFallbackDirsPsr4",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "ClassLoader::getPrefixes",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "ClassLoader::getPrefixesPsr4",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "ClassLoader::getRegisteredLoaders",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "ClassLoader::getUseIncludePath",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "ClassLoader::isClassMapAuthoritative",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "ClassLoader::loadClass",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "ClassLoader::register",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "ClassLoader::set",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "ClassLoader::setApcuPrefix",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "ClassLoader::setClassMapAuthoritative",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "ClassLoader::setPsr4",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "ClassLoader::setUseIncludePath",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "ClassLoader::unregister",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's ClassLoader.php is copied unchanged into vendor/composer (TestFilesMatchThePinnedPhar), and the generated autoloader loads classes through it on PHP 8.1 and 8.5 (TestDumpedAutoloaderLoadsClasses, TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "InstalledVersions::getAllRawData",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "InstalledVersions::getInstallPath",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "InstalledVersions::getInstalledPackages",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "InstalledVersions::getInstalledPackagesByType",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "InstalledVersions::getPrettyVersion",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "InstalledVersions::getRawData",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "InstalledVersions::getReference",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "InstalledVersions::getRootPackage",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "InstalledVersions::getVersion",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "InstalledVersions::getVersionRanges",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "InstalledVersions::isInstalled",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "InstalledVersions::reload",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     },
     {
         "name": "InstalledVersions::satisfies",
         "phase": 9,
-        "status": "partial",
-        "notes": "Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Takes effect in phase 9."
+        "status": "done",
+        "notes": "Composer 2.11.2's InstalledVersions.php is copied unchanged (TestFilesMatchThePinnedPhar), reading the installed.php Pico writes as Composer does (TestInstalledRepositoryWriteMatchesComposer). PHP 8.1 and 8.5 query it after an install (TestInstalledProjectRunsInPHP). Every command that writes the autoloader installs it."
     }
 ]

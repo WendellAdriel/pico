@@ -82,7 +82,8 @@
     {
         "name": "install <packages>",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Rejected with Composer's message (TestInstallMisuseMessages)."
     },
     {
         "name": "list <namespace>",
@@ -127,12 +128,26 @@
     {
         "name": "reinstall <packages>",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Exact names, wildcards, patterns that match nothing, and the missing-argument error (reinstall, reinstall-pattern, reinstall-unmatched, reinstall-no-packages).",
+        "cases": [
+            "reinstall",
+            "reinstall-pattern",
+            "reinstall-unmatched",
+            "reinstall-no-packages"
+        ]
     },
     {
         "name": "remove <packages>",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Exact names, case-insensitive wildcards, names composer.json does not require, and the missing-argument error (remove-package, remove-wildcard, remove-not-required, remove-missing-packages).",
+        "cases": [
+            "remove-package",
+            "remove-wildcard",
+            "remove-not-required",
+            "remove-missing-packages"
+        ]
     },
     {
         "name": "repository <action>",
@@ -157,7 +172,15 @@
     {
         "name": "require <packages>",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Names with or without constraints, inline aliases quoted as one argument, and Composer's errors for unknown packages (require-package, require-constraint, require-several, require-unknown-package, require-separate-alias).",
+        "cases": [
+            "require-package",
+            "require-constraint",
+            "require-several",
+            "require-unknown-package",
+            "require-separate-alias"
+        ]
     },
     {
         "name": "run-script <args>",
@@ -182,12 +205,22 @@
     {
         "name": "show <package>",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Shows one package, or filters the list by a wildcard name (show-package, show-direct, show-not-found).",
+        "cases": [
+            "show-package",
+            "show-direct",
+            "show-not-found"
+        ]
     },
     {
         "name": "show <version>",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Picks the version matching the constraint (show-version).",
+        "cases": [
+            "show-version"
+        ]
     },
     {
         "name": "suggests <packages>",
@@ -197,14 +230,23 @@
     {
         "name": "update <packages>",
         "phase": 9,
-        "status": "missing",
+        "status": "done",
         "cases": [
-            "selected-update"
-        ]
+            "selected-update",
+            "update-listed-only",
+            "update-shorthand-constraint",
+            "update-partial-without-lock"
+        ],
+        "notes": "Partial updates with Composer's allow list, wildcards and constraint shorthands (selected-update, update-listed-only, update-shorthand-constraint, update-partial-without-lock)."
     },
     {
         "name": "validate <file>",
         "phase": 9,
-        "status": "missing"
+        "status": "done",
+        "notes": "Compared with Composer by validate-file-argument and validate-missing-file.",
+        "cases": [
+            "validate-file-argument",
+            "validate-missing-file"
+        ]
     }
 ]

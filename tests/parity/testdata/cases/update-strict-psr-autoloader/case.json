@@ -1,0 +1,15 @@
+{
+    "description": "update --strict-psr-autoloader exits 6 when a class does not match its PSR-4 path.",
+    "pico": true,
+    "run": [
+        "update",
+        "-o",
+        "--strict-psr-autoloader"
+    ],
+    "expect": {
+        "exit_code": 6,
+        "oracle_output_contains": [
+            "does not comply with psr-4 autoloading standard"
+        ]
+    }
+}

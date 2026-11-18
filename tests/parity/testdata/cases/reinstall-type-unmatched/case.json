@@ -1,0 +1,8 @@
+{
+    "description": "--type with a type no installed package has finds nothing and exits with code 1.",
+    "fixture": "app",
+    "pico": true,
+    "setup": [["update"]],
+    "run": ["reinstall", "--type=metapackage"],
+    "expect": {"exit_code": 1}
+}

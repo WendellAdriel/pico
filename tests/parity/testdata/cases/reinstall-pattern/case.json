@@ -1,0 +1,8 @@
+{
+    "description": "A wildcard pattern reinstalls every matching package.",
+    "fixture": "app",
+    "pico": true,
+    "setup": [["update"]],
+    "run": ["reinstall", "acme/*"],
+    "expect": {"exit_code": 0}
+}

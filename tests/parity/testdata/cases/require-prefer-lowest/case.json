@@ -1,0 +1,13 @@
+{
+    "description": "--prefer-lowest locks the lowest versions that satisfy the new requirement.",
+    "fixture": "versions",
+    "pico": true,
+    "run": [
+        "require",
+        "acme/dep:^1.0",
+        "--prefer-lowest"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

@@ -1,0 +1,9 @@
+{
+    "description": "The version argument picks the version of the package by its branch alias.",
+    "fixture": "show",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "acme/devpkg", "1.x-dev"],
+    "expect": {"exit_code": 0}
+}

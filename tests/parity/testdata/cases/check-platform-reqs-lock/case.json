@@ -1,0 +1,8 @@
+{
+    "description": "--lock reads the lock instead of vendor/.",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update", "--ignore-platform-reqs"]],
+    "run": ["check-platform-reqs", "--lock", "--no-dev"],
+    "expect": {"exit_code": 1}
+}

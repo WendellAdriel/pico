@@ -1,0 +1,21 @@
+{
+    "description": "--strict-ambiguous fails when two files define the same class.",
+    "pico": true,
+    "setup": [
+        [
+            "update",
+            "--no-autoloader"
+        ]
+    ],
+    "run": [
+        "dump-autoload",
+        "-o",
+        "--strict-ambiguous"
+    ],
+    "expect": {
+        "exit_code": 2,
+        "oracle_output_contains": [
+            "Ambiguous class resolution"
+        ]
+    }
+}

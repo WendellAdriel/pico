@@ -1,0 +1,8 @@
+{
+    "description": "Without installed packages, show warns that the requirements are not installed.",
+    "fixture": "show",
+    "pico": true,
+    "compare_output": true,
+    "run": ["show"],
+    "expect": {"exit_code": 0}
+}

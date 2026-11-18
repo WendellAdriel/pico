@@ -1,0 +1,7 @@
+{
+    "description": "--platform with --format=json drops the tags from a disabled extension's description, as Composer's formatter does.",
+    "pico": true,
+    "compare_output": true,
+    "run": ["show", "--platform", "--format=json"],
+    "expect": {"exit_code": 0}
+}

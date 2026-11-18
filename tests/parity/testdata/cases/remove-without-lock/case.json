@@ -1,0 +1,7 @@
+{
+    "description": "Without a lock, remove runs a full update.",
+    "fixture": "versions",
+    "pico": true,
+    "run": ["remove", "--dev", "acme/tool"],
+    "expect": {"exit_code": 0, "locked": {"acme/lib": "1.1.0", "acme/dep": "1.1.0"}, "absent": ["vendor/acme/tool"]}
+}

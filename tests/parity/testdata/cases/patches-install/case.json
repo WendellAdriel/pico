@@ -1,0 +1,11 @@
+{
+    "description": "Install applies the patches composer-patches 2.0.0 reads from the root package, patches.json and a dependency, and writes patches.lock.json as the plugin does.",
+    "fixture": "patches",
+    "pico": true,
+    "run": ["install"],
+    "expect": {
+        "exit_code": 0,
+        "installed": {"acme/lib": "1.0.0", "acme/tool": "1.0.0", "cweagans/composer-patches": "2.0.0", "cweagans/composer-configurable-plugin": "2.0.0"},
+        "files": ["patches.lock.json", "vendor/acme/lib/README.md", "vendor/acme/tool/tool.txt"]
+    }
+}

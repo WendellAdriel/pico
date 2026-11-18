@@ -1,0 +1,11 @@
+{
+    "name": "acme/app",
+    "description": "An app",
+    "version": "1.0.0",
+    "repositories": [{"packagist.org": false}],
+    "require": {"acme/one": ">=1.0", "acme/two": "1.0.0", "acme/three": "dev-main#abc123"},
+    "require-dev": {"acme/one": "^1.0"},
+    "provide": {"acme/two": "1.0.0"},
+    "scripts-descriptions": {"lint": "Lints"},
+    "autoload": {"psr-4": {"": "src/"}}
+}

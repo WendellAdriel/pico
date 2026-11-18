@@ -1,0 +1,7 @@
+{
+    "description": "--no-check-all skips the constraint checks and --no-check-version the version warning.",
+    "pico": true,
+    "compare_output": true,
+    "run": ["validate", "--no-check-all", "--no-check-version"],
+    "expect": {"exit_code": 0}
+}

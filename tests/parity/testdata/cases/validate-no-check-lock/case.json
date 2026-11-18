@@ -1,0 +1,7 @@
+{
+    "description": "--no-check-lock shows lock problems as warnings.",
+    "pico": true,
+    "compare_output": true,
+    "run": ["validate", "--no-check-lock", "--strict"],
+    "expect": {"exit_code": 0}
+}

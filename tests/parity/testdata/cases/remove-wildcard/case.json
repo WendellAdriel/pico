@@ -1,0 +1,8 @@
+{
+    "description": "A name with a wildcard removes each requirement it matches, ignoring case.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update"]],
+    "run": ["remove", "ACME/L*"],
+    "expect": {"exit_code": 0, "absent": ["vendor/acme/lib", "vendor/acme/dep"]}
+}

@@ -1,0 +1,8 @@
+{
+    "description": "An unknown package fails before composer.json changes, suggesting similar names.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update"]],
+    "run": ["require", "acme/lb"],
+    "expect": {"exit_code": 1}
+}
