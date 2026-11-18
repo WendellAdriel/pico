@@ -10,6 +10,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/phpsort"
 	"github.com/WendellAdriel/pico/internal/repository"
+	"github.com/WendellAdriel/pico/internal/ui"
 	"github.com/WendellAdriel/pico/internal/version"
 )
 
@@ -86,6 +87,32 @@ func (o MarkAliasInstalledOperation) showAlias(state string) string {
 	of := o.Package.AliasOf()
 	return "Marking <info>" + o.Package.PrettyName() + "</info> (<comment>" + FullPrettyVersion(o.Package, true, DisplaySourceRefIfDev) +
 		"</comment>) as " + state + ", alias of <info>" + of.PrettyName() + "</info> (<comment>" + FullPrettyVersion(of, true, DisplaySourceRefIfDev) + "</comment>)"
+}
+
+// OperationRow describes an operation for a View: its action, package and versions.
+func OperationRow(op Operation, lock bool) ui.PackageRow {
+	switch op := op.(type) {
+	case InstallOperation:
+		action := ui.ActionInstall
+		if lock {
+			action = ui.ActionLock
+		}
+		return ui.PackageRow{Action: action, Name: op.Package.PrettyName(), To: FullPrettyVersion(op.Package, true, DisplaySourceRefIfDev)}
+	case UninstallOperation:
+		return ui.PackageRow{Action: ui.ActionRemove, Name: op.Package.PrettyName(), To: FullPrettyVersion(op.Package, true, DisplaySourceRefIfDev)}
+	case UpdateOperation:
+		action := ui.ActionDowngrade
+		if upgrade, _ := version.IsUpgrade(op.Initial.Version(), op.Target.Version()); upgrade {
+			action = ui.ActionUpgrade
+		}
+		return ui.PackageRow{Action: action, Name: op.Initial.PrettyName(),
+			From: FullPrettyVersion(op.Initial, true, DisplaySourceRefIfDev), To: FullPrettyVersion(op.Target, true, DisplaySourceRefIfDev)}
+	case MarkAliasInstalledOperation:
+		return ui.PackageRow{Action: ui.ActionAlias, Name: op.Package.PrettyName(), To: FullPrettyVersion(op.Package, true, DisplaySourceRefIfDev)}
+	case MarkAliasUninstalledOperation:
+		return ui.PackageRow{Action: ui.ActionAlias, Name: op.Package.PrettyName(), To: FullPrettyVersion(op.Package, true, DisplaySourceRefIfDev)}
+	}
+	return ui.PackageRow{}
 }
 
 func equalRefs(a, b *string) bool {

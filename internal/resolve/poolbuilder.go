@@ -34,6 +34,18 @@ func write(io IO, v ui.Verbosity, message string) {
 	}
 }
 
+// emit reports an event to an IO that draws events, or prints its Composer line.
+func emit(io IO, e ui.Event) {
+	if emitter, ok := io.(interface{ Emit(e ui.Event) }); ok {
+		emitter.Emit(e)
+		return
+	}
+	if e.Verbosity == 0 {
+		e.Verbosity = ui.Normal
+	}
+	writeError(io, e.Verbosity, e.Text)
+}
+
 func writeError(io IO, v ui.Verbosity, message string) {
 	if io != nil {
 		io.WriteErrorAt(v, message)

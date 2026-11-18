@@ -65,12 +65,16 @@ func (p *Project) replayInstall(installers *Installers, inputs string) bool {
 	if !p.autoloadCache(installers.Store).Unchanged(record.Memo) {
 		return false
 	}
+	view, drawn := p.IO.View.(interface{ Replay(text string) })
 	for _, chunk := range record.Printed {
-		w := p.IO.Out
-		if chunk.Err {
-			w = p.IO.Err
+		switch {
+		case chunk.Err && drawn:
+			view.Replay(string(chunk.Data))
+		case chunk.Err:
+			_, _ = p.IO.Err.Write(chunk.Data)
+		default:
+			_, _ = p.IO.Out.Write(chunk.Data)
 		}
-		_, _ = w.Write(chunk.Data)
 	}
 	return true
 }
@@ -215,11 +219,26 @@ type recorder struct {
 	chunks []printed
 }
 
-// record makes p.IO print through the recorder until the returned function restores it.
+// record makes p.IO print through the recorder until the returned function restores it. A View
+// that draws on a live terminal hands over its lines instead, without the redraws.
 func (r *recorder) record(o *ui.IO) func() {
 	out, err := o.Out, o.Err
 	o.Out, o.Err = &teeWriter{r, out, false}, &teeWriter{r, err, true}
-	return func() { o.Out, o.Err = out, err }
+	stopLines := func() {}
+	if view, ok := o.View.(interface{ RecordLines(func(string)) func() }); ok {
+		o.Err = err
+		stopLines = view.RecordLines(func(text string) { r.add(true, []byte(text)) })
+	}
+	return func() {
+		stopLines()
+		o.Out, o.Err = out, err
+	}
+}
+
+func (r *recorder) add(isErr bool, data []byte) {
+	r.mu.Lock()
+	r.chunks = append(r.chunks, printed{Err: isErr, Data: slices.Clone(data)})
+	r.mu.Unlock()
 }
 
 type teeWriter struct {
@@ -229,8 +248,6 @@ type teeWriter struct {
 }
 
 func (t *teeWriter) Write(data []byte) (int, error) {
-	t.r.mu.Lock()
-	t.r.chunks = append(t.r.chunks, printed{Err: t.isErr, Data: slices.Clone(data)})
-	t.r.mu.Unlock()
+	t.r.add(t.isErr, data)
 	return t.w.Write(data)
 }

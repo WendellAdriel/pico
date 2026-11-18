@@ -144,6 +144,13 @@ func (i *Installer) LockTransaction() *LockTransaction { return i.lockTransactio
 
 func (i *Installer) write(v ui.Verbosity, message string) { writeError(i.IO, v, message) }
 
+func (i *Installer) emit(e ui.Event) { emit(i.IO, e) }
+
+func (i *Installer) emitCounts(kind ui.EventKind, label string, installs, updates, removals int) {
+	text := "<info>" + label + ": " + countLabel(installs, "install") + ", " + countLabel(updates, "update") + ", " + countLabel(removals, "removal") + "</info>"
+	i.emit(ui.Event{Kind: kind, Text: text, Installs: installs, Updates: updates, Removals: removals})
+}
+
 func (i *Installer) isVerbose() bool     { return i.Verbosity >= ui.Verbose }
 func (i *Installer) isVeryVerbose() bool { return i.Verbosity >= ui.VeryVerbose }
 func (i *Installer) isDebug() bool       { return i.Verbosity >= ui.Debug }
@@ -209,11 +216,11 @@ func (i *Installer) Run() (int, error) {
 		return 0, err
 	}
 	if i.DumpAutoloader {
+		text := "<info>Generating autoload files</info>"
 		if i.OptimizeAutoloader {
-			i.write(ui.Normal, "<info>Generating optimized autoload files</info>")
-		} else {
-			i.write(ui.Normal, "<info>Generating autoload files</info>")
+			text = "<info>Generating optimized autoload files</info>"
 		}
+		i.emit(ui.Event{Kind: ui.EventAutoload, Text: text, Optimized: i.OptimizeAutoloader})
 		if i.DumpAutoload != nil {
 			violations, err := i.DumpAutoload()
 			if err != nil {
@@ -361,7 +368,7 @@ func (i *Installer) doUpdate() (int, error) {
 		return ErrorNoLockFileForPartialUpdate, nil
 	}
 
-	i.write(ui.Normal, "<info>Loading composer repositories with package information</info>")
+	i.emit(ui.Event{Kind: ui.EventLoadingRepositories, Text: "<info>Loading composer repositories with package information</info>"})
 	set, err := i.createRepositorySet(true, platformRepo, aliases, nil)
 	if err != nil {
 		return 0, err
@@ -398,7 +405,7 @@ func (i *Installer) doUpdate() (int, error) {
 		return 0, err
 	}
 
-	i.write(ui.Normal, "<info>Updating dependencies</info>")
+	i.emit(ui.Event{Kind: ui.EventResolving, Text: "<info>Updating dependencies</info>"})
 	solver := NewSolver(policy, pool, i.IO)
 	transaction, err := solver.Solve(request, i.PlatformFilter)
 	if problems, ok := errors.AsType[*SolverProblemsError](err); ok {
@@ -420,7 +427,7 @@ func (i *Installer) doUpdate() (int, error) {
 	i.write(ui.Verbose, "Analyzed "+strconv.Itoa(solver.RuleSetSize())+" rules to resolve dependencies")
 
 	if len(transaction.Operations()) == 0 {
-		i.write(ui.Normal, "Nothing to modify in lock file")
+		i.emit(ui.Event{Kind: ui.EventLockUnchanged, Text: "Nothing to modify in lock file"})
 		if i.MinimalUpdate && i.UpdateAllowList == nil {
 			fresh, err := i.Locker.IsFresh()
 			if err != nil {
@@ -458,7 +465,7 @@ func (i *Installer) doUpdate() (int, error) {
 		return 0, err
 	}
 	if updated && i.WriteLock && i.ExecuteOperations {
-		i.write(ui.Normal, "<info>Writing lock file</info>")
+		i.emit(ui.Event{Kind: ui.EventLockWritten, Text: "<info>Writing lock file</info>"})
 	}
 	if i.Install {
 		return i.doInstall(true)
@@ -486,7 +493,7 @@ func (i *Installer) outputLockOperations(transaction *LockTransaction) {
 		}
 	}
 	if len(transaction.Operations()) > 0 && i.Config.Lock {
-		i.write(ui.Normal, "<info>Lock file operations: "+countLabel(len(installNames), "install")+", "+countLabel(len(updateNames), "update")+", "+countLabel(len(uninstalls), "removal")+"</info>")
+		i.emitCounts(ui.EventLockOperations, "Lock file operations", len(installNames), len(updateNames), len(uninstalls))
 		i.listNames("Installs", installNames)
 		i.listNames("Updates", updateNames)
 		i.listNames("Removals", uninstallNames)
@@ -510,7 +517,9 @@ func (i *Installer) outputLockOperations(transaction *LockTransaction) {
 				sourceRepo = " from " + repo.Name()
 			}
 		}
-		i.write(ui.Normal, "  - "+operation.Show(true)+sourceRepo)
+		row := OperationRow(operation, true)
+		row.Note = strings.TrimPrefix(sourceRepo, " ")
+		i.emit(ui.Event{Kind: ui.EventLockOperation, Text: "  - " + operation.Show(true) + sourceRepo, Row: row})
 	}
 }
 
@@ -596,7 +605,7 @@ func (i *Installer) doInstall(alreadySolved bool) (int, error) {
 		if i.DevMode {
 			including = " (including require-dev)"
 		}
-		i.write(ui.Normal, "<info>Installing dependencies from lock file"+including+"</info>")
+		i.emit(ui.Event{Kind: ui.EventInstallingFromLock, Text: "<info>Installing dependencies from lock file" + including + "</info>", Dev: i.DevMode})
 	}
 	lockedRepo, err := i.Locker.LockedRepository(i.DevMode)
 	if err != nil {
@@ -633,9 +642,9 @@ func (i *Installer) doInstall(alreadySolved bool) (int, error) {
 	}
 	i.Operations = len(local.Operations())
 	if len(installs)+len(updates)+len(uninstalls) == 0 {
-		i.write(ui.Normal, "Nothing to install, update or remove")
+		i.emit(ui.Event{Kind: ui.EventNothingToInstall, Text: "Nothing to install, update or remove"})
 	} else {
-		i.write(ui.Normal, "<info>Package operations: "+countLabel(len(installs), "install")+", "+countLabel(len(updates), "update")+", "+countLabel(len(uninstalls), "removal")+"</info>")
+		i.emitCounts(ui.EventPackageOperations, "Package operations", len(installs), len(updates), len(uninstalls))
 		i.listNames("Installs", installs)
 		i.listNames("Updates", updates)
 		i.listNames("Removals", uninstalls)
@@ -657,7 +666,7 @@ func (i *Installer) doInstall(alreadySolved bool) (int, error) {
 	}
 	for _, operation := range local.Operations() {
 		if !strings.Contains(operation.Type(), "Alias") || i.isDebug() {
-			i.write(ui.Normal, "  - "+operation.Show(false))
+			i.emit(ui.Event{Kind: ui.EventPackageOperation, Text: "  - " + operation.Show(false), Row: OperationRow(operation, false)})
 		}
 	}
 	return 0, nil
@@ -666,7 +675,7 @@ func (i *Installer) doInstall(alreadySolved bool) (int, error) {
 // verifyLock solves the locked packages against the current platform; any change means the lock
 // cannot be installed as it is.
 func (i *Installer) verifyLock(lockedRepo *repository.Lock) (int, error) {
-	i.write(ui.Normal, "<info>Verifying lock file contents can be installed on current platform.</info>")
+	i.emit(ui.Event{Kind: ui.EventPlatformChecked, Text: "<info>Verifying lock file contents can be installed on current platform.</info>"})
 	platformRepo, err := i.createPlatformRepo(false)
 	if err != nil {
 		return 0, err

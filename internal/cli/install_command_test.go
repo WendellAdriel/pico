@@ -14,6 +14,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/WendellAdriel/pico/internal/lock"
 )
 
@@ -592,4 +594,31 @@ func TestNoOpInstallReplaysUntilAFileChanges(t *testing.T) {
 	}
 	install()
 	readTestFile(t, filepath.Join(dir, "vendor", "composer", "autoload_classmap.php"))
+}
+
+func TestInstallDrawsPicosDesignOnlyOnAColorTerminal(t *testing.T) {
+	dir := installProject(t, nil, "library")
+	home := t.TempDir()
+	install := func(options ...runOption) result {
+		t.Helper()
+		options = append([]runOption{inDir(dir), withEnv("HOME", home), withEnv("COMPOSER_HOME", home)}, options...)
+		r := runApp(t, []string{"install"}, options...)
+		if r.code != 0 {
+			t.Fatalf("code %d\n%s", r.code, r.stderr)
+		}
+		return r
+	}
+	terminal := []runOption{withTerminals(), withEnv("TERM", "xterm-256color")}
+
+	first := ansi.Strip(install(terminal...).stderr)
+	if !strings.Contains(first, " pico  install") || !strings.Contains(first, "installed in ") || strings.Contains(first, "Package operations") {
+		t.Errorf("terminal install:\n%s", first)
+	}
+	if piped := install().stderr; !strings.Contains(piped, "Nothing to install, update or remove") || strings.Contains(piped, " pico ") {
+		t.Errorf("piped install must print Composer's lines:\n%s", piped)
+	}
+	install(terminal...)
+	if replayed := ansi.Strip(install(terminal...).stderr); !strings.Contains(replayed, "Vendor folder is up to date") || !strings.Contains(replayed, "Up to date in ") {
+		t.Errorf("a replayed no-op must close with the summary:\n%s", replayed)
+	}
 }

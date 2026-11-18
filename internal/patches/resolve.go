@@ -16,6 +16,18 @@ type Output interface {
 	WriteAt(v ui.Verbosity, message string)
 }
 
+// emit reports e to an Output that draws events, or prints its line on stdout.
+func emit(out Output, e ui.Event) {
+	e.Stdout = true
+	if emitter, ok := out.(interface{ Emit(e ui.Event) }); ok {
+		emitter.Emit(e)
+		return
+	}
+	if e.Text != "" {
+		out.WriteAt(ui.Normal, e.Text)
+	}
+}
+
 // Sources are what the resolvers read.
 type Sources struct {
 	// Extra is the root package's extra.
@@ -54,7 +66,7 @@ func resolveRoot(out Output, _ Config, sources Sources, c *Collection) error {
 	if defs == nil || defs.Len() == 0 {
 		return nil
 	}
-	out.WriteAt(ui.Normal, "  - <info>Resolving patches from root package.</info>")
+	emit(out, ui.Event{Kind: ui.EventPatchesResolving, Text: "  - <info>Resolving patches from root package.</info>"})
 	return addDefinitions(out, c, defs, func(string) string { return "root" })
 }
 
@@ -76,7 +88,7 @@ func resolvePatchesFile(out Output, config Config, sources Sources, c *Collectio
 	if err != nil {
 		return err
 	}
-	out.WriteAt(ui.Normal, "  - <info>Resolving patches from patches file.</info>")
+	emit(out, ui.Event{Kind: ui.EventPatchesResolving, Text: "  - <info>Resolving patches from patches file.</info>"})
 	decoded, err := phpjson.Decode(data, true)
 	if err != nil {
 		return err
@@ -104,7 +116,7 @@ func resolveDependencies(out Output, config Config, sources Sources, c *Collecti
 		out.WriteAt(ui.Normal, "  - <info>Patches defined in dependencies will not be resolved.</info>")
 		return nil
 	}
-	out.WriteAt(ui.Normal, "  - <info>Resolving patches from dependencies.</info>")
+	emit(out, ui.Event{Kind: ui.EventPatchesResolving, Text: "  - <info>Resolving patches from dependencies.</info>"})
 	locked, _ := phpjson.Path(lockData, "packages").(*phpjson.Array)
 	if locked == nil {
 		return nil

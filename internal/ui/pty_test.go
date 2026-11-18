@@ -9,11 +9,13 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"os/signal"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/charmbracelet/x/ansi"
 	"github.com/creack/pty"
 	"golang.org/x/sys/unix"
 )
@@ -67,7 +69,37 @@ func runScenario(scenario string) int {
 		}
 		p.Finish()
 		fmt.Println("finished")
+	case "live", "live-interrupt":
+		return liveScenario(ctx, o, scenario == "live-interrupt")
 	}
+	return 0
+}
+
+// liveScenario draws an install with the live status line. Interrupted, it stops at the first package
+// and waits for Ctrl-C, as an install does while it downloads.
+func liveScenario(ctx context.Context, o *IO, interrupted bool) int {
+	ctx, stop := signal.NotifyContext(ctx, os.Interrupt)
+	defer stop()
+	view := NewCommandView(o, "install")
+	view.StartLive(ctx)
+	o.View = view
+	o.Emit(Event{Kind: EventPackageOperations, Installs: 3})
+	for i, name := range []string{"acme/a", "acme/b", "acme/c"} {
+		if interrupted && i == 1 {
+			fmt.Fprintln(os.Stderr, "waiting")
+			<-ctx.Done()
+			view.Close(true)
+			o.View = nil
+			fmt.Println("canceled")
+			return 130
+		}
+		time.Sleep(150 * time.Millisecond)
+		o.Emit(Event{Kind: EventPackageOperation, Row: PackageRow{Action: ActionInstall, Name: name, To: "1.0.0"}})
+	}
+	o.Emit(Event{Kind: EventAutoload})
+	view.Close(false)
+	o.View = nil
+	fmt.Println("finished")
 	return 0
 }
 
@@ -188,5 +220,29 @@ func TestPTYProgressFollowsTheTerminalWidth(t *testing.T) {
 	resized.waitFor("finished")
 	if !strings.Contains(resized.text(), "░") {
 		t.Errorf("the bar did not appear after the terminal grew: %q", resized.text())
+	}
+}
+
+func TestPTYLiveViewLeavesTheSummaryAndRestoresTheTerminal(t *testing.T) {
+	term := startScenario(t, "live", 80)
+	term.waitFor("Installing packages")
+	term.waitFor("finished")
+	term.waitFor("restored=true")
+	text := ansi.Strip(term.text())
+	for _, want := range []string{"pico", "Packages", "acme/a", "acme/c", "Autoloader generated", "3 installed in"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("the live view lost %q: %q", want, text)
+		}
+	}
+}
+
+func TestPTYCtrlCStopsTheLiveView(t *testing.T) {
+	term := startScenario(t, "live-interrupt", 80)
+	term.waitFor("waiting")
+	term.send("\x03")
+	term.waitFor("canceled")
+	term.waitFor("restored=true")
+	if strings.Contains(term.text(), "installed in") {
+		t.Errorf("an interrupted install printed a summary: %q", term.text())
 	}
 }

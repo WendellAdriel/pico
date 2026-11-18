@@ -1,0 +1,448 @@
+package ui
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/charmbracelet/x/ansi"
+)
+
+// glyphs are the symbols of the command view, with ASCII fallbacks.
+type glyphs struct {
+	ok, fail, warn, dot, arrow, detail                    string
+	install, upgrade, downgrade, remove, alias, reinstall string
+}
+
+var (
+	unicodeGlyphs = glyphs{ok: "✓", fail: "✗", warn: "!", dot: "·", arrow: "→", detail: "›",
+		install: "+", upgrade: "↑", downgrade: "↓", remove: "−", alias: "~", reinstall: "↻"}
+	asciiGlyphs = glyphs{ok: "ok", fail: "x", warn: "!", dot: "-", arrow: "->", detail: ">",
+		install: "+", upgrade: "^", downgrade: "v", remove: "-", alias: "~", reinstall: "*"}
+)
+
+// CommandView draws a dependency command in Pico's design: a header, step lines, aligned package
+// rows and a closing summary. Composer's lines for the same events stay the plain output.
+type CommandView struct {
+	io      *IO
+	command string
+	g       glyphs
+	start   time.Time
+	now     func() time.Time
+
+	mu      sync.Mutex
+	started bool
+	failed  bool
+	closed  bool
+	// pending is a step that started and is printed as done, or failed, when the next line comes.
+	pending string
+	heading string
+	rows    []PackageRow
+	// lockRows are the rows of the lock list, so an install that repeats them prints one line instead.
+	lockRows      []PackageRow
+	inPackages    bool
+	lockUnchanged bool
+	installs      int
+	updates       int
+	removals      int
+	installed     bool
+	upToDate      bool
+	// patched are the packages whose patches were applied, noted on their rows.
+	patched map[string]bool
+	// later are steps printed after the open list, such as a written patches lock.
+	later []string
+	// live is the status line on a terminal, nil when lines print as they come.
+	live     *live
+	opsDone  int
+	opsTotal int
+	// onLine receives each printed line while a no-op install is recorded.
+	onLine func(text string)
+}
+
+// RecordLines passes every line the view prints to record until the returned function is called.
+func (v *CommandView) RecordLines(record func(text string)) func() {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	v.onLine = record
+	return func() {
+		v.mu.Lock()
+		defer v.mu.Unlock()
+		v.flush()
+		v.onLine = nil
+	}
+}
+
+// StartLive shows the step in progress under the view's lines until Close.
+func (v *CommandView) StartLive(ctx context.Context) {
+	v.live = startLive(ctx, v.io)
+}
+
+func (v *CommandView) status(text string) {
+	if v.live != nil {
+		v.live.status(liveStatus{text: text, done: v.opsDone, total: v.opsTotal})
+	}
+}
+
+// NewCommandView draws command's output on o's stderr.
+func NewCommandView(o *IO, command string) *CommandView {
+	g := unicodeGlyphs
+	if o.ASCII {
+		g = asciiGlyphs
+	}
+	return &CommandView{io: o, command: command, g: g, start: time.Now(), now: time.Now}
+}
+
+// Event implements View.
+func (v *CommandView) Event(e Event) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	switch e.Kind {
+	case EventLoadingRepositories:
+		v.status("Loading repositories")
+		return
+	case EventResolving:
+		v.status("Resolving dependencies")
+		return
+	case EventDownloading, EventPatchesResolving:
+		return
+	case EventPackageOperation:
+		v.opsDone++
+		v.status("Installing packages")
+		if last := len(v.rows) - 1; last >= 0 && v.rows[last].Action == ActionRemove && v.rows[last].Name == e.Row.Name && e.Row.Action == ActionInstall {
+			e.Row.Action = ActionReinstall
+			v.rows[last] = e.Row
+			return
+		}
+		v.rows = append(v.rows, e.Row)
+		return
+	case EventLockOperation:
+		v.rows = append(v.rows, e.Row)
+		return
+	case EventPatching:
+		v.status("Patching " + Format(e.Text, false)[len("  - Patching "):])
+		return
+	case EventPatched:
+		if v.patched == nil {
+			v.patched = map[string]bool{}
+		}
+		v.patched[e.Row.Name] = true
+		return
+	case EventPatchesLock:
+		verb := " updated"
+		if e.Dev {
+			verb = " created"
+		}
+		v.later = append(v.later, e.File+verb)
+		return
+	}
+	v.flush()
+	switch e.Kind {
+	case EventPatchFolder:
+		v.step("Copied " + e.Row.Name + " to " + e.File)
+		v.line("    <pico-muted>Edit the files there, then save them as a patch with</pico-muted> <pico-name>" + Escape(e.Row.Note) + "</pico-name>")
+	case EventPatchWritten:
+		v.step("Patch written to " + e.File)
+	case EventManifestUpdated:
+		v.step(strings.TrimPrefix(e.File, "./") + " updated")
+	case EventRunningUpdate:
+		v.line("  <pico-muted>" + v.g.detail + " " + Escape(Format(v.io.reworded(e.Text), false)) + "</pico-muted>")
+	case EventLockUnchanged:
+		v.lockUnchanged = true
+		v.step("Lock file already matches the requirements")
+	case EventLockOperations:
+		v.heading = "Lock file  " + v.counts(e)
+	case EventLockWritten:
+		if !v.lockUnchanged {
+			v.step("Lock file written")
+		}
+	case EventInstallingFromLock:
+		v.status("Reading the lock file")
+	case EventPlatformChecked:
+		v.status("Checking the platform")
+		v.pending = "Lock file fits this platform"
+	case EventNothingToInstall:
+		v.upToDate = true
+		v.step("Vendor folder is up to date")
+	case EventPackageOperations:
+		v.installed = true
+		v.inPackages = true
+		v.installs, v.updates, v.removals = e.Installs, e.Updates, e.Removals
+		v.heading = "Packages  " + v.counts(e)
+		v.opsTotal = e.Installs + e.Updates + e.Removals
+		v.status("Installing packages")
+	case EventAutoload:
+		v.opsTotal = 0
+		v.status("Generating the autoloader")
+		v.pending = "Autoloader generated"
+		if e.Optimized {
+			v.pending = "Optimized autoloader generated"
+		}
+	}
+}
+
+// Message implements View: warnings and errors get their symbol, verbose details are muted, and other
+// lines keep Composer's text under the view's indent.
+func (v *CommandView) Message(level Verbosity, message string) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	message = v.io.reworded(message)
+	trimmed := strings.TrimSpace(message)
+	if trimmed == "" {
+		return
+	}
+	if strings.HasPrefix(trimmed, "<error>") {
+		v.failed = true
+	}
+	v.flush()
+	switch {
+	case strings.HasPrefix(trimmed, "<error>"):
+		v.wrapped("<pico-danger>"+v.g.fail+"</pico-danger>", trimmed)
+	case strings.HasPrefix(trimmed, "<warning>"):
+		v.wrapped("<pico-warning>"+v.g.warn+"</pico-warning>", trimmed)
+	case level >= Verbose:
+		v.line("    <pico-muted>" + v.g.detail + " " + Escape(Format(trimmed, false)) + "</pico-muted>")
+	default:
+		v.commitPending()
+		for part := range strings.SplitSeq(message, "\n") {
+			v.line("  " + strings.TrimLeft(part, " "))
+		}
+	}
+}
+
+// Replay prints the lines of a recorded no-op install, header included, and closes with the up-to-date
+// summary.
+func (v *CommandView) Replay(text string) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	v.started, v.upToDate = true, true
+	v.print(text)
+}
+
+// Close implements View: it ends the open list and prints the summary line.
+func (v *CommandView) Close(failed bool) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if v.closed {
+		return
+	}
+	v.closed = true
+	v.failed = v.failed || failed
+	v.flush()
+	if v.live != nil {
+		defer v.live.stop()
+	}
+	// An error line alone, such as a symlink falling back to a copy, does not fail the command.
+	if !v.started || failed {
+		return
+	}
+	summary := "Done"
+	switch {
+	case v.installed:
+		summary = v.summaryCounts()
+	case v.upToDate:
+		summary = "Up to date"
+	}
+	v.write("\n  <pico-success>" + summary + "</pico-success> <pico-muted>in " + formatElapsed(v.now().Sub(v.start)) + "</pico-muted>\n")
+}
+
+func (v *CommandView) step(text string) {
+	v.commitPending()
+	v.line("  <pico-success>" + v.g.ok + "</pico-success> " + Escape(text))
+}
+
+// commitPending prints a step that started earlier, as done, or as failed after an error.
+func (v *CommandView) commitPending() {
+	if v.pending == "" {
+		return
+	}
+	text := v.pending
+	v.pending = ""
+	if v.failed {
+		v.line("  <pico-danger>" + v.g.fail + "</pico-danger> " + Escape(text))
+		return
+	}
+	v.line("  <pico-success>" + v.g.ok + "</pico-success> " + Escape(text))
+}
+
+// flush prints the pending step, the open heading and its rows, aligned, then the steps kept for after
+// the list. Package rows that repeat the lock list collapse into one step.
+func (v *CommandView) flush() {
+	v.commitPending()
+	v.flushRows()
+	for _, step := range v.later {
+		v.step(step)
+	}
+	v.later = nil
+}
+
+func (v *CommandView) flushRows() {
+	rows := v.rows
+	v.rows = nil
+	if v.inPackages {
+		if len(rows) == 0 {
+			return
+		}
+		v.inPackages = false
+		if sameChanges(rows, v.lockRows) && len(v.patched) == 0 {
+			v.heading = ""
+			v.step("Vendor folder updated")
+			return
+		}
+	} else if v.heading != "" {
+		v.lockRows = rows
+	}
+	if v.heading != "" {
+		v.line("  <pico-heading>" + v.heading + "</pico-heading>")
+		v.heading = ""
+	}
+	nameWidth := 0
+	for _, row := range rows {
+		nameWidth = max(nameWidth, ansi.StringWidth(row.Name))
+	}
+	for _, row := range rows {
+		v.line(v.row(row, nameWidth))
+	}
+}
+
+// sameChanges reports whether the installed rows are the lock rows, apart from the lock's own wording.
+func sameChanges(rows, lock []PackageRow) bool {
+	key := func(r PackageRow) string {
+		action := r.Action
+		if action == ActionLock {
+			action = ActionInstall
+		}
+		return action + " " + r.Name + " " + r.From + " " + r.To
+	}
+	a, b := make([]string, len(rows)), make([]string, len(lock))
+	for i, r := range rows {
+		a[i] = key(r)
+	}
+	for i, r := range lock {
+		b[i] = key(r)
+	}
+	slices.Sort(a)
+	slices.Sort(b)
+	return slices.Equal(a, b)
+}
+
+func (v *CommandView) row(row PackageRow, nameWidth int) string {
+	symbol, style := v.g.install, "pico-success"
+	switch row.Action {
+	case ActionUpgrade:
+		symbol, style = v.g.upgrade, "pico-name"
+	case ActionDowngrade:
+		symbol, style = v.g.downgrade, "pico-warning"
+	case ActionRemove:
+		symbol, style = v.g.remove, "pico-danger"
+	case ActionAlias:
+		symbol, style = v.g.alias, "pico-muted"
+	case ActionReinstall:
+		symbol, style = v.g.reinstall, "pico-name"
+	}
+	versions := Escape(row.To)
+	if row.From != "" {
+		versions = Escape(row.From) + " <pico-muted>" + v.g.arrow + "</pico-muted> " + Escape(row.To)
+	}
+	line := "    <" + style + ">" + symbol + "</" + style + "> <pico-name>" + Escape(row.Name) + "</pico-name>" +
+		strings.Repeat(" ", nameWidth-ansi.StringWidth(row.Name)) + "  " + versions
+	note := row.Note
+	if v.patched[row.Name] && row.Action != ActionLock {
+		note = strings.TrimPrefix(note+", patched", ", ")
+	}
+	if note != "" {
+		line += "  <pico-muted>" + Escape(strings.ToLower(note[:1])+note[1:]) + "</pico-muted>"
+	}
+	return line
+}
+
+// counts lists the non-zero operation counts of e.
+func (v *CommandView) counts(e Event) string {
+	var parts []string
+	for _, part := range []struct {
+		n    int
+		noun string
+	}{{e.Installs, "install"}, {e.Updates, "update"}, {e.Removals, "removal"}} {
+		if part.n > 0 {
+			parts = append(parts, plural(part.n, part.noun))
+		}
+	}
+	return "<pico-muted>" + strings.Join(parts, " "+v.g.dot+" ") + "</pico-muted>"
+}
+
+func (v *CommandView) summaryCounts() string {
+	var parts []string
+	for _, part := range []struct {
+		n    int
+		verb string
+	}{{v.installs, "installed"}, {v.updates, "updated"}, {v.removals, "removed"}} {
+		if part.n > 0 {
+			parts = append(parts, fmt.Sprintf("%d %s", part.n, part.verb))
+		}
+	}
+	if len(parts) == 0 {
+		return "Done"
+	}
+	return strings.Join(parts, " "+v.g.dot+" ")
+}
+
+// wrapped prints a tagged message after symbol, wrapped to the terminal with a hanging indent.
+func (v *CommandView) wrapped(symbol, message string) {
+	text := Format(message, false)
+	width := v.io.Width - 6
+	if width < 20 {
+		width = 74
+	}
+	tag := message[1:strings.Index(message, ">")]
+	for i, part := range strings.Split(ansi.Wrap(text, width, ""), "\n") {
+		prefix := "    "
+		if i == 0 {
+			prefix = "  " + symbol + " "
+		}
+		v.line(prefix + "<" + tag + ">" + Escape(part) + "</" + tag + ">")
+	}
+}
+
+func (v *CommandView) line(text string) {
+	v.write(text + "\n")
+}
+
+// write prints text, starting with the header the first time.
+func (v *CommandView) write(text string) {
+	if !v.started {
+		v.started = true
+		text = "\n <pico-title> pico </pico-title> <pico-heading>" + Escape(v.command) + "</pico-heading>\n\n" + text
+	}
+	formatted := Format(text, true)
+	if v.onLine != nil {
+		v.onLine(formatted)
+	}
+	v.print(formatted)
+}
+
+func (v *CommandView) print(formatted string) {
+	if v.live != nil {
+		v.live.println(formatted)
+		return
+	}
+	v.io.mu.Lock()
+	defer v.io.mu.Unlock()
+	write(v.io.Err, formatted)
+}
+
+func plural(n int, noun string) string {
+	if n != 1 {
+		noun += "s"
+	}
+	return fmt.Sprintf("%d %s", n, noun)
+}
+
+// formatElapsed prints milliseconds below a second and seconds with one decimal above.
+func formatElapsed(d time.Duration) string {
+	if d < time.Second {
+		return fmt.Sprintf("%d ms", d.Milliseconds())
+	}
+	return fmt.Sprintf("%.1f s", d.Seconds())
+}

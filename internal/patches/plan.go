@@ -90,11 +90,11 @@ func Prepare(o Options) (*Plan, error) {
 	if o.Frozen {
 		return nil, &lock.FrozenError{Reason: filepath.Base(lockPath) + " does not match the patches"}
 	}
+	text := "<warning>The patches changed since " + filepath.Base(lockPath) + " was written. Updating it.</warning>"
 	if existing == nil {
-		o.Out.WriteAt(ui.Normal, "<warning>"+filepath.Base(lockPath)+" does not exist. Creating a new "+filepath.Base(lockPath)+".</warning>")
-	} else {
-		o.Out.WriteAt(ui.Normal, "<warning>The patches changed since "+filepath.Base(lockPath)+" was written. Updating it.</warning>")
+		text = "<warning>" + filepath.Base(lockPath) + " does not exist. Creating a new " + filepath.Base(lockPath) + ".</warning>"
 	}
+	emit(o.Out, ui.Event{Kind: ui.EventPatchesLock, Text: text, File: filepath.Base(lockPath), Dev: existing == nil})
 	messages.replay(o.Out)
 	return plan, fsutil.SafeFilePutContents(lockPath, append([]byte(phpjson.MustEncode(data, phpjson.ComposerFlags)), '\n'), 0o666)
 }
@@ -127,7 +127,7 @@ func (pl *Plan) Apply(name, dir string) error {
 	if pl.Digest(name) == "" {
 		return nil
 	}
-	pl.out.WriteAt(ui.Normal, "  - Patching <info>"+name+"</info>")
+	emit(pl.out, ui.Event{Kind: ui.EventPatching, Text: "  - Patching <info>" + name + "</info>"})
 	for _, p := range pl.patches.For(name) {
 		pl.out.WriteAt(ui.Verbose, "    - Downloading and applying patch <info>"+p.URL+"</info> ("+p.Description+")")
 		if err := pl.fetcher.fetch(p); err != nil {
@@ -139,6 +139,7 @@ func (pl *Plan) Apply(name, dir string) error {
 		}
 	}
 	pl.out.WriteAt(ui.Debug, "  - All patches for <info>"+name+"</info> have been applied.")
+	emit(pl.out, ui.Event{Kind: ui.EventPatched, Row: ui.PackageRow{Name: name}})
 	return nil
 }
 
@@ -188,21 +189,23 @@ func lockData(c *Collection) *phpjson.Array {
 	return data
 }
 
-// buffer holds the resolvers' messages until it is known whether the lock is written.
-type buffer []struct {
-	v       ui.Verbosity
-	message string
-}
+// buffer holds the resolvers' messages and events until it is known whether the lock is written.
+type buffer []ui.Event
 
 func (b *buffer) WriteAt(v ui.Verbosity, message string) {
-	*b = append(*b, struct {
-		v       ui.Verbosity
-		message string
-	}{v, message})
+	*b = append(*b, ui.Event{Verbosity: v, Text: message, Stdout: true})
+}
+
+func (b *buffer) Emit(e ui.Event) {
+	*b = append(*b, e)
 }
 
 func (b *buffer) replay(out Output) {
-	for _, m := range *b {
-		out.WriteAt(m.v, m.message)
+	for _, e := range *b {
+		if e.Kind != 0 {
+			emit(out, e)
+			continue
+		}
+		out.WriteAt(e.Verbosity, e.Text)
 	}
 }

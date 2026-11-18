@@ -19,6 +19,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/project"
 	"github.com/WendellAdriel/pico/internal/repository"
 	"github.com/WendellAdriel/pico/internal/resolve"
+	"github.com/WendellAdriel/pico/internal/ui"
 	"github.com/WendellAdriel/pico/internal/version"
 )
 
@@ -221,7 +222,7 @@ func runRequire(c *Context) error {
 	if r.newlyCreated {
 		created = "created"
 	}
-	io.WriteError("<info>" + file + " has been " + created + "</info>")
+	io.Emit(ui.Event{Kind: ui.EventManifestUpdated, Text: "<info>" + file + " has been " + created + "</info>", File: file})
 	if in.OptionBool("no-update") {
 		return nil
 	}
@@ -282,7 +283,7 @@ func (r *requireRun) update(requirements []requirement, requireKey, removeKey st
 	for _, req := range requirements {
 		names = append(names, req.name)
 	}
-	io.WriteError("<info>Running composer update " + strings.Join(names, " ") + flags + "</info>")
+	io.Emit(ui.Event{Kind: ui.EventRunningUpdate, Text: "<info>Running composer update " + strings.Join(names, " ") + flags + "</info>"})
 
 	update := project.UpdateOptions{
 		Install: !in.OptionBool("no-install"), AllowTransitive: transitive,

@@ -170,7 +170,8 @@ func (d *Downloader) attempt(ctx context.Context, dist Dist, url candidate, cano
 	if d.Cache != nil && (dist.Shasum == "" || d.cacheSHA1(url.cacheKey) == dist.Shasum) && d.Cache.CopyTo(url.cacheKey, fileName) {
 		d.Out.WriteErrorAt(ui.VeryVerbose, "  - Loading <info>"+dist.Name+"</info> (<comment>"+dist.PrettyVersion+"</comment>) from cache")
 	} else {
-		d.Out.WriteErrorAt(ui.Normal, "  - Downloading <info>"+dist.Name+"</info> (<comment>"+dist.PrettyVersion+"</comment>)")
+		d.emit(ui.Event{Kind: ui.EventDownloading, Text: "  - Downloading <info>" + dist.Name + "</info> (<comment>" + dist.PrettyVersion + "</comment>)",
+			Row: ui.PackageRow{Action: ui.ActionInstall, Name: dist.Name, To: dist.PrettyVersion}})
 		opts := dist.Options
 		// Repository headers may carry credentials, so a mirror on another origin never gets them.
 		if canonical == "" || origin(url.processed) != canonical {
@@ -260,4 +261,13 @@ func origin(rawURL string) string {
 		return scheme + "://" + host
 	}
 	return scheme + "://" + host + ":" + port
+}
+
+// emit reports an event when Out draws events, or prints its Composer line.
+func (d *Downloader) emit(e ui.Event) {
+	if emitter, ok := d.Out.(interface{ Emit(e ui.Event) }); ok {
+		emitter.Emit(e)
+		return
+	}
+	d.Out.WriteErrorAt(ui.Normal, e.Text)
 }

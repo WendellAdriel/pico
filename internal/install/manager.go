@@ -336,7 +336,7 @@ func (m *Manager) execute(local resolve.LocalRepository, operation resolve.Opera
 
 func (m *Manager) install(local resolve.LocalRepository, pkg packages.Interface) error {
 	if pkg.Data().PackageType() == "metapackage" {
-		m.IO.WriteError("  - " + resolve.InstallOperation{Package: pkg}.Show(false))
+		m.showOperation(resolve.InstallOperation{Package: pkg}, "")
 		return addIfMissing(local, pkg)
 	}
 	path, _ := m.InstallPath(pkg)
@@ -363,7 +363,7 @@ func (m *Manager) update(local resolve.LocalRepository, op resolve.UpdateOperati
 		return m.install(local, target)
 	}
 	if target.Data().PackageType() == "metapackage" {
-		m.IO.WriteError("  - " + op.Show(false))
+		m.showOperation(op, "")
 		if err := local.RemovePackage(initial); err != nil {
 			return err
 		}
@@ -393,7 +393,7 @@ func (m *Manager) uninstall(local resolve.LocalRepository, pkg packages.Interfac
 		return fmt.Errorf("Package is not installed: %s", pkg.PrettyName())
 	}
 	if pkg.Data().PackageType() == "metapackage" {
-		m.IO.WriteError("  - " + resolve.UninstallOperation{Package: pkg}.Show(false))
+		m.showOperation(resolve.UninstallOperation{Package: pkg}, "")
 		return local.RemovePackage(pkg)
 	}
 	if err := m.removeCode(pkg, m.basePath(pkg), true); err != nil {
@@ -432,7 +432,7 @@ func (m *Manager) installCode(pkg packages.Interface, path string, output bool) 
 		})
 	}
 	if output {
-		m.IO.WriteError("  - " + resolve.InstallOperation{Package: pkg}.Show(false) + archiveAppendix(pkg))
+		m.showOperation(resolve.InstallOperation{Package: pkg}, archiveAppendix(pkg))
 	}
 	if err := m.staged(path, func(stage string) error {
 		if err := m.materialize(pkg, stage); err != nil {
@@ -568,10 +568,10 @@ func (m *Manager) updateCode(op resolve.UpdateOperation) error {
 		if err != nil {
 			return err
 		}
-		m.IO.WriteError("  - " + op.Show(false) + appendix)
+		m.showOperation(op, appendix)
 		return m.installCode(target, targetPath, false)
 	}
-	m.IO.WriteError("  - " + op.Show(false) + archiveAppendix(target))
+	m.showOperation(op, archiveAppendix(target))
 	return m.installCode(target, targetPath, false)
 }
 
@@ -607,7 +607,7 @@ func (m *Manager) removeCode(pkg packages.Interface, path string, output bool) e
 		}
 	}
 	if output {
-		m.IO.WriteError("  - " + resolve.UninstallOperation{Package: pkg}.Show(false))
+		m.showOperation(resolve.UninstallOperation{Package: pkg}, "")
 	}
 	return m.tx.discard(path)
 }
@@ -667,4 +667,11 @@ func stringOf(s *string) string {
 		return ""
 	}
 	return *s
+}
+
+// showOperation reports a package operation with its appendix, such as ": Extracting archive".
+func (m *Manager) showOperation(op resolve.Operation, appendix string) {
+	row := resolve.OperationRow(op, false)
+	row.Note = strings.TrimPrefix(appendix, ": ")
+	m.IO.Emit(ui.Event{Kind: ui.EventPackageOperation, Text: "  - " + op.Show(false) + appendix, Row: row})
 }

@@ -37,6 +37,11 @@ type IO struct {
 	// ErrTerminal is true when Err is a terminal, and Width is its width in columns, 0 when unknown.
 	ErrTerminal bool
 	Width       int
+	// View draws dependency commands in Pico's design. Nil prints Composer's lines.
+	View View
+
+	// pending holds inline text for the View until its line ends.
+	pending string
 
 	// mu keeps whole messages together when parallel downloads write at once.
 	mu sync.Mutex
@@ -58,6 +63,12 @@ func (o *IO) WriteError(message string) {
 }
 
 func (o *IO) WriteAt(v Verbosity, message string) {
+	if o.View != nil && o.OutDecorated {
+		if v <= o.Verbosity {
+			o.View.Message(v, message)
+		}
+		return
+	}
 	if v <= o.Verbosity {
 		o.mu.Lock()
 		defer o.mu.Unlock()
@@ -67,6 +78,15 @@ func (o *IO) WriteAt(v Verbosity, message string) {
 }
 
 func (o *IO) WriteErrorAt(v Verbosity, message string) {
+	if o.View != nil {
+		if v <= o.Verbosity {
+			o.mu.Lock()
+			message, o.pending = o.pending+message, ""
+			o.mu.Unlock()
+			o.View.Message(v, message)
+		}
+		return
+	}
 	if v <= o.Verbosity {
 		o.mu.Lock()
 		defer o.mu.Unlock()
@@ -77,6 +97,12 @@ func (o *IO) WriteErrorAt(v Verbosity, message string) {
 
 // WriteErrorInline prints to stderr at normal verbosity without ending the line.
 func (o *IO) WriteErrorInline(message string) {
+	if o.View != nil {
+		o.mu.Lock()
+		o.pending += message
+		o.mu.Unlock()
+		return
+	}
 	if Normal <= o.Verbosity {
 		o.mu.Lock()
 		defer o.mu.Unlock()
@@ -90,6 +116,10 @@ func (o *IO) WriteErrorInline(message string) {
 // prints its own line instead.
 func (o *IO) StatusErrorAt(v Verbosity, message string) {
 	if v > o.Verbosity {
+		return
+	}
+	if o.View != nil {
+		o.View.Message(v, message)
 		return
 	}
 	text := Format(o.reworded(message), o.ErrDecorated)

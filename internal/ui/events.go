@@ -1,0 +1,102 @@
+package ui
+
+// EventKind names a step of a dependency command, so a View can draw it in Pico's design.
+type EventKind int
+
+const (
+	EventLoadingRepositories EventKind = iota + 1
+	EventResolving
+	EventLockUnchanged
+	EventLockOperations
+	EventLockOperation
+	EventLockWritten
+	EventInstallingFromLock
+	EventPlatformChecked
+	EventNothingToInstall
+	EventPackageOperations
+	EventDownloading
+	EventPackageOperation
+	EventAutoload
+	EventManifestUpdated
+	EventRunningUpdate
+	EventPatchesResolving
+	EventPatchesLock
+	EventPatching
+	// EventPatched has no Composer line: it tells a View that a package's patches applied.
+	EventPatched
+	// EventPatchFolder is patch's result: Row.Name was copied to File, and Row.Note is the command that saves it.
+	EventPatchFolder
+	// EventPatchWritten is patch-commit's patch file, File.
+	EventPatchWritten
+)
+
+// Row actions for package events.
+const (
+	ActionInstall   = "install"
+	ActionLock      = "lock"
+	ActionUpgrade   = "upgrade"
+	ActionDowngrade = "downgrade"
+	ActionRemove    = "remove"
+	ActionAlias     = "alias"
+	// ActionReinstall is a removal and an install of the same package, drawn as one row.
+	ActionReinstall = "reinstall"
+)
+
+// PackageRow is one package in an operation list. From is empty unless the version changes.
+type PackageRow struct {
+	Action string
+	Name   string
+	From   string
+	To     string
+	// Note is what happened besides the version change, such as "Extracting archive".
+	Note string
+}
+
+// Event is a step a dependency command reports. Text is Composer's line for it, printed unchanged when
+// no View draws the command.
+type Event struct {
+	Kind      EventKind
+	Verbosity Verbosity
+	Text      string
+	Row       PackageRow
+	// Installs, Updates and Removals count the operations of EventLockOperations and EventPackageOperations.
+	Installs, Updates, Removals int
+	// File is the manifest of EventManifestUpdated, the lock of EventPatchesLock, or the path of a patch event.
+	File string
+	// Stdout prints Text on stdout, where Composer writes the line.
+	Stdout bool
+	// Dev is set on EventInstallingFromLock when require-dev packages are installed, and Optimized on EventAutoload.
+	Dev, Optimized bool
+}
+
+// View draws a command's events and messages in Pico's terminal design.
+type View interface {
+	Event(e Event)
+	// Message receives every other stderr line, with Composer's tags, so the View keeps them in order.
+	Message(v Verbosity, message string)
+	// Close ends the drawing, such as a live progress area, before the command returns. failed skips
+	// the summary, since the command's error follows.
+	Close(failed bool)
+}
+
+// Emit reports a step: to the View when one draws this command, or as Composer's line otherwise.
+func (o *IO) Emit(e Event) {
+	if e.Verbosity == 0 {
+		e.Verbosity = Normal
+	}
+	if e.Verbosity > o.Verbosity {
+		return
+	}
+	if o.View != nil {
+		o.View.Event(e)
+		return
+	}
+	if e.Text == "" {
+		return
+	}
+	if e.Stdout {
+		o.WriteAt(e.Verbosity, e.Text)
+		return
+	}
+	o.WriteErrorAt(e.Verbosity, e.Text)
+}

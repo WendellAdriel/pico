@@ -13,6 +13,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/project"
 	"github.com/WendellAdriel/pico/internal/resolve"
+	"github.com/WendellAdriel/pico/internal/ui"
 )
 
 // runRemove is RemoveCommand::execute.
@@ -119,7 +120,7 @@ func runRemove(c *Context) error {
 			io.WriteError("<warning>" + name + " is not required in your composer.json and has not been removed</warning>")
 		}
 	}
-	io.WriteError("<info>" + file + " has been updated</info>")
+	io.Emit(ui.Event{Kind: ui.EventManifestUpdated, Text: "<info>" + file + " has been updated</info>", File: file})
 	if in.OptionBool("no-update") {
 		return nil
 	}
@@ -152,7 +153,7 @@ func runRemove(c *Context) error {
 		transitive = resolve.UpdateOnlyListed
 		flags = " --with-dependencies"
 	}
-	io.WriteError("<info>Running composer update " + strings.Join(names, " ") + flags + "</info>")
+	io.Emit(ui.Event{Kind: ui.EventRunningUpdate, Text: "<info>Running composer update " + strings.Join(names, " ") + flags + "</info>"})
 
 	update := project.UpdateOptions{
 		Install: !in.OptionBool("no-install"), AllowTransitive: transitive,
