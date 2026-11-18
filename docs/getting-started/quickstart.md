@@ -51,7 +51,7 @@ The global options behave as in Composer:
 In a color terminal, the dependency commands (`install`, `update`, `require`, `remove`, `reinstall`, `dump-autoload`, `patch` and `patch-commit`) draw Pico's own layout on stderr: a spinner and a progress bar while they work, then a step per stage, one aligned row per package and a summary line with the time taken.
 
 ```text
- pico  install
+  pico  install
 
   ✓ Lock file fits this platform
   Packages  1 install · 1 update
@@ -63,6 +63,26 @@ In a color terminal, the dependency commands (`install`, `update`, `require`, `r
 ```
 
 `show`, `validate` and `check-platform-reqs` draw their results on stdout the same way, as tables, panels and trees.
+
+Warnings, errors and notes appear as cards in Pico's own words. An error card says what went wrong and, under **Try**, what to run next:
+
+```text
+  ╭─ ✗ Pico can't find versions that work together ─────────────────────────╮
+  │ • composer.json requires laravel/framework ^11, which                   │
+  │   laravel/framework[v11.0.0, ..., v11.57.1] fits.                       │
+  │ • laravel/framework[v11.0.0, ..., v11.33.2] needs symfony/console ^7.0, │
+  │   but symfony/console[v7.0.0, ..., v7.4.23] doesn't fit composer.json's │
+  │   ^5.                                                                   │
+  │ • laravel/framework[v11.34.0, ..., v11.57.1] needs symfony/console      │
+  │   ^7.0.3, but symfony/console[v7.0.3, ..., v7.4.23] doesn't fit         │
+  │   composer.json's ^5.                                                   │
+  │                                                                         │
+  │ Try                                                                     │
+  │ › pico require symfony/console:^7.0 if that version suits you           │
+  ╰─────────────────────────────────────────────────────────────────────────╯
+```
+
+Warnings from one step share a single amber card. Details that only `-v` shows take one muted line each instead of a card.
 
 When the output is piped or colors are off (`--no-ansi`, `NO_COLOR`), every command prints Composer's text instead, so scripts and CI logs read the same lines as with Composer. `--format=json`, exit codes, `-q` and `-vvv` work as in Composer in both cases: `-v` and `-vv` add detail rows to Pico's layout, and `-vvv` prints Composer's debug text. `--no-progress` keeps the layout without the spinner and bar.
 
@@ -77,14 +97,19 @@ pico config --global process-timeout 600
 
 ## Mistyped commands
 
-Pico resolves abbreviations as Composer does, so `pico inst` means `pico install`. If a name matches no command, Pico suggests the closest ones. In an interactive terminal it offers to run the only close match.
+Pico resolves abbreviations as Composer does, so `pico inst` means `pico install`. If a name matches no command, Pico suggests the closest ones it can run. In an interactive terminal it offers to run the only close match.
 
 ## Commands that are not built yet
 
-A command that Pico does not run yet stops with an error and exit code 1:
+A command that Pico does not run yet stops with an error and exit code 1. In a color terminal:
 
 ```text
-The "browse" command is not implemented in Pico yet.
+  ╭─ ✗ Pico can't run browse yet ────────────────────────────────────────────╮
+  │ Pico adds Composer's commands a few at a time, and this one isn't ready. │
+  │ Composer can run it in the meantime.                                     │
+  ╰──────────────────────────────────────────────────────────────────────────╯
 ```
+
+Piped, or with `--no-ansi`, the message is `The "browse" command is not implemented in Pico yet.`
 
 The [compatibility page](/compatibility) shows what is done.

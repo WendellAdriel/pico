@@ -20,7 +20,7 @@
     {
         "behavior": "Errors",
         "composer": "A red block with the message, then the running command's full synopsis. Some errors name the PHP file and line that raised them, and `-v` adds the PHP exception class and a stack trace.",
-        "pico": "A framed box with the message, then the command's short usage and a hint to run `pico help COMMAND`. No PHP file names, exception classes, or traces. When `list NAMESPACE` names an unknown namespace, Pico prints only the error, without the start of the list.",
+        "pico": "In a color terminal, a red card in Pico's own words with the steps to try, such as the command's usage and `pico help COMMAND` for a wrong option. Piped or with `--no-ansi`, a framed box with Composer's message, then the command's short usage and the `pico help COMMAND` hint. No PHP file names, exception classes, or traces. When `list NAMESPACE` names an unknown namespace, Pico prints only the error, without the start of the list.",
         "decision": "0001"
     },
     {
