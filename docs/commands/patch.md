@@ -55,8 +55,10 @@ pico patch acme/lib
 ```
 
 ```text
-You can now edit the package in vendor/.pico/patch/acme/lib
-Then save your changes as a patch with pico patch-commit vendor/.pico/patch/acme/lib
+ pico  patch
+
+  ✓ Copied acme/lib to vendor/.pico/patch/acme/lib
+    Edit the files there, then save them as a patch with pico patch-commit vendor/.pico/patch/acme/lib
 ```
 
 Change the files there, then run `pico patch-commit` with that folder:

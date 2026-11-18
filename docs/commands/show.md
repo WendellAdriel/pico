@@ -8,6 +8,15 @@ pico show vendor/package
 `pico show` lists the installed packages with their versions and descriptions. Descriptions are cut to fit the terminal width. `pico info` is the same command.
 
 ```text
+ Installed packages  3
+  acme/dep   1.0.3  Helpers for acme/lib
+  acme/lib   1.2.0  A library with a rather long description that does not ...
+  acme/tool  3.1.0  Dev tool
+```
+
+That is the layout in a color terminal. Piped, or with `--no-ansi`, `show` prints Composer's columns:
+
+```text
 acme/dep  1.0.3 Helpers for acme/lib
 acme/lib  1.2.0 A library with a rather long description that does not fit ...
 acme/tool 3.1.0 Dev tool

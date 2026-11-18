@@ -46,6 +46,26 @@ The global options behave as in Composer:
 | `--no-cache` | Do not read or write the cache. |
 | `--profile` | Print memory use and run time when the command ends. |
 
+## Terminal output and scripts
+
+In a color terminal, the dependency commands (`install`, `update`, `require`, `remove`, `reinstall`, `dump-autoload`, `patch` and `patch-commit`) draw Pico's own layout on stderr: a spinner and a progress bar while they work, then a step per stage, one aligned row per package and a summary line with the time taken.
+
+```text
+ pico  install
+
+  ✓ Lock file fits this platform
+  Packages  1 install · 1 update
+    + acme/lib         1.1.0  extracting archive
+    ↑ acme/dependency  1.0.0 → 2.0.0
+  ✓ Autoloader generated
+
+  1 installed · 1 updated in 42 ms
+```
+
+`show`, `validate` and `check-platform-reqs` draw their results on stdout the same way, as tables, panels and trees.
+
+When the output is piped or colors are off (`--no-ansi`, `NO_COLOR`), every command prints Composer's text instead, so scripts and CI logs read the same lines as with Composer. `--format=json`, exit codes, `-q` and `-vvv` work as in Composer in both cases: `-v` and `-vv` add detail rows to Pico's layout, and `-vvv` prints Composer's debug text. `--no-progress` keeps the layout without the spinner and bar.
+
 ## Change configuration
 
 ```shell

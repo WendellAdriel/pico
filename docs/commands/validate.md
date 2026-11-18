@@ -4,7 +4,7 @@
 pico validate
 ```
 
-`pico validate` checks `composer.json` against Composer's schema and rules, and checks that the lock matches it. It prints the same results as `composer validate`, so CI scripts that read its output or exit code keep working.
+`pico validate` checks `composer.json` against Composer's schema and rules, and checks that the lock matches it. In a color terminal it shows the result in a panel, with errors marked `✗` and warnings marked `!`. Piped, or with `--no-ansi`, it prints the same lines as `composer validate`, so CI scripts that read its output or exit code keep working.
 
 To check another file, pass its path:
 
