@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/packages"
@@ -105,6 +106,8 @@ func (s *show) writeList(pattern *regexp.Regexp) error {
 		if err := s.writeJSON(view); err != nil {
 			return err
 		}
+	} else if drawsReports(s.c.IO) && writeVersion && writeDescription {
+		s.drawRows(rows, s.terminalWidth(), nameLength, versionLength)
 	} else {
 		width := s.terminalWidth()
 		versionFits := nameLength+versionLength+3 <= width
@@ -211,6 +214,34 @@ func (s *show) printRows(rows []showRow, writeVersion, writeDescription bool, wi
 			}
 		}
 		s.c.IO.Write(line.String())
+	}
+}
+
+// drawRows lists the packages in Pico's design: a heading with the count, then aligned names, versions
+// and descriptions cut to the terminal width.
+func (s *show) drawRows(rows []showRow, width, nameLength, versionLength int) {
+	io := s.c.IO
+	io.Write("")
+	io.Write(" <pico-heading>" + strings.ToUpper(s.listType[:1]) + s.listType[1:] + " packages</pico-heading>  <pico-muted>" + strconv.Itoa(len(rows)) + "</pico-muted>")
+	for _, row := range rows {
+		name := "<pico-name>" + ui.Escape(row.name) + "</pico-name>"
+		if row.link != "" {
+			name = "<href=" + ui.Escape(row.link) + ">" + name + "</>"
+		}
+		line := "  " + name + strings.Repeat(" ", nameLength-len(row.name))
+		if row.version != nil {
+			line += "  " + ui.Escape(*row.version) + strings.Repeat(" ", versionLength-len(*row.version))
+		}
+		if row.description != nil {
+			description := strtok(*row.description)
+			if remaining := width - nameLength - versionLength - 7; remaining <= 0 {
+				description = ""
+			} else if ui.MBStrWidth(description) > remaining {
+				description = ui.MBStrimWidth(description, remaining, "...")
+			}
+			line += "  <pico-muted>" + ui.Escape(description) + "</pico-muted>"
+		}
+		io.Write(strings.TrimRight(line, " "))
 	}
 }
 

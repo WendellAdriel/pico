@@ -7,8 +7,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/ui"
 	"github.com/WendellAdriel/pico/internal/version"
 )
 
@@ -44,6 +47,19 @@ func (s *show) isInstalledPackage(pkg packages.Interface) (bool, error) {
 	return s.repo.HasPackage(pkg)
 }
 
+// infoField is one "label : value" line of a package's details. Values keep Composer's tags.
+type infoField struct {
+	label, value string
+	// blank marks a value Pico's panel leaves out, such as an empty homepage.
+	blank bool
+}
+
+// infoSection is a titled list after the fields, such as the requirements.
+type infoSection struct {
+	title string
+	lines []string
+}
+
 // writePackageInfo is ShowCommand::printPackageInfo without the latest version.
 func (s *show) writePackageInfo(pkg packages.Interface, versions []showVersion) error {
 	io, data := s.c.IO, pkg.Data()
@@ -51,99 +67,181 @@ func (s *show) writePackageInfo(pkg packages.Interface, versions []showVersion) 
 	if err != nil {
 		return err
 	}
-	io.Write("<info>name</info>     : " + pkg.PrettyName())
-	io.Write("<info>descrip.</info> : " + deref(data.Description))
-	io.Write("<info>keywords</info> : " + strings.Join(phpStrings(data.Keywords), ", "))
-	if err := s.writeVersions(pkg, versions); err != nil {
+	versionList, err := s.versionList(pkg, versions)
+	if err != nil {
 		return err
 	}
+	fields := []infoField{
+		{"name", pkg.PrettyName(), false},
+		{"descrip.", deref(data.Description), data.Description == nil || *data.Description == ""},
+		{"keywords", strings.Join(phpStrings(data.Keywords), ", "), len(phpStrings(data.Keywords)) == 0},
+		{"versions", versionList, false},
+	}
 	if installed && data.ReleaseDate != nil {
-		io.Write("<info>released</info> : " + data.ReleaseDate.Format("2006-01-02") + ", " + relativeTime(*data.ReleaseDate, time.Now()))
+		fields = append(fields, infoField{"released", data.ReleaseDate.Format("2006-01-02") + ", " + relativeTime(*data.ReleaseDate, time.Now()), false})
 	}
-	io.Write("<info>type</info>     : " + data.PackageType())
+	fields = append(fields, infoField{"type", data.PackageType(), false})
 	for _, license := range phpStrings(data.License) {
-		io.Write("<info>license</info>  : " + describeLicense(license))
+		fields = append(fields, infoField{"license", describeLicense(license), false})
 	}
-	io.Write("<info>homepage</info> : " + deref(data.Homepage))
-	io.Write("<info>source</info>   : " + fmt.Sprintf("[%s] <comment>%s</comment> %s", deref(data.SourceType), deref(data.SourceURL), deref(data.SourceReference)))
-	io.Write("<info>dist</info>     : " + fmt.Sprintf("[%s] <comment>%s</comment> %s", deref(data.DistType), deref(data.DistURL), deref(data.DistReference)))
+	fields = append(fields,
+		infoField{"homepage", deref(data.Homepage), data.Homepage == nil || *data.Homepage == ""},
+		infoField{"source", fmt.Sprintf("[%s] <comment>%s</comment> %s", deref(data.SourceType), deref(data.SourceURL), deref(data.SourceReference)), data.SourceType == nil},
+		infoField{"dist", fmt.Sprintf("[%s] <comment>%s</comment> %s", deref(data.DistType), deref(data.DistURL), deref(data.DistReference)), data.DistType == nil},
+	)
 	if installed {
 		path, ok, resolved := s.installPath(pkg)
 		switch {
 		case !ok:
-			io.Write("<info>path</info>     : null")
+			fields = append(fields, infoField{"path", "null", true})
 		case resolved:
-			io.Write("<info>path</info>     : " + path)
+			fields = append(fields, infoField{"path", path, false})
 		default:
-			io.Write("<info>path</info>     : ")
+			fields = append(fields, infoField{"path", "", true})
 		}
 	}
-	io.Write("<info>names</info>    : " + strings.Join(pkg.Names(true), ", "))
+	fields = append(fields, infoField{"names", strings.Join(pkg.Names(true), ", "), false})
+
+	var sections []infoSection
+	if data.Support != nil && data.Support.Len() > 0 {
+		support := infoSection{title: "support"}
+		for _, key := range data.Support.Keys() {
+			value, _ := data.Support.Get(key)
+			support.lines = append(support.lines, "<comment>"+key.String()+"</comment> : "+phpjson.ToString(value))
+		}
+		sections = append(sections, support)
+	}
+	sections = append(sections, autoloadSection(pkg), linkSection(pkg, packages.Require, "requires"), linkSection(pkg, packages.DevRequire, "requires (dev)"))
+	if data.Suggests != nil && data.Suggests.Len() > 0 {
+		suggests := infoSection{title: "suggests"}
+		for _, key := range data.Suggests.Keys() {
+			reason, _ := data.Suggests.Get(key)
+			suggests.lines = append(suggests.lines, key.String()+" <comment>"+phpjson.ToString(reason)+"</comment>")
+		}
+		sections = append(sections, suggests)
+	}
+	for _, section := range showLinkTitles {
+		sections = append(sections, linkSection(pkg, section.linkType, section.title))
+	}
+
+	abandoned := ""
 	if data.IsAbandoned() {
 		suggestion := ""
 		if replacement, ok := data.ReplacementPackage(); ok {
 			suggestion = " The author suggests using the " + replacement + " package instead."
 		}
-		io.WriteError("<warning>Attention: This package is abandoned and no longer maintained." + suggestion + "</warning>")
+		abandoned = "Attention: This package is abandoned and no longer maintained." + suggestion
 	}
-	if data.Support != nil && data.Support.Len() > 0 {
-		io.Write("\n<info>support</info>")
-		for _, key := range data.Support.Keys() {
-			value, _ := data.Support.Get(key)
-			io.Write("<comment>" + key.String() + "</comment> : " + phpjson.ToString(value))
+	if drawsReports(io) {
+		s.drawPackageInfo(pkg.PrettyName(), fields[1:], sections, abandoned)
+		return nil
+	}
+	for _, field := range fields {
+		io.Write("<info>" + field.label + "</info>" + strings.Repeat(" ", 8-len(field.label)) + " : " + field.value)
+	}
+	if abandoned != "" {
+		io.WriteError("<warning>" + abandoned + "</warning>")
+	}
+	for _, section := range sections {
+		if len(section.lines) == 0 {
+			continue
 		}
-	}
-	s.writeAutoload(pkg)
-
-	s.writeLinks(pkg, packages.Require, "requires")
-	s.writeLinks(pkg, packages.DevRequire, "requires (dev)")
-	if data.Suggests != nil && data.Suggests.Len() > 0 {
-		io.Write("\n<info>suggests</info>")
-		for _, key := range data.Suggests.Keys() {
-			reason, _ := data.Suggests.Get(key)
-			io.Write(key.String() + " <comment>" + phpjson.ToString(reason) + "</comment>")
+		io.Write("\n<info>" + section.title + "</info>")
+		for _, line := range section.lines {
+			io.Write(line)
 		}
-	}
-	for _, section := range showLinkTitles {
-		s.writeLinks(pkg, section.linkType, section.title)
 	}
 	return nil
 }
 
-// writeVersions is printVersions: every version found, newest first, with the installed ones starred.
-func (s *show) writeVersions(pkg packages.Interface, versions []showVersion) error {
+// drawPackageInfo shows a package's details in Pico's design: a panel of fields, then the sections.
+func (s *show) drawPackageInfo(name string, fields []infoField, sections []infoSection, abandoned string) {
+	io := s.c.IO
+	width := min(s.terminalWidth(), 100)
+	labels := map[string]string{"descrip.": "description"}
+	const labelWidth = 12
+	var lines []string
+	for _, field := range fields {
+		if field.blank {
+			continue
+		}
+		label := field.label
+		if pretty, ok := labels[label]; ok {
+			label = pretty
+		}
+		value := field.value
+		if label == "path" {
+			value = ui.Escape(displayPath(s.c, value))
+		}
+		label = strings.ToUpper(label[:1]) + label[1:]
+		value = ansi.Wrap(ui.Format(value, true), max(width-labelWidth-6, 20), "")
+		for i, part := range strings.Split(value, "\n") {
+			prefix := strings.Repeat(" ", labelWidth)
+			if i == 0 {
+				prefix = ui.Format("<pico-muted>"+label+"</pico-muted>", true) + strings.Repeat(" ", labelWidth-len(label))
+			}
+			lines = append(lines, prefix+part)
+		}
+	}
+	panelWidth := 0
+	for _, line := range lines {
+		panelWidth = max(panelWidth, ansi.StringWidth(line)+4)
+	}
+	io.WriteRaw("\n" + indentLines(ui.Panel(name, lines, max(panelWidth, ansi.StringWidth(name)+8), io.ASCII, true), " ") + "\n")
+	if abandoned != "" {
+		io.WriteError(" <pico-warning>!</pico-warning> " + ui.Escape(abandoned))
+	}
+	for _, section := range sections {
+		if len(section.lines) == 0 {
+			continue
+		}
+		io.Write("")
+		io.Write(" <pico-heading>" + strings.ToUpper(section.title[:1]) + section.title[1:] + "</pico-heading>")
+		indent := "   "
+		for _, line := range section.lines {
+			// Autoload kinds head the rules under them.
+			if strings.HasPrefix(line, "<comment>") && strings.HasSuffix(line, "</comment>") {
+				io.Write("   " + line)
+				indent = "     "
+				continue
+			}
+			io.Write(indent + line)
+		}
+	}
+}
+
+// versionList is printVersions: every version found, newest first, with the installed ones starred.
+func (s *show) versionList(pkg packages.Interface, versions []showVersion) (string, error) {
 	pretty := make([]string, len(versions))
 	for i, v := range versions {
 		pretty[i] = v.pretty
 	}
 	sorted, err := version.Rsort(pretty)
 	if err != nil {
-		return err
+		return "", err
 	}
 	installed, err := s.repo.FindPackages(pkg.Name(), nil)
 	if err != nil {
-		return err
+		return "", err
 	}
 	for _, candidate := range installed {
 		if i := slices.Index(sorted, candidate.PrettyVersion()); i >= 0 {
 			sorted[i] = "<info>* " + candidate.PrettyVersion() + "</info>"
 		}
 	}
-	s.c.IO.Write("<info>versions</info> : " + strings.Join(sorted, ", "))
-	return nil
+	return strings.Join(sorted, ", "), nil
 }
 
-// writeAutoload prints the autoload rules: the PSR prefixes and the classmap, and the include paths.
-func (s *show) writeAutoload(pkg packages.Interface) {
+// autoloadSection lists the autoload rules: the PSR prefixes and the classmap, and the include paths.
+func autoloadSection(pkg packages.Interface) infoSection {
+	section := infoSection{title: "autoload"}
 	autoload, ok := pkg.Data().Autoload.(*phpjson.Array)
 	if !ok || autoload.Len() == 0 {
-		return
+		return section
 	}
-	io := s.c.IO
-	io.Write("\n<info>autoload</info>")
 	for _, kind := range autoload.Keys() {
 		rules, _ := autoload.Get(kind)
-		io.Write("<comment>" + kind.String() + "</comment>")
+		section.lines = append(section.lines, "<comment>"+kind.String()+"</comment>")
 		switch kind.String() {
 		case "psr-0", "psr-4":
 			prefixes, _ := rules.(*phpjson.Array)
@@ -155,17 +253,17 @@ func (s *show) writeAutoload(pkg packages.Interface) {
 				} else if phpjson.Truthy(path) {
 					text = phpjson.ToString(path)
 				}
-				io.Write(psrPrefix(prefix) + " => " + text)
+				section.lines = append(section.lines, psrPrefix(prefix)+" => "+text)
 			}
 		case "classmap":
 			list, _ := rules.(*phpjson.Array)
-			io.Write(strings.Join(phpStrings(list), ", "))
+			section.lines = append(section.lines, strings.Join(phpStrings(list), ", "))
 		}
 	}
 	if include, ok := pkg.Data().IncludePaths.(*phpjson.Array); ok && include.Len() > 0 {
-		io.Write("<comment>include-path</comment>")
-		io.Write(strings.Join(phpStrings(include), ", "))
+		section.lines = append(section.lines, "<comment>include-path</comment>", strings.Join(phpStrings(include), ", "))
 	}
+	return section
 }
 
 // psrPrefix is a PSR prefix as show prints it: an empty prefix, or "0", is "*".
@@ -176,16 +274,13 @@ func psrPrefix(key phpjson.Key) string {
 	return key.String()
 }
 
-// writeLinks prints one kind of link with its constraint as written.
-func (s *show) writeLinks(pkg packages.Interface, linkType, title string) {
-	links := pkg.Links(linkType)
-	if len(links) == 0 {
-		return
+// linkSection lists one kind of link with its constraint as written.
+func linkSection(pkg packages.Interface, linkType, title string) infoSection {
+	section := infoSection{title: title}
+	for _, link := range pkg.Links(linkType) {
+		section.lines = append(section.lines, link.Target+" <comment>"+link.PrettyConstraint+"</comment>")
 	}
-	s.c.IO.Write("\n<info>" + title + "</info>")
-	for _, link := range links {
-		s.c.IO.Write(link.Target + " <comment>" + link.PrettyConstraint + "</comment>")
-	}
+	return section
 }
 
 // writePackageJSON is ShowCommand::printPackageInfoAsJson without the latest version.

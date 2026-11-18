@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/jsonfile"
@@ -32,6 +33,8 @@ func runCheckPlatformReqs(c *Context) error {
 			return err
 		}
 		io.Write(ui.Escape(encoded))
+	} else if drawsReports(io) {
+		drawPlatformResults(io, results)
 	} else {
 		var rows [][]string
 		for _, result := range results {
@@ -64,6 +67,53 @@ func platformResultRow(r project.PlatformResult) []string {
 		status += " <comment>provided by " + ui.Escape(r.Provider) + "</comment>"
 	}
 	return []string{ui.Escape(r.Name), ui.Escape(r.Version), link, pretty, strings.TrimRight(status, " ")}
+}
+
+// drawPlatformResults prints the requirements as a table in Pico's design: one row per package with
+// its status, found version and, when it fails, the requirement it breaks.
+func drawPlatformResults(io *ui.IO, results []project.PlatformResult) {
+	ok, fail := "✓", "✗"
+	if io.ASCII {
+		ok, fail = "ok", "x"
+	}
+	failed := 0
+	var rows [][]string
+	for _, r := range results {
+		symbol, version, note := "<pico-success>"+ok+"</pico-success>", ui.Escape(r.Version), ""
+		if r.Status != "success" {
+			failed++
+			symbol = "<pico-danger>" + fail + "</pico-danger>"
+		}
+		if r.Status == "missing" {
+			version = "<pico-danger>missing</pico-danger>"
+		}
+		if r.Link != nil {
+			// The root package is the project itself, which Composer names __root__.
+			source := strings.ReplaceAll(r.Link.Source, "__root__", "composer.json")
+			note = source + " " + r.Link.Description + " " + r.Link.Target + " " + r.Link.PrettyConstraint
+		}
+		if r.Provider != "" {
+			note = strings.TrimSpace(note + " provided by " + r.Provider)
+		}
+		if note != "" {
+			note = "<pico-muted>" + ui.Escape(note) + "</pico-muted>"
+		}
+		rows = append(rows, []string{"  " + symbol + " <pico-name>" + ui.Escape(r.Name) + "</pico-name> ", version + " ", note})
+	}
+	summary := strconv.Itoa(len(results)-failed) + " met"
+	if failed > 0 {
+		summary += " · <pico-danger>" + strconv.Itoa(failed) + " failed</pico-danger>"
+	}
+	if io.ASCII {
+		summary = strings.ReplaceAll(summary, "·", "-")
+	}
+	lines := []string{"", " <pico-heading>Platform</pico-heading>  " + summary}
+	for _, line := range ui.CompactTable(rows) {
+		lines = append(lines, strings.TrimRight(line, " "))
+	}
+	for _, line := range lines {
+		io.Write(line)
+	}
 }
 
 func platformResultJSON(r project.PlatformResult) *phpjson.Array {

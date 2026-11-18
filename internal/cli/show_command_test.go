@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/charmbracelet/x/ansi"
 )
 
 // show stops with a clear error for the modes that need remote metadata, which Pico cannot read yet.
@@ -80,5 +82,35 @@ func TestRelativeTime(t *testing.T) {
 		if got := relativeTime(c.release, now); got != c.want {
 			t.Errorf("relativeTime(%s) = %q, want %q", c.release, got, c.want)
 		}
+	}
+}
+
+func TestShowDrawsPicosLayoutOnAColorTerminal(t *testing.T) {
+	dir := installProject(t, nil, "library")
+	if r := runApp(t, []string{"install"}, inDir(dir)); r.code != 0 {
+		t.Fatalf("install: code %d\n%s", r.code, r.stderr)
+	}
+	show := func(args ...string) string {
+		t.Helper()
+		r := runApp(t, append([]string{"show"}, args...), inDir(dir), withTerminals(), withEnv("TERM", "xterm-256color"))
+		if r.code != 0 {
+			t.Fatalf("show %v: code %d\n%s", args, r.code, r.stderr)
+		}
+		return ansi.Strip(r.stdout)
+	}
+	for args, want := range map[string][]string{
+		"":         {"Installed packages", "  acme/lib"},
+		"acme/lib": {"╭─ acme/lib", "Versions    * 1.0.0", "Type        library"},
+		"--tree":   {"\n acme/lib 1.0.0"},
+	} {
+		got := show(strings.Fields(args)...)
+		for _, line := range want {
+			if !strings.Contains(got, line) {
+				t.Errorf("show %s lacks %q:\n%s", args, line, got)
+			}
+		}
+	}
+	if r := runApp(t, []string{"show", "acme/lib"}, inDir(dir)); !strings.Contains(r.stdout, "name     : acme/lib") {
+		t.Errorf("piped show must print Composer's lines:\n%s", r.stdout)
 	}
 }

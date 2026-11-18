@@ -6,6 +6,7 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/ui"
 	"github.com/WendellAdriel/pico/internal/version"
 )
 
@@ -58,10 +59,54 @@ func (s *show) writeTrees(trees []*phpjson.Array) error {
 		view.SetString("installed", list)
 		return s.writeJSON(view)
 	}
+	if drawsReports(s.c.IO) {
+		s.drawTrees(trees)
+		return nil
+	}
 	for _, tree := range trees {
 		s.displayPackageTree(tree)
 	}
 	return nil
+}
+
+// drawTrees shows the dependency trees in Pico's design: each root package with its description, then
+// its requirements on rounded branches with the constraint and the installed version.
+func (s *show) drawTrees(trees []*phpjson.Array) {
+	io := s.c.IO
+	branch, last, pipe := "├─ ", "╰─ ", "│  "
+	if io.ASCII {
+		branch, last, pipe = "|- ", "`- ", "|  "
+	}
+	var draw func(node *phpjson.Array, prefix string, inTree []string)
+	draw = func(node *phpjson.Array, prefix string, inTree []string) {
+		requires := treeRequires(node)
+		for i, require := range requires {
+			connector, next := branch, pipe
+			if i == len(requires)-1 {
+				connector, next = last, "   "
+			}
+			name := phpjson.ToString(get(require, "name"))
+			line := " " + prefix + "<pico-muted>" + connector + "</pico-muted><pico-name>" + ui.Escape(name) + "</pico-name> <pico-muted>" + ui.Escape(phpjson.ToString(get(require, "version"))) + "</pico-muted>"
+			if installed := get(require, "installed"); installed != nil {
+				line += " " + ui.Escape(phpjson.ToString(installed))
+			}
+			if slices.Contains(inTree, name) {
+				line += " <pico-warning>circular</pico-warning>"
+			}
+			io.Write(line)
+			draw(require, prefix+"<pico-muted>"+next+"</pico-muted>", append(slices.Clone(inTree), name))
+		}
+	}
+	for _, tree := range trees {
+		name := phpjson.ToString(get(tree, "name"))
+		line := " <pico-heading>" + ui.Escape(name) + "</pico-heading> " + ui.Escape(phpjson.ToString(get(tree, "version")))
+		if description := get(tree, "description"); description != nil && phpjson.ToString(description) != "" {
+			line += "  <pico-muted>" + ui.Escape(strtok(phpjson.ToString(description))) + "</pico-muted>"
+		}
+		io.Write("")
+		io.Write(line)
+		draw(tree, "", []string{name})
+	}
 }
 
 // packageTree is generatePackageTree: the package with each requirement and what that requires in turn.
