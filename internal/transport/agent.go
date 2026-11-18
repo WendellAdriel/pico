@@ -2,8 +2,9 @@ package transport
 
 import (
 	"os"
-	"regexp"
 	"strings"
+
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 )
 
 // codingAgentEnvVars is Platform::CODING_AGENT_ENV_VARS: variables that coding agents set, in Composer's
@@ -68,10 +69,10 @@ var knownAIAgentNames = map[string]string{
 }
 
 var (
-	agentSuffix     = regexp.MustCompile(`[\t\n\v\f\r @/:][\s\S]*$`)
-	agentVersion    = regexp.MustCompile(`-?v?\d+(\.\d+)*$`)
-	agentNameChars  = regexp.MustCompile(`[^a-z-]+`)
-	agentDashes     = regexp.MustCompile(`-{2,}`)
+	agentSuffix     = lazyregexp.New(`[\t\n\v\f\r @/:][\s\S]*$`)
+	agentVersion    = lazyregexp.New(`-?v?\d+(\.\d+)*$`)
+	agentNameChars  = lazyregexp.New(`[^a-z-]+`)
+	agentDashes     = lazyregexp.New(`-{2,}`)
 	agentFalseValue = map[string]bool{"": true, "0": true, "false": true, "no": true, "off": true}
 )
 

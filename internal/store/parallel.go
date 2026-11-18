@@ -94,6 +94,8 @@ func materializeFile(src, dst string, perm fs.FileMode, mode Mode) error {
 		return copyFile(src, dst, perm, true)
 	case Clone:
 		return cloneFile(src, dst, perm)
+	case Hardlink:
+		return linkFile(src, dst, perm)
 	}
 	return fmt.Errorf("unknown mode %q", mode)
 }

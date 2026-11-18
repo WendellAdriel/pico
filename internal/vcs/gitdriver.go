@@ -5,7 +5,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -13,6 +12,7 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/cache"
 	"github.com/WendellAdriel/pico/internal/fsutil"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/transport"
 	"github.com/WendellAdriel/pico/internal/ui"
@@ -31,12 +31,12 @@ type GitDriver struct {
 }
 
 var (
-	gitSuffix   = regexp.MustCompile(`[\\/]\.git/?$`)
-	gitTag      = regexp.MustCompile(`^([a-f0-9]{40}) refs/tags/(\S+?)(\^\{\})?$`)
-	remoteHEAD  = regexp.MustCompile(`^ *[^/]+/HEAD `)
-	gitBranch   = regexp.MustCompile(`^(?:\* )? *(\S+) *([a-f0-9]+)(?: .*)?$`)
-	currentHead = regexp.MustCompile(`^\* +(\S+)`)
-	gitURL      = regexp.MustCompile(`(?i)(^git://|\.git/?$|git(?:olite)?@|//git\.|//github.com/)`)
+	gitSuffix   = lazyregexp.New(`[\\/]\.git/?$`)
+	gitTag      = lazyregexp.New(`^([a-f0-9]{40}) refs/tags/(\S+?)(\^\{\})?$`)
+	remoteHEAD  = lazyregexp.New(`^ *[^/]+/HEAD `)
+	gitBranch   = lazyregexp.New(`^(?:\* )? *(\S+) *([a-f0-9]+)(?: .*)?$`)
+	currentHead = lazyregexp.New(`^\* +(\S+)`)
+	gitURL      = lazyregexp.New(`(?i)(^git://|\.git/?$|git(?:olite)?@|//git\.|//github.com/)`)
 )
 
 // NewGitDriver configures a git driver for repoConfig's url.

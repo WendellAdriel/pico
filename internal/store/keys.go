@@ -60,7 +60,7 @@ func (s *Store) Remember(key, id string, provenance Provenance) error {
 // Resolve returns the record for key, if one exists.
 func (s *Store) Resolve(key string) (KeyRecord, bool, error) {
 	var record KeyRecord
-	ok, err := readJSON(s.keyPath(key), &record)
+	ok, err := readRecord(s.keyPath(key), &record)
 	if err != nil || !ok {
 		return KeyRecord{}, false, err
 	}

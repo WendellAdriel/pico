@@ -1,10 +1,10 @@
 package transport
 
 import (
-	"regexp"
 	"strconv"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/phpurl"
 	"github.com/WendellAdriel/pico/internal/platform"
@@ -12,7 +12,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/version"
 )
 
-var ansiColor = regexp.MustCompile("\x1b\\[[;\\d]*m")
+var ansiColor = lazyregexp.New("\x1b\\[[;\\d]*m")
 
 // Decorated is implemented by an IO whose error output shows colors.
 type Decorated interface {

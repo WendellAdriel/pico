@@ -3,11 +3,11 @@
 package transport
 
 import (
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpurl"
 )
 
@@ -15,13 +15,13 @@ import (
 var nonSecretCredentials = []string{"private-token", "x-token-auth", "oauth2", "gitlab-ci-token", "x-oauth-basic"}
 
 // GitHubTokenPattern is GitHub::GITHUB_TOKEN_REGEX.
-var GitHubTokenPattern = regexp.MustCompile(`^([a-f0-9]{12,}|gh[a-z]_[a-zA-Z0-9_.-]+|github_pat_[a-zA-Z0-9_]+)$`)
+var GitHubTokenPattern = lazyregexp.New(`^([a-f0-9]{12,}|gh[a-z]_[a-zA-Z0-9_.-]+|github_pat_[a-zA-Z0-9_]+)$`)
 
 var (
-	accessTokenPattern  = regexp.MustCompile(`([&?]access_token=)[^&]+`)
-	userinfoPattern     = regexp.MustCompile(`(?:([A-Za-z0-9][A-Za-z0-9+.-]*://)|\A)([^:/\s?#]*)(?::([^\s/?#]*))?@`)
-	userinfoOnlyPattern = regexp.MustCompile(`([A-Za-z0-9][A-Za-z0-9+.-]*://)([^:/\s?#]*)(?::([^\s/?#]*))?@`)
-	httpPrefixPattern   = regexp.MustCompile(`^[hH][tT][tT][pP][sS]?://$`)
+	accessTokenPattern  = lazyregexp.New(`([&?]access_token=)[^&]+`)
+	userinfoPattern     = lazyregexp.New(`(?:([A-Za-z0-9][A-Za-z0-9+.-]*://)|\A)([^:/\s?#]*)(?::([^\s/?#]*))?@`)
+	userinfoOnlyPattern = lazyregexp.New(`([A-Za-z0-9][A-Za-z0-9+.-]*://)([^:/\s?#]*)(?::([^\s/?#]*))?@`)
+	httpPrefixPattern   = lazyregexp.New(`^[hH][tT][tT][pP][sS]?://$`)
 )
 
 // Host returns parse_url's host for rawURL, or "" when it has none.
@@ -124,7 +124,7 @@ func StripCredentials(text string) string {
 	})
 }
 
-func replaceUserinfo(pattern *regexp.Regexp, text string, replace func(prefix, user, password string) string) string {
+func replaceUserinfo(pattern *lazyregexp.Regexp, text string, replace func(prefix, user, password string) string) string {
 	var b strings.Builder
 	last := 0
 	for _, m := range pattern.FindAllStringSubmatchIndex(text, -1) {
@@ -154,13 +154,13 @@ func SanitizeUsername(user string) string {
 }
 
 var (
-	githubLegacyArchive = regexp.MustCompile(`^[hH][tT][tT][pP][sS]?://(?:[wW][wW][wW]\.)?[gG][iI][tT][hH][uU][bB]\.[cC][oO][mM]/([^/]+)/([^/]+)/([zZ][iI][pP]|[tT][aA][rR])[bB][aA][lL][lL]/(.+)\n?$`)
-	githubWebArchive    = regexp.MustCompile(`^[hH][tT][tT][pP][sS]?://(?:[wW][wW][wW]\.)?[gG][iI][tT][hH][uU][bB]\.[cC][oO][mM]/([^/]+)/([^/]+)/[aA][rR][cC][hH][iI][vV][eE]/.+\.([zZ][iI][pP]|[tT][aA][rR])(?:\.[gG][zZ])?\n?$`)
-	githubAPIArchive    = regexp.MustCompile(`^[hH][tT][tT][pP][sS]?://[aA][pP][iI]\.[gG][iI][tT][hH][uU][bB]\.[cC][oO][mM]/[rR][eE][pP][oO][sS]/([^/]+)/([^/]+)/([zZ][iI][pP]|[tT][aA][rR])[bB][aA][lL][lL](?:/.+)?\n?$`)
-	bitbucketArchive    = regexp.MustCompile(`^[hH][tT][tT][pP][sS]?://(?:[wW][wW][wW]\.)?[bB][iI][tT][bB][uU][cC][kK][eE][tT]\.[oO][rR][gG]/([^/]+)/([^/]+)/[gG][eE][tT]/(.+)\.([zZ][iI][pP]|[tT][aA][rR]\.[gG][zZ]|[tT][aA][rR]\.[bB][zZ]2)\n?$`)
-	gitlabArchive       = regexp.MustCompile(`^[hH][tT][tT][pP][sS]?://(?:[wW][wW][wW]\.)?[gG][iI][tT][lL][aA][bB]\.[cC][oO][mM]/[aA][pP][iI]/[vV][34]/[pP][rR][oO][jJ][eE][cC][tT][sS]/([^/]+)/[rR][eE][pP][oO][sS][iI][tT][oO][rR][yY]/[aA][rR][cC][hH][iI][vV][eE]\.([zZ][iI][pP]|[tT][aA][rR]\.[gG][zZ]|[tT][aA][rR]\.[bB][zZ]2|[tT][aA][rR])\?[sS][hH][aA]=.+\n?$`)
-	githubDomainArchive = regexp.MustCompile(`(/[rR][eE][pP][oO][sS]/[^/]+/[^/]+/(?:[zZ][iI][pP]|[tT][aA][rR])[bB][aA][lL][lL])(?:/.+)?(\n?)$`)
-	gitlabDomainArchive = regexp.MustCompile(`(/[aA][pP][iI]/[vV][34]/[pP][rR][oO][jJ][eE][cC][tT][sS]/[^/]+/[rR][eE][pP][oO][sS][iI][tT][oO][rR][yY]/[aA][rR][cC][hH][iI][vV][eE]\.(?:[zZ][iI][pP]|[tT][aA][rR]\.[gG][zZ]|[tT][aA][rR]\.[bB][zZ]2|[tT][aA][rR])\?[sS][hH][aA]=).+(\n?)$`)
+	githubLegacyArchive = lazyregexp.New(`^[hH][tT][tT][pP][sS]?://(?:[wW][wW][wW]\.)?[gG][iI][tT][hH][uU][bB]\.[cC][oO][mM]/([^/]+)/([^/]+)/([zZ][iI][pP]|[tT][aA][rR])[bB][aA][lL][lL]/(.+)\n?$`)
+	githubWebArchive    = lazyregexp.New(`^[hH][tT][tT][pP][sS]?://(?:[wW][wW][wW]\.)?[gG][iI][tT][hH][uU][bB]\.[cC][oO][mM]/([^/]+)/([^/]+)/[aA][rR][cC][hH][iI][vV][eE]/.+\.([zZ][iI][pP]|[tT][aA][rR])(?:\.[gG][zZ])?\n?$`)
+	githubAPIArchive    = lazyregexp.New(`^[hH][tT][tT][pP][sS]?://[aA][pP][iI]\.[gG][iI][tT][hH][uU][bB]\.[cC][oO][mM]/[rR][eE][pP][oO][sS]/([^/]+)/([^/]+)/([zZ][iI][pP]|[tT][aA][rR])[bB][aA][lL][lL](?:/.+)?\n?$`)
+	bitbucketArchive    = lazyregexp.New(`^[hH][tT][tT][pP][sS]?://(?:[wW][wW][wW]\.)?[bB][iI][tT][bB][uU][cC][kK][eE][tT]\.[oO][rR][gG]/([^/]+)/([^/]+)/[gG][eE][tT]/(.+)\.([zZ][iI][pP]|[tT][aA][rR]\.[gG][zZ]|[tT][aA][rR]\.[bB][zZ]2)\n?$`)
+	gitlabArchive       = lazyregexp.New(`^[hH][tT][tT][pP][sS]?://(?:[wW][wW][wW]\.)?[gG][iI][tT][lL][aA][bB]\.[cC][oO][mM]/[aA][pP][iI]/[vV][34]/[pP][rR][oO][jJ][eE][cC][tT][sS]/([^/]+)/[rR][eE][pP][oO][sS][iI][tT][oO][rR][yY]/[aA][rR][cC][hH][iI][vV][eE]\.([zZ][iI][pP]|[tT][aA][rR]\.[gG][zZ]|[tT][aA][rR]\.[bB][zZ]2|[tT][aA][rR])\?[sS][hH][aA]=.+\n?$`)
+	githubDomainArchive = lazyregexp.New(`(/[rR][eE][pP][oO][sS]/[^/]+/[^/]+/(?:[zZ][iI][pP]|[tT][aA][rR])[bB][aA][lL][lL])(?:/.+)?(\n?)$`)
+	gitlabDomainArchive = lazyregexp.New(`(/[aA][pP][iI]/[vV][34]/[pP][rR][oO][jJ][eE][cC][tT][sS]/[^/]+/[rR][eE][pP][oO][sS][iI][tT][oO][rR][yY]/[aA][rR][cC][hH][iI][vV][eE]\.(?:[zZ][iI][pP]|[tT][aA][rR]\.[gG][zZ]|[tT][aA][rR]\.[bB][zZ]2|[tT][aA][rR])\?[sS][hH][aA]=).+(\n?)$`)
 )
 
 // UpdateDistReference is Url::updateDistReference: it points a hosted archive URL at ref.
@@ -168,7 +168,7 @@ func UpdateDistReference(githubDomains, gitlabDomains []string, rawURL, ref stri
 	host := Host(rawURL)
 	switch {
 	case host == "api.github.com" || host == "github.com" || host == "www.github.com":
-		for _, pattern := range []*regexp.Regexp{githubLegacyArchive, githubWebArchive, githubAPIArchive} {
+		for _, pattern := range []*lazyregexp.Regexp{githubLegacyArchive, githubWebArchive, githubAPIArchive} {
 			if m := pattern.FindStringSubmatch(rawURL); m != nil {
 				return "https://api.github.com/repos/" + m[1] + "/" + m[2] + "/" + m[3] + "ball/" + ref
 			}
@@ -191,7 +191,7 @@ func UpdateDistReference(githubDomains, gitlabDomains []string, rawURL, ref stri
 
 // replaceLast replaces the match of an end-anchored pattern with its first group followed by ref. PCRE's
 // $ also matches before a final newline, which the second group keeps.
-func replaceLast(pattern *regexp.Regexp, rawURL, ref string) string {
+func replaceLast(pattern *lazyregexp.Regexp, rawURL, ref string) string {
 	m := pattern.FindStringSubmatchIndex(rawURL)
 	if m == nil {
 		return rawURL

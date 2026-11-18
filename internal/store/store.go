@@ -141,6 +141,8 @@ func (s *Store) publishJSON(path string, value any) error {
 	return s.publishBytes(path, data)
 }
 
+// publishBytes writes data to path by rename. It does not sync: after a crash the file can be empty or cut
+// short, and readRecord reads such a file as missing, so the package is fetched again.
 func (s *Store) publishBytes(path string, data []byte) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
@@ -150,9 +152,8 @@ func (s *Store) publishBytes(path string, data []byte) error {
 		return err
 	}
 	_, writeErr := temp.Write(data)
-	syncErr := temp.Sync()
 	closeErr := temp.Close()
-	if err := errors.Join(writeErr, syncErr, closeErr); err != nil {
+	if err := errors.Join(writeErr, closeErr); err != nil {
 		_ = os.Remove(temp.Name())
 		return err
 	}
@@ -179,4 +180,14 @@ func readJSON(path string, value any) (bool, error) {
 		return false, fmt.Errorf("%s: %w", path, err)
 	}
 	return true, nil
+}
+
+// readRecord is readJSON for package indexes and key records, where a file that is not valid JSON was
+// left by a crash and reads as missing.
+func readRecord(path string, value any) (bool, error) {
+	ok, err := readJSON(path, value)
+	if _, damaged := errors.AsType[*json.SyntaxError](err); damaged {
+		return false, nil
+	}
+	return ok, err
 }

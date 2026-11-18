@@ -2,23 +2,23 @@ package vcs
 
 import (
 	"context"
-	"regexp"
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/gitutil"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 )
 
 // URL patterns from the supports() checks of the drivers that come with Phase 12. Pico detects these
 // repositories so it can report them as unsupported instead of trying the next driver.
 var (
-	hgHostURL      = regexp.MustCompile(`(?i)(^(?:https?|ssh)://(?:[^@]+@)?bitbucket.org|https://(?:.*?)\.kilnhg.com)`)
-	fossilHostURL  = regexp.MustCompile(`(?i)(^(?:https?|ssh)://(?:[^@]@)?(?:chiselapp\.com|fossil\.))`)
-	fossilPathURL  = regexp.MustCompile(`/fossil/|\.fossil`)
-	svnURL         = regexp.MustCompile(`(?i)(^svn://|^svn\+ssh://|svn\.)`)
-	perforceURL    = regexp.MustCompile(`(?i)\b(perforce|p4)\b`)
-	p4Transport    = regexp.MustCompile(`(?i)^[\t\n\v\f\r ]*(?:rsh|jsh)[\t\n\v\f\r ]*:`)
-	p4Port         = regexp.MustCompile(`(?i)^(?:(?:tcp|ssl)(?:4|6|46|64)?:)?(?:\[[0-9a-f:.]+\]|[a-z0-9._][a-z0-9._-]*)(?::[a-z0-9._][a-z0-9._-]*)?$`)
-	svnAuthFailure = regexp.MustCompile(`(?i)authorization failed:|authentication failed`)
+	hgHostURL      = lazyregexp.New(`(?i)(^(?:https?|ssh)://(?:[^@]+@)?bitbucket.org|https://(?:.*?)\.kilnhg.com)`)
+	fossilHostURL  = lazyregexp.New(`(?i)(^(?:https?|ssh)://(?:[^@]@)?(?:chiselapp\.com|fossil\.))`)
+	fossilPathURL  = lazyregexp.New(`/fossil/|\.fossil`)
+	svnURL         = lazyregexp.New(`(?i)(^svn://|^svn\+ssh://|svn\.)`)
+	perforceURL    = lazyregexp.New(`(?i)\b(perforce|p4)\b`)
+	p4Transport    = lazyregexp.New(`(?i)^[\t\n\v\f\r ]*(?:rsh|jsh)[\t\n\v\f\r ]*:`)
+	p4Port         = lazyregexp.New(`(?i)^(?:(?:tcp|ssl)(?:4|6|46|64)?:)?(?:\[[0-9a-f:.]+\]|[a-z0-9._][a-z0-9._-]*)(?::[a-z0-9._][a-z0-9._-]*)?$`)
+	svnAuthFailure = lazyregexp.New(`(?i)authorization failed:|authentication failed`)
 )
 
 // probe runs a VCS binary the way ProcessExecutor::execute does and reports a zero exit.

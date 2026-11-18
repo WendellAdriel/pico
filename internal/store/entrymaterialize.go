@@ -5,13 +5,17 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sync"
 	"sync/atomic"
+
+	"github.com/WendellAdriel/pico/internal/fsutil"
 )
 
-// CloneOrCopy is the safe default mode for this OS (decision 0005): copy_file_range on Linux, which
+// CloneOrCopy is the private-files mode for this OS (decision 0005): copy_file_range on Linux, which
 // clones on btrfs and XFS; clonefile on macOS; a copy on Windows.
 func CloneOrCopy() Mode {
 	switch runtime.GOOS {
@@ -39,29 +43,80 @@ func (s *Store) Materialize(entry *Entry, dst string, mode Mode, workers int) (R
 	if err := entry.validate(); err != nil {
 		return Report{}, err
 	}
-	if err := os.Mkdir(dst, 0o755); err != nil {
+	if err := makeDirs(entry, dst); err != nil {
 		return Report{}, err
 	}
-	for _, d := range entry.Dirs {
-		if err := os.MkdirAll(filepath.Join(dst, filepath.FromSlash(d)), 0o755); err != nil {
-			return Report{}, err
+	var files []File
+	var report Report
+	for _, f := range entry.Files {
+		if f.Link == "" {
+			files = append(files, f)
 		}
 	}
-	var report Report
-	var links []File
-	jobs := make(chan File)
+	report.Files = len(files)
 	var fallbacks atomic.Int64
+	err := parallel(len(files), workers, func(i int) error {
+		fellBack, err := s.materializeOne(files[i], dst, mode)
+		if fellBack {
+			fallbacks.Add(1)
+		}
+		return err
+	})
+	report.Fallbacks = int(fallbacks.Load())
+	if err != nil {
+		return report, err
+	}
+	for _, l := range entry.Files {
+		if l.Link == "" {
+			continue
+		}
+		if err := os.Symlink(filepath.FromSlash(l.Link), filepath.Join(dst, filepath.FromSlash(l.Path))); err != nil {
+			return report, err
+		}
+		report.Links++
+	}
+	return report, nil
+}
+
+// makeDirs creates dst and every directory the entry's files need, parents first.
+func makeDirs(entry *Entry, dst string) error {
+	if err := os.Mkdir(dst, 0o755); err != nil {
+		return err
+	}
+	seen := map[string]bool{".": true}
+	var dirs []string
+	add := func(dir string) {
+		for ; !seen[dir]; dir = path.Dir(dir) {
+			seen[dir] = true
+			dirs = append(dirs, dir)
+		}
+	}
+	for _, d := range entry.Dirs {
+		add(path.Clean(d))
+	}
+	for _, f := range entry.Files {
+		add(path.Dir(f.Path))
+	}
+	// A parent sorts before its children, so each Mkdir finds its parent made.
+	slices.Sort(dirs)
+	for _, d := range dirs {
+		if err := os.Mkdir(filepath.Join(dst, filepath.FromSlash(d)), 0o755); err != nil && !errors.Is(err, fs.ErrExist) {
+			return err
+		}
+	}
+	return nil
+}
+
+// parallel runs work for each index on up to workers goroutines and joins the errors.
+func parallel(n, workers int, work func(i int) error) error {
+	var next atomic.Int64
 	var mu sync.Mutex
 	var errs []error
 	var wg sync.WaitGroup
-	for range workers {
+	for range min(workers, n) {
 		wg.Go(func() {
-			for f := range jobs {
-				fellBack, err := s.materializeOne(f, dst, mode)
-				if fellBack {
-					fallbacks.Add(1)
-				}
-				if err != nil {
+			for i := int(next.Add(1)) - 1; i < n; i = int(next.Add(1)) - 1 {
+				if err := work(i); err != nil {
 					mu.Lock()
 					errs = append(errs, err)
 					mu.Unlock()
@@ -69,36 +124,8 @@ func (s *Store) Materialize(entry *Entry, dst string, mode Mode, workers int) (R
 			}
 		})
 	}
-	for _, f := range entry.Files {
-		if f.Link != "" {
-			links = append(links, f)
-			continue
-		}
-		if err := os.MkdirAll(filepath.Join(dst, filepath.Dir(filepath.FromSlash(f.Path))), 0o755); err != nil {
-			close(jobs)
-			wg.Wait()
-			return report, err
-		}
-		jobs <- f
-		report.Files++
-	}
-	close(jobs)
 	wg.Wait()
-	report.Fallbacks = int(fallbacks.Load())
-	if err := errors.Join(errs...); err != nil {
-		return report, err
-	}
-	for _, l := range links {
-		target := filepath.Join(dst, filepath.FromSlash(l.Path))
-		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-			return report, err
-		}
-		if err := os.Symlink(filepath.FromSlash(l.Link), target); err != nil {
-			return report, err
-		}
-		report.Links++
-	}
-	return report, nil
+	return errors.Join(errs...)
 }
 
 // materializeOne writes one private file. A clone the filesystem cannot make falls back to a copy.
@@ -110,12 +137,20 @@ func (s *Store) materializeOne(f File, dst string, mode Mode) (bool, error) {
 	source := s.filePath(f.SHA256)
 	target := filepath.Join(dst, filepath.FromSlash(f.Path))
 	err := materializeFile(source, target, perm, mode)
-	if mode == Clone && errors.Is(err, ErrCloneUnsupported) {
-		return true, copyFile(source, target, perm, true)
+	fellBack := (mode == Clone || mode == Hardlink) && errors.Is(err, ErrCloneUnsupported)
+	if fellBack {
+		err = copyFile(source, target, perm, true)
 	}
-	if err != nil {
+	if mode == Hardlink && !fellBack {
+		// The link shares the store file's mode, which CheckLinkable keeps at 0644.
 		return false, err
 	}
+	if err != nil {
+		return fellBack, err
+	}
 	// The umask may have narrowed perm, and a clone keeps the store file's mode; set it as Composer leaves it.
-	return false, os.Chmod(target, perm)
+	if mode == Clone && !fellBack || perm&fsutil.Umask() != 0 {
+		return fellBack, os.Chmod(target, perm)
+	}
+	return fellBack, nil
 }

@@ -3,12 +3,12 @@ package vcs
 import (
 	"context"
 	"errors"
-	"regexp"
 	"strings"
 	"time"
 
 	"github.com/WendellAdriel/pico/internal/cache"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/transport"
 )
@@ -91,8 +91,8 @@ func get(a *phpjson.Array, key string) any {
 }
 
 var (
-	localPath = regexp.MustCompile(`(?i)^(file://|/|/?[a-z]:[\\/]|\.\.[\\/]|[a-z0-9_.-]+[\\/])`)
-	commitSHA = regexp.MustCompile(`^[a-fA-F0-9]{40}$`)
+	localPath = lazyregexp.New(`(?i)^(file://|/|/?[a-z]:[\\/]|\.\.[\\/]|[a-z0-9_.-]+[\\/])`)
+	commitSHA = lazyregexp.New(`^[a-fA-F0-9]{40}$`)
 )
 
 // IsLocalPath is Filesystem::isLocalPath.

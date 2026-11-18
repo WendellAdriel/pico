@@ -45,26 +45,10 @@ func (d *Downloader) Fetch(ctx context.Context, s *store.Store, dist Dist, expec
 	if err != nil {
 		return nil, "", err
 	}
-	extracted := filepath.Join(staging, "files")
-	if err := os.Mkdir(extracted, 0o755); err != nil {
-		return nil, "", err
-	}
-	request := archive.Request{Package: dist.Name, Type: dist.Type, File: file, Dir: extracted, DistURL: dist.URL, Limits: archive.DefaultLimits}
-	if err := archive.Extract(ctx, request); err != nil {
+	entry, corrupt, err := d.unpack(ctx, s, dist, file, expected)
+	if err != nil {
 		// A corrupt archive must not be served from the cache again (clearLastCacheWrite).
-		if d.Cache != nil && !d.Cache.ReadOnly() {
-			d.Cache.Remove(cacheKey)
-		}
-		return nil, "", err
-	}
-	root, err := archive.ContentRoot(extracted)
-	if err != nil {
-		return nil, "", err
-	}
-	entry, err := s.Import(root, expected)
-	if err != nil {
-		var mismatch *store.IntegrityError
-		if errors.As(err, &mismatch) && d.Cache != nil && !d.Cache.ReadOnly() {
+		if corrupt && d.Cache != nil && !d.Cache.ReadOnly() {
 			d.Cache.Remove(cacheKey)
 		}
 		return nil, "", err
@@ -80,4 +64,32 @@ func (d *Downloader) Fetch(ctx context.Context, s *store.Store, dist Dist, expec
 		return nil, "", err
 	}
 	return entry, provenance, nil
+}
+
+// unpack adds the archive's package tree to the store. corrupt reports an archive that failed to extract
+// or holds other files than expected.
+func (d *Downloader) unpack(ctx context.Context, s *store.Store, dist Dist, file, expected string) (*store.Entry, bool, error) {
+	var mismatch *store.IntegrityError
+	request := archive.Request{Package: dist.Name, Type: dist.Type, File: file, Dir: filepath.Dir(file), DistURL: dist.URL, Limits: archive.DefaultLimits}
+	builder := s.Builder()
+	builder.Inspect = d.Inspect
+	if streamed, err := archive.StreamZip(request, builder); err != nil {
+		return nil, true, err
+	} else if streamed {
+		entry, err := builder.Finish(expected)
+		return entry, errors.As(err, &mismatch), err
+	}
+	request.Dir = filepath.Join(request.Dir, "files")
+	if err := os.Mkdir(request.Dir, 0o755); err != nil {
+		return nil, false, err
+	}
+	if err := archive.Extract(ctx, request); err != nil {
+		return nil, true, err
+	}
+	root, err := archive.ContentRoot(request.Dir)
+	if err != nil {
+		return nil, false, err
+	}
+	entry, err := s.Import(root, expected)
+	return entry, errors.As(err, &mismatch), err
 }

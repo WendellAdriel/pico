@@ -8,7 +8,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
+
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 )
 
 // Limits cap what one archive may write. Composer has none besides max_file_size on the download.
@@ -77,7 +78,7 @@ func Extract(ctx context.Context, r Request) error {
 }
 
 // metadataName is Platform::METADATA_NAME_REGEX: OS files that do not count as package content.
-var metadataName = regexp.MustCompile(`^(?:\._.*|\.DS_Store|__MACOSX|\.AppleDouble|\.fseventsd|\.Spotlight-V100|\.Trashes|(?i:thumbs\.db|desktop\.ini))$`)
+var metadataName = lazyregexp.New(`^(?:\._.*|\.DS_Store|__MACOSX|\.AppleDouble|\.fseventsd|\.Spotlight-V100|\.Trashes|(?i:thumbs\.db|desktop\.ini))$`)
 
 // ContentRoot is the directory a package's files come from, as ArchiveDownloader::install picks it: the
 // only top-level directory when there is one besides OS metadata, otherwise dir itself.

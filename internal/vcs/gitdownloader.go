@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/cache"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/transport"
 	"github.com/WendellAdriel/pico/internal/ui"
@@ -138,6 +139,51 @@ func (d *GitDownloader) Download(ctx context.Context, pkg SourcePackage) error {
 	})
 }
 
+// FileAt reads file at pkg's reference from a local repository, the mirror or the checkout in path,
+// syncing the mirror when none has the commit. The file is nil when the commit lacks it.
+func (d *GitDownloader) FileAt(ctx context.Context, pkg SourcePackage, file, path string) ([]byte, error) {
+	if d.git.git.Version == "" {
+		return nil, &RuntimeError{"git was not found in your PATH, so " + pkg.PrettyName + "'s " + file + " cannot be read"}
+	}
+	repositories := func() []string {
+		dirs := []string{path}
+		for _, u := range prepareURLs(pkg.URLs) {
+			if IsLocalPath(u) {
+				dirs = append(dirs, PlatformPath(u))
+			} else {
+				dirs = append(dirs, d.mirrorPath(u))
+			}
+		}
+		return dirs
+	}
+	read := func() ([]byte, bool) {
+		for _, dir := range repositories() {
+			if !isDir(dir) {
+				continue
+			}
+			if _, _, ok := d.git.git.Run(ctx, dir, "git", "cat-file", "-e", pkg.Reference+"^{commit}"); !ok {
+				continue
+			}
+			content, _, ok := d.git.git.Run(ctx, dir, "git", "show", pkg.Reference+":"+file)
+			if !ok {
+				return nil, true
+			}
+			return []byte(content), true
+		}
+		return nil, false
+	}
+	if content, found := read(); found {
+		return content, nil
+	}
+	if err := d.Download(ctx, pkg); err != nil {
+		return nil, err
+	}
+	if content, found := read(); found {
+		return content, nil
+	}
+	return nil, &RuntimeError{"Pico could not find commit " + pkg.Reference + " of " + pkg.PrettyName + " to read its " + file}
+}
+
 // Install is doInstall: a clone of the mirror (or the remote), then a checkout of the reference.
 func (d *GitDownloader) Install(ctx context.Context, pkg SourcePackage, path string) error {
 	d.writeInline("  - Installing <info>" + pkg.PrettyName + "</info> (<comment>" + pkg.FullPrettyVersion + "</comment>): ")
@@ -238,7 +284,7 @@ func (d *GitDownloader) update(ctx context.Context, target SourcePackage, path, 
 	return nil
 }
 
-var remoteURL = regexp.MustCompile(`^\S+\s+(\S+)`)
+var remoteURL = lazyregexp.New(`^\S+\s+(\S+)`)
 
 func firstRemote(output, name string) string {
 	for _, line := range strings.Split(output, "\n") {
@@ -250,8 +296,8 @@ func firstRemote(output, name string) string {
 }
 
 var (
-	fullHash      = regexp.MustCompile(`^[a-f0-9]{40}$`)
-	devAffixes    = regexp.MustCompile(`(?i)(?:^dev-|(?:\.x)?-dev$)`)
+	fullHash      = lazyregexp.New(`^[a-f0-9]{40}$`)
+	devAffixes    = lazyregexp.New(`(?i)(?:^dev-|(?:\.x)?-dev$)`)
 	historyAdvice = "It looks like the commit hash is not available in the repository, maybe "
 )
 
@@ -368,7 +414,7 @@ func (d *GitDownloader) LocalChanges(ctx context.Context, path string) (string, 
 	return strings.TrimSpace(out), nil
 }
 
-var showRefHead = regexp.MustCompile(`(?mi)^([a-f0-9]+) HEAD$`)
+var showRefHead = lazyregexp.New(`(?mi)^([a-f0-9]+) HEAD$`)
 
 // UnpushedChanges is getUnpushedChanges: the diff between the current branch and its remote copy, or a
 // note when no remote has the branch.

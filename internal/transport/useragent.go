@@ -1,10 +1,10 @@
 package transport
 
 import (
-	"regexp"
 	"runtime"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/release"
 )
 
@@ -21,7 +21,7 @@ type UserAgentInfo struct {
 	Command string
 }
 
-var commandChars = regexp.MustCompile(`[^a-zA-Z0-9:_-]`)
+var commandChars = lazyregexp.New(`[^a-zA-Z0-9:_-]`)
 
 // UserAgent is Pico's User-Agent, in the shape of Composer's (decision 0003):
 // Pico/<version> (<os>; <release>; PHP <x>; Go <x>; Platform-PHP <x>; CI; agent:<x>; cmd:<x>).

@@ -3,11 +3,11 @@ package vcs
 import (
 	"context"
 	"errors"
-	"regexp"
 	"strings"
 	"time"
 
 	"github.com/WendellAdriel/pico/internal/cache"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/transport"
 	"github.com/WendellAdriel/pico/internal/ui"
@@ -36,8 +36,8 @@ type BitbucketDriver struct {
 var (
 	// The URL pattern is case-insensitive in Composer; letters are spelled out so Go's folding of
 	// K (U+212A) does not widen it.
-	bitbucketURL  = regexp.MustCompile(`^[hH][tT][tT][pP][sS]?://[bB][iI][tT][bB][uU][cC][kK][eE][tT]\.[oO][rR][gG]/([^/]+)/([^/]+?)(?:\.[gG][iI][tT]|/?)?\n?$`)
-	cloneUserinfo = regexp.MustCompile(`https://([^@]+@)?`)
+	bitbucketURL  = lazyregexp.New(`^[hH][tT][tT][pP][sS]?://[bB][iI][tT][bB][uU][cC][kK][eE][tT]\.[oO][rR][gG]/([^/]+)/([^/]+?)(?:\.[gG][iI][tT]|/?)?\n?$`)
+	cloneUserinfo = lazyregexp.New(`https://([^@]+@)?`)
 )
 
 // NewBitbucketDriver configures a Bitbucket driver for repoConfig's url.

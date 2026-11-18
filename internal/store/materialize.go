@@ -1,5 +1,5 @@
-// Package store puts package files from the shared store into projects. Every project gets private
-// files: a copy, or a filesystem clone where the filesystem can make one (decision 0005).
+// Package store puts package files from the shared store into projects: a clone where the filesystem can
+// make one, otherwise a hardlink (decision 0013), or private copies on request (decision 0005).
 package store
 
 import (
@@ -19,6 +19,10 @@ const (
 	// into a clone; elsewhere it is the same as Copy.
 	KernelCopy Mode = "kernel copy"
 	Clone      Mode = "clone"
+	// Hardlink shares the store's file with the project instead of making a private one, so a change made
+	// through the project reaches the store and every project that links the file (decision 0013).
+	// CheckLinkable finds and repairs such a change before a file is linked again.
+	Hardlink Mode = "hardlink"
 )
 
 var Modes = []Mode{Copy, KernelCopy, Clone}

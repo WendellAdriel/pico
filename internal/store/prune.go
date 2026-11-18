@@ -57,7 +57,7 @@ func (s *Store) Prune(ctx context.Context, now time.Time, keep time.Duration) (P
 		return report, err
 	}
 	err = s.walkFiles(func(path, sum string, info fs.FileInfo) error {
-		if used[sum] || now.Sub(info.ModTime()) < staleTemp {
+		if used[sum] || now.Sub(published(info)) < staleTemp {
 			return nil
 		}
 		report.Files++
@@ -81,8 +81,16 @@ func (s *Store) liveLeases() (map[string]bool, error) {
 	for _, e := range entries {
 		path := filepath.Join(dir, e.Name())
 		var lease leaseRecord
-		if ok, err := readJSON(path, &lease); err != nil || !ok {
+		ok, err := readRecord(path, &lease)
+		if err != nil {
 			return nil, err
+		}
+		if !ok {
+			// Without its lease, a project's trees are kept only while recently used, which Lease accepts.
+			if err := removeDamaged(path, nil); err != nil {
+				return nil, err
+			}
+			continue
 		}
 		if _, err := os.Stat(lease.Project); errors.Is(err, fs.ErrNotExist) {
 			if err := os.Remove(path); err != nil {
@@ -107,8 +115,8 @@ func (s *Store) walkPackages(visit func(path string, entry *Entry, info fs.FileI
 			return err
 		}
 		var entry Entry
-		if _, err := readJSON(path, &entry); err != nil {
-			return err
+		if ok, err := readRecord(path, &entry); err != nil || !ok {
+			return removeDamaged(path, err)
 		}
 		return visit(path, &entry, info)
 	})
@@ -142,11 +150,22 @@ func (s *Store) walkKeyFiles(visit func(path string, record KeyRecord) error) er
 			return err
 		}
 		var record KeyRecord
-		if _, err := readJSON(path, &record); err != nil {
-			return err
+		if ok, err := readRecord(path, &record); err != nil || !ok {
+			return removeDamaged(path, err)
 		}
 		return visit(path, record)
 	})
+}
+
+// removeDamaged removes a record readRecord found damaged, or returns the error it hit instead.
+func removeDamaged(path string, err error) error {
+	if err != nil {
+		return err
+	}
+	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return nil
 }
 
 func (s *Store) removeStaleTemp(now time.Time) error {

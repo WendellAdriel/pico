@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os/exec"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -14,6 +13,7 @@ import (
 	"time"
 
 	"github.com/WendellAdriel/pico/internal/composerconfig"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/phpurl"
 	"github.com/WendellAdriel/pico/internal/ui"
@@ -41,13 +41,13 @@ func (t TerminalIO) ErrorsDecorated() bool { return t.ErrDecorated }
 const BitbucketTokenURL = "https://bitbucket.org/site/oauth2/access_token" // #nosec G101 -- an endpoint, not a credential.
 
 var (
-	gitlabRegistryPath = regexp.MustCompile(`/[aA][pP][iI]/[vV]4/(?:[gG][rR][oO][uU][pP]/[^/]+/-|[pP][rR][oO][jJ][eE][cC][tT][sS]/[^/]+)/[pP][aA][cC][kK][aA][gG][eE][sS]/[cC][oO][mM][pP][oO][sS][eE][rR](?:/|\n?$)`)
-	githubAPIURL       = regexp.MustCompile(`^https?://api\.github\.com/`)
-	credentialHeader   = regexp.MustCompile(`^[\s\v]*(?:[aA][uU][tT][hH][oO][rR][iI][zZ][aA][tT][iI][oO][nN]|[cC][oO][oO][kK][iI][eE])[\s\v]*:`)
-	ratelimitRemaining = regexp.MustCompile(`^[xX]-[rR][aA][tT][eE][lL][iI][mM][iI][tT]-[rR][eE][mM][aA][iI][nN][iI][nN][gG]: *0\n?$`)
-	ssoRequired        = regexp.MustCompile(`^[xX]-[gG][iI][tT][hH][uU][bB]-[sS][sS][oO]: [rR][eE][qQ][uU][iI][rR][eE][dD]`)
-	ssoURL             = regexp.MustCompile(`\burl=([^\s\v;]+)`)
-	portSuffix         = regexp.MustCompile(`:\d+`)
+	gitlabRegistryPath = lazyregexp.New(`/[aA][pP][iI]/[vV]4/(?:[gG][rR][oO][uU][pP]/[^/]+/-|[pP][rR][oO][jJ][eE][cC][tT][sS]/[^/]+)/[pP][aA][cC][kK][aA][gG][eE][sS]/[cC][oO][mM][pP][oO][sS][eE][rR](?:/|\n?$)`)
+	githubAPIURL       = lazyregexp.New(`^https?://api\.github\.com/`)
+	credentialHeader   = lazyregexp.New(`^[\s\v]*(?:[aA][uU][tT][hH][oO][rR][iI][zZ][aA][tT][iI][oO][nN]|[cC][oO][oO][kK][iI][eE])[\s\v]*:`)
+	ratelimitRemaining = lazyregexp.New(`^[xX]-[rR][aA][tT][eE][lL][iI][mM][iI][tT]-[rR][eE][mM][aA][iI][nN][iI][nN][gG]: *0\n?$`)
+	ssoRequired        = lazyregexp.New(`^[xX]-[gG][iI][tT][hH][uU][bB]-[sS][sS][oO]: [rR][eE][qQ][uU][iI][rR][eE][dD]`)
+	ssoURL             = lazyregexp.New(`\burl=([^\s\v;]+)`)
+	portSuffix         = lazyregexp.New(`:\d+`)
 )
 
 // Auth holds the credentials Composer's IO keeps per origin and ports AuthHelper and the GitHub,

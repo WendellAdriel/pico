@@ -3,13 +3,13 @@ package vcs
 import (
 	"context"
 	"errors"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/WendellAdriel/pico/internal/cache"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/transport"
 	"github.com/WendellAdriel/pico/internal/ui"
@@ -34,9 +34,9 @@ type GitLabDriver struct {
 }
 
 var (
-	gitlabURL   = regexp.MustCompile(`^(?:(?P<scheme>https?)://(?P<domain>.+?)(?::(?P<port>[0-9]+))?/|git@(?P<domain2>[^:]+):)(?P<parts>.+)/(?P<repo>[^/]+?)(?:\.git|/)?\n?$`)
-	anySHA      = regexp.MustCompile(`[a-fA-F0-9]{40}`)
-	portNumbers = regexp.MustCompile(`:\d+`)
+	gitlabURL   = lazyregexp.New(`^(?:(?P<scheme>https?)://(?P<domain>.+?)(?::(?P<port>[0-9]+))?/|git@(?P<domain2>[^:]+):)(?P<parts>.+)/(?P<repo>[^/]+?)(?:\.git|/)?\n?$`)
+	anySHA      = lazyregexp.New(`[a-fA-F0-9]{40}`)
+	portNumbers = lazyregexp.New(`:\d+`)
 )
 
 // gitlabMatch holds URL_REGEX's groups; port is nil when the URL has none.

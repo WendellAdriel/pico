@@ -138,7 +138,7 @@ func TestImportRejectsAnUnexpectedIntegrity(t *testing.T) {
 
 func TestMaterializeRecreatesTheTree(t *testing.T) {
 	s := openStore(t)
-	files := map[string]string{"a.php": "a", "bin/run": "exec:#!", "empty": "", "keep/": "dir", "l": "link:a.php"}
+	files := map[string]string{"a.php": "a", "bin/run": "exec:#!", "empty": "", "keep/": "dir", "l": "link:a.php", "src/deep/nested/x.php": "x"}
 	if runtime.GOOS == "windows" {
 		delete(files, "l")
 	}
@@ -148,7 +148,7 @@ func TestMaterializeRecreatesTheTree(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if report.Files != 3 || report.Fallbacks != 0 {
+	if report.Files != 4 || report.Fallbacks != 0 {
 		t.Fatalf("report = %+v", report)
 	}
 	got, err := TreeHash(dst)
@@ -239,6 +239,67 @@ func TestKeysRecordProvenance(t *testing.T) {
 	}
 	if _, ok, err := s.Resolve(key); ok || err != nil {
 		t.Fatalf("an old record resolved (%v, %v)", ok, err)
+	}
+}
+
+// Index and key files are published without fsync, so a crash can leave one empty or cut short.
+func TestDamagedIndexesAndKeysReadAsMissing(t *testing.T) {
+	for name, content := range map[string]string{"empty": "", "cut short": `{"files": [{"path": "a`} {
+		t.Run(name, func(t *testing.T) {
+			s := openStore(t)
+			files := map[string]string{"a": "a"}
+			entry := importFiles(t, s, files)
+			key := "zip https://example.org/a.zip abc123"
+			if err := s.Remember(key, entry.Integrity, ShasumVerified); err != nil {
+				t.Fatal(err)
+			}
+			index, err := s.packagePath(entry.ID())
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, path := range []string{index, s.keyPath(key)} {
+				if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if _, ok, err := s.Entry(entry.ID()); ok || err != nil {
+				t.Fatalf("a damaged index loaded (%v, %v)", ok, err)
+			}
+			if _, ok, err := s.Resolve(key); ok || err != nil {
+				t.Fatalf("a damaged key resolved (%v, %v)", ok, err)
+			}
+
+			// Fetching the package again replaces both files.
+			importFiles(t, s, files)
+			if err := s.Remember(key, entry.Integrity, ShasumVerified); err != nil {
+				t.Fatal(err)
+			}
+			if _, ok, err := s.Entry(entry.ID()); !ok || err != nil {
+				t.Fatalf("the index was not rewritten (%v, %v)", ok, err)
+			}
+			if _, ok, err := s.Resolve(key); !ok || err != nil {
+				t.Fatalf("the key was not rewritten (%v, %v)", ok, err)
+			}
+
+			// Prune removes damaged files instead of failing on them. Leases are written without a sync too.
+			lease, err := s.LeasePath(t.TempDir())
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, path := range []string{index, s.keyPath(key), lease} {
+				if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if _, err := s.Prune(context.Background(), time.Now(), 0); err != nil {
+				t.Fatal(err)
+			}
+			for _, path := range []string{index, s.keyPath(key), lease} {
+				if _, err := os.Stat(path); !errors.Is(err, fs.ErrNotExist) {
+					t.Fatalf("prune kept the damaged %s (%v)", path, err)
+				}
+			}
+		})
 	}
 }
 

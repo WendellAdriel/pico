@@ -2,10 +2,10 @@ package transport
 
 import (
 	"errors"
-	"regexp"
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/jsonfile"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 )
 
 // Response is Composer's Http\Response: the status, header lines and body of a finished request.
@@ -18,7 +18,7 @@ type Response struct {
 	Body    []byte
 }
 
-var statusLine = regexp.MustCompile(`^[hH][tT][tT][pP]/\S+ \d+`)
+var statusLine = lazyregexp.New(`^[hH][tT][tT][pP]/\S+ \d+`)
 
 // StatusMessage is the response's status line, such as "HTTP/1.1 404 Not Found".
 func (r *Response) StatusMessage() string {

@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"net/netip"
 	"net/url"
-	"regexp"
 	"strconv"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpurl"
 )
 
@@ -31,7 +31,7 @@ type noProxyIP struct {
 	netmask *[16]byte
 }
 
-var noProxySeparators = regexp.MustCompile(`[\s\v,]+`)
+var noProxySeparators = lazyregexp.New(`[\s\v,]+`)
 
 // NewNoProxy parses a no_proxy value: hosts, domains, IPs and CIDR ranges separated by commas or spaces.
 func NewNoProxy(pattern string) *NoProxy {

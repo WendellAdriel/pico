@@ -11,14 +11,16 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/WendellAdriel/pico/internal/archive"
 	"github.com/WendellAdriel/pico/internal/cache"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpurl"
+	"github.com/WendellAdriel/pico/internal/store"
 	"github.com/WendellAdriel/pico/internal/transport"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
@@ -52,6 +54,28 @@ type Downloader struct {
 	GitLabDomains []string
 	// Sleep waits between retries, time.Sleep when nil.
 	Sleep func(time.Duration)
+	// Inspect, when set, sees chosen files of each zip dist as it is unpacked into the store.
+	Inspect store.Inspector
+
+	// sizes is FileDownloader::$downloadMetadata: the size of each package downloaded from the network.
+	sizes sync.Map
+}
+
+// recordSize notes a network download as Composer's download callback does: the file size, else the
+// Content-Length header, else "?".
+func (d *Downloader) recordSize(name, fileName string, response *transport.Response) {
+	var size any = "?"
+	if info, err := os.Stat(fileName); err == nil {
+		size = info.Size()
+	} else if length, ok := response.Header("Content-Length"); ok {
+		size = length
+	}
+	d.sizes.Store(name, size)
+}
+
+// DownloadedSize is the size recordSize noted for a package, if this run downloaded it from the network.
+func (d *Downloader) DownloadedSize(name string) (any, bool) {
+	return d.sizes.Load(name)
 }
 
 func (d *Downloader) sleep(wait time.Duration) {
@@ -152,9 +176,11 @@ func (d *Downloader) attempt(ctx context.Context, dist Dist, url candidate, cano
 		if canonical == "" || origin(url.processed) != canonical {
 			opts.Headers = nil
 		}
-		if _, err := d.HTTP.Copy(ctx, url.processed, fileName, opts); err != nil {
+		response, err := d.HTTP.Copy(ctx, url.processed, fileName, opts)
+		if err != nil {
 			return err
 		}
+		d.recordSize(dist.Name, fileName, response)
 		if err := d.validate(dist, fileName); err != nil {
 			if !httpURL.MatchString(url.processed) {
 				*retries = 0
@@ -198,7 +224,7 @@ func (d *Downloader) validate(dist Dist, fileName string) error {
 	return nil
 }
 
-var httpURL = regexp.MustCompile(`^[hH][tT][tT][pP][sS]?://`)
+var httpURL = lazyregexp.New(`^[hH][tT][tT][pP][sS]?://`)
 
 func fileSHA1(path string) (string, error) {
 	f, err := os.Open(path)

@@ -36,22 +36,42 @@ func ValidateZip(pkg, file string) error {
 	return nil
 }
 
-func extractZip(r Request, t *tree) error {
+// openZip opens a zip dist and runs the checks that come before any entry is read.
+func openZip(r Request) (*zip.ReadCloser, error) {
 	info, err := os.Stat(r.File)
 	if err != nil || info.Size() == 0 {
-		return fmt.Errorf("'%s' is a corrupted zip archive (0 bytes), try again.", r.File)
+		return nil, fmt.Errorf("'%s' is a corrupted zip archive (0 bytes), try again.", r.File)
 	}
 	reader, err := zip.OpenReader(r.File)
 	// Go flags non-local names with ErrInsecurePath but still opens the archive; tree.clean rejects them.
 	if err != nil && !errors.Is(err, zip.ErrInsecurePath) {
 		if errors.Is(err, zip.ErrFormat) {
-			return fmt.Errorf("'%s' is not a zip archive.", r.File)
+			return nil, fmt.Errorf("'%s' is not a zip archive.", r.File)
 		}
-		return fmt.Errorf("'%s' is not a valid zip archive, got error code: %w", r.File, err)
+		return nil, fmt.Errorf("'%s' is not a valid zip archive, got error code: %w", r.File, err)
+	}
+	if err := checkZipBomb(r.Package, reader.File, info.Size()); err != nil {
+		_ = reader.Close()
+		return nil, err
+	}
+	return reader, nil
+}
+
+func corruptZip(pkg string, err error) error {
+	return fmt.Errorf("There was an error extracting the ZIP file for \"%s\", it is either corrupted or using an invalid format.\n%w", pkg, err)
+}
+
+func extractZip(r Request, t *tree) error {
+	reader, err := openZip(r)
+	if err != nil {
+		return err
 	}
 	defer func() { _ = reader.Close() }()
-	if err := checkZipBomb(r.Package, reader.File, info.Size()); err != nil {
-		return err
+	if plan, dirs, ok := t.planZip(reader.File); ok {
+		if err := t.writeZip(plan, dirs); err != nil {
+			return corruptZip(r.Package, err)
+		}
+		return nil
 	}
 	for _, f := range reader.File {
 		if err := extractZipEntry(f, t); err != nil {
@@ -59,7 +79,7 @@ func extractZip(r Request, t *tree) error {
 			if errors.As(err, &unsafe) || errors.Is(err, ErrLimit) {
 				return err
 			}
-			return fmt.Errorf("There was an error extracting the ZIP file for \"%s\", it is either corrupted or using an invalid format.\n%w", r.Package, err)
+			return corruptZip(r.Package, err)
 		}
 	}
 	return nil

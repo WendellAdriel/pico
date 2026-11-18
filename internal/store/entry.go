@@ -55,26 +55,21 @@ func (s *Store) Import(dir, expected string) (*Entry, error) {
 	if err := entry.validate(); err != nil {
 		return nil, err
 	}
-	for _, f := range entry.Files {
+	err = parallel(len(entry.Files), importWorkers, func(i int) error {
+		f := entry.Files[i]
 		if f.Link != "" {
-			continue
+			return nil
 		}
-		if err := s.publishFile(filepath.Join(dir, filepath.FromSlash(f.Path)), f.SHA256); err != nil {
-			return nil, err
-		}
-	}
-	target, err := s.packagePath(entry.ID())
+		return s.publishFile(filepath.Join(dir, filepath.FromSlash(f.Path)), f.SHA256)
+	})
 	if err != nil {
 		return nil, err
 	}
-	if stored, found, err := s.Entry(entry.ID()); err != nil || found {
-		return stored, err
-	}
-	if err := s.publishJSON(target, entry); err != nil {
-		return nil, err
-	}
-	return entry, nil
+	return s.publishEntry(entry)
 }
+
+// importWorkers is how many files of one package are hashed or published at once.
+const importWorkers = 8
 
 // scan hashes every file below dir and builds its entry.
 func scan(dir string) (*Entry, error) {
@@ -110,12 +105,8 @@ func scan(dir string) (*Entry, error) {
 			if err != nil {
 				return err
 			}
-			sum, err := fileSum(p)
-			if err != nil {
-				return err
-			}
-			entry.Files = append(entry.Files, File{Path: rel, SHA256: sum, Size: info.Size(), Exec: info.Mode()&0o111 != 0})
-			lines = append(lines, treeLine(sum, rel))
+			// Hashed below, in parallel.
+			entry.Files = append(entry.Files, File{Path: rel, Size: info.Size(), Exec: info.Mode()&0o111 != 0})
 		default:
 			return fmt.Errorf("%s: unsupported file type %v", rel, d.Type())
 		}
@@ -126,6 +117,23 @@ func scan(dir string) (*Entry, error) {
 	})
 	if err != nil {
 		return nil, err
+	}
+	err = parallel(len(entry.Files), importWorkers, func(i int) error {
+		f := &entry.Files[i]
+		if f.Link != "" {
+			return nil
+		}
+		sum, err := fileSum(filepath.Join(dir, filepath.FromSlash(f.Path)))
+		f.SHA256 = sum
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, f := range entry.Files {
+		if f.Link == "" {
+			lines = append(lines, treeLine(f.SHA256, f.Path))
+		}
 	}
 	for _, d := range dirs {
 		if !hasFiles[d] {
@@ -147,6 +155,9 @@ func (s *Store) publishFile(staged, sum string) error {
 		return err
 	}
 	if err := os.Chmod(staged, 0o644); err != nil {
+		return err
+	}
+	if err := seal(staged, sum); err != nil {
 		return err
 	}
 	return renameUnlessPresent(staged, target)
@@ -196,7 +207,7 @@ func (s *Store) Entry(id string) (*Entry, bool, error) {
 		return nil, false, err
 	}
 	var entry Entry
-	ok, err := readJSON(p, &entry)
+	ok, err := readRecord(p, &entry)
 	if !ok || err != nil {
 		return nil, false, err
 	}

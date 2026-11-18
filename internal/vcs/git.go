@@ -11,6 +11,7 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/gitutil"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/phpurl"
 	"github.com/WendellAdriel/pico/internal/transport"
@@ -74,10 +75,10 @@ func (g *Git) execute(ctx context.Context, dir string, args ...string) (string, 
 func (g *Git) ErrorOutput() string { return g.errs }
 
 var (
-	sshWithoutPort = regexp.MustCompile(`^ssh://[^@]+@[^:]+:[^0-9]+`)
-	remoteAuth     = regexp.MustCompile(`(?im)^(?:composer|origin)\s+https?://(.+):(.+)@([^/]+)`)
-	authFailureURL = regexp.MustCompile(`(?i)^(https?://)([^/]+)(.*)$`)
-	headBranch     = regexp.MustCompile(`^\s*HEAD branch:\s(.+?)\s*$`)
+	sshWithoutPort = lazyregexp.New(`^ssh://[^@]+@[^:]+:[^0-9]+`)
+	remoteAuth     = lazyregexp.New(`(?im)^(?:composer|origin)\s+https?://(.+):(.+)@([^/]+)`)
+	authFailureURL = lazyregexp.New(`(?i)^(https?://)([^/]+)(.*)$`)
+	headBranch     = lazyregexp.New(`^\s*HEAD branch:\s(.+?)\s*$`)
 )
 
 var authFailures = []string{

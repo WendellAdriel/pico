@@ -3,13 +3,13 @@ package vcs
 import (
 	"context"
 	"errors"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/WendellAdriel/pico/internal/cache"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/phpurl"
 	"github.com/WendellAdriel/pico/internal/transport"
@@ -36,10 +36,10 @@ type GitHubDriver struct {
 }
 
 var (
-	githubURL     = regexp.MustCompile(`^(?:(?:https?|git)://([^/]+)/|git@([^:]+):/?)([^/]+)/([^/]+?)(?:\.git|/)?\n?$`)
-	githubSupport = regexp.MustCompile(`^((?:https?|git)://([^/]+)/|git@([^:]+):/?)([^/]+)/([^/]+?)(?:\.git|/)?\n?$`)
-	wwwPrefix     = regexp.MustCompile(`^[wW][wW][wW]\.`)
-	nextLink      = regexp.MustCompile(`<(.+?)>; *rel="next"`)
+	githubURL     = lazyregexp.New(`^(?:(?:https?|git)://([^/]+)/|git@([^:]+):/?)([^/]+)/([^/]+?)(?:\.git|/)?\n?$`)
+	githubSupport = lazyregexp.New(`^((?:https?|git)://([^/]+)/|git@([^:]+):/?)([^/]+)/([^/]+?)(?:\.git|/)?\n?$`)
+	wwwPrefix     = lazyregexp.New(`^[wW][wW][wW]\.`)
+	nextLink      = lazyregexp.New(`<(.+?)>; *rel="next"`)
 )
 
 // NewGitHubDriver configures a GitHub driver for repoConfig's url.
@@ -257,14 +257,14 @@ func (d *GitHubDriver) fundingInfo(ctx context.Context) (*phpjson.Array, error) 
 }
 
 var (
-	fundingEntry     = regexp.MustCompile(`^(\w+)[\t\n\v\f\r ]*:[\t\n\v\f\r ]*(.+)$`)
-	fundingList      = regexp.MustCompile(`^\[(.*?)\](?:[\t\n\v\f\r ]*#.*)?$`)
-	fundingListSplit = regexp.MustCompile(`['"]?[\t\n\v\f\r ]*,[\t\n\v\f\r ]*['"]?`)
-	fundingValue     = regexp.MustCompile(`^([^#].*?)(?:[\t\n\v\f\r ]+#.*)?$`)
-	fundingDash      = regexp.MustCompile(`^-[\t\n\v\f\r ]*(.+)(?:[\t\n\v\f\r ]+#.*)?$`)
-	fundingComma     = regexp.MustCompile(`^(.+),(?:[\t\n\v\f\r ]*#.*)?$`)
-	lineBreak        = regexp.MustCompile(`\r?\n`)
-	bareDomain       = regexp.MustCompile(`^[a-z0-9-]+\.[a-z]{2,3}\n?$`)
+	fundingEntry     = lazyregexp.New(`^(\w+)[\t\n\v\f\r ]*:[\t\n\v\f\r ]*(.+)$`)
+	fundingList      = lazyregexp.New(`^\[(.*?)\](?:[\t\n\v\f\r ]*#.*)?$`)
+	fundingListSplit = lazyregexp.New(`['"]?[\t\n\v\f\r ]*,[\t\n\v\f\r ]*['"]?`)
+	fundingValue     = lazyregexp.New(`^([^#].*?)(?:[\t\n\v\f\r ]+#.*)?$`)
+	fundingDash      = lazyregexp.New(`^-[\t\n\v\f\r ]*(.+)(?:[\t\n\v\f\r ]+#.*)?$`)
+	fundingComma     = lazyregexp.New(`^(.+),(?:[\t\n\v\f\r ]*#.*)?$`)
+	lineBreak        = lazyregexp.New(`\r?\n`)
+	bareDomain       = lazyregexp.New(`^[a-z0-9-]+\.[a-z]{2,3}\n?$`)
 )
 
 // fundingURLs maps a FUNDING.yml platform to the URL prefix its entries get, and whether only the

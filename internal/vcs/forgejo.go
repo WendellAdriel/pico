@@ -3,12 +3,12 @@ package vcs
 import (
 	"context"
 	"errors"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/WendellAdriel/pico/internal/cache"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/phpurl"
 	"github.com/WendellAdriel/pico/internal/transport"
@@ -34,7 +34,7 @@ type forgejoRepository struct {
 	isPrivate, hasIssues, isArchived             bool
 }
 
-var forgejoURL = regexp.MustCompile(`^(?:(?:https?|git)://([^/]+)/|git@([^:]+):/?)([^/]+)/([^/]+?)(?:\.git|/)?\n?$`)
+var forgejoURL = lazyregexp.New(`^(?:(?:https?|git)://([^/]+)/|git@([^:]+):/?)([^/]+)/([^/]+?)(?:\.git|/)?\n?$`)
 
 // parseForgejoURL is ForgejoUrl::tryFrom: the owner, repository and lowercased host of a URL.
 func parseForgejoURL(rawURL string) (owner, repository, origin string, ok bool) {

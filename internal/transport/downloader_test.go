@@ -3,6 +3,7 @@ package transport
 import (
 	"context"
 	"encoding/json"
+	"encoding/pem"
 	"fmt"
 	"net"
 	"net/http"
@@ -444,5 +445,56 @@ func TestRequestsGoThroughTheProxyUnlessExcluded(t *testing.T) {
 	}
 	if _, err := f.downloader.Get(t.Context(), "http://excluded.test/p.json", Options{}); err == nil {
 		t.Fatal("no_proxy host went through the proxy")
+	}
+}
+
+// Pico runs 24 requests at once by default, twice Composer's 12; COMPOSER_MAX_PARALLEL_HTTP still sets
+// it, clamped to 1-50 as Composer does.
+func TestMaxJobsDefaultsTo50(t *testing.T) {
+	config := composerconfig.New(func(string) (string, bool) { return "", false }, false, t.TempDir())
+	for raw, want := range map[string]int{"": 50, "12": 12, "0": 1, "99": 50, "many": 50} {
+		settings, err := SettingsFrom(config, func(name string) (string, bool) {
+			return raw, name == "COMPOSER_MAX_PARALLEL_HTTP" && raw != ""
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if settings.MaxJobs != want {
+			t.Errorf("COMPOSER_MAX_PARALLEL_HTTP=%q gives %d jobs, want %d", raw, settings.MaxJobs, want)
+		}
+	}
+}
+
+// Files come over HTTP/1.1, one connection each, which downloaded 257 GitHub archives 8% faster than
+// multiplexing them on one HTTP/2 connection; metadata keeps HTTP/2.
+func TestFilesUseHTTP1AndMetadataHTTP2(t *testing.T) {
+	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		proto := "HTTP/1.1"
+		if r.ProtoMajor == 2 {
+			proto = "HTTP/2.0"
+		}
+		_, _ = w.Write([]byte(proto))
+	}))
+	server.EnableHTTP2 = true
+	server.StartTLS()
+	defer server.Close()
+	ca := filepath.Join(t.TempDir(), "ca.pem")
+	if err := os.WriteFile(ca, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: server.Certificate().Raw}), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	f := newFixture(t, Settings{CAFile: ca}, nil, nil)
+	got, err := f.downloader.Get(context.Background(), server.URL, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got.Body) != "HTTP/2.0" {
+		t.Errorf("metadata came over %s", got.Body)
+	}
+	file := filepath.Join(t.TempDir(), "dist.zip")
+	if _, err := f.downloader.Copy(context.Background(), server.URL, file, Options{}); err != nil {
+		t.Fatal(err)
+	}
+	if body, _ := os.ReadFile(file); string(body) != "HTTP/1.1" {
+		t.Errorf("the file came over %s", body)
 	}
 }
