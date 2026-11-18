@@ -101,7 +101,8 @@ func Load(loaded *composerconfig.Project, opts Options) (*Project, error) {
 	p.Local.RootPackage = p.Root
 	p.Local.RestoreHeaders, p.Local.RemoveRestorableHeaders = p.Repos.RestoreHTTPHeaders, p.Repos.RemoveRestorableHTTPHeaders
 	if !p.lockEnabled() && fsutil.Exists(p.Paths.ComposerLock) {
-		p.warn(lock.ProjectPaths(loaded.File).ComposerLock + ` is present but ignored as the "lock" config option is disabled.`)
+		p.warn(ui.Warning("<warning>"+lock.ProjectPaths(loaded.File).ComposerLock+` is present but ignored as the "lock" config option is disabled.</warning>`,
+			"Lock file ignored", ui.Escape(lock.ProjectPaths(loaded.File).ComposerLock+" exists, but the lock setting is off.")))
 	}
 	return p, nil
 }
@@ -154,8 +155,8 @@ func (p *Project) loadRoot() (packages.Interface, error) {
 	return loader.Load(p.Manifest)
 }
 
-func (p *Project) warn(message string) {
-	p.IO.WriteErrorAt(ui.Normal, "<warning>"+message+"</warning>")
+func (p *Project) warn(n ui.Notice) {
+	p.IO.Notify(ui.Normal, n)
 }
 
 // Installers are the installation manager and the shared store it installs dists from.

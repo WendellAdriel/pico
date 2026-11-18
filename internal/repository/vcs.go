@@ -216,6 +216,9 @@ func (r *VCS) className(t DriverType) string {
 
 func (r *VCS) veryVerbose(message string) { r.env.IO.WriteErrorAt(ui.VeryVerbose, message) }
 
+// skipped reports a tag or branch left out of the repository, a detail for -vv.
+func (r *VCS) skipped(n ui.Notice) { ui.Report(r.env.IO, ui.VeryVerbose, n) }
+
 // verbosity is the terminal's output level; an IO that cannot tell counts as normal.
 func verbosity(io transport.IO) ui.Verbosity {
 	if terminal, ok := io.(transport.TerminalIO); ok {
@@ -279,7 +282,7 @@ func (r *VCS) initialize() error {
 			if rootErr != nil {
 				return rootErr
 			}
-			r.veryVerbose("<error>Skipped parsing " + root + ", " + err.Error() + "</error>")
+			r.skipped(ui.Failure("<error>Skipped parsing "+root+", "+err.Error()+"</error>", ui.Escape("Skipped "+root), ui.Escape(err.Error())))
 		}
 	}
 	label := func() string {
@@ -299,7 +302,7 @@ func (r *VCS) initialize() error {
 		tag := strings.ReplaceAll(name, releasePrefix, "")
 		parsedTag, err := version.Normalize(tag)
 		if err != nil {
-			r.veryVerbose("<warning>Skipped tag " + tag + ", invalid tag name</warning>")
+			r.skipped(ui.Warning("<warning>Skipped tag "+tag+", invalid tag name</warning>", ui.Escape("Skipped tag "+tag), "Its name isn't a version."))
 			continue
 		}
 		r.env.IO.WriteErrorAt(ui.Verbose, message)
@@ -315,10 +318,11 @@ func (r *VCS) initialize() error {
 				if shouldRethrow(err) {
 					return err
 				}
-				r.veryVerbose("<warning>Skipped tag " + tag + ", no composer file was found (" + itoa(transport.StatusCode(err)) + " HTTP status code)</warning>")
+				r.skipped(ui.Warning("<warning>Skipped tag "+tag+", no composer file was found ("+itoa(transport.StatusCode(err))+" HTTP status code)</warning>",
+					ui.Escape("Skipped tag "+tag), "It has no composer.json (HTTP "+itoa(transport.StatusCode(err))+")."))
 				continue
 			}
-			r.veryVerbose("<warning>Skipped tag " + tag + ", " + err.Error() + "</warning>")
+			r.skipped(ui.Warning("<warning>Skipped tag "+tag+", "+err.Error()+"</warning>", ui.Escape("Skipped tag "+tag), ui.Escape(err.Error())))
 		}
 	}
 
@@ -344,7 +348,7 @@ func (r *VCS) initialize() error {
 		r.env.IO.WriteErrorAt(ui.Verbose, "Reading composer.json of <info>"+label()+"</info> (<comment>"+name+"</comment>)")
 		parsedBranch := version.NormalizeBranch(name)
 		if _, err := version.ParseConstraints(parsedBranch); err != nil {
-			r.veryVerbose("<warning>Skipped branch " + name + ", invalid name</warning>")
+			r.skipped(ui.Warning("<warning>Skipped branch "+name+", invalid name</warning>", ui.Escape("Skipped branch "+name), "Its name isn't valid."))
 			continue
 		}
 		var prettyVersion string
@@ -370,16 +374,16 @@ func (r *VCS) initialize() error {
 			if shouldRethrow(err) {
 				return err
 			}
-			r.veryVerbose("<warning>Skipped branch " + name + ", no composer file was found (" + itoa(transport.StatusCode(err)) + " HTTP status code)</warning>")
+			r.skipped(ui.Warning("<warning>Skipped branch "+name+", no composer file was found ("+itoa(transport.StatusCode(err))+" HTTP status code)</warning>",
+				ui.Escape("Skipped branch "+name), "It has no composer.json (HTTP "+itoa(transport.StatusCode(err))+")."))
 			continue
 		}
 		if isSecurity(err) {
 			return err
 		}
-		r.env.IO.WriteErrorAt(ui.Normal, "")
 		r.BranchErrorOccurred = true
-		r.env.IO.WriteErrorAt(ui.Normal, "<error>Skipped branch "+name+", "+err.Error()+"</error>")
-		r.env.IO.WriteErrorAt(ui.Normal, "")
+		ui.Report(r.env.IO, ui.Normal, ui.Failure("\n<error>Skipped branch "+name+", "+err.Error()+"</error>\n",
+			ui.Escape("Skipped branch "+name), ui.Escape(err.Error())))
 	}
 	driver.Cleanup()
 	if len(r.packages) == 0 {
@@ -401,7 +405,7 @@ func (r *VCS) loadTag(driver vcs.Driver, loader *packages.Loader, tag, parsedTag
 		return err
 	}
 	if data == nil {
-		r.veryVerbose("<warning>Skipped tag " + tag + ", no composer file</warning>")
+		r.skipped(ui.Warning("<warning>Skipped tag "+tag+", no composer file</warning>", ui.Escape("Skipped tag "+tag), "It has no composer.json."))
 		r.EmptyReferences = append(r.EmptyReferences, identifier)
 		return nil
 	}
@@ -422,9 +426,10 @@ func (r *VCS) loadTag(driver vcs.Driver, loader *packages.Loader, tag, parsedTag
 	data.DeleteString("default-branch")
 	if normalized != parsedTag {
 		if devAffix.MatchString(parsedTag) {
-			r.veryVerbose("<warning>Skipped tag " + tag + ", invalid tag name, tags can not use dev prefixes or suffixes</warning>")
+			r.skipped(ui.Warning("<warning>Skipped tag "+tag+", invalid tag name, tags can not use dev prefixes or suffixes</warning>", ui.Escape("Skipped tag "+tag), "Tags can't use dev prefixes or suffixes."))
 		} else {
-			r.veryVerbose("<warning>Skipped tag " + tag + ", tag (" + parsedTag + ") does not match version (" + normalized + ") in composer.json</warning>")
+			r.skipped(ui.Warning("<warning>Skipped tag "+tag+", tag ("+parsedTag+") does not match version ("+normalized+") in composer.json</warning>",
+				ui.Escape("Skipped tag "+tag), ui.Escape("It is "+parsedTag+", but its composer.json says "+normalized+".")))
 		}
 		return nil
 	}
@@ -439,7 +444,8 @@ func (r *VCS) loadTag(driver vcs.Driver, loader *packages.Loader, tag, parsedTag
 	if existing, err := r.FindPackage(name, constraint); err != nil {
 		return err
 	} else if existing != nil {
-		r.veryVerbose("<warning>Skipped tag " + tag + ", it conflicts with an another tag (" + existing.PrettyVersion() + ") as both resolve to " + normalized + " internally</warning>")
+		r.skipped(ui.Warning("<warning>Skipped tag "+tag+", it conflicts with an another tag ("+existing.PrettyVersion()+") as both resolve to "+normalized+" internally</warning>",
+			ui.Escape("Skipped tag "+tag), ui.Escape("Tag "+existing.PrettyVersion()+" is the same version ("+normalized+").")))
 		return nil
 	}
 	r.veryVerbose("Importing tag " + tag + " (" + normalized + ")")
@@ -460,7 +466,7 @@ func (r *VCS) loadBranch(driver vcs.Driver, loader *packages.Loader, branch, pre
 		return err
 	}
 	if data == nil {
-		r.veryVerbose("<warning>Skipped branch " + branch + ", no composer file</warning>")
+		r.skipped(ui.Warning("<warning>Skipped branch "+branch+", no composer file</warning>", ui.Escape("Skipped branch "+branch), "It has no composer.json."))
 		r.EmptyReferences = append(r.EmptyReferences, identifier)
 		return nil
 	}
@@ -533,7 +539,7 @@ func (r *VCS) filterBranches(branches *vcs.Refs, root string) []string {
 			kept = append(kept, name)
 			continue
 		}
-		r.veryVerbose("<warning>Skipped branch " + name + ", " + reason + "</warning>")
+		r.skipped(ui.Warning("<warning>Skipped branch "+name+", "+reason+"</warning>", ui.Escape("Skipped branch "+name), ui.Escape("Filtered out: "+reason+".")))
 	}
 	return kept
 }

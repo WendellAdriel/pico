@@ -12,6 +12,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
 	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/ui"
 )
 
 // Paths are a project's manifest, its two lock files and pico.json.
@@ -54,6 +55,16 @@ type FrozenError struct{ Reason string }
 
 func (e *FrozenError) Error() string {
 	return "The lock files cannot be used for a frozen install: " + e.Reason
+}
+
+func (e *FrozenError) Card() ui.Card {
+	reason := e.Reason
+	if reason != "" {
+		reason = strings.ToUpper(reason[:1]) + reason[1:] + "."
+	}
+	return ui.Card{Tone: ui.ToneError, Title: "The lock files are out of date",
+		Body: []string{ui.Escape(reason), "A frozen install only uses lock files that match."},
+		Try:  []string{"<pico-name>pico install</pico-name> <pico-muted>without --frozen writes them</pico-muted>"}}
 }
 
 // Load reads the lock files without writing anything and decides which one is current. With composer-lock

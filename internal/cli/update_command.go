@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"errors"
 	"slices"
 	"strings"
 
@@ -11,6 +10,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/project"
 	"github.com/WendellAdriel/pico/internal/resolve"
+	"github.com/WendellAdriel/pico/internal/ui"
 	"github.com/WendellAdriel/pico/internal/version"
 )
 
@@ -26,13 +26,15 @@ func runUpdate(c *Context) error {
 	io.Wording = PicoWording
 	applyEnvOptions(c)
 	if in.OptionBool("dev") {
-		io.WriteError(`<warning>You are using the deprecated option "--dev". It has no effect and will break in Composer 3.</warning>`)
+		io.Notify(ui.Normal, ui.Warning(`<warning>You are using the deprecated option "--dev". It has no effect and will break in Composer 3.</warning>`,
+			"--dev does nothing", "Dev packages update by default. The option will be removed in a future version."))
 	}
 	if in.OptionBool("no-suggest") {
-		io.WriteError(`<warning>You are using the deprecated option "--no-suggest". It has no effect and will break in Composer 3.</warning>`)
+		io.Notify(ui.Normal, ui.Warning(`<warning>You are using the deprecated option "--no-suggest". It has no effect and will break in Composer 3.</warning>`,
+			"--no-suggest does nothing", "Pico doesn't print suggestions here. The option will be removed in a future version."))
 	}
 	if in.OptionBool("interactive") {
-		return errors.New("Pico cannot select packages interactively yet. List the packages to update instead of using --interactive.")
+		return ui.Failure("Pico cannot select packages interactively yet. List the packages to update instead of using --interactive.", "Pico can't pick packages interactively yet", "List the packages to update instead of using --interactive.").Err()
 	}
 
 	facts := project.StartPlatformProbe(c.Ctx, environOf(c.Env), c.Env.Getenv)
@@ -42,7 +44,7 @@ func runUpdate(c *Context) error {
 		return err
 	}
 	if bump, given := in.options["bump-after-update"]; given && bump != false || phpjson.Truthy(configValue(p, "bump-after-update")) {
-		return errors.New("Pico cannot bump requirements yet. Run the update without --bump-after-update and turn the bump-after-update setting off.")
+		return ui.Failure("Pico cannot bump requirements yet. Run the update without --bump-after-update and turn the bump-after-update setting off.", "Pico can't bump requirements yet", "Run update without --bump-after-update and turn the bump-after-update setting off.").Err()
 	}
 
 	names := inputList(in.Argument("packages"))
@@ -111,7 +113,8 @@ func runUpdate(c *Context) error {
 	})
 	updateMirrors := in.OptionBool("lock") || len(filtered) != len(names)
 	if updateMirrors && len(filtered) > 0 {
-		io.WriteError("<error>You cannot simultaneously update only a selection of packages and regenerate the lock file metadata.</error>")
+		io.Notify(ui.Normal, ui.Failure("<error>You cannot simultaneously update only a selection of packages and regenerate the lock file metadata.</error>",
+			"Packages and lock metadata update separately", "Update the packages first, then refresh the lock metadata on its own.").WithTry("pico update --lock"))
 		return &ExitError{Code: -1}
 	}
 
@@ -165,7 +168,7 @@ func formatRequirements(pairs []string) ([]requirement, error) {
 	var reqs []requirement
 	for _, pair := range parseNameVersionPairs(pairs) {
 		if !pair.hasVersion {
-			return nil, errors.New("Option " + pair.name + " is missing a version constraint, use e.g. " + pair.name + ":^1.0")
+			return nil, ui.Failure("Option "+pair.name+" is missing a version constraint, use e.g. "+pair.name+":^1.0", ui.Escape(pair.name+" needs a version constraint"), ui.Escape("For example "+pair.name+":^1.0.")).Err()
 		}
 		reqs = setRequirement(reqs, requirement{pair.name, pair.version})
 	}
@@ -239,8 +242,8 @@ func temporaryConstraints(c *Context, p *project.Project, reqs []requirement) ([
 				}
 				set(link.Target, parsed)
 				if !version.HaveIntersections(parsed, link.Constraint) {
-					c.IO.WriteError(`<error>The temporary constraint "` + req.constraint + `" for "` + name + `" matching "` + link.Target +
-						`" must be a subset of the constraint in your composer.json (` + link.PrettyConstraint + `)</error>`)
+					c.IO.Notify(ui.Normal, temporaryConstraintNotice(`<error>The temporary constraint "`+req.constraint+`" for "`+name+`" matching "`+link.Target+
+						`" must be a subset of the constraint in your composer.json (`+link.PrettyConstraint+`)</error>`, link.Target, req.constraint, link.PrettyConstraint))
 					return nil, 1, nil
 				}
 			}
@@ -249,9 +252,12 @@ func temporaryConstraints(c *Context, p *project.Project, reqs []requirement) ([
 		set(name, parsed)
 		for _, link := range rootRequirements {
 			if link.Target == name && !version.HaveIntersections(parsed, link.Constraint) {
-				c.IO.WriteError(`<error>The temporary constraint "` + req.constraint + `" for "` + name +
-					`" must be a subset of the constraint in your composer.json (` + link.PrettyConstraint + `)</error>`)
-				c.IO.Write("<info>Run `pico require " + name + "` or `pico require " + name + ":" + req.constraint + "` instead to replace the constraint</info>")
+				notice := temporaryConstraintNotice(`<error>The temporary constraint "`+req.constraint+`" for "`+name+
+					`" must be a subset of the constraint in your composer.json (`+link.PrettyConstraint+`)</error>`, name, req.constraint, link.PrettyConstraint)
+				c.IO.Notify(ui.Normal, notice.WithTry(ui.Escape("pico require "+name), ui.Escape("pico require "+name+":"+req.constraint)))
+				if !c.IO.DrawsCards() {
+					c.IO.Write("<info>Run `pico require " + name + "` or `pico require " + name + ":" + req.constraint + "` instead to replace the constraint</info>")
+				}
 				return nil, 1, nil
 			}
 		}
@@ -263,7 +269,7 @@ func temporaryConstraints(c *Context, p *project.Project, reqs []requirement) ([
 // constraint for the same package.
 func patchOnlyConstraints(p *project.Project, temporary []resolve.Requirement) ([]resolve.Requirement, error) {
 	if p.Lock.Source == lock.NeedsUpdate {
-		return nil, errors.New("patch-only can only be used with a lock file present")
+		return nil, ui.Failure("patch-only can only be used with a lock file present", "--patch-only needs a lock file").WithTry("pico update").Err()
 	}
 	for _, locked := range p.Lock.Lock.Packages {
 		normalized, err := version.Normalize(locked.Version)
@@ -287,4 +293,10 @@ func patchOnlyConstraints(p *project.Project, temporary []resolve.Requirement) (
 		temporary[i].Constraint = version.Create([]version.Constraint{temporary[i].Constraint, constraint}, true)
 	}
 	return temporary, nil
+}
+
+// temporaryConstraintNotice reports a --with constraint outside the one in composer.json.
+func temporaryConstraintNotice(composer, name, constraint, inManifest string) ui.Notice {
+	return ui.Failure(composer, ui.Escape(name+" "+constraint+" is outside composer.json's "+inManifest),
+		"A constraint given with --with can only narrow the one in composer.json.")
 }

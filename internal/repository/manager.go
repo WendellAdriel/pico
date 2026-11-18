@@ -94,8 +94,9 @@ func (m *Manager) CreateRepository(typ string, config *phpjson.Array, name strin
 		return nil, &ArgumentError{"Repository type is not registered: " + typ}
 	}
 	if packagist, set := config.GetString("packagist"); set && packagist == false {
-		m.io.WriteErrorAt(ui.Normal, `<warning>Repository "`+name+`" (`+phpjson.MustEncode(config, 0)+
-			`) has a packagist key which should be in its own repository definition</warning>`)
+		ui.Report(m.io, ui.Normal, ui.Warning(`<warning>Repository "`+name+`" (`+phpjson.MustEncode(config, 0)+
+			`) has a packagist key which should be in its own repository definition</warning>`,
+			ui.Escape("Repository "+name+" has a packagist key"), "Move the packagist setting to its own repository entry."))
 	}
 	var filterConfig *phpjson.Array
 	if config.Isset("only") || config.Isset("exclude") || config.Isset("canonical") {

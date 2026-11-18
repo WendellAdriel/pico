@@ -30,6 +30,8 @@ const (
 	EventPatchWritten
 	// EventFetched has no Composer line: Row.Name's files are ready, FromStore when the store already had them.
 	EventFetched
+	// EventSolverProblems is a failed resolution: Text is Composer's error line and Detail its problem text.
+	EventSolverProblems
 )
 
 // Row actions for package events.
@@ -71,6 +73,11 @@ type Event struct {
 	Dev, Optimized bool
 	// FromStore is set on EventFetched when no download was needed.
 	FromStore bool
+	// Detail prints after Text at normal verbosity, as the problem text of EventSolverProblems does.
+	Detail string
+	// Problems are each solver problem in Pico's plain sentences, and Hints the Try steps, as markup.
+	Problems [][]string
+	Hints    []string
 }
 
 // View draws a command's events and messages in Pico's terminal design.
@@ -78,6 +85,8 @@ type View interface {
 	Event(e Event)
 	// Message receives every other stderr line, with Composer's tags, so the View keeps them in order.
 	Message(v Verbosity, message string)
+	// Notice receives warnings and errors that have Pico's card.
+	Notice(v Verbosity, n Notice)
 	// Close ends the drawing, such as a live progress area, before the command returns. failed skips
 	// the summary, since the command's error follows.
 	Close(failed bool)
@@ -103,4 +112,7 @@ func (o *IO) Emit(e Event) {
 		return
 	}
 	o.WriteErrorAt(e.Verbosity, e.Text)
+	if e.Detail != "" {
+		o.WriteErrorAt(Normal, e.Detail)
+	}
 }

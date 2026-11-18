@@ -18,6 +18,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/project"
 	"github.com/WendellAdriel/pico/internal/repository"
 	"github.com/WendellAdriel/pico/internal/resolve"
+	"github.com/WendellAdriel/pico/internal/ui"
 	"github.com/WendellAdriel/pico/internal/version"
 )
 
@@ -49,11 +50,13 @@ func runShow(c *Context) error {
 	}
 
 	if in.OptionBool("installed") && !in.OptionBool("self") {
-		io.WriteError(`<warning>You are using the deprecated option "installed". Only installed packages are shown by default now. The --all option can be used to show all packages.</warning>`)
+		io.Notify(ui.Normal, ui.Warning(`<warning>You are using the deprecated option "installed". Only installed packages are shown by default now. The --all option can be used to show all packages.</warning>`,
+			"--installed does nothing", "show lists installed packages by default. To list every package, use --all."))
 	}
 	latest := in.OptionBool("latest") || in.OptionBool("outdated")
 	if ignore, _ := in.Option("ignore").([]string); !in.OptionBool("outdated") && len(ignore) > 0 {
-		io.WriteError(`<warning>You are using the option "ignore" for action other than "outdated", it will be ignored.</warning>`)
+		io.Notify(ui.Normal, ui.Warning(`<warning>You are using the option "ignore" for action other than "outdated", it will be ignored.</warning>`,
+			"--ignore needs --outdated", "It only filters the outdated list, so this run ignores it."))
 	}
 	all, available, tree := in.OptionBool("all"), in.OptionBool("available"), in.OptionBool("tree")
 	only := 0
@@ -83,10 +86,10 @@ func runShow(c *Context) error {
 		return &ExitError{Code: 1}
 	}
 	if latest {
-		return errors.New("Pico cannot look up the latest versions yet. Run show without --latest and --outdated.")
+		return ui.Failure("Pico cannot look up the latest versions yet. Run show without --latest and --outdated.", "Pico can't check for newer versions yet", "Run show without --latest and --outdated.").Err()
 	}
 	if all || available {
-		return errors.New("Pico cannot list the available packages yet. Run show without --all and --available.")
+		return ui.Failure("Pico cannot list the available packages yet. Run show without --all and --available.", "Pico can't list available packages yet", "Run show without --all and --available.").Err()
 	}
 
 	s := &show{c: c, p: p, format: format}
@@ -106,10 +109,10 @@ func runShow(c *Context) error {
 			return err
 		}
 		if single == nil {
-			return errors.New(`Package "` + filter + `" not found` + s.notFoundHint(filter) + ".")
+			return ui.Failure(`Package "`+filter+`" not found`+s.notFoundHint(filter)+".", ui.Escape("No package matches "+filter)).WithTry("<pico-name>pico show</pico-name> <pico-muted>lists the installed packages</pico-muted>").Err()
 		}
 		if in.OptionBool("direct") && !slices.Contains(s.rootRequires(), single.Name()) {
-			return errors.New(`Package "` + single.Name() + `" is installed but not a direct dependent of the root package.`)
+			return ui.Failure(`Package "`+single.Name()+`" is installed but not a direct dependent of the root package.`, ui.Escape(single.Name()+" isn't a direct dependency"), "Another package requires it, and --direct shows only what composer.json requires.").Err()
 		}
 	}
 
@@ -164,7 +167,7 @@ func (s *show) selectRepository(loadErr error) (single packages.Interface, versi
 			return nil, nil, true, nil
 		}
 		if phpjson.Truthy(in.Argument("package")) {
-			return nil, nil, false, errors.New("You cannot use --self together with a package name")
+			return nil, nil, false, ui.Failure("You cannot use --self together with a package name", "--self takes no package name").Err()
 		}
 		rootRepo, err := repository.NewRootPackage(root)
 		if err != nil {
@@ -223,7 +226,8 @@ func (s *show) warnNothingInstalled() error {
 	for _, linkType := range []string{packages.Require, packages.DevRequire} {
 		for _, link := range s.p.Root.Links(linkType) {
 			if !packages.IsPlatformPackage(link.Target) {
-				s.c.IO.WriteError("<warning>No dependencies installed. Try running composer install or update.</warning>")
+				s.c.IO.Notify(ui.Normal, ui.Warning("<warning>No dependencies installed. Try running composer install or update.</warning>",
+					"Nothing is installed yet", "composer.json lists packages, but vendor/ doesn't have them.").WithTry("pico install"))
 				return nil
 			}
 		}

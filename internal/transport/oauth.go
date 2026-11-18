@@ -36,6 +36,13 @@ func (a *Auth) writeLines(lines ...string) {
 	}
 }
 
+// manualNotice is a credential prompt that ended without a usable answer: Composer's lines, the last
+// pointing to command, which saves the credential by hand.
+func manualNotice(n ui.Notice, command string) ui.Notice {
+	n.Composer += "\n" + `You can also add it manually later by using "` + command + `"`
+	return n.WithTry(ui.Escape(command))
+}
+
 // tokenNote is str_replace('%20', '+', rawurlencode($note)).
 func tokenNote(note string) string {
 	var b strings.Builder
@@ -98,9 +105,9 @@ func (a *Auth) githubInteractive(ctx context.Context, origin, message string) (b
 	if err != nil {
 		return false, err
 	}
-	manual := `You can also add it manually later by using "pico config --global --auth github-oauth.github.com <token>"`
+	manual := "pico config --global --auth github-oauth.github.com <token>"
 	if token = strings.TrimSpace(token); token == "" {
-		a.writeLines("<warning>No token given, aborting.</warning>", manual)
+		a.notify(ui.Normal, manualNotice(ui.Warning("<warning>No token given, aborting.</warning>", "No token saved", "The prompt got an empty answer."), manual))
 		return false, nil
 	}
 	a.set(origin, token, "x-oauth-basic")
@@ -110,7 +117,7 @@ func (a *Auth) githubInteractive(ctx context.Context, origin, message string) (b
 	}
 	if _, err := a.downloader.Get(ctx, "https://"+apiURL, Options{NoAuthRetry: true}); err != nil {
 		if code := StatusCode(err); code == 401 || code == 403 {
-			a.writeLines("<error>Invalid token provided.</error>", manual)
+			a.notify(ui.Normal, manualNotice(ui.Failure("<error>Invalid token provided.</error>", "GitHub rejected the token", "It may be mistyped, expired, or missing a scope."), manual))
 			return false, nil
 		}
 		return false, err
@@ -265,13 +272,13 @@ func (a *Auth) bitbucketInteractive(ctx context.Context, origin, message string)
 	if _, err := a.askLocalStore(ctx); err != nil {
 		return false, err
 	}
-	manual := `You can also add it manually later by using "pico config --global --auth bitbucket-oauth.bitbucket.org <consumer-key> <consumer-secret>"`
+	manual := "pico config --global --auth bitbucket-oauth.bitbucket.org <consumer-key> <consumer-secret>"
 	key, err := a.io.AskSecret(ctx, "Consumer Key (hidden): ")
 	if err != nil {
 		return false, err
 	}
 	if key = strings.TrimSpace(key); key == "" || key == "0" {
-		a.writeLines("<warning>No consumer key given, aborting.</warning>", manual)
+		a.notify(ui.Normal, manualNotice(ui.Warning("<warning>No consumer key given, aborting.</warning>", "No consumer key saved", "The prompt got an empty answer."), manual))
 		return false, nil
 	}
 	secret, err := a.io.AskSecret(ctx, "Consumer Secret (hidden): ")
@@ -279,7 +286,7 @@ func (a *Auth) bitbucketInteractive(ctx context.Context, origin, message string)
 		return false, err
 	}
 	if secret = strings.TrimSpace(secret); secret == "" || secret == "0" {
-		a.writeLines("<warning>No consumer secret given, aborting.</warning>", manual)
+		a.notify(ui.Normal, manualNotice(ui.Warning("<warning>No consumer secret given, aborting.</warning>", "No consumer secret saved", "The prompt got an empty answer."), manual))
 		return false, nil
 	}
 	a.set(origin, key, secret)
@@ -322,14 +329,17 @@ func (a *Auth) bitbucketAccessToken(ctx context.Context) (*phpjson.Array, error)
 	if err != nil {
 		switch StatusCode(err) {
 		case 400:
-			a.writeLines("<error>Invalid OAuth consumer provided.</error>", "This can have three reasons:",
-				"1. You are authenticating with a bitbucket username/password combination",
-				"2. You are using an OAuth consumer, but didn't configure a (dummy) callback url",
-				"3. You are using an OAuth consumer, but didn't configure it as private consumer")
+			a.notify(ui.Normal, ui.Failure("<error>Invalid OAuth consumer provided.</error>\nThis can have three reasons:\n"+
+				"1. You are authenticating with a bitbucket username/password combination\n"+
+				"2. You are using an OAuth consumer, but didn't configure a (dummy) callback url\n"+
+				"3. You are using an OAuth consumer, but didn't configure it as private consumer",
+				"Bitbucket rejected the OAuth consumer",
+				"Use an OAuth consumer, not a username and password.",
+				"The consumer needs a callback URL, even a dummy one, and must be private."))
 			return nil, nil
 		case 401, 403:
-			a.writeLines("<error>Invalid OAuth consumer provided.</error>",
-				`You can also add it manually later by using "pico config --global --auth bitbucket-oauth.bitbucket.org <consumer-key> <consumer-secret>"`)
+			a.notify(ui.Normal, manualNotice(ui.Failure("<error>Invalid OAuth consumer provided.</error>", "Bitbucket rejected the OAuth consumer", "Its key or secret is wrong, or it lacks access."),
+				"pico config --global --auth bitbucket-oauth.bitbucket.org <consumer-key> <consumer-secret>"))
 			return nil, nil
 		}
 		return nil, err
@@ -388,16 +398,16 @@ func (a *Auth) ForgejoInteractive(ctx context.Context, origin, message string) (
 	if err != nil {
 		return false, err
 	}
-	manual := `You can also add it manually later by using "pico config --global --auth forgejo-token.` + origin + ` <username> <token>"`
+	manual := "pico config --global --auth forgejo-token." + origin + " <username> <token>"
 	username, token = strings.TrimSpace(username), strings.TrimSpace(token)
 	if username == "" || token == "" {
-		a.writeLines("<warning>No username/token given, aborting.</warning>", manual)
+		a.notify(ui.Normal, manualNotice(ui.Warning("<warning>No username/token given, aborting.</warning>", "No token saved", "The prompt needs both a username and a token."), manual))
 		return false, nil
 	}
 	a.set(origin, username, token)
 	if _, err := a.downloader.Get(ctx, "https://"+origin+"/api/v1/version", Options{NoAuthRetry: true}); err != nil {
 		if code := StatusCode(err); code == 401 || code == 403 || code == 404 {
-			a.writeLines("<error>Invalid access token provided.</error>", manual)
+			a.notify(ui.Normal, manualNotice(ui.Failure("<error>Invalid access token provided.</error>", ui.Escape(origin+" rejected the token"), "It may be mistyped, expired, or missing access."), manual))
 			return false, nil
 		}
 		return false, err

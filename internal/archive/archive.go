@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
+	"github.com/WendellAdriel/pico/internal/ui"
 )
 
 // Limits cap what one archive may write. Composer has none besides max_file_size on the download.
@@ -29,6 +30,12 @@ var ErrLimit = errors.New("archive exceeds the extraction limits")
 type UnsafeEntryError struct {
 	Entry  string
 	Reason string
+}
+
+func (e *UnsafeEntryError) Card() ui.Card {
+	return ui.Card{Tone: ui.ToneError, Title: "Unsafe file in the archive", Body: []string{
+		ui.Escape(e.Entry + ": " + e.Reason + "."), "Pico stopped before extracting it.",
+	}}
 }
 
 func (e *UnsafeEntryError) Error() string {

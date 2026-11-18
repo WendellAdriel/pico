@@ -117,7 +117,8 @@ func (p *Project) run(command string, o InstallOptions, u *UpdateOptions) (int, 
 		return 0, nil
 	}
 	if u != nil && u.Audit {
-		p.warn("Pico cannot audit packages yet, so this update was not audited. Run with --no-audit to hide this warning.")
+		p.warn(ui.Warning("<warning>Pico cannot audit packages yet, so this update was not audited. Run with --no-audit to hide this warning.</warning>",
+			"Update not audited", "Pico can't audit packages yet. Add --no-audit to hide this warning."))
 	}
 	if err := p.publishInstall(installers); err != nil {
 		return 0, err
@@ -156,7 +157,7 @@ func (p *Project) newInstaller(executor *lockedExecutor, o InstallOptions, u *Up
 	if err != nil {
 		return nil, err
 	}
-	locker.Warn = func(message string) { p.IO.WriteErrorAt(ui.Normal, message) }
+	locker.Warn = func(n ui.Notice) { p.IO.Notify(ui.Normal, n) }
 	locker.RemoveRestorableHeaders = p.Repos.RemoveRestorableHTTPHeaders
 	p.locker = locker
 	if p.Lock.Source != lock.NeedsUpdate && file.data == nil {

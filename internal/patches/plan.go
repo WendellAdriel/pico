@@ -90,11 +90,11 @@ func Prepare(o Options) (*Plan, error) {
 	if o.Frozen {
 		return nil, &lock.FrozenError{Reason: filepath.Base(lockPath) + " does not match the patches"}
 	}
-	text := "<warning>The patches changed since " + filepath.Base(lockPath) + " was written. Updating it.</warning>"
+	event := ui.Event{Kind: ui.EventPatchesLock, Text: "<warning>The patches changed since " + filepath.Base(lockPath) + " was written. Updating it.</warning>", File: filepath.Base(lockPath)}
 	if existing == nil {
-		text = "<warning>" + filepath.Base(lockPath) + " does not exist. Creating a new " + filepath.Base(lockPath) + ".</warning>"
+		event.Text, event.Dev = "<warning>"+filepath.Base(lockPath)+" does not exist. Creating a new "+filepath.Base(lockPath)+".</warning>", true
 	}
-	emit(o.Out, ui.Event{Kind: ui.EventPatchesLock, Text: text, File: filepath.Base(lockPath), Dev: existing == nil})
+	emit(o.Out, event)
 	messages.replay(o.Out)
 	return plan, fsutil.SafeFilePutContents(lockPath, append([]byte(phpjson.MustEncode(data, phpjson.ComposerFlags)), '\n'), 0o666)
 }

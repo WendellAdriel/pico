@@ -10,6 +10,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/platform"
+	"github.com/WendellAdriel/pico/internal/ui"
 	"github.com/WendellAdriel/pico/internal/version"
 )
 
@@ -48,10 +49,14 @@ func (p *Project) lockDataFromPicoLock(m *install.Manager, locker *lock.Locker, 
 		entries[i] = data
 	}
 	if len(withoutMetadata) > 0 {
-		p.warn("No registry metadata was found for " + strings.Join(withoutMetadata, ", ") + ", so their composer.lock entries come from pico.lock and their own composer.json.")
+		p.warn(ui.Warning("<warning>No registry metadata was found for "+strings.Join(withoutMetadata, ", ")+", so their composer.lock entries come from pico.lock and their own composer.json.</warning>",
+			"No registry metadata", ui.Escape(strings.Join(withoutMetadata, ", ")),
+			"Their composer.lock entries come from pico.lock and their own composer.json."))
 	}
 	if len(withoutManifest) > 0 {
-		p.warn(strings.Join(withoutManifest, ", ") + " ship no composer.json, so without a current composer.lock Pico installs them without autoload, bin or extra settings.")
+		p.warn(ui.Warning("<warning>"+strings.Join(withoutManifest, ", ")+" ship no composer.json, so without a current composer.lock Pico installs them without autoload, bin or extra settings.</warning>",
+			"Packages without composer.json", ui.Escape(strings.Join(withoutManifest, ", ")),
+			"Without a current composer.lock, Pico installs them without autoload, bin or extra settings."))
 	}
 	root := p.Root.Data()
 	data := p.Lock.Lock.Rebuild(entries, lock.Contents{

@@ -13,6 +13,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/phpsort"
 	"github.com/WendellAdriel/pico/internal/platform"
 	"github.com/WendellAdriel/pico/internal/repository"
+	"github.com/WendellAdriel/pico/internal/ui"
 	"github.com/WendellAdriel/pico/internal/version"
 )
 
@@ -36,7 +37,7 @@ type Locker struct {
 	// RemoveRestorableHeaders drops the HTTP headers the repository manager can restore later.
 	RemoveRestorableHeaders func(pkg packages.Interface, spec *phpjson.Array) *phpjson.Array
 	// Warn shows a warning. Nil drops it.
-	Warn func(message string)
+	Warn func(ui.Notice)
 
 	cache              *phpjson.Array
 	virtualFileWritten bool
@@ -376,7 +377,9 @@ func (l *Locker) lockPackages(pkgs []packages.Interface) (*phpjson.Array, error)
 		locked = append(locked, spec)
 	}
 	if len(withHeaders) > 0 && l.Warn != nil {
-		l.Warn("<warning>The transport options of " + strings.Join(withHeaders, ", ") + " contain http headers which will be stored in composer.lock. If they contain credentials, configure them in auth.json or on a composer repository's options instead.</warning>")
+		l.Warn(ui.Warning("<warning>The transport options of "+strings.Join(withHeaders, ", ")+" contain http headers which will be stored in composer.lock. If they contain credentials, configure them in auth.json or on a composer repository's options instead.</warning>",
+			"HTTP headers go into the lock file", ui.Escape(strings.Join(withHeaders, ", ")+" set http headers in transport-options."),
+			"Keep credentials in auth.json or in the repository's options instead."))
 	}
 	phpsort.Usort(locked, func(a, b *phpjson.Array) int {
 		if c := strings.Compare(phpjson.ToString(get(a, "name")), phpjson.ToString(get(b, "name"))); c != 0 {

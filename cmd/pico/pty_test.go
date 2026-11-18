@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/charmbracelet/x/ansi"
 	"github.com/creack/pty"
 )
 
@@ -204,14 +205,14 @@ func TestPipedOutputHasNoColors(t *testing.T) {
 	}
 }
 
-func TestPTYNarrowTerminalShortensSuggestions(t *testing.T) {
+func TestPTYAmbiguousCommandSuggestsWhatPicoRuns(t *testing.T) {
 	s := startPico(t, 40, "-n", "re")
 	if code := s.exitCode(); code != 1 {
 		t.Fatalf("code %d", code)
 	}
-	// Symfony cuts each suggestion to the terminal width minus 10 columns.
-	if !strings.Contains(s.text(), "require    Adds required pa...") {
-		t.Errorf("suggestions not cut to 30 columns: %q", s.text())
+	text := ansi.Strip(s.text())
+	if !strings.Contains(text, "re matches several commands") || !strings.Contains(text, "› pico require") {
+		t.Errorf("the card must list the commands Pico runs: %q", text)
 	}
 }
 
@@ -232,7 +233,7 @@ func TestPTYParentProjectPromptChangesDirectory(t *testing.T) {
 		want   string
 	}{
 		{"\r", 0, "acme/app"},
-		{"n\r", 1, "cannot be found in the current directory"},
+		{"n\r", 1, "composer.json not found"},
 	} {
 		s := startPicoIn(t, sub, env, 80, "config", "name")
 		s.waitFor("(Y/n)")

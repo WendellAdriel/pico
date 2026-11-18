@@ -5,8 +5,12 @@ import (
 	"context"
 	"errors"
 	"os"
+	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
+
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/WendellAdriel/pico/internal/release"
 	"github.com/WendellAdriel/pico/internal/ui"
@@ -36,6 +40,8 @@ func runApp(t *testing.T, args []string, options ...runOption) result {
 	var stdout, stderr bytes.Buffer
 	vars := map[string]string{"COLUMNS": "80", "HOME": t.TempDir(), "COMPOSER_HOME": t.TempDir()}
 	r := result{env: vars}
+	// A platform probe may still read the environment after a failed install returns.
+	var mu sync.Mutex
 	env := &Env{
 		Args:       append([]string{"pico"}, args...),
 		Executable: "/usr/local/bin/pico",
@@ -43,10 +49,14 @@ func runApp(t *testing.T, args []string, options ...runOption) result {
 		Stdout:     &stdout,
 		Stderr:     &stderr,
 		Getenv: func(key string) (string, bool) {
+			mu.Lock()
+			defer mu.Unlock()
 			v, ok := vars[key]
 			return v, ok
 		},
 		Environ: func() []string {
+			mu.Lock()
+			defer mu.Unlock()
 			var list []string
 			for k, v := range vars {
 				list = append(list, k+"="+v)
@@ -54,6 +64,8 @@ func runApp(t *testing.T, args []string, options ...runOption) result {
 			return list
 		},
 		Setenv: func(key, value string) error {
+			mu.Lock()
+			defer mu.Unlock()
 			vars[key] = value
 			return nil
 		},
@@ -116,7 +128,7 @@ func TestUnbuiltCommandsRefuseToRun(t *testing.T) {
 func TestHelpDescribesCommands(t *testing.T) {
 	for _, args := range [][]string{{"help", "install"}, {"install", "--help"}, {"i", "-h"}, {"help", "inst"}} {
 		r := runApp(t, args)
-		if r.code != 0 || !strings.HasPrefix(r.stdout, "\n   pico install \n\n  Installs the project dependencies") {
+		if r.code != 0 || !strings.HasPrefix(r.stdout, "\n  pico  install\n\n  Installs the project dependencies") {
 			t.Errorf("%v: code %d, stdout %.80q, stderr %q", args, r.code, r.stdout, r.stderr)
 		}
 	}
@@ -133,13 +145,13 @@ func TestHelpDescribesCommands(t *testing.T) {
 
 func TestListIsTheDefaultCommand(t *testing.T) {
 	r := runApp(t, nil)
-	if r.code != 0 || !strings.HasPrefix(r.stdout, "\n   Pico  1.2.3 2026-11-09 12:00:00   Composer-compatible PHP package manager\n\n  Usage  pico <command>") {
+	if r.code != 0 || !strings.HasPrefix(r.stdout, "\n  Pico   1.2.3 2026-11-09 12:00:00   Composer-compatible PHP package manager\n\n  Usage  pico <command>") {
 		t.Fatalf("code %d, stdout %.120q, stderr %q", r.code, r.stdout, r.stderr)
 	}
 	for _, want := range []string{
 		"╭─ Dependencies ─",
-		"│ depends               why              Shows which packages cause the give… │",
-		"│ about                                  Shows a short information about Pico",
+		"│ depends               why              Shows which packages cause the gi… │",
+		"│ about                                  Shows a short information about P… │",
 	} {
 		if !strings.Contains(r.stdout, want) {
 			t.Errorf("the command list misses %q:\n%s", want, r.stdout)
@@ -330,3 +342,46 @@ func TestTerminalStatus(t *testing.T) {
 type writerFunc func([]byte) (int, error)
 
 func (f writerFunc) Write(p []byte) (int, error) { return f(p) }
+
+func TestErrorsAreCardsOnAColorTerminal(t *testing.T) {
+	r := runApp(t, []string{"install", "--bogus"}, withTerminals(), withEnv("TERM", "xterm-256color"))
+	got := ansi.Strip(r.stderr)
+	if r.code != 1 || !strings.Contains(got, "  ╭─ ✗ ") || !strings.Contains(got, "› pico help install") {
+		t.Errorf("code %d, stderr:\n%s", r.code, got)
+	}
+	if strings.Contains(got, "Usage:") {
+		t.Errorf("the usage belongs in the card's Try section:\n%s", got)
+	}
+}
+
+// A color terminal gets Pico's wording; a pipe keeps Composer's sentence.
+func TestCommonErrorsInPicoWords(t *testing.T) {
+	noLock := t.TempDir()
+	writeFile(t, filepath.Join(noLock, "composer.json"), []byte(`{"require":{}}`))
+	badJSON := t.TempDir()
+	writeFile(t, filepath.Join(badJSON, "composer.json"), []byte(`{"require":{}`))
+	cases := []struct {
+		args            []string
+		title, composer string
+	}{
+		{[]string{"install", "--bogus"}, "There's no --bogus option", `The "--bogus" option does not exist.`},
+		{[]string{"depends", "foo"}, "Pico can't run depends yet", `The "depends" command is not implemented in Pico yet.`},
+		{[]string{"frobnicate"}, "Pico has no frobnicate command", `Command "frobnicate" is not defined.`},
+		{[]string{"install", "--frozen"}, "The lock files are out of date", "cannot be used for a frozen install"},
+		{[]string{"install"}, "composer.json isn't valid JSON", "does not contain valid JSON"},
+		{[]string{"install"}, "No composer.json here", "could not find a composer.json file"},
+	}
+	dirs := []string{"", "", "", noLock, badJSON, t.TempDir()}
+	for i, c := range cases {
+		if dirs[i] != "" {
+			t.Chdir(dirs[i])
+		}
+		terminal := ansi.Strip(runApp(t, c.args, withTerminals(), withEnv("TERM", "xterm-256color")).stderr)
+		if !strings.Contains(terminal, "╭─ ✗ "+c.title) || strings.Contains(terminal, c.composer) {
+			t.Errorf("%v on a terminal:\n%s", c.args, terminal)
+		}
+		if plain := runApp(t, c.args).stderr; !strings.Contains(plain, c.composer) || strings.Contains(plain, c.title) {
+			t.Errorf("%v piped:\n%s", c.args, plain)
+		}
+	}
+}

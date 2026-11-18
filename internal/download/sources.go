@@ -105,7 +105,7 @@ func preferenceRules(preferred any) []preferenceRule {
 func WithFallback(sources []string, prettyName string, out Output, download func(source string) error) error {
 	for i, source := range sources {
 		if i > 0 {
-			out.WriteErrorAt(ui.Normal, "    <warning>Now trying to download from "+source+"</warning>")
+			ui.Report(out, ui.Normal, ui.Note("    <warning>Now trying to download from "+source+"</warning>", ui.Escape("Trying the "+source+" instead")))
 		}
 		err := download(source)
 		if err == nil {
@@ -115,7 +115,8 @@ func WithFallback(sources []string, prettyName string, out Output, download func
 		if errors.As(err, &irrecoverable) {
 			return err
 		}
-		out.WriteErrorAt(ui.Normal, "    <warning>Failed to download "+prettyName+" from "+source+": "+err.Error()+"</warning>")
+		ui.Report(out, ui.Normal, ui.Warning("    <warning>Failed to download "+prettyName+" from "+source+": "+err.Error()+"</warning>",
+			ui.Escape("Can't download "+prettyName+" from its "+source), ui.Escape(err.Error())))
 		if i+1 >= len(sources) || sources[i+1] != "dist" {
 			return err
 		}

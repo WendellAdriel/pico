@@ -366,7 +366,8 @@ func (d *BitbucketDriver) attemptCloneFallback(ctx context.Context) error {
 	}
 	driver := NewGitDriver(ctx, d.env, phpjson.Pair("url", d.sshURL()))
 	if err := driver.Initialize(ctx); err != nil {
-		d.env.IO.WriteErrorAt(ui.Normal, "<error>Failed to clone the "+d.sshURL()+" repository, try running in interactive mode so that you can enter your Bitbucket OAuth consumer credentials</error>")
+		ui.Report(d.env.IO, ui.Normal, ui.Failure("<error>Failed to clone the "+d.sshURL()+" repository, try running in interactive mode so that you can enter your Bitbucket OAuth consumer credentials</error>",
+			"Can't clone "+ui.Escape(d.sshURL()), "Pico needs a Bitbucket OAuth consumer to read it. Run the command again in an interactive terminal to enter one."))
 		return err
 	}
 	d.fallbackDriver = driver

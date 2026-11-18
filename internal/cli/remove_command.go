@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -23,7 +22,7 @@ func runRemove(c *Context) error {
 	applyEnvOptions(c)
 	names := inputList(in.Argument("packages"))
 	if len(names) == 0 && !in.OptionBool("unused") {
-		return errors.New(`Not enough arguments (missing: "packages").`)
+		return ui.Failure(`Not enough arguments (missing: "packages").`, "Name the packages to remove").WithTry("pico remove vendor/package").Err()
 	}
 	for i := range names {
 		names[i] = strings.ToLower(names[i])
@@ -64,7 +63,8 @@ func runRemove(c *Context) error {
 		linkType, altType = altType, linkType
 	}
 	if in.OptionBool("update-with-dependencies") {
-		io.WriteError(`<warning>You are using the deprecated option "update-with-dependencies". This is now default behaviour. The --no-update-with-dependencies option can be used to remove a package without its dependencies.</warning>`)
+		io.Notify(ui.Normal, ui.Warning(`<warning>You are using the deprecated option "update-with-dependencies". This is now default behaviour. The --no-update-with-dependencies option can be used to remove a package without its dependencies.</warning>`,
+			"--update-with-dependencies does nothing", "remove already updates the package's dependencies. To keep them, use --no-update-with-dependencies."))
 	}
 	required := map[string]linkNames{}
 	for _, section := range []string{"require", "require-dev"} {
@@ -81,7 +81,8 @@ func runRemove(c *Context) error {
 		return source.RemoveLink(t, name)
 	}
 	confirmAlt := func(name string) (bool, error) {
-		io.WriteError("<warning>" + name + " could not be found in " + linkType + " but it is present in " + altType + "</warning>")
+		io.Notify(ui.Normal, ui.Warning("<warning>"+name+" could not be found in "+linkType+" but it is present in "+altType+"</warning>",
+			ui.Escape(name+" is in "+altType), ui.Escape("You asked to remove it from "+linkType+", where it isn't listed.")))
 		if !io.Interactive {
 			return false, nil
 		}
@@ -117,7 +118,8 @@ func runRemove(c *Context) error {
 				}
 			}
 		} else {
-			io.WriteError("<warning>" + name + " is not required in your composer.json and has not been removed</warning>")
+			io.Notify(ui.Normal, ui.Warning("<warning>"+name+" is not required in your composer.json and has not been removed</warning>",
+				ui.Escape(name+" isn't in composer.json"), "Nothing was removed for it."))
 		}
 	}
 	io.Emit(ui.Event{Kind: ui.EventManifestUpdated, Text: "<info>" + file + " has been updated</info>", File: file})
@@ -167,7 +169,8 @@ func runRemove(c *Context) error {
 	code, err := p.Update(opts, update)
 	// Pico also reverts when it stops before writing the lock on something it cannot do yet, such as scripts.
 	if (err != nil && !p.Resolved()) || (err == nil && code != 0) {
-		io.WriteError("\n<error>Removal failed, reverting " + file + " to its original content.</error>")
+		io.Notify(ui.Normal, ui.Note("\n<error>Removal failed, reverting "+file+" to its original content.</error>",
+			ui.Escape(strings.TrimPrefix(file, "./")+" restored"), "The removal failed, so Pico put back what was there before."))
 		if writeErr := fsutil.SafeFilePutContents(path, backup, 0o644); writeErr != nil {
 			return writeErr
 		}
@@ -182,7 +185,8 @@ func runRemove(c *Context) error {
 				return err
 			}
 			if len(found) > 0 {
-				io.WriteError("<error>Removal failed, " + name + " is still present, it may be required by another package. See `composer why " + name + "`.</error>")
+				io.Notify(ui.Normal, ui.Failure("<error>Removal failed, "+name+" is still present, it may be required by another package. See `composer why "+name+"`.</error>",
+					ui.Escape(name+" is still installed"), "Another package probably requires it, so it stays in vendor/.").WithTry("pico show --tree"))
 				return &ExitError{Code: 2}
 			}
 		}
@@ -209,7 +213,7 @@ func (c *Context) composerFile() (file, path string, err error) {
 // unusedPackages lists the locked production packages that no root requirement reaches.
 func unusedPackages(p *project.Project) ([]string, error) {
 	if !p.IsLocked() {
-		return nil, errors.New("A valid composer.lock file is required to run this command with --unused")
+		return nil, ui.Failure("A valid composer.lock file is required to run this command with --unused", "--unused needs composer.lock", "Pico reads the installed packages from it.").WithTry("pico install").Err()
 	}
 	locked, err := p.LockedPackages(false)
 	if err != nil {

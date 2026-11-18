@@ -28,6 +28,8 @@ func init() {
 	styles["pico-danger-border"] = lipgloss.NewStyle().Foreground(red)
 	styles["pico-success"] = lipgloss.NewStyle().Bold(true).Foreground(green)
 	styles["pico-warning"] = lipgloss.NewStyle().Bold(true).Foreground(amber)
+	styles["pico-warning-border"] = lipgloss.NewStyle().Foreground(amber)
+	styles["pico-success-border"] = lipgloss.NewStyle().Foreground(green)
 }
 
 // Box draws lines in a rounded frame with a title in its top border, at most width columns wide.
@@ -58,23 +60,12 @@ func Box(title string, lines []string, width int, ascii bool) string {
 	return strings.Join(out, "\n")
 }
 
-// Panel frames already rendered lines in a rounded border with the title in its top edge.
-// Every line is padded to the same width, so the panel is width columns wide.
+// Panel frames already rendered lines in a rounded border with the title in its top edge, at Pico's
+// indent. Every line is padded to the same width, so the panel is width columns wide.
 func Panel(title string, lines []string, width int, ascii, decorated bool) string {
-	corners := [4]string{"╭", "╮", "╰", "╯"}
-	horizontal, vertical := "─", "│"
-	if ascii {
-		corners, horizontal, vertical = [4]string{"+", "+", "+", "+"}, "-", "|"
-	}
-	inner := max(width-4, ansi.StringWidth(title)+3)
 	border := func(s string) string { return Format("<pico-accent>"+s+"</pico-accent>", decorated) }
 	heading := Format("<pico-heading>"+Escape(title)+"</pico-heading>", decorated)
-	out := []string{border(corners[0]+horizontal+" ") + heading + border(" "+strings.Repeat(horizontal, inner-ansi.StringWidth(title)-1)+corners[1])}
-	for _, line := range lines {
-		out = append(out, border(vertical)+" "+line+strings.Repeat(" ", max(inner-ansi.StringWidth(line), 0))+" "+border(vertical))
-	}
-	out = append(out, border(corners[2]+strings.Repeat(horizontal, inner+2)+corners[3]))
-	return strings.Join(out, "\n")
+	return Indent + strings.Join(frameWidth(heading, lines, width-4, ascii, border), "\n"+Indent)
 }
 
 // logo spells PICO in block letters, one string per row.

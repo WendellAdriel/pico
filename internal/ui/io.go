@@ -50,6 +50,8 @@ type IO struct {
 	// statusEncoders write the program status to the terminal, and programStatus is the last one written.
 	statusEncoders []statusEncoder
 	programStatus  *ProgramStatus
+	// afterCard means stderr ends with a card and the blank line after it.
+	afterCard bool
 }
 
 // Write prints a message line to stdout at normal verbosity.
@@ -73,6 +75,7 @@ func (o *IO) WriteAt(v Verbosity, message string) {
 		o.mu.Lock()
 		defer o.mu.Unlock()
 		o.endStatus()
+		o.afterCard = false
 		write(o.Out, Format(message, o.OutDecorated)+"\n")
 	}
 }
@@ -87,12 +90,19 @@ func (o *IO) WriteErrorAt(v Verbosity, message string) {
 		}
 		return
 	}
-	if v <= o.Verbosity {
-		o.mu.Lock()
-		defer o.mu.Unlock()
-		o.endStatus()
-		write(o.Err, Format(o.reworded(message), o.ErrDecorated)+"\n")
+	if v > o.Verbosity {
+		return
 	}
+	message = o.reworded(message)
+	if card, ok := taggedCard(message); ok && o.DrawsCards() && v < Verbose {
+		o.writeCard(card)
+		return
+	}
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	o.endStatus()
+	o.afterCard = false
+	write(o.Err, Format(message, o.ErrDecorated)+"\n")
 }
 
 // WriteErrorInline prints to stderr at normal verbosity without ending the line.
@@ -107,6 +117,7 @@ func (o *IO) WriteErrorInline(message string) {
 		o.mu.Lock()
 		defer o.mu.Unlock()
 		o.endStatus()
+		o.afterCard = false
 		write(o.Err, Format(o.reworded(message), o.ErrDecorated))
 	}
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/jsonfile"
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/ui"
 )
 
 // rule validates and normalizes the value of one setting: validate reports whether the value is accepted.
@@ -179,10 +180,10 @@ var (
 // reservedPolicyName is PolicyConfig::getFutureReservedListNameError.
 func reservedPolicyName(name string) error {
 	if strings.HasPrefix(name, "ignore") {
-		return fmt.Errorf(`Invalid dependency policy name: "%s" starts with reserved prefix "ignore".`, name)
+		return ui.Failure(fmt.Sprintf(`Invalid dependency policy name: "%s" starts with reserved prefix "ignore".`, name), ui.Escape(name+" starts with ignore"), "Policy names can't start with ignore. Pick another name.").Err()
 	}
 	if slices.Contains([]string{"package", "packages", "license", "licence", "licenses", "licences", "support", "maintenance", "security", "minimum-release-age"}, name) {
-		return fmt.Errorf(`Invalid dependency policy name: "%s" is reserved for future use.`, name)
+		return ui.Failure(fmt.Sprintf(`Invalid dependency policy name: "%s" is reserved for future use.`, name), ui.Escape(name+" is a reserved name"), "Pick another policy name.").Err()
 	}
 	return nil
 }
@@ -251,7 +252,7 @@ func (cmd *configCommand) set(key string, values []string) error {
 			}
 			for _, v := range value.(*phpjson.Array).Values() {
 				if s, ok := v.(string); !ok || !slices.Contains(ignoreUnreachableUses, s) {
-					return errors.New("valid values for " + key + " include: " + strings.Join(ignoreUnreachableUses, ", "))
+					return ui.Failure("valid values for "+key+" include: "+strings.Join(ignoreUnreachableUses, ", "), ui.Escape("Invalid value for "+key), ui.Escape("Use one of: "+strings.Join(ignoreUnreachableUses, ", ")+".")).Err()
 				}
 			}
 			return cmd.configSource.AddConfigSetting(key, value)
@@ -259,7 +260,7 @@ func (cmd *configCommand) set(key string, values []string) error {
 		if len(values) > 0 && slices.Contains(ignoreUnreachableUses, values[0]) {
 			for _, v := range values {
 				if !slices.Contains(ignoreUnreachableUses, v) {
-					return errors.New("valid values for " + key + " include: " + strings.Join(ignoreUnreachableUses, ", "))
+					return ui.Failure("valid values for "+key+" include: "+strings.Join(ignoreUnreachableUses, ", "), ui.Escape("Invalid value for "+key), ui.Escape("Use one of: "+strings.Join(ignoreUnreachableUses, ", ")+".")).Err()
 				}
 			}
 			return cmd.configSource.AddConfigSetting(key, stringList(values))
@@ -271,7 +272,7 @@ func (cmd *configCommand) set(key string, values []string) error {
 			return err
 		}
 		if !isBoolean(values[0]) {
-			return fmt.Errorf(`"%s" is an invalid value for %s, expected a boolean`, values[0], key)
+			return ui.Failure(fmt.Sprintf(`"%s" is an invalid value for %s, expected a boolean`, values[0], key), ui.Escape(key+" takes true or false"), ui.Escape(`Pico got "`+values[0]+`".`)).Err()
 		}
 		return cmd.configSource.AddConfigSetting(key, normalizeBool(values[0]))
 	}
@@ -282,22 +283,22 @@ func (cmd *configCommand) set(key string, values []string) error {
 		switch m[2] {
 		case "block":
 			if !isBoolean(values[0]) {
-				return fmt.Errorf(`"%s" is an invalid value for %s, expected a boolean`, values[0], key)
+				return ui.Failure(fmt.Sprintf(`"%s" is an invalid value for %s, expected a boolean`, values[0], key), ui.Escape(key+" takes true or false"), ui.Escape(`Pico got "`+values[0]+`".`)).Err()
 			}
 			return cmd.configSource.AddConfigSetting(key, normalizeBool(values[0]))
 		case "block-scope":
 			if !isScope(values[0]) {
-				return fmt.Errorf(`"%s" is an invalid value for %s, must be one of: all, update, install`, values[0], key)
+				return ui.Failure(fmt.Sprintf(`"%s" is an invalid value for %s, must be one of: all, update, install`, values[0], key), ui.Escape(key+" takes all, update or install"), ui.Escape(`Pico got "`+values[0]+`".`)).Err()
 			}
 		default:
 			if !isAudit(values[0]) {
-				return fmt.Errorf(`"%s" is an invalid value for %s, must be one of: ignore, report, fail`, values[0], key)
+				return ui.Failure(fmt.Sprintf(`"%s" is an invalid value for %s, must be one of: ignore, report, fail`, values[0], key), ui.Escape(key+" takes ignore, report or fail"), ui.Escape(`Pico got "`+values[0]+`".`)).Err()
 			}
 		}
 		return cmd.configSource.AddConfigSetting(key, values[0])
 	}
 	if m := policySources.FindStringSubmatch(key); m != nil {
-		return fmt.Errorf("Setting dependency policy sources is not supported by `pico config`. Use `pico policy add-source %s url <https-url>` instead.", m[1])
+		return ui.Failure(fmt.Sprintf("Setting dependency policy sources is not supported by `pico config`. Use `pico policy add-source %s url <https-url>` instead.", m[1]), "config can't set policy sources", "The policy command manages them.").Err()
 	}
 
 	_, isUnique := uniqueConfigValues[key]
@@ -321,7 +322,7 @@ func (cmd *configCommand) set(key string, values []string) error {
 			return cmd.configSource.RemoveConfigSetting(key)
 		}
 		if !uniqueConfigValues["preferred-install"].validate(values[0]) {
-			return errors.New("Invalid value for " + key + ". Should be one of: auto, source, or dist")
+			return ui.Failure("Invalid value for "+key+". Should be one of: auto, source, or dist", ui.Escape(key+" takes auto, source or dist")).Err()
 		}
 		return cmd.configSource.AddConfigSetting(key, values[0])
 	}
@@ -330,7 +331,7 @@ func (cmd *configCommand) set(key string, values []string) error {
 			return cmd.configSource.RemoveConfigSetting(key)
 		}
 		if !isBoolean(values[0]) {
-			return fmt.Errorf(`"%s" is an invalid value`, values[0])
+			return ui.Failure(fmt.Sprintf(`"%s" is an invalid value`, values[0]), ui.Escape(key+" takes true or false"), ui.Escape(`Pico got "`+values[0]+`".`)).Err()
 		}
 		return cmd.configSource.AddConfigSetting(key, normalizeBool(values[0]))
 	}
@@ -346,18 +347,18 @@ func (cmd *configCommand) setProperty(key string, values []string) error {
 	_, isUnique := uniqueProperties[key]
 	_, isMulti := multiProperties[key]
 	if cmd.global() && (isUnique || isMulti || strings.HasPrefix(key, "extra.")) {
-		return errors.New("The " + key + " property can not be set in the global config.json file. Use `pico global config` to apply changes to the global composer.json")
+		return ui.Failure("The "+key+" property can not be set in the global config.json file. Use `pico global config` to apply changes to the global composer.json", ui.Escape(key+" can't go in the global config"), "It belongs in a composer.json.").Err()
 	}
 	if unset && (isUnique || isMulti) {
 		return cmd.configSource.RemoveProperty(key)
 	}
 	if key == "minimum-stability" {
 		if len(values) != 1 {
-			return errors.New("You can only pass one value. Example: pico config process-timeout 300")
+			return ui.Failure("You can only pass one value. Example: pico config process-timeout 300", "Pass one value").WithTry(ui.Escape("pico config " + key + " <value>")).Err()
 		}
 		stability := strings.ToLower(values[0])
 		if !slices.Contains([]string{"stable", "rc", "beta", "alpha", "dev"}, stability) {
-			return errors.New(`Invalid stability string "` + stability + `", expected one of stable, RC, beta, alpha or dev`)
+			return ui.Failure(`Invalid stability string "`+stability+`", expected one of stable, RC, beta, alpha or dev`, ui.Escape("Unknown stability "+stability), "Use stable, RC, beta, alpha or dev.").Err()
 		}
 		if stability == "rc" {
 			stability = "RC"
@@ -432,7 +433,7 @@ func (cmd *configCommand) setProperty(key string, values []string) error {
 	if unset {
 		return cmd.configSource.RemoveProperty(key)
 	}
-	return errors.New("Setting " + key + " does not exist or is not supported by this command")
+	return ui.Failure("Setting "+key+" does not exist or is not supported by this command", ui.Escape("There's no "+key+" setting")).WithTry("pico config --list").Err()
 }
 
 func (cmd *configCommand) setRepository(name string, values []string) error {
@@ -460,7 +461,7 @@ func (cmd *configCommand) setRepository(name string, values []string) error {
 			return cmd.configSource.AddRepository(name, false, appendRepo)
 		}
 	}
-	return errors.New("You must pass the type and a url. Example: pico config repositories.foo vcs https://bar.com")
+	return ui.Failure("You must pass the type and a url. Example: pico config repositories.foo vcs https://bar.com", "Pass a type and a URL").WithTry("pico config repositories.foo vcs https://bar.com").Err()
 }
 
 func (cmd *configCommand) setExtra(key string, values []string) error {
@@ -515,34 +516,34 @@ func (cmd *configCommand) setAuth(kind, key string, values []string) error {
 	switch {
 	case kind == "bitbucket-oauth":
 		if len(values) != 2 {
-			return fmt.Errorf("Expected two arguments (consumer-key, consumer-secret), got %d", len(values))
+			return ui.Failure(fmt.Sprintf("Expected two arguments (consumer-key, consumer-secret), got %d", len(values)), "Pass a consumer key and a consumer secret", fmt.Sprintf("Pico got %d values.", len(values))).Err()
 		}
 		value = pair("consumer-key", "consumer-secret")
 	case kind == "gitlab-token" && len(values) == 2:
 		value = pair("username", "token")
 	case kind == "github-oauth" || kind == "gitlab-oauth" || kind == "gitlab-token" || kind == "bearer":
 		if len(values) != 1 {
-			return errors.New("Too many arguments, expected only one token")
+			return ui.Failure("Too many arguments, expected only one token", "Pass one token").Err()
 		}
 		value = values[0]
 	case kind == "http-basic":
 		if len(values) != 2 {
-			return fmt.Errorf("Expected two arguments (username, password), got %d", len(values))
+			return ui.Failure(fmt.Sprintf("Expected two arguments (username, password), got %d", len(values)), "Pass a username and a password", fmt.Sprintf("Pico got %d values.", len(values))).Err()
 		}
 		value = pair("username", "password")
 	case kind == "custom-headers":
 		if len(values) == 0 {
-			return errors.New("Expected at least one argument (header), got none")
+			return ui.Failure("Expected at least one argument (header), got none", "Pass at least one header").Err()
 		}
 		for _, header := range values {
 			if !headerFormat.MatchString(header) {
-				return errors.New(`Header "` + header + `" is not in "Header-Name: Header-Value" format`)
+				return ui.Failure(`Header "`+header+`" is not in "Header-Name: Header-Value" format`, "Header format is wrong", ui.Escape(header+" should look like Header-Name: Header-Value.")).Err()
 			}
 		}
 		value = stringList(values)
 	case kind == "forgejo-token":
 		if len(values) != 2 {
-			return fmt.Errorf("Expected two arguments (username, access token), got %d", len(values))
+			return ui.Failure(fmt.Sprintf("Expected two arguments (username, access token), got %d", len(values)), "Pass a username and an access token", fmt.Sprintf("Pico got %d values.", len(values))).Err()
 		}
 		value = pair("username", "token")
 	}
@@ -554,10 +555,10 @@ func (cmd *configCommand) setAuth(kind, key string, values []string) error {
 
 func (cmd *configCommand) handleSingleValue(key string, r rule, values []string, apply func(string, any) error) error {
 	if len(values) != 1 {
-		return errors.New("You can only pass one value. Example: pico config process-timeout 300")
+		return ui.Failure("You can only pass one value. Example: pico config process-timeout 300", "Pass one value").WithTry(ui.Escape("pico config " + key + " <value>")).Err()
 	}
 	if !r.validate(values[0]) {
-		return fmt.Errorf(`"%s" is an invalid value`, values[0])
+		return ui.Failure(fmt.Sprintf(`"%s" is an invalid value`, values[0]), ui.Escape("Invalid value for "+key), ui.Escape(`Pico got "`+values[0]+`".`)).Err()
 	}
 	value := r.normalize(values[0])
 	if key == "disable-tls" {
@@ -565,7 +566,8 @@ func (cmd *configCommand) handleSingleValue(key string, r rule, values []string,
 		if value == false && disabled == true {
 			cmd.c.IO.WriteError("<info>You are now running Pico with SSL/TLS protection enabled.</info>")
 		} else if value == true && disabled != true {
-			cmd.c.IO.WriteError("<warning>You are now running Pico with SSL/TLS protection disabled.</warning>")
+			cmd.c.IO.Notify(ui.Normal, ui.Warning("<warning>You are now running Pico with SSL/TLS protection disabled.</warning>",
+				"TLS is off", "Downloads are no longer protected against tampering.").WithTry("pico config --unset disable-tls"))
 		}
 	}
 	return apply(key, value)
@@ -573,7 +575,7 @@ func (cmd *configCommand) handleSingleValue(key string, r rule, values []string,
 
 func (cmd *configCommand) handleMultiValue(key string, r multiRule, values []string, apply func(string, any) error) error {
 	if reason := r.validate(values); reason != "" {
-		return fmt.Errorf("%s is an invalid value (%s)", phpjson.MustEncode(stringList(values), 0), reason)
+		return ui.Failure(fmt.Sprintf("%s is an invalid value (%s)", phpjson.MustEncode(stringList(values), 0), reason), ui.Escape("Invalid value for "+key), ui.Escape(reason)).Err()
 	}
 	return apply(key, stringList(values))
 }
@@ -624,7 +626,7 @@ func mergeLists(key string, current, value any) (any, error) {
 	case !currentArray.IsList() && !valueArray.IsList():
 		return phpjson.Union(valueArray, currentArray), nil
 	}
-	return nil, errors.New("Cannot merge array and object for " + key)
+	return nil, ui.Failure("Cannot merge array and object for "+key, ui.Escape("Can't merge "+key), "One side is a list and the other an object.").Err()
 }
 
 func stringList(values []string) *phpjson.Array {

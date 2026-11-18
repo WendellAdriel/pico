@@ -169,7 +169,7 @@ func (r *Path) loadDirectory(git *gitutil.Git, url string) error {
 
 	loader := packages.Loader{LoadOptions: true}
 	if !config.Isset("version") {
-		guesser := packages.Guesser{Environ: r.environ, Warn: func(message string) { r.io.WriteErrorAt(ui.Normal, message) }}
+		guesser := packages.Guesser{Environ: r.environ, Warn: func(n ui.Notice) { ui.Report(r.io, ui.Normal, n) }}
 		data, err := guesser.Guess(r.ctx, config, dir)
 		if err != nil {
 			return err

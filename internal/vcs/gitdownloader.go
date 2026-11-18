@@ -339,7 +339,8 @@ func (d *GitDownloader) updateToCommit(ctx context.Context, pkg SourcePackage, p
 	}
 	extra := ""
 	if strings.Contains(d.git.ErrorOutput(), reference) {
-		d.write("    <warning>" + reference + " is gone (history was rewritten?)</warning>")
+		ui.Report(d.env.IO, ui.Normal, ui.Warning("    <warning>"+reference+" is gone (history was rewritten?)</warning>",
+			ui.Escape(reference+" is gone"), "The repository's history may have been rewritten."))
 		cause := "the tag was recreated"
 		if pkg.Dev {
 			cause = "the commit was removed from the branch"
@@ -525,11 +526,17 @@ func (d *GitDownloader) askAboutChanges(ctx context.Context, pkg SourcePackage, 
 	for i, line := range lines {
 		lines[i] = "    " + line
 	}
-	d.write("    <error>" + pkg.PrettyName + " has modified files:</error>")
-	d.write(strings.Join(lines[:min(10, len(lines))], "\n"))
-	if len(lines) > 10 {
-		d.write("    <info>" + strconv.Itoa(len(lines)-10) + ` more files modified, choose "v" to view the full list</info>`)
+	shown := lines[:min(10, len(lines))]
+	composer := "    <error>" + pkg.PrettyName + " has modified files:</error>\n" + strings.Join(shown, "\n")
+	body := make([]string, len(shown))
+	for i, line := range shown {
+		body[i] = ui.Escape("• " + strings.TrimSpace(line))
 	}
+	if len(lines) > 10 {
+		composer += "\n    <info>" + strconv.Itoa(len(lines)-10) + ` more files modified, choose "v" to view the full list</info>`
+		body = append(body, strconv.Itoa(len(lines)-10)+` more. Answer "v" to see them all.`)
+	}
+	ui.Report(d.env.IO, ui.Normal, ui.Warning(composer, ui.Escape(pkg.PrettyName+" has local changes"), body...))
 	operation, choices := "uninstall", "y,n,v,d,"
 	if update {
 		operation, choices = "update", "y,n,v,d,s,"

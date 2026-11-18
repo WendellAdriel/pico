@@ -84,7 +84,7 @@ func TestCommandViewMarksTheStepThatFailed(t *testing.T) {
 	o.WriteErrorAt(Quiet, "<error>Your lock file cannot be installed on this system without changes.</error>")
 	view.Close(true)
 	got := ansi.Strip(err.String())
-	if !strings.Contains(got, "✗ Lock file fits this platform") || !strings.Contains(got, "✗ Your lock file cannot be installed") {
+	if !strings.Contains(got, "✗ Lock file fits this platform") || !strings.Contains(got, "╭─ ✗ Error") || !strings.Contains(got, "│ Your lock file cannot be installed on this system without changes. │") {
 		t.Errorf("failed step:\n%s", got)
 	}
 	if strings.Contains(got, " in 42 ms") {
@@ -129,5 +129,57 @@ func TestCommandViewCountsPackagesFromTheStore(t *testing.T) {
 	view.Close(false)
 	if got := ansi.Strip(err.String()); !strings.HasSuffix(got, "\n  1 installed · 1 updated in 42 ms · 1 from the store · 1 downloaded\n") {
 		t.Errorf("summary:\n%s", got)
+	}
+}
+
+func TestCommandViewDrawsSolverProblemsWithWhatToDo(t *testing.T) {
+	o, view, err := newTestView(false)
+	o.Emit(Event{Kind: EventResolving})
+	o.Emit(Event{
+		Kind:      EventSolverProblems,
+		Verbosity: Quiet,
+		Text:      "<error>Your requirements could not be resolved to an installable set of packages.</error>",
+		Problems: [][]string{
+			{"composer.json requires acme/lib ^2.0, which acme/lib[2.0.0] fits.", "acme/lib 2.0.0 needs acme/dep ^1.1, but acme/dep[1.1.0] doesn't fit composer.json's 1.0.0."},
+			{"composer.json requires acme/gone ^1.0, but no repository has it."},
+		},
+		Hints: []string{"<pico-muted>Run the command again with</pico-muted> -W <pico-muted>to let locked packages change too.</pico-muted>"},
+	})
+	view.Close(true)
+	want := `
+  pico  install
+
+  ╭─ ✗ Pico can't find versions that work together ───────────────────────╮
+  │ Problem 1                                                             │
+  │ • composer.json requires acme/lib ^2.0, which acme/lib[2.0.0] fits.   │
+  │ • acme/lib 2.0.0 needs acme/dep ^1.1, but acme/dep[1.1.0] doesn't fit │
+  │   composer.json's 1.0.0.                                              │
+  │                                                                       │
+  │ Problem 2                                                             │
+  │ • composer.json requires acme/gone ^1.0, but no repository has it.    │
+  │                                                                       │
+  │ Try                                                                   │
+  │ › Run the command again with -W to let locked packages change too.    │
+  ╰───────────────────────────────────────────────────────────────────────╯
+
+`
+	if got := ansi.Strip(err.String()); got != want {
+		t.Errorf("view:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+func TestEmitPrintsSolverProblemsAsComposerDoes(t *testing.T) {
+	var err strings.Builder
+	o := &IO{Err: &err, Verbosity: Normal}
+	e := Event{Kind: EventSolverProblems, Verbosity: Quiet, Text: "<error>Your requirements could not be resolved to an installable set of packages.</error>", Detail: "\n  Problem 1\n    - one\n"}
+	o.Emit(e)
+	if want := "Your requirements could not be resolved to an installable set of packages.\n\n  Problem 1\n    - one\n\n"; err.String() != want {
+		t.Errorf("got %q, want %q", err.String(), want)
+	}
+	err.Reset()
+	o.Verbosity = Quiet
+	o.Emit(e)
+	if want := "Your requirements could not be resolved to an installable set of packages.\n"; err.String() != want {
+		t.Errorf("quiet: got %q, want %q", err.String(), want)
 	}
 }

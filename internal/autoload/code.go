@@ -8,6 +8,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/ui"
 )
 
 var pharPath = lazyregexp.New(`\.phar([\\/]|$)`)
@@ -112,10 +113,13 @@ func (g *generator) filesFile(files *phpjson.Array) string {
 		}
 	}
 	if len(duplicates) > 0 {
-		g.io.WriteError(`<warning>The following "files" autoload rules are included multiple times, this may cause issues and should be resolved:</warning>`)
+		composer := []string{`<warning>The following "files" autoload rules are included multiple times, this may cause issues and should be resolved:</warning>`}
+		body := []string{"These autoload.files entries repeat. Keep one of each:"}
 		for _, duplicate := range duplicates {
-			g.io.WriteError("<warning> - " + duplicate + "</warning>")
+			composer = append(composer, "<warning> - "+duplicate+"</warning>")
+			body = append(body, ui.Escape("• "+duplicate))
 		}
+		g.warn(ui.Warning(strings.Join(composer, "\n"), "Files autoloaded twice", body...))
 	}
 	if len(codes) == 0 {
 		return ""

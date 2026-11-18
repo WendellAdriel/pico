@@ -9,6 +9,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/testphp"
+	"github.com/WendellAdriel/pico/internal/ui"
 )
 
 // The PHP side of TestRootLoaderMatchesComposer: each case through RootPackageLoader in a directory
@@ -120,7 +121,7 @@ func TestRootLoaderMatchesComposer(t *testing.T) {
 				return Guesser{}.Guess(t.Context(), config, dir)
 			},
 			Dir:          dir,
-			Warn:         func(message string) { warnings.WriteString("<warning>" + message + "</warning>\n") },
+			Warn:         func(n ui.Notice) { warnings.WriteString(n.Composer + "\n") },
 			Repositories: repositories,
 		}
 		pkg, err := loader.Load(decoded.(*phpjson.Array))

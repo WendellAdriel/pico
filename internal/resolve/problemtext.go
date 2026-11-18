@@ -38,7 +38,16 @@ type ProblemContext struct {
 }
 
 // PrettyString is SolverProblemsException::getPrettyString: every problem, then hints.
+// composerPackageVersionsHint is part of Composer's problem text, which only plain output prints.
+const composerPackageVersionsHint = "<warning>ocramius/package-versions only provides support for Composer 2 in 1.8+, which requires PHP 7.4.</warning>\nIf you can not upgrade PHP you can require <info>composer/package-versions-deprecated</info> to resolve this with PHP 7.0+."
+
 func (e *SolverProblemsError) PrettyString(ctx ProblemContext, isDevExtraction bool) string {
+	text, _, _ := e.Report(ctx, isDevExtraction)
+	return text
+}
+
+// Report is PrettyString, plus each problem in Pico's sentences and the steps that may fix them.
+func (e *SolverProblemsError) Report(ctx ProblemContext, isDevExtraction bool) (text string, problems [][]string, tries []string) {
 	ctx.Installed = map[int]bool{}
 	for _, pkg := range ctx.Request.PresentMap() {
 		ctx.Installed[pkg.ID()] = true
@@ -46,10 +55,12 @@ func (e *SolverProblemsError) PrettyString(ctx ProblemContext, isDevExtraction b
 	var texts []string
 	var missingExtensions []string
 	causedByLock := false
+	facts := &tryFacts{}
 	for _, problem := range e.Problems {
 		text := problem.PrettyString(ctx) + "\n"
 		if !slices.Contains(texts, text) {
 			texts = append(texts, text)
+			problems = append(problems, problem.explain(ctx, facts))
 		}
 		for _, section := range problem.sections {
 			for _, rule := range section {
@@ -60,24 +71,25 @@ func (e *SolverProblemsError) PrettyString(ctx ProblemContext, isDevExtraction b
 		}
 		causedByLock = causedByLock || problem.isCausedByLock(ctx)
 	}
-	text := "\n"
+	text = "\n"
 	for i, problem := range texts {
 		text += "  Problem " + strconv.Itoa(i+1) + problem
 	}
-
 	var hints []string
+
 	if !isDevExtraction && (strings.Contains(text, "could not be found") || strings.Contains(text, "no matching package found")) {
 		hints = append(hints, "Potential causes:\n - A typo in the package name\n - The package is not available in a stable-enough version according to your minimum-stability setting\n   see <https://getcomposer.org/doc/04-schema.md#minimum-stability-root-only> for more details.\n - It's a private package and you forgot to add a custom repository to find it\n\nRead <https://getcomposer.org/doc/articles/troubleshooting.md> for further common problems.")
 	}
 	if len(missingExtensions) > 0 {
 		hints = append(hints, extensionHint(ctx.Environment.IniPaths, missingExtensions))
 	}
-	if causedByLock && !isDevExtraction && !ctx.Request.UpdateAllowTransitiveRootDependencies() {
+	withAll := causedByLock && !isDevExtraction && !ctx.Request.UpdateAllowTransitiveRootDependencies()
+	if withAll {
 		hints = append(hints, "Use the option --with-all-dependencies (-W) to allow upgrades, downgrades and removals for packages currently locked to specific versions.")
 	}
 	pluginAPIMismatch := strings.Contains(text, "found composer-plugin-api[2.0.0] but it does not match")
 	if pluginAPIMismatch && strings.Contains(text, "- ocramius/package-versions") {
-		hints = append(hints, "<warning>ocramius/package-versions only provides support for Composer 2 in 1.8+, which requires PHP 7.4.</warning>\nIf you can not upgrade PHP you can require <info>composer/package-versions-deprecated</info> to resolve this with PHP 7.0+.")
+		hints = append(hints, composerPackageVersionsHint)
 	}
 	if pluginAPIMismatch && !ctx.Environment.InTestSuite {
 		hints = append(hints, "You are using Composer 2, which some of your plugins seem to be incompatible with. Make sure you update your plugins or report a plugin-issue to ask them to support Composer 2.")
@@ -85,7 +97,7 @@ func (e *SolverProblemsError) PrettyString(ctx ProblemContext, isDevExtraction b
 	if len(hints) > 0 {
 		text += "\n" + strings.Join(hints, "\n\n")
 	}
-	return text
+	return text, problems, facts.tries(withAll || facts.lock)
 }
 
 func extensionHint(paths, missingExtensions []string) string {

@@ -186,7 +186,7 @@ func (d *Downloader) attempt(ctx context.Context, dist Dist, url candidate, cano
 			if !httpURL.MatchString(url.processed) {
 				*retries = 0
 			} else if *retries > 0 {
-				d.Out.WriteErrorAt(ui.Normal, "    <warning>"+err.Error()+", retrying</warning>")
+				ui.Report(d.Out, ui.Normal, ui.Warning("    <warning>"+err.Error()+", retrying</warning>", "Download failed, retrying", ui.Escape(err.Error())))
 			}
 			return err
 		}

@@ -322,7 +322,7 @@ func (m *Manager) execute(local resolve.LocalRepository, operation resolve.Opera
 	if err != nil {
 		pkg, _ := targetOf(operation)
 		label := strings.ToUpper(operation.Type()[:1]) + operation.Type()[1:]
-		m.IO.WriteError("    <error>" + label + " of " + pkg.PrettyName() + " failed</error>")
+		m.IO.Notify(ui.Normal, ui.Failure("    <error>"+label+" of "+pkg.PrettyName()+" failed</error>", ui.Escape(label+" of "+pkg.PrettyName()+" failed")))
 		return err
 	}
 	m.recordPatches(operation)
@@ -516,7 +516,8 @@ func (m *Manager) linkable(pkg packages.Interface, entry *store.Entry) (*store.E
 	if !check.Evicted {
 		return entry, nil
 	}
-	m.IO.WriteError("    <warning>A project changed " + pkg.PrettyName() + "'s files in Pico's store through a hardlink; fetching it again</warning>")
+	m.IO.Notify(ui.Normal, ui.Warning("    <warning>A project changed "+pkg.PrettyName()+"'s files in Pico's store through a hardlink; fetching it again</warning>",
+		ui.Escape(pkg.PrettyName()+" changed in the store"), "A project edited its files through a hardlink, so Pico fetches it again."))
 	entry, _, err = m.Dists.Fetch(m.context(), m.Store, distOf(pkg), m.integrityOf(pkg))
 	return entry, err
 }

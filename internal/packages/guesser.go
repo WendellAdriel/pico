@@ -15,6 +15,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/phpsort"
+	"github.com/WendellAdriel/pico/internal/ui"
 	"github.com/WendellAdriel/pico/internal/version"
 )
 
@@ -31,7 +32,7 @@ type Guesser struct {
 	Environ []string
 	// Warn receives git's ownership refusal and guessing goes on, as Composer does with an IO.
 	// Without it the refusal is an error.
-	Warn func(message string)
+	Warn func(ui.Notice)
 }
 
 // Guess returns the version of the checkout at dir, or nil when no VCS knows it.
@@ -126,7 +127,9 @@ func (r *vcs) gitVersion(config *phpjson.Array) (VersionData, error) {
 		if r.warn == nil {
 			return data, errors.New(message)
 		}
-		r.warn(message)
+		r.warn(ui.Warning("<warning>"+message+"</warning>", "Git refuses this repository",
+			ui.Escape(r.dir+" belongs to another user, so Pico can't read its version from git."),
+			ui.Escape(strings.TrimSpace(r.stderr))).WithTry(ui.Escape("git config --global --add safe.directory " + r.dir)))
 	}
 
 	if data.Version == "" || detached {
@@ -347,7 +350,7 @@ type vcs struct {
 	environ []string
 	stderr  string
 	git     string
-	warn    func(string)
+	warn    func(ui.Notice)
 	// nonFeature is the compiled non-feature-branches pattern.
 	nonFeature *regexp.Regexp
 }

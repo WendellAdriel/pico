@@ -44,11 +44,12 @@ func runRequire(c *Context) error {
 	io.Wording = PicoWording
 	applyEnvOptions(c)
 	if in.OptionBool("no-suggest") {
-		io.WriteError(`<warning>You are using the deprecated option "--no-suggest". It has no effect and will break in Composer 3.</warning>`)
+		io.Notify(ui.Normal, ui.Warning(`<warning>You are using the deprecated option "--no-suggest". It has no effect and will break in Composer 3.</warning>`,
+			"--no-suggest does nothing", "Pico doesn't print suggestions here. The option will be removed in a future version."))
 	}
 	args := inputList(in.Argument("packages"))
 	if len(args) == 0 && io.Interactive {
-		return errors.New("Pico cannot search for packages interactively yet. Name the packages to require, such as pico require vendor/package.")
+		return ui.Failure("Pico cannot search for packages interactively yet. Name the packages to require, such as pico require vendor/package.", "Pico can't search for packages yet", "Name the packages to require.").WithTry("pico require vendor/package").Err()
 	}
 
 	file, path, err := c.composerFile()
@@ -59,12 +60,14 @@ func runRequire(c *Context) error {
 	r.newlyCreated = !fsutil.IsFile(path)
 	if r.newlyCreated {
 		if err := os.WriteFile(path, []byte("{\n}\n"), 0o644); err != nil { // #nosec G306 -- composer.json is not secret.
-			io.WriteError("<error>" + file + " could not be created.</error>")
+			io.Notify(ui.Normal, ui.Failure("<error>"+file+" could not be created.</error>",
+				"Can't create "+ui.Escape(file), "Check that you can write to this folder."))
 			return &ExitError{Code: 1}
 		}
 	}
 	if !fsutil.IsReadable(path) {
-		io.WriteError("<error>" + file + " is not readable.</error>")
+		io.Notify(ui.Normal, ui.Failure("<error>"+file+" is not readable.</error>",
+			"Can't read "+ui.Escape(file), "Check the file's permissions."))
 		return &ExitError{Code: 1}
 	}
 	if info, err := os.Stat(path); err == nil && info.Size() == 0 {
@@ -79,7 +82,8 @@ func runRequire(c *Context) error {
 		}
 	}
 	if !isWritable(path) {
-		io.WriteError("<error>" + file + " is not writable.</error>")
+		io.Notify(ui.Normal, ui.Failure("<error>"+file+" is not writable.</error>",
+			"Can't write to "+ui.Escape(file), "Check the file's permissions."))
 		return &ExitError{Code: 1}
 	}
 	json := jsonfile.New(path)
@@ -94,10 +98,13 @@ func runRequire(c *Context) error {
 			packageType = "library"
 		}
 		if packageType != "project" && !in.OptionBool("dev") {
-			io.WriteError(`<error>The "--fixed" option is only allowed when the root package has a "project" type or for dev dependencies to prevent possible misuses.</error>`)
+			notice := ui.Failure(`<error>The "--fixed" option is only allowed when the root package has a "project" type or for dev dependencies to prevent possible misuses.</error>`,
+				"--fixed is for projects", "Pinning exact versions in a library would block the projects that use it. --fixed works for a project, or with --dev.")
 			if phpjson.Path(manifest, "type") == nil {
-				io.WriteError(`<error>If your package is not a library, you can explicitly specify the "type" by using "composer config type project".</error>`)
+				notice.Composer += "\n" + `<error>If your package is not a library, you can explicitly specify the "type" by using "composer config type project".</error>`
+				notice = notice.WithTry("pico config type project")
 			}
+			io.Notify(ui.Normal, notice)
 			return &ExitError{Code: 1}
 		}
 	}
@@ -149,7 +156,8 @@ func runRequire(c *Context) error {
 	}
 	for _, req := range requirements {
 		if strings.ToLower(req.name) == p.Root.Name() {
-			io.WriteError(fmt.Sprintf("<error>Root package '%s' cannot require itself in its composer.json</error>", req.name))
+			io.Notify(ui.Normal, ui.Failure(fmt.Sprintf("<error>Root package '%s' cannot require itself in its composer.json</error>", req.name),
+				ui.Escape(req.name+" can't require itself"), "That's this project's own name in composer.json."))
 			return &ExitError{Code: 1}
 		}
 		if req.constraint == "self.version" {
@@ -176,7 +184,8 @@ func runRequire(c *Context) error {
 			with = "with"
 		}
 		for _, name := range inconsistent {
-			io.WriteError(fmt.Sprintf("<warning>%s is currently present in the %s key and you ran the command %s the --dev flag, which will move it to the %s key.</warning>", name, removeKey, with, requireKey))
+			io.Notify(ui.Normal, ui.Warning(fmt.Sprintf("<warning>%s is currently present in the %s key and you ran the command %s the --dev flag, which will move it to the %s key.</warning>", name, removeKey, with, requireKey),
+				ui.Escape(name+" moves to "+requireKey), ui.Escape("It's in "+removeKey+" now, and this run puts it in "+requireKey+".")))
 		}
 		if io.Interactive {
 			these := "this requirement"
@@ -352,7 +361,8 @@ func (r *requireRun) updateRequirementsAfterResolution(p *project.Project, json 
 		io.WriteError("Using version <info>" + constraint + "</info> for <info>" + name + "</info>")
 
 		if isFeatureBranch(constraint) {
-			io.WriteError("<warning>Version " + constraint + " looks like it may be a feature branch which is unlikely to keep working in the long run and may be in an unstable state</warning>")
+			io.Notify(ui.Normal, ui.Warning("<warning>Version "+constraint+" looks like it may be a feature branch which is unlikely to keep working in the long run and may be in an unstable state</warning>",
+				ui.Escape(constraint+" looks like a feature branch"), "Feature branches change and disappear, so this constraint may stop working."))
 			if io.Interactive {
 				sure, err := io.Confirm(r.c.Ctx, "Are you sure you want to use this constraint (<comment>y</comment>) or would you rather abort (<comment>n</comment>) the whole operation [<comment>y,n</comment>]? ", true)
 				if err != nil {
@@ -392,7 +402,8 @@ func isFeatureBranch(constraint string) bool {
 func (r *requireRun) revert() {
 	io := r.c.IO
 	if r.newlyCreated {
-		io.WriteError("\n<error>Installation failed, deleting " + r.file + ".</error>")
+		io.Notify(ui.Normal, ui.Note("\n<error>Installation failed, deleting "+r.file+".</error>",
+			ui.Escape(strings.TrimPrefix(r.file, "./")+" deleted"), "The install failed, so Pico removed the file it created."))
 		_ = os.Remove(r.path)
 		_ = os.Remove(r.paths.ComposerLock)
 	} else {
@@ -400,7 +411,12 @@ func (r *requireRun) revert() {
 		if r.backups[r.paths.ComposerLock] != nil {
 			message = " and " + r.lockDisplay + " to their "
 		}
-		io.WriteError("\n<error>Installation failed, reverting " + r.file + message + "original content.</error>")
+		restored := strings.TrimPrefix(r.file, "./")
+		if r.backups[r.paths.ComposerLock] != nil {
+			restored += " and " + strings.TrimPrefix(r.lockDisplay, "./")
+		}
+		io.Notify(ui.Normal, ui.Note("\n<error>Installation failed, reverting "+r.file+message+"original content.</error>",
+			ui.Escape(restored+" restored"), "The install failed, so Pico put back what was there before."))
 		_ = fsutil.SafeFilePutContents(r.path, r.backups[r.path], 0o644)
 		if contents := r.backups[r.paths.ComposerLock]; contents != nil {
 			_ = fsutil.SafeFilePutContents(r.paths.ComposerLock, contents, 0o644)
@@ -467,8 +483,9 @@ func (r *requireRun) confirmDevKeywords(discovery *packageDiscovery, requirement
 	if len(requirements) > 1 {
 		plural, plural2, plural3 = "s", "are", "they are"
 	}
-	io.WriteError("<warning>The package" + plural + " you required " + plural2 + " recommended to be placed in require-dev (because " + plural3 +
-		` tagged as "` + strings.Join(tags, `", "`) + `") but you did not use --dev.</warning>`)
+	io.Notify(ui.Normal, ui.Warning("<warning>The package"+plural+" you required "+plural2+" recommended to be placed in require-dev (because "+plural3+
+		` tagged as "`+strings.Join(tags, `", "`)+`") but you did not use --dev.</warning>`,
+		"This looks like a dev tool", ui.Escape(`Its tags ("`+strings.Join(tags, `", "`)+`") suggest it belongs in require-dev.`)))
 	return io.Confirm(r.c.Ctx, "<info>Do you want to re-run the command with --dev?</> [<comment>yes</>]? ", true)
 }
 
@@ -611,13 +628,14 @@ func (d *packageDiscovery) determineRequirements(requires []string, preferredSta
 	io := d.c.IO
 	for _, req := range requires {
 		if strings.ToLower(req) == "as" {
-			return nil, fmt.Errorf(`Cannot use "%s" as a separate argument. Quote the inline alias as one argument, e.g. "vendor/package:dev-main as 1.2.x-dev".`, req)
+			return nil, ui.Failure(fmt.Sprintf(`Cannot use "%s" as a separate argument. Quote the inline alias as one argument, e.g. "vendor/package:dev-main as 1.2.x-dev".`, req), "Quote the inline alias", "Pass the package, version and alias as one argument.").WithTry("pico require \"vendor/package:dev-main as 1.2.x-dev\"").Err()
 		}
 	}
 	var result []string
 	for _, req := range parseNameVersionPairs(requires) {
 		if req.hasVersion && tooStrict.MatchString(req.version) {
-			io.WriteError(`<warning>The "` + req.version + `" constraint for "` + req.name + `" appears too strict and will likely not match what you want. See https://getcomposer.org/constraints</warning>`)
+			io.Notify(ui.Normal, ui.Warning(`<warning>The "`+req.version+`" constraint for "`+req.name+`" appears too strict and will likely not match what you want. See https://getcomposer.org/constraints</warning>`,
+				ui.Escape(req.name+" "+req.version+" is very strict"), "It likely matches less than you expect. https://getcomposer.org/constraints"))
 		}
 		if !req.hasVersion {
 			name, constraint, err := d.findBestVersionAndName(req.name, preferredStability, fixed)
@@ -681,7 +699,7 @@ func (d *packageDiscovery) findBestVersionAndName(name, preferredStability strin
 			return "", "", err
 		}
 		if candidate != nil {
-			return "", "", errors.New("Package " + name + " has requirements incompatible with your PHP version, PHP extensions and Composer version" + d.platformDetails(candidate))
+			return "", "", ui.Failure("Package "+name+" has requirements incompatible with your PHP version, PHP extensions and Composer version"+d.platformDetails(candidate), ui.Escape(name+" doesn't fit this platform"), append([]string{"Pico found it, but no version works with this PHP, its extensions and Composer:"}, bulletLines(d.platformDetails(candidate))...)...).WithTry("<pico-muted>pass</pico-muted> --ignore-platform-reqs <pico-muted>to skip the check</pico-muted>").Err()
 		}
 	}
 	if candidate, err := s.FindBestCandidate(name, "", preferredStability, d.filter, resolve.AllowUnacceptableStabilities, nil); err != nil {
@@ -692,11 +710,11 @@ func (d *packageDiscovery) findBestVersionAndName(name, preferredStability strin
 			return "", "", err
 		}
 		if shadowed != nil {
-			return "", "", errors.New("Package " + name + " exists in " + repoName(shadowed) + " and " + repoName(candidate) +
-				" which has a higher repository priority. The packages from the higher priority repository do not match your minimum-stability and are therefore not installable. That repository is canonical so the lower priority repo's packages are not installable. See https://getcomposer.org/repoprio for details and assistance.")
+			return "", "", ui.Failure("Package "+name+" exists in "+repoName(shadowed)+" and "+repoName(candidate)+
+				" which has a higher repository priority. The packages from the higher priority repository do not match your minimum-stability and are therefore not installable. That repository is canonical so the lower priority repo's packages are not installable. See https://getcomposer.org/repoprio for details and assistance.", ui.Escape(name+" is blocked by a higher-priority repository"), ui.Escape(repoName(shadowed)+" has it, but "+repoName(candidate)+" comes first and its versions don't fit your minimum-stability."), "See https://getcomposer.org/repoprio.").Err()
 		}
-		return "", "", errors.New("Could not find a version of package " + name + " matching your minimum-stability (" + minimumStability +
-			"). Require it with an explicit version constraint allowing its desired stability.")
+		return "", "", ui.Failure("Could not find a version of package "+name+" matching your minimum-stability ("+minimumStability+
+			"). Require it with an explicit version constraint allowing its desired stability.", ui.Escape("No version of "+name+" is stable enough"), ui.Escape("Your minimum-stability is "+minimumStability+".")).WithTry(ui.Escape("pico require "+name+":@dev") + " <pico-muted>allows a less stable version</pico-muted>").Err()
 	}
 	if !d.filter.IgnoresAll() {
 		candidate, err := s.FindBestCandidate(name, "", preferredStability, platform.IgnoreAll(), resolve.AllowUnacceptableStabilities, nil)
@@ -710,7 +728,7 @@ func (d *packageDiscovery) findBestVersionAndName(name, preferredStability strin
 			} else if stable == nil {
 				additional = "\n\nAdditionally, the package was only found with a stability of \"" + candidate.Stability() + "\" while your minimum stability is \"" + minimumStability + "\"."
 			}
-			return "", "", errors.New("Could not find package " + name + " in any version matching your PHP version, PHP extensions and Composer version" + d.platformDetails(candidate) + additional)
+			return "", "", ui.Failure("Could not find package "+name+" in any version matching your PHP version, PHP extensions and Composer version"+d.platformDetails(candidate)+additional, ui.Escape(name+" doesn't fit this platform"), append([]string{"No version works with this PHP, its extensions and Composer:"}, bulletLines(d.platformDetails(candidate)+additional)...)...).WithTry("<pico-muted>pass</pico-muted> --ignore-platform-reqs <pico-muted>to skip the check</pico-muted>").Err()
 		}
 	}
 
@@ -720,15 +738,15 @@ func (d *packageDiscovery) findBestVersionAndName(name, preferredStability strin
 	}
 	if len(similar) > 0 {
 		if slices.Contains(similar, name) {
-			return "", "", errors.New("Could not find package " + name + ". It was however found via repository search, which indicates a consistency issue with the repository.")
+			return "", "", ui.Failure("Could not find package "+name+". It was however found via repository search, which indicates a consistency issue with the repository.", ui.Escape("Can't find "+name), "The repository's search lists it, but its metadata doesn't. The repository may be out of sync.").Err()
 		}
 		these := "this"
 		if len(similar) > 1 {
 			these = "one of these"
 		}
-		return "", "", errors.New("Could not find package " + name + ".\n\nDid you mean " + these + "?\n    " + strings.Join(similar, "\n    "))
+		return "", "", ui.Failure("Could not find package "+name+".\n\nDid you mean "+these+"?\n    "+strings.Join(similar, "\n    "), ui.Escape("Can't find "+name), "Check the spelling.").WithTry(requireTries(similar)...).Err()
 	}
-	return "", "", errors.New("Could not find a matching version of package " + name + ". Check the package spelling, your version constraint and that the package is available in a stability which matches your minimum-stability (" + minimumStability + ").")
+	return "", "", ui.Failure("Could not find a matching version of package "+name+". Check the package spelling, your version constraint and that the package is available in a stability which matches your minimum-stability ("+minimumStability+").", ui.Escape("Can't find "+name), ui.Escape("Check the spelling, the version constraint and your minimum-stability ("+minimumStability+").")).Err()
 }
 
 func repoName(pkg packages.Interface) string {
@@ -798,4 +816,24 @@ func (d *packageDiscovery) platformDetails(candidate packages.Interface) string 
 		return ""
 	}
 	return ":\n  - " + strings.Join(details, "\n  - ")
+}
+
+// bulletLines turns platformDetails' list into card lines.
+func bulletLines(details string) []string {
+	var lines []string
+	for line := range strings.SplitSeq(strings.TrimPrefix(details, ":"), "\n") {
+		if line = strings.TrimSpace(line); line != "" {
+			lines = append(lines, ui.Escape(strings.Replace(line, "- ", "• ", 1)))
+		}
+	}
+	return lines
+}
+
+// requireTries suggests requiring each similar name.
+func requireTries(names []string) []string {
+	tries := make([]string, len(names))
+	for i, name := range names {
+		tries[i] = ui.Escape("pico require " + name)
+	}
+	return tries
 }

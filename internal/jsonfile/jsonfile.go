@@ -13,6 +13,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/jsonlint"
 	"github.com/WendellAdriel/pico/internal/jsonschema"
 	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/ui"
 )
 
 // DefaultIndent is JsonFile::INDENT_DEFAULT.
@@ -22,9 +23,28 @@ const DefaultIndent = "    "
 type ParsingError struct {
 	Message string
 	Lint    *jsonlint.Error
+	// File names the input in Pico's card. Empty means an unnamed input.
+	File string
 }
 
 func (e *ParsingError) Error() string { return e.Message }
+
+func (e *ParsingError) Card() ui.Card {
+	name := strings.TrimPrefix(e.File, "./")
+	if name == "" {
+		name = "The input"
+	}
+	card := ui.Card{Tone: ui.ToneError, Title: ui.Escape(name + " isn't valid JSON")}
+	if e.Lint != nil {
+		for line := range strings.SplitSeq(e.Lint.Message, "\n") {
+			card.Body = append(card.Body, ui.Escape(line))
+		}
+	}
+	if filepath.Base(e.File) == "composer.json" {
+		card.Try = []string{"<pico-name>pico validate</pico-name> <pico-muted>checks it in detail</pico-muted>"}
+	}
+	return card
+}
 
 // ValidationError is Composer's JsonValidationException.
 type ValidationError struct {
@@ -33,6 +53,21 @@ type ValidationError struct {
 }
 
 func (e *ValidationError) Error() string { return e.Message }
+
+func (e *ValidationError) Card() ui.Card {
+	lines := strings.Split(e.Message, "\n")
+	card := ui.Card{Tone: ui.ToneError, Title: "The JSON doesn't match its schema"}
+	for _, line := range append(lines[1:], e.Errors...) {
+		if line = strings.TrimSpace(line); line != "" {
+			card.Body = append(card.Body, ui.Escape(strings.Replace(line, "- ", "• ", 1)))
+		}
+	}
+	if strings.Contains(lines[0], "composer.json") {
+		card.Title = "composer.json doesn't match its schema"
+		card.Try = []string{"<pico-name>pico validate</pico-name> <pico-muted>checks it in detail</pico-muted>"}
+	}
+	return card
+}
 
 // File is a JSON file on disk.
 type File struct {
@@ -144,7 +179,7 @@ func validateSyntax(json, file string) error {
 		subject = "\"" + file + "\""
 	}
 	if lint := jsonlint.Lint(json, 0); lint != nil {
-		return &ParsingError{Message: subject + " does not contain valid JSON\n" + lint.Message, Lint: lint}
+		return &ParsingError{Message: subject + " does not contain valid JSON\n" + lint.Message, Lint: lint, File: file}
 	}
 	if !utf8.ValidString(json) {
 		return errors.New(subject + " is not UTF-8, could not parse as JSON")

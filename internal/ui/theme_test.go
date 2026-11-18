@@ -28,10 +28,10 @@ func TestPicoTagsLeaveCommandTextAlone(t *testing.T) {
 
 func TestPanelPadsRenderedLines(t *testing.T) {
 	got := Panel("Inspect", []string{"show  info", "outdated"}, 18, false, false)
-	want := "╭─ Inspect ──────╮\n" +
-		"│ show  info     │\n" +
-		"│ outdated       │\n" +
-		"╰────────────────╯"
+	want := "  ╭─ Inspect ──────╮\n" +
+		"  │ show  info     │\n" +
+		"  │ outdated       │\n" +
+		"  ╰────────────────╯"
 	if got != want {
 		t.Errorf("got\n%s\nwant\n%s", got, want)
 	}

@@ -10,6 +10,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/repository"
 	"github.com/WendellAdriel/pico/internal/resolve"
+	"github.com/WendellAdriel/pico/internal/ui"
 )
 
 // ErrNothingToReinstall is returned when no installed package matches, after Composer's warning.
@@ -133,12 +134,13 @@ func (p *Project) reinstallSelection(o ReinstallOptions) ([]packages.Interface, 
 				}
 			}
 			if !matched {
-				p.IO.WriteError(`<warning>Pattern "` + pattern + `" does not match any currently installed packages.</warning>`)
+				p.IO.Notify(ui.Normal, ui.Warning(`<warning>Pattern "`+pattern+`" does not match any currently installed packages.</warning>`,
+					ui.Escape(pattern+" matches nothing"), "No installed package has a matching name.").WithTry("pico show"))
 			}
 		}
 	}
 	if len(selected) == 0 {
-		p.IO.WriteError("<warning>Found no packages to reinstall, aborting.</warning>")
+		p.IO.Notify(ui.Normal, ui.Warning("<warning>Found no packages to reinstall, aborting.</warning>", "Nothing to reinstall", "No installed package matched.").WithTry("pico show"))
 		return nil, ErrNothingToReinstall
 	}
 	return selected, nil

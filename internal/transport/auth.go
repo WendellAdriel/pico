@@ -119,6 +119,12 @@ func (a *Auth) set(origin, username, password string) {
 	a.Set(origin, username, &password)
 }
 
+func (a *Auth) notify(v ui.Verbosity, n ui.Notice) {
+	if a.io != nil {
+		ui.Report(a.io, v, n)
+	}
+}
+
 func (a *Auth) writeError(v ui.Verbosity, message string) {
 	if a.io != nil {
 		a.io.WriteErrorAt(v, message)
@@ -262,7 +268,8 @@ func (a *Auth) customHeaders(out *RequestAuth, origin, encoded string) string {
 		a.warnedHeaders[origin] = true
 		a.mu.Unlock()
 		if !warned {
-			a.writeError(ui.Normal, "<warning>Ignoring custom-headers authentication for "+origin+" as it is not a list of header strings</warning>")
+			a.notify(ui.Normal, ui.Warning("<warning>Ignoring custom-headers authentication for "+origin+" as it is not a list of header strings</warning>",
+				ui.Escape("Custom headers for "+origin+" are ignored"), "custom-headers must be a list of header strings."))
 		}
 		return ""
 	}
@@ -628,7 +635,7 @@ func (a *Auth) StoreAuth(ctx context.Context, origin string, storeAuth any) erro
 				store = answer[0] == 'y'
 				break
 			}
-			a.writeError(ui.Normal, "<error>Please answer (y)es or (n)o</error>")
+			a.notify(ui.Normal, ui.Failure("<error>Please answer (y)es or (n)o</error>", "Answer y or n"))
 		}
 	}
 	if !store {

@@ -97,10 +97,10 @@ func (cmd *configCommand) listPanels(entries []configEntry, all *phpjson.Array) 
 		}
 	}
 	decorated := cmd.c.IO.OutDecorated
-	width := min(cmd.c.App.width-1, maxPanelWidth)
+	width := min(cmd.c.App.width-1-len(ui.Indent), maxPanelWidth)
 	p := &page{decorated: decorated}
 	p.add("")
-	p.add("  <pico-title> pico config </pico-title> <pico-muted>" + ui.Escape(cmd.configFile.Path) + "</pico-muted>")
+	p.add(ui.Header("pico", "config", cmd.configFile.Path))
 	p.add("")
 	titles := make([]string, 0, len(configGroups)+2)
 	for _, g := range configGroups {

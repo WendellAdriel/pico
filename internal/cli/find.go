@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"sync"
+
+	"github.com/WendellAdriel/pico/internal/ui"
 )
 
 // CommandNotFoundError carries the alternatives Symfony offers when a name matches no command.
@@ -14,6 +16,23 @@ type CommandNotFoundError struct {
 	Alternatives []string
 	// Namespace is true when the namespace part of the name matched nothing or was ambiguous.
 	Namespace bool
+	card      ui.Card
+}
+
+func (e *CommandNotFoundError) Card() ui.Card { return e.card }
+
+// notFoundCard words a failed lookup. Its Try lists the alternatives Pico can run.
+func (r *registry) notFoundCard(title string, alternatives []string) ui.Card {
+	card := ui.Card{Tone: ui.ToneError, Title: title}
+	for _, alternative := range alternatives {
+		if command, ok := r.byName[alternative]; ok && command.Run != nil {
+			card.Try = append(card.Try, ui.Escape("pico "+alternative))
+		}
+	}
+	if len(card.Try) == 0 {
+		card.Try = []string{"<pico-name>pico list</pico-name> <pico-muted>shows every command</pico-muted>"}
+	}
+	return card
 }
 
 func (e *CommandNotFoundError) Error() string {
@@ -77,7 +96,8 @@ func (r *registry) find(name string, width int) (*Command, error) {
 				visible = append(visible, alternative)
 			}
 		}
-		return nil, &CommandNotFoundError{Message: message + didYouMean(visible), Alternatives: visible}
+		return nil, &CommandNotFoundError{Message: message + didYouMean(visible), Alternatives: visible,
+			card: r.notFoundCard("Pico has no "+ui.Escape(name)+" command", visible)}
 	}
 
 	if len(matches) > 1 {
@@ -113,6 +133,7 @@ func (r *registry) find(name string, width int) (*Command, error) {
 			return nil, &CommandNotFoundError{
 				Message:      fmt.Sprintf("Command \"%s\" is ambiguous.\nDid you mean one of these?\n    %s.", name, strings.Join(suggestions, "\n    ")),
 				Alternatives: visible,
+				card:         r.notFoundCard(ui.Escape(name)+" matches several commands", visible),
 			}
 		}
 		matches = visible
@@ -120,7 +141,8 @@ func (r *registry) find(name string, width int) (*Command, error) {
 
 	command := r.byName[matches[0]]
 	if command.Hidden {
-		return nil, &CommandNotFoundError{Message: fmt.Sprintf(`The command "%s" does not exist.`, name)}
+		return nil, &CommandNotFoundError{Message: fmt.Sprintf(`The command "%s" does not exist.`, name),
+			card: r.notFoundCard("Pico has no "+ui.Escape(name)+" command", nil)}
 	}
 	return command, nil
 }
@@ -150,6 +172,7 @@ func (r *registry) findNamespace(namespace string) (string, error) {
 			Message:      fmt.Sprintf(`There are no commands defined in the "%s" namespace.`, namespace) + didYouMean(alternatives),
 			Alternatives: alternatives,
 			Namespace:    true,
+			card:         r.notFoundCard("Pico has no "+ui.Escape(namespace)+" commands", nil),
 		}
 	}
 	exact := slices.Contains(found, namespace)
@@ -158,6 +181,7 @@ func (r *registry) findNamespace(namespace string) (string, error) {
 			Message:      fmt.Sprintf("The namespace \"%s\" is ambiguous.\nDid you mean one of these?\n    %s.", namespace, strings.Join(found, "\n    ")),
 			Alternatives: found,
 			Namespace:    true,
+			card:         r.notFoundCard(ui.Escape(namespace)+" matches several command groups", nil),
 		}
 	}
 	if exact {

@@ -70,14 +70,16 @@ func runScenario(scenario string) int {
 		p.Finish()
 		fmt.Println("finished")
 	case "live", "live-interrupt":
-		return liveScenario(ctx, o, scenario == "live-interrupt")
+		return liveScenario(ctx, o, scenario == "live-interrupt", 150*time.Millisecond)
+	case "live-fast":
+		return liveScenario(ctx, o, false, 0)
 	}
 	return 0
 }
 
 // liveScenario draws an install with the live status line. Interrupted, it stops at the first package
 // and waits for Ctrl-C, as an install does while it downloads.
-func liveScenario(ctx context.Context, o *IO, interrupted bool) int {
+func liveScenario(ctx context.Context, o *IO, interrupted bool, pause time.Duration) int {
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt)
 	defer stop()
 	view := NewCommandView(o, "install")
@@ -93,7 +95,7 @@ func liveScenario(ctx context.Context, o *IO, interrupted bool) int {
 			fmt.Println("canceled")
 			return 130
 		}
-		time.Sleep(150 * time.Millisecond)
+		time.Sleep(pause)
 		o.Emit(Event{Kind: EventPackageOperation, Row: PackageRow{Action: ActionInstall, Name: name, To: "1.0.0"}})
 	}
 	o.Emit(Event{Kind: EventAutoload})
@@ -232,6 +234,17 @@ func TestPTYLiveViewLeavesTheSummaryAndRestoresTheTerminal(t *testing.T) {
 	for _, want := range []string{"pico", "Packages", "acme/a", "acme/c", "Autoloader generated", "3 installed in"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the live view lost %q: %q", want, text)
+		}
+	}
+}
+
+// A line inserted before Bubble Tea's first frame goes to the screen's top, after a move to its bottom row.
+func TestPTYLiveViewKeepsWhatTheTerminalShowed(t *testing.T) {
+	for _, scenario := range []string{"live", "live-fast"} {
+		term := startScenario(t, scenario, 80)
+		term.waitFor("restored=true")
+		if bottom := ansi.CursorDown(23); strings.Contains(term.text(), bottom) {
+			t.Errorf("%s inserted lines at the top of the screen: %q", scenario, term.text())
 		}
 	}
 }

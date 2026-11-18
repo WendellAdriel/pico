@@ -294,7 +294,7 @@ func (g *Git) RunCommands(ctx context.Context, commands [][]string, rawURL, cwd 
 				defaultUsername, _, _ = strings.Cut(authParts, ":")
 			}
 			g.env.IO.WriteErrorAt(ui.Normal, "    Authentication required (<info>"+host+"</info>):")
-			g.env.IO.WriteErrorAt(ui.Verbose, "<warning>"+strings.TrimSpace(errorMsg)+"</warning>")
+			ui.Report(g.env.IO, ui.Verbose, ui.Warning("<warning>"+strings.TrimSpace(errorMsg)+"</warning>", "Git asked for credentials", ui.Escape(strings.TrimSpace(errorMsg))))
 			user, err := g.env.IO.Ask(ctx, "      Username: ", defaultUsername)
 			if err != nil {
 				return "", err
@@ -397,7 +397,8 @@ func maskCredentials(text string, credentials []string) string {
 // failed but an older mirror remains.
 func (g *Git) SyncMirror(ctx context.Context, rawURL, dir string) (bool, error) {
 	if network := g.env.getenv("COMPOSER_DISABLE_NETWORK"); phpjson.Truthy(network) && network != "prime" {
-		g.env.IO.WriteErrorAt(ui.Normal, "<warning>Aborting git mirror sync of "+transport.Sanitize(rawURL)+" as network is disabled</warning>")
+		ui.Report(g.env.IO, ui.Normal, ui.Warning("<warning>Aborting git mirror sync of "+transport.Sanitize(rawURL)+" as network is disabled</warning>",
+			"Git mirror not synced", ui.Escape(transport.Sanitize(rawURL)+" keeps its cached copy because COMPOSER_DISABLE_NETWORK is set.")))
 		return false, nil
 	}
 	if isDir(dir) {
@@ -412,7 +413,7 @@ func (g *Git) SyncMirror(ctx context.Context, rawURL, dir string) (bool, error) 
 				err = resetErr
 			}
 			if err != nil {
-				g.env.IO.WriteErrorAt(ui.Debug, "<error>Sync mirror failed: "+err.Error()+"</error>")
+				ui.Report(g.env.IO, ui.Debug, ui.Failure("<error>Sync mirror failed: "+err.Error()+"</error>", "Git mirror sync failed", ui.Escape(err.Error())))
 				return false, nil //nolint:nilerr // a failed update keeps the older mirror, as Composer does.
 			}
 			return true, nil
@@ -490,7 +491,7 @@ func (g *Git) MirrorDefaultBranch(ctx context.Context, rawURL, dir string, local
 			err = resetErr
 		}
 		if err != nil {
-			g.env.IO.WriteErrorAt(ui.Debug, "<error>Failed to fetch root identifier from remote: "+err.Error()+"</error>")
+			ui.Report(g.env.IO, ui.Debug, ui.Failure("<error>Failed to fetch root identifier from remote: "+err.Error()+"</error>", "Can't read the default branch", ui.Escape(err.Error())))
 			return ""
 		}
 	}

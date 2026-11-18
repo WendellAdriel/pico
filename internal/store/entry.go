@@ -13,6 +13,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/WendellAdriel/pico/internal/ui"
 )
 
 // Entry is one package tree in the store: what Pico needs to recreate it, without its file contents.
@@ -35,6 +37,13 @@ type File struct {
 // IntegrityError means a package tree is not the one a lock or a caller expected.
 type IntegrityError struct {
 	Expected, Actual string
+}
+
+func (e *IntegrityError) Card() ui.Card {
+	return ui.Card{Tone: ui.ToneError, Title: "Package files don't match the lock file", Body: []string{
+		ui.Escape("Pico expected " + e.Expected + " and got " + e.Actual + "."),
+		"The download may be damaged, or the package changed after it was locked.",
+	}}
 }
 
 func (e *IntegrityError) Error() string {

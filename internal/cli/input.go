@@ -4,6 +4,8 @@ import (
 	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/WendellAdriel/pico/internal/ui"
 )
 
 // Input is parsed command line input, following Symfony Console 5.4's ArgvInput.
@@ -65,7 +67,7 @@ func (in *Input) parseShortOptionSet(name string) error {
 	for i := 0; i < len(name); i++ {
 		option, ok := in.definition.optionForShortcut(name[i : i+1])
 		if !ok {
-			return consoleErrorf(`The "-%s" option does not exist.`, characterAt(name, i))
+			return consoleErrorf(`The "-%s" option does not exist.`, characterAt(name, i)).titled(ui.Escape("There's no -" + characterAt(name, i) + " option"))
 		}
 		if option.AcceptValue {
 			if i == len(name)-1 {
@@ -133,20 +135,23 @@ func (in *Input) parseArgument(token string) error {
 	}
 	switch {
 	case len(expected) > 0 && commandName != "":
-		return consoleErrorf(`Too many arguments to "%s" command, expected arguments "%s".`, commandName, strings.Join(names, `" "`))
+		return consoleErrorf(`Too many arguments to "%s" command, expected arguments "%s".`, commandName, strings.Join(names, `" "`)).
+			titled("Too many arguments", ui.Escape(commandName+" takes "+strings.Join(names, ", ")+"."))
 	case len(expected) > 0:
-		return consoleErrorf(`Too many arguments, expected arguments "%s".`, strings.Join(names, `" "`))
+		return consoleErrorf(`Too many arguments, expected arguments "%s".`, strings.Join(names, `" "`)).
+			titled("Too many arguments", ui.Escape("Expected "+strings.Join(names, ", ")+"."))
 	case commandName != "":
-		return consoleErrorf(`No arguments expected for "%s" command, got "%s".`, commandName, token)
+		return consoleErrorf(`No arguments expected for "%s" command, got "%s".`, commandName, token).
+			titled(ui.Escape(commandName+" takes no arguments"), ui.Escape(`Pico got "`+token+`".`))
 	default:
-		return consoleErrorf(`No arguments expected, got "%s".`, token)
+		return consoleErrorf(`No arguments expected, got "%s".`, token).titled("No arguments expected", ui.Escape(`Pico got "`+token+`".`))
 	}
 }
 
 func (in *Input) addShortOption(shortcut, value string, hasValue bool) error {
 	option, ok := in.definition.optionForShortcut(shortcut)
 	if !ok {
-		return consoleErrorf(`The "-%s" option does not exist.`, shortcut)
+		return consoleErrorf(`The "-%s" option does not exist.`, shortcut).titled(ui.Escape("There's no -" + shortcut + " option"))
 	}
 	return in.addLongOption(option.Name, value, hasValue)
 }
@@ -157,16 +162,16 @@ func (in *Input) addLongOption(name, value string, hasValue bool) error {
 	if !ok {
 		negated, ok := in.definition.negated(name)
 		if !ok {
-			return consoleErrorf(`The "--%s" option does not exist.`, name)
+			return consoleErrorf(`The "--%s" option does not exist.`, name).titled(ui.Escape("There's no --" + name + " option"))
 		}
 		if hasValue {
-			return consoleErrorf(`The "--%s" option does not accept a value.`, name)
+			return consoleErrorf(`The "--%s" option does not accept a value.`, name).titled(ui.Escape("--" + name + " takes no value"))
 		}
 		in.options[negated.Name] = false
 		return nil
 	}
 	if hasValue && !option.AcceptValue {
-		return consoleErrorf(`The "--%s" option does not accept a value.`, name)
+		return consoleErrorf(`The "--%s" option does not accept a value.`, name).titled(ui.Escape("--" + name + " takes no value"))
 	}
 	if value == "" && option.AcceptValue && len(in.parsed) > 0 {
 		next := in.parsed[0]
@@ -181,7 +186,7 @@ func (in *Input) addLongOption(name, value string, hasValue bool) error {
 	var stored any = value
 	if !hasValue {
 		if option.ValueRequired {
-			return consoleErrorf(`The "--%s" option requires a value.`, name)
+			return consoleErrorf(`The "--%s" option requires a value.`, name).titled(ui.Escape("--" + name + " needs a value"))
 		}
 		stored = nil
 		if !option.Array && !option.valueOptional() {
@@ -206,7 +211,7 @@ func (in *Input) validate() error {
 		}
 	}
 	if len(missing) > 0 {
-		return consoleErrorf(`Not enough arguments (missing: "%s").`, strings.Join(missing, ", "))
+		return consoleErrorf(`Not enough arguments (missing: "%s").`, strings.Join(missing, ", ")).titled(ui.Escape("Missing " + strings.Join(missing, ", ")))
 	}
 	return nil
 }

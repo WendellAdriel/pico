@@ -66,6 +66,10 @@ func (o *IO) AskSecret(ctx context.Context, question string) (string, error) {
 }
 
 func (o *IO) prompt(ctx context.Context, question string, secret bool) (string, error) {
+	// Warnings waiting for the view's next line belong before the question they lead to.
+	if view, ok := o.View.(interface{ Flush() }); ok {
+		view.Flush()
+	}
 	if !o.Terminal {
 		return o.promptLine(question)
 	}

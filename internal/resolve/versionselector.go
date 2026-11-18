@@ -121,8 +121,10 @@ func (s *VersionSelector) satisfiesPlatform(pkg packages.Interface, filter platf
 			if isLatest {
 				latest = "'s latest version"
 			}
-			io.WriteErrorAt(verbosity, "<warning>Cannot use "+pkg.PrettyName()+latest+" "+pkg.PrettyVersion()+" as it "+
-				link.Description+" "+name+" "+link.PrettyConstraint+" which "+reason+".</>")
+			ui.Report(io, verbosity, ui.Warning("<warning>Cannot use "+pkg.PrettyName()+latest+" "+pkg.PrettyVersion()+" as it "+
+				link.Description+" "+name+" "+link.PrettyConstraint+" which "+reason+".</>",
+				ui.Escape("Skipping "+pkg.PrettyName()+" "+pkg.PrettyVersion()),
+				ui.Escape("It "+link.Description+" "+name+" "+link.PrettyConstraint+", which "+reason+".")))
 		}
 		ok = false
 	}

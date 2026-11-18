@@ -108,7 +108,7 @@ func (d *pathDownloader) install(pkg packages.Interface, path, stage string, out
 			}
 			if output {
 				d.io.WriteError("")
-				d.io.WriteError("    <error>Symlink failed, fallback to use mirroring!</error>")
+				ui.Report(d.io, ui.Normal, ui.Note("    <error>Symlink failed, fallback to use mirroring!</error>", "Can't symlink, copying instead"))
 			}
 			current, fallback = mirrorStrategy, true
 		}
@@ -165,7 +165,8 @@ func (d *pathDownloader) remove(pkg packages.Interface, path string, output bool
 			d.io.WriteError("  - " + resolve.UninstallOperation{Package: pkg}.Show(false) + ", source is still present in " + path)
 		}
 		if err := removeJunction(path); err != nil {
-			d.io.WriteError("    <warning>Could not remove junction at " + path + " - is another process locking it?</warning>")
+			ui.Report(d.io, ui.Normal, ui.Warning("    <warning>Could not remove junction at "+path+" - is another process locking it?</warning>",
+				"Can't remove a junction", ui.Escape(path+" may be locked by another process.")))
 			return fmt.Errorf("Could not reliably remove junction for package %s", pkg.Name())
 		}
 		return nil

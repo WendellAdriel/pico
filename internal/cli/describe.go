@@ -110,7 +110,7 @@ func (d describer) describeApplication(options describeOptions) error {
 		}
 		return d.applicationPico(options)
 	}
-	return consoleErrorf(`Unsupported format "%s".`, options.format)
+	return consoleErrorf(`Unsupported format "%s".`, options.format).titled(ui.Escape("Unknown format "+options.format), "Use txt, json, xml or md.")
 }
 
 func (d describer) describeCommand(command *Command, options describeOptions) error {
@@ -128,7 +128,7 @@ func (d describer) describeCommand(command *Command, options describeOptions) er
 			d.commandPico(command)
 		}
 	default:
-		return consoleErrorf(`Unsupported format "%s".`, options.format)
+		return consoleErrorf(`Unsupported format "%s".`, options.format).titled(ui.Escape("Unknown format "+options.format), "Use txt, json, xml or md.")
 	}
 	return nil
 }

@@ -105,6 +105,13 @@ func (e *NotImplementedError) Error() string {
 	return fmt.Sprintf(`The "%s" command is not implemented in Pico yet.`, e.Command)
 }
 
+func (e *NotImplementedError) Card() ui.Card {
+	return ui.Card{Tone: ui.ToneError, Title: "Pico can't run " + ui.Escape(e.Command) + " yet", Body: []string{
+		"Pico adds Composer's commands a few at a time, and this one isn't ready.",
+		"Composer can run it in the meantime.",
+	}}
+}
+
 // New builds the application with every Composer 2.11.2 command. version has no "v" prefix.
 func New(version, date string) *App {
 	commands := make([]*Command, 0, len(composerCommands)+len(picoCommands))
@@ -173,9 +180,7 @@ func (a *App) versionBanner(decorated bool) string {
 		b.WriteString(logoMargin + line + "\n")
 	}
 	b.WriteString("\n")
-	for line := range strings.SplitSeq(ui.Panel(a.name, lines, width, false, decorated), "\n") {
-		b.WriteString("  " + line + "\n")
-	}
+	b.WriteString(ui.Panel(a.name, lines, width, false, decorated) + "\n")
 	b.WriteString("\n")
 	return b.String()
 }
@@ -374,7 +379,8 @@ func (a *App) runComposer(ctx context.Context, input *Input, out *ui.IO, env *En
 	dir, workingDir := input.parameterOption([]string{"--working-dir", "-d"}, nil, true).(string)
 	if workingDir {
 		if info, err := env.Stat(dir); err != nil || !info.IsDir() {
-			return 1, consoleErrorf("Invalid working directory specified, %s does not exist.", dir)
+			return 1, consoleErrorf("Invalid working directory specified, %s does not exist.", dir).
+				titled("Working directory not found", ui.Escape(dir+" does not exist."))
 		}
 		if err := env.Chdir(dir); err != nil {
 			return 1, err
@@ -478,7 +484,11 @@ func (a *App) doRun(ctx context.Context, input *Input, out *ui.IO, env *Env, run
 		}
 		alternative := notFound.Alternatives[0]
 		out.Write("")
-		out.Write(indentLines(ui.Box("Error", []string{fmt.Sprintf(`Command "%s" is not defined.`, name)}, a.width-2, out.ASCII), " "))
+		if out.OutDecorated {
+			out.WriteRaw(ui.Card{Tone: ui.ToneError, Title: "Pico has no " + ui.Escape(name) + " command"}.Render(a.width, out.ASCII, true) + "\n")
+		} else {
+			out.Write(indentLines(ui.Box("Error", []string{fmt.Sprintf(`Command "%s" is not defined.`, name)}, a.width-2, out.ASCII), " "))
+		}
 		out.Write("")
 		run, confirmErr := out.Confirm(ctx, fmt.Sprintf(` <pico-accent>?</pico-accent> Run <pico-name>%s</pico-name> instead? <pico-muted>(y/N)</pico-muted> `, alternative), false)
 		if confirmErr != nil {
@@ -572,6 +582,10 @@ func (a *App) renderError(out *ui.IO, err error, running *Command) {
 	if message != "" {
 		lines = strings.Split(message, "\n")
 	}
+	if out.DrawsCards() {
+		a.renderErrorCard(out, err, lines, running)
+		return
+	}
 	out.WriteErrorAt(ui.Quiet, "")
 	out.WriteErrorAt(ui.Quiet, indentLines(ui.Box("Error", lines, a.width-2, out.ASCII), " "))
 	if running != nil {
@@ -581,6 +595,24 @@ func (a *App) renderError(out *ui.IO, err error, running *Command) {
 		out.WriteErrorAt(ui.Quiet, fmt.Sprintf(` <pico-muted>Run "%s help %s" for all options.</pico-muted>`, program, running.Name))
 	}
 	out.WriteErrorAt(ui.Quiet, "")
+}
+
+// renderErrorCard draws the error's card, or one with its message, and for a mistake in the command
+// line points to the command's help.
+func (a *App) renderErrorCard(out *ui.IO, err error, lines []string, running *Command) {
+	card, ok := ui.CardOf(err)
+	if !ok {
+		card = ui.Card{Tone: ui.ToneError, Title: "Pico stopped"}
+		for _, line := range lines {
+			card.Body = append(card.Body, ui.Escape(line))
+		}
+	}
+	var input *consoleError
+	if running != nil && errors.As(err, &input) {
+		program := programName(a.self)
+		card.Try = append(card.Try, ui.Escape(program+" "+running.synopsis(true)), "<pico-name>"+ui.Escape(program+" help "+running.Name)+"</pico-name> <pico-muted>for all options</pico-muted>")
+	}
+	out.Notify(ui.Quiet, ui.Notice{Card: card})
 }
 
 func indentLines(text, margin string) string {

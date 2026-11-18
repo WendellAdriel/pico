@@ -21,10 +21,20 @@ import (
 	"github.com/WendellAdriel/pico/internal/phpruntime"
 	"github.com/WendellAdriel/pico/internal/platform"
 	"github.com/WendellAdriel/pico/internal/repository"
+	"github.com/WendellAdriel/pico/internal/ui"
 )
 
 // Writer receives the warnings a dump prints.
 type Writer interface{ WriteError(message string) }
+
+// warn shows n as a card when the writer draws them, and as Composer's line otherwise.
+func (g *generator) warn(n ui.Notice) {
+	if notifier, ok := g.io.(interface{ Notify(ui.Verbosity, ui.Notice) }); ok {
+		notifier.Notify(ui.Normal, n)
+		return
+	}
+	g.io.WriteError(n.Composer)
+}
 
 // Options are the settings and flags dump-autoload and installs pass to the generator.
 type Options struct {
@@ -171,7 +181,7 @@ func Dump(io Writer, local *repository.InstalledFilesystem, root packages.Interf
 	g.warnAmbiguous(classMap, !opts.StrictAmbiguous)
 	classMap.ClearPsrViolationsByPath(g.vendorPath)
 	for _, violation := range classMap.PsrViolations() {
-		g.io.WriteError("<warning>" + violation + "</warning>")
+		g.warn(ui.Warning("<warning>"+violation+"</warning>", "Class skipped by autoload", ui.Escape(violation)))
 	}
 	classMap.Sort()
 	classes := classMap.Classes()
@@ -345,13 +355,17 @@ func (g *generator) warnAmbiguous(classMap *classmap.ClassMap, filter bool) {
 		if len(ambiguous.Paths) > 1 {
 			found = fmt.Sprintf("found %dx: in", len(ambiguous.Paths)+1)
 		}
-		g.io.WriteError(`<warning>Warning: Ambiguous class resolution, "` + ambiguous.Class + `" was ` + found + ` "` + path + `" and "` +
-			strings.Join(ambiguous.Paths, `", "`) + `", the first will be used.</warning>`)
+		g.warn(ui.Warning(`<warning>Warning: Ambiguous class resolution, "`+ambiguous.Class+`" was `+found+` "`+path+`" and "`+
+			strings.Join(ambiguous.Paths, `", "`)+`", the first will be used.</warning>`,
+			ui.Escape(ambiguous.Class+" is defined more than once"),
+			ui.Escape("Pico autoloads "+path+" and ignores "+strings.Join(ambiguous.Paths, ", ")+".")))
 	}
 	folders := classMap.AmbiguousFolders(filter)
 	for _, paths := range folders {
-		g.io.WriteError(`<warning>Warning: Ambiguous path casing, "` + strings.Join(paths, `", "`) + `" only differ in casing` +
-			` and merge into one on case-insensitive filesystems (e.g. Windows and macOS), which breaks autoloading there.</warning>`)
+		g.warn(ui.Warning(`<warning>Warning: Ambiguous path casing, "`+strings.Join(paths, `", "`)+`" only differ in casing`+
+			` and merge into one on case-insensitive filesystems (e.g. Windows and macOS), which breaks autoloading there.</warning>`,
+			"Folders differ only in casing", ui.Escape(strings.Join(paths, ", ")),
+			"Windows and macOS see them as one folder, which breaks autoloading there."))
 	}
 	if len(ambiguousClasses) > 0 || len(folders) > 0 {
 		g.io.WriteError("<info>To resolve ambiguity in classes not under your control you can ignore them by path using " +

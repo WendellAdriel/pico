@@ -204,7 +204,8 @@ func New(settings Settings, auth *Auth, io IO, proxies *Proxies) (*Downloader, e
 		auth.downloader = d
 	}
 	if settings.DisableTLS {
-		d.writeError(ui.Normal, "<warning>You are running Pico with SSL/TLS protection disabled.</warning>")
+		d.notify(ui.Normal, ui.Warning("<warning>You are running Pico with SSL/TLS protection disabled.</warning>",
+			"TLS is off", "Downloads are not protected against tampering.").WithTry("pico config --unset disable-tls"))
 		return d, nil
 	}
 	roots, err := loadRoots(settings.CAFile, settings.CAPath)
@@ -213,6 +214,12 @@ func New(settings Settings, auth *Auth, io IO, proxies *Proxies) (*Downloader, e
 	}
 	d.tlsDefaults.roots = roots
 	return d, nil
+}
+
+func (d *Downloader) notify(v ui.Verbosity, n ui.Notice) {
+	if d.io != nil {
+		ui.Report(d.io, v, n)
+	}
 }
 
 func (d *Downloader) writeError(v ui.Verbosity, message string) {
@@ -616,7 +623,8 @@ func (d *Downloader) holdOrigin(origin string, wait time.Duration, status int) {
 	seconds := int(math.Ceil(h.until.Sub(now).Seconds()))
 	d.mu.Unlock()
 	if announce {
-		d.writeError(ui.Normal, fmt.Sprintf("<warning>%s %s, waiting %ds before retrying</warning>", origin, reason, seconds))
+		d.notify(ui.Normal, ui.Warning(fmt.Sprintf("<warning>%s %s, waiting %ds before retrying</warning>", origin, reason, seconds),
+			ui.Escape(origin+" "+reason), fmt.Sprintf("Pico retries in %d s.", seconds)))
 	}
 }
 
@@ -890,7 +898,8 @@ func (d *Downloader) ProhibitURL(rawURL string, ssl SSLOptions) error {
 			d.warnedHosts[host] = true
 			d.mu.Unlock()
 			if !warned {
-				d.writeError(ui.Normal, "<warning>Warning: Accessing "+host+" over "+scheme+" which is an insecure protocol.</warning>")
+				d.notify(ui.Normal, ui.Warning("<warning>Warning: Accessing "+host+" over "+scheme+" which is an insecure protocol.</warning>",
+					ui.Escape(host+" uses plain "+scheme), "Anyone on the network can read or change what Pico downloads from it."))
 			}
 		}
 	}
@@ -916,7 +925,8 @@ func (d *Downloader) ProhibitURL(rawURL string, ssl SSLOptions) error {
 	d.warnedTLS[host] = true
 	d.mu.Unlock()
 	if !warned {
-		d.writeError(ui.Normal, "<warning>Warning: Accessing "+host+" with "+warning+" disabled.</warning>")
+		d.notify(ui.Normal, ui.Warning("<warning>Warning: Accessing "+host+" with "+warning+" disabled.</warning>",
+			ui.Escape(host+" isn't verified"), ui.Escape(warning+" is off, so Pico can't confirm it's talking to "+host+".")))
 	}
 	return nil
 }
@@ -941,6 +951,10 @@ func (e distrustedCert) Error() string { return "distrusted certificate " + e.na
 type SecurityError struct{ Message string }
 
 func (e *SecurityError) Error() string { return e.Message }
+
+func (e *SecurityError) Card() ui.Card {
+	return ui.Card{Tone: ui.ToneError, Title: "Untrusted TLS certificate", Body: []string{ui.Escape(e.Message)}}
+}
 
 func distrustError(rawURL, name string) error {
 	return &SecurityError{Message: `The TLS certificate chain presented for "` + Sanitize(rawURL) + `" contains the distrusted certificate "` + name + `", this may be a man-in-the-middle attack. The request was aborted before it was sent.`}

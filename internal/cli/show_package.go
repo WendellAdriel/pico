@@ -124,13 +124,19 @@ func (s *show) writePackageInfo(pkg packages.Interface, versions []showVersion) 
 		sections = append(sections, linkSection(pkg, section.linkType, section.title))
 	}
 
-	abandoned := ""
+	var abandoned *ui.Notice
 	if data.IsAbandoned() {
 		suggestion := ""
-		if replacement, ok := data.ReplacementPackage(); ok {
+		replacement, replaced := data.ReplacementPackage()
+		if replaced {
 			suggestion = " The author suggests using the " + replacement + " package instead."
 		}
-		abandoned = "Attention: This package is abandoned and no longer maintained." + suggestion
+		notice := ui.Warning("<warning>Attention: This package is abandoned and no longer maintained."+suggestion+"</warning>",
+			ui.Escape(pkg.PrettyName()+" is abandoned"), "Its author no longer maintains it.")
+		if replaced {
+			notice = notice.WithTry(ui.Escape("pico require " + replacement))
+		}
+		abandoned = &notice
 	}
 	if drawsReports(io) {
 		s.drawPackageInfo(pkg.PrettyName(), fields[1:], sections, abandoned)
@@ -139,8 +145,8 @@ func (s *show) writePackageInfo(pkg packages.Interface, versions []showVersion) 
 	for _, field := range fields {
 		io.Write("<info>" + field.label + "</info>" + strings.Repeat(" ", 8-len(field.label)) + " : " + field.value)
 	}
-	if abandoned != "" {
-		io.WriteError("<warning>" + abandoned + "</warning>")
+	if abandoned != nil {
+		io.Notify(ui.Normal, *abandoned)
 	}
 	for _, section := range sections {
 		if len(section.lines) == 0 {
@@ -155,7 +161,7 @@ func (s *show) writePackageInfo(pkg packages.Interface, versions []showVersion) 
 }
 
 // drawPackageInfo shows a package's details in Pico's design: a panel of fields, then the sections.
-func (s *show) drawPackageInfo(name string, fields []infoField, sections []infoSection, abandoned string) {
+func (s *show) drawPackageInfo(name string, fields []infoField, sections []infoSection, abandoned *ui.Notice) {
 	io := s.c.IO
 	width := min(s.terminalWidth(), 100)
 	labels := map[string]string{"descrip.": "description"}
@@ -187,9 +193,9 @@ func (s *show) drawPackageInfo(name string, fields []infoField, sections []infoS
 	for _, line := range lines {
 		panelWidth = max(panelWidth, ansi.StringWidth(line)+4)
 	}
-	io.WriteRaw("\n" + indentLines(ui.Panel(name, lines, max(panelWidth, ansi.StringWidth(name)+8), io.ASCII, true), " ") + "\n")
-	if abandoned != "" {
-		io.WriteError(" <pico-warning>!</pico-warning> " + ui.Escape(abandoned))
+	io.WriteRaw("\n" + ui.Panel(name, lines, max(panelWidth, ansi.StringWidth(name)+8), io.ASCII, true) + "\n")
+	if abandoned != nil {
+		io.Notify(ui.Normal, *abandoned)
 	}
 	for _, section := range sections {
 		if len(section.lines) == 0 {

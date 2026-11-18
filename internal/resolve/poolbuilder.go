@@ -44,6 +44,9 @@ func emit(io IO, e ui.Event) {
 		e.Verbosity = ui.Normal
 	}
 	writeError(io, e.Verbosity, e.Text)
+	if e.Detail != "" {
+		writeError(io, ui.Normal, e.Detail)
+	}
 }
 
 func writeError(io IO, v ui.Verbosity, message string) {
@@ -120,8 +123,11 @@ func newPoolBuilder(set *RepositorySet, options PoolOptions) *poolBuilder {
 	}
 }
 
-func (b *poolBuilder) warn(message string) {
-	writeError(b.options.IO, ui.Normal, "<warning>"+message+"</warning>")
+// warn reports Composer's message, with Pico's title and body for a terminal.
+func (b *poolBuilder) warn(message, title, body string) {
+	if b.options.IO != nil {
+		ui.Report(b.options.IO, ui.Normal, ui.Warning("<warning>"+message+"</warning>", ui.Escape(title), ui.Escape(body)))
+	}
 }
 
 func (b *poolBuilder) buildPool(repositories []repository.Repository, request *Request) (*Pool, error) {
@@ -468,7 +474,9 @@ func (b *poolBuilder) warnRootRequires(rootRequires []string) {
 	for _, rootRequire := range rootRequires {
 		if !b.updateAllowWarned[rootRequire] {
 			b.updateAllowWarned[rootRequire] = true
-			b.warn("Dependency " + rootRequire + " is also a root requirement. Package has not been listed as an update argument, so keeping locked at old version. Use --with-all-dependencies (-W) to include root dependencies.")
+			b.warn("Dependency "+rootRequire+" is also a root requirement. Package has not been listed as an update argument, so keeping locked at old version. Use --with-all-dependencies (-W) to include root dependencies.",
+				rootRequire+" stays at its locked version",
+				"composer.json requires it too, and it isn't in the list to update. Add -W to update it with the rest.")
 		}
 	}
 }
@@ -541,11 +549,14 @@ patterns:
 		}
 		switch {
 		case matchedPlatformPackage:
-			b.warn(`Pattern "` + pattern + `" listed for update matches platform packages, but these cannot be updated by Composer.`)
+			b.warn(`Pattern "`+pattern+`" listed for update matches platform packages, but these cannot be updated by Composer.`,
+				pattern+" only matches platform packages", "PHP and its extensions come from your system, so Pico can't update them.")
 		case strings.Contains(pattern, "*"):
-			b.warn(`Pattern "` + pattern + `" listed for update does not match any locked packages.`)
+			b.warn(`Pattern "`+pattern+`" listed for update does not match any locked packages.`,
+				pattern+" matches no locked package", "Nothing in composer.lock has a matching name, so there's nothing to update for it.")
 		default:
-			b.warn(`Package "` + pattern + `" listed for update is not locked.`)
+			b.warn(`Package "`+pattern+`" listed for update is not locked.`,
+				pattern+" isn't in composer.lock", "There's nothing to update for it.")
 		}
 	}
 	return nil

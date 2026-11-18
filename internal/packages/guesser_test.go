@@ -10,6 +10,7 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/testphp"
+	"github.com/WendellAdriel/pico/internal/ui"
 )
 
 // The PHP side of TestGuesserMatchesComposer: VersionGuesser on each checkout.
@@ -108,7 +109,7 @@ func TestGuesserMatchesComposer(t *testing.T) {
 		guesser := Guesser{Environ: environ}
 		var warnings strings.Builder
 		if !withoutIO[c.name] {
-			guesser.Warn = func(message string) { warnings.WriteString("<warning>" + message + "</warning>\n") }
+			guesser.Warn = func(n ui.Notice) { warnings.WriteString(n.Composer + "\n") }
 		}
 		got, err := guesser.Guess(t.Context(), config.(*phpjson.Array), input[i].Dir)
 		want := out[i]

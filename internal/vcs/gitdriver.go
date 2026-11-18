@@ -85,7 +85,8 @@ func (d *GitDriver) Initialize(ctx context.Context) error {
 			if !isDir(d.repoDir) {
 				return &RuntimeError{"Failed to clone " + transport.Sanitize(d.url) + " to read package information from it"}
 			}
-			d.env.IO.WriteErrorAt(ui.Normal, "<error>Failed to update "+transport.Sanitize(d.url)+", package information from this repository may be outdated</error>")
+			ui.Report(d.env.IO, ui.Normal, ui.Failure("<error>Failed to update "+transport.Sanitize(d.url)+", package information from this repository may be outdated</error>",
+				"Can't update "+ui.Escape(transport.Sanitize(d.url)), "Pico uses its cached copy, so package versions from it may be out of date."))
 		} else {
 			d.mirrorHeadIsFresh = fresh || d.git.FetchUpdatesMirrorHead()
 		}

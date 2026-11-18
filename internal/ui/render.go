@@ -61,6 +61,12 @@ type CommandView struct {
 	opsTotal int
 	// fromStore and downloaded count the packages whose files the store already had, or that were fetched.
 	fromStore, downloaded int
+	// warnings wait for the next line, so the warnings of one step share a card.
+	warnings []Card
+	// warned holds the warnings already shown, so a repeated one, such as a host's plain-http warning, shows once.
+	warned map[string]bool
+	// afterCard puts a blank line between a card and the line that follows it.
+	afterCard bool
 	// onLine receives each printed line while a no-op install is recorded.
 	onLine func(text string)
 }
@@ -155,6 +161,9 @@ func (v *CommandView) Event(e Event) {
 		v.line("    <pico-muted>Edit the files there, then save them as a patch with</pico-muted> <pico-name>" + Escape(e.Row.Note) + "</pico-name>")
 	case EventPatchWritten:
 		v.step("Patch written to " + e.File)
+	case EventSolverProblems:
+		v.failed = true
+		v.solverProblems(e)
 	case EventManifestUpdated:
 		v.step(strings.TrimPrefix(e.File, "./") + " updated")
 	case EventRunningUpdate:
@@ -203,15 +212,12 @@ func (v *CommandView) Message(level Verbosity, message string) {
 	if trimmed == "" {
 		return
 	}
-	if strings.HasPrefix(trimmed, "<error>") {
-		v.failed = true
+	if card, ok := taggedCard(trimmed); ok && level < Verbose {
+		v.notice(card)
+		return
 	}
 	v.flush()
 	switch {
-	case strings.HasPrefix(trimmed, "<error>"):
-		v.wrapped("<pico-danger>"+v.g.fail+"</pico-danger>", trimmed)
-	case strings.HasPrefix(trimmed, "<warning>"):
-		v.wrapped("<pico-warning>"+v.g.warn+"</pico-warning>", trimmed)
 	case level >= Verbose:
 		v.line("    <pico-muted>" + v.g.detail + " " + Escape(Format(trimmed, false)) + "</pico-muted>")
 	default:
@@ -219,6 +225,59 @@ func (v *CommandView) Message(level Verbosity, message string) {
 		for part := range strings.SplitSeq(message, "\n") {
 			v.line("  " + strings.TrimLeft(part, " "))
 		}
+	}
+}
+
+// Notice implements View: an error card ends the step that failed, and warnings wait so the warnings
+// of one step share a card.
+func (v *CommandView) Notice(level Verbosity, n Notice) {
+	v.mu.Lock()
+	if v.closed {
+		v.mu.Unlock()
+		v.io.notifyWithoutView(level, n)
+		return
+	}
+	defer v.mu.Unlock()
+	if level >= Verbose {
+		v.flush()
+		v.line("  " + detailLine(n.Card, v.io.ASCII))
+		return
+	}
+	v.notice(n.Card)
+}
+
+func (v *CommandView) notice(card Card) {
+	if card.Tone == ToneWarning {
+		key := card.Title + "\x00" + strings.Join(card.Body, "\n")
+		if v.warned[key] {
+			return
+		}
+		if v.warned == nil {
+			v.warned = map[string]bool{}
+		}
+		v.warned[key] = true
+		v.warnings = append(v.warnings, card)
+		return
+	}
+	if card.Tone == ToneError {
+		v.failed = true
+	}
+	v.flush()
+	v.drawCard(card)
+}
+
+func (v *CommandView) drawCard(card Card) {
+	v.emit("\n" + card.Render(v.io.Width, v.io.ASCII, true) + "\n")
+	v.afterCard = true
+}
+
+// Flush prints what waits for the next line: the open step, its rows and its warnings.
+func (v *CommandView) Flush() {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	v.flush()
+	if len(v.warnings) > 0 {
+		v.emit("")
 	}
 }
 
@@ -241,11 +300,19 @@ func (v *CommandView) Close(failed bool) {
 	v.closed = true
 	v.failed = v.failed || failed
 	v.flush()
+	if len(v.warnings) > 0 {
+		v.emit("")
+	}
 	if v.live != nil {
 		defer v.live.stop()
 	}
 	// An error line alone, such as a symlink falling back to a copy, does not fail the command.
 	if !v.started || failed {
+		if v.afterCard {
+			v.print("\n")
+			// A card drawn after the view, such as a revert note, shares this blank line.
+			v.io.afterCard = true
+		}
 		return
 	}
 	summary := "Done"
@@ -265,6 +332,26 @@ func (v *CommandView) Close(failed bool) {
 		}
 	}
 	v.write("\n  <pico-success>" + summary + "</pico-success> <pico-muted>" + details + "</pico-muted>\n")
+}
+
+// solverProblems draws a failed resolution as one card: each problem in Pico's sentences, then the steps
+// that may fix it.
+func (v *CommandView) solverProblems(e Event) {
+	v.failed = true
+	v.commitPending()
+	card := Card{Tone: ToneError, Title: "Pico can't find versions that work together", Try: e.Hints}
+	for i, sentences := range e.Problems {
+		if len(e.Problems) > 1 {
+			if i > 0 {
+				card.Body = append(card.Body, "")
+			}
+			card.Body = append(card.Body, "<pico-heading>Problem "+strconv.Itoa(i+1)+"</pico-heading>")
+		}
+		for _, sentence := range sentences {
+			card.Body = append(card.Body, Escape("• "+sentence))
+		}
+	}
+	v.drawCard(card)
 }
 
 func (v *CommandView) step(text string) {
@@ -407,34 +494,32 @@ func (v *CommandView) summaryCounts() string {
 	return strings.Join(parts, " "+v.g.dot+" ")
 }
 
-// wrapped prints a tagged message after symbol, wrapped to the terminal with a hanging indent.
-func (v *CommandView) wrapped(symbol, message string) {
-	text := Format(message, false)
-	width := v.io.Width - 6
-	if width < 20 {
-		width = 74
-	}
-	tag := message[1:strings.Index(message, ">")]
-	for i, part := range strings.Split(ansi.Wrap(text, width, ""), "\n") {
-		prefix := "    "
-		if i == 0 {
-			prefix = "  " + symbol + " "
-		}
-		v.line(prefix + "<" + tag + ">" + Escape(part) + "</" + tag + ">")
-	}
-}
-
 func (v *CommandView) line(text string) {
 	v.write(text + "\n")
 }
 
-// write prints text, starting with the header the first time.
+// write prints tagged text.
 func (v *CommandView) write(text string) {
+	v.emit(Format(text, true))
+}
+
+// emit prints formatted text after the header, the first time, and the warnings waiting for a line.
+func (v *CommandView) emit(formatted string) {
+	if v.afterCard && formatted != "" && !strings.HasPrefix(formatted, "\n") {
+		formatted = "\n" + formatted
+	}
+	v.afterCard = false
+	if len(v.warnings) > 0 {
+		cards := v.warnings
+		v.warnings = nil
+		v.drawCard(mergedWarnings(cards))
+		v.emit(formatted)
+		return
+	}
 	if !v.started {
 		v.started = true
-		text = "\n <pico-title> pico </pico-title> <pico-heading>" + Escape(v.command) + "</pico-heading>\n\n" + text
+		formatted = Format("\n"+Header("pico", v.command, "")+"\n\n", true) + strings.TrimPrefix(formatted, "\n")
 	}
-	formatted := Format(text, true)
 	if v.onLine != nil {
 		v.onLine(formatted)
 	}

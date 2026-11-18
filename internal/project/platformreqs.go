@@ -7,6 +7,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/platform"
 	"github.com/WendellAdriel/pico/internal/repository"
+	"github.com/WendellAdriel/pico/internal/ui"
 	"github.com/WendellAdriel/pico/internal/version"
 )
 
@@ -40,7 +41,8 @@ func (p *Project) CheckPlatformReqs(lockOnly, noDev bool) ([]PlatformResult, int
 	case lockOnly:
 		p.IO.WriteError("<info>Checking " + which + "platform requirements using the lock file</info>")
 	case len(installed) == 0:
-		p.IO.WriteError("<warning>No vendor dir present, checking " + which + "platform requirements from the lock file</warning>")
+		p.IO.Notify(ui.Normal, ui.Note("<warning>No vendor dir present, checking "+which+"platform requirements from the lock file</warning>",
+			"Checking the lock file", "Nothing is installed yet, so Pico checks the requirements in the lock file."))
 	default:
 		if noDev {
 			removed = p.Local.DevPackageNames

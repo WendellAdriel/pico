@@ -10,6 +10,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/platform"
 	"github.com/WendellAdriel/pico/internal/project"
+	"github.com/WendellAdriel/pico/internal/ui"
 )
 
 // lockFileInvalid is Composer's Installer::ERROR_LOCK_FILE_INVALID, which a frozen install exits with.
@@ -21,21 +22,26 @@ func runInstall(c *Context) error {
 	io.Wording = PicoWording
 	applyEnvOptions(c)
 	if in.OptionBool("dev") {
-		io.WriteError(`<warning>You are using the deprecated option "--dev". It has no effect and will be removed in a future version.</warning>`)
+		io.Notify(ui.Normal, ui.Warning(`<warning>You are using the deprecated option "--dev". It has no effect and will be removed in a future version.</warning>`,
+			"--dev does nothing", "Dev packages install by default. The option will be removed in a future version."))
 	}
 	if in.OptionBool("no-suggest") {
-		io.WriteError(`<warning>You are using the deprecated option "--no-suggest". It has no effect and will be removed in a future version.</warning>`)
+		io.Notify(ui.Normal, ui.Warning(`<warning>You are using the deprecated option "--no-suggest". It has no effect and will be removed in a future version.</warning>`,
+			"--no-suggest does nothing", "Pico doesn't print suggestions here. The option will be removed in a future version."))
 	}
 	if args := inputList(in.Argument("packages")); len(args) > 0 {
 		joined := strings.Join(args, " ")
-		io.WriteError("<error>Invalid argument " + joined + `. Use "pico require ` + joined + `" instead to add packages to your composer.json.</error>`)
+		io.Notify(ui.Normal, ui.Failure("<error>Invalid argument "+joined+`. Use "pico require `+joined+`" instead to add packages to your composer.json.</error>`,
+			"install takes no package names", "install sets up what composer.json and composer.lock already list. To add a package, require it.").
+			WithTry(ui.Escape("pico require "+joined)))
 		return &ExitError{Code: 1}
 	}
 	if in.OptionBool("audit") {
-		return errors.New("Pico cannot run security audits yet. Run the install without --audit.")
+		return ui.Failure("Pico cannot run security audits yet. Run the install without --audit.", "Pico can't audit packages yet", "Run install without --audit.").Err()
 	}
 	if in.OptionBool("no-install") {
-		io.WriteError(`<error>Invalid option "--no-install". Use "pico update --no-install" instead if you are trying to update the composer.lock file.</error>`)
+		io.Notify(ui.Normal, ui.Failure(`<error>Invalid option "--no-install". Use "pico update --no-install" instead if you are trying to update the composer.lock file.</error>`,
+			"install has no --no-install option", "To update composer.lock without touching vendor/, run update with it.").WithTry("pico update --no-install"))
 		return &ExitError{Code: 1}
 	}
 
@@ -91,7 +97,7 @@ func installOptions(c *Context, p *project.Project) (project.InstallOptions, err
 	}
 	opts.Apcu = opts.ApcuPrefix != nil || in.OptionBool("apcu-autoloader") || get("apcu-autoloader")
 	if opts.StrictPsr && !opts.Optimize && !opts.Authoritative {
-		return project.InstallOptions{}, errors.New("--strict-psr-autoloader mode only works with optimized autoloader, use --optimize-autoloader or --classmap-authoritative if you want a strict return value.")
+		return project.InstallOptions{}, ui.Failure("--strict-psr-autoloader mode only works with optimized autoloader, use --optimize-autoloader or --classmap-authoritative if you want a strict return value.", "--strict-psr-autoloader needs an optimized autoloader", "Add --optimize-autoloader or --classmap-authoritative.").Err()
 	}
 	return opts, nil
 }
@@ -143,10 +149,10 @@ func preferredInstall(config *composerconfig.Config, in *Input) (preferSource, p
 	source, dist := in.OptionBool("prefer-source"), in.OptionBool("prefer-dist")
 	if install, ok := in.Option("prefer-install").(string); ok {
 		if source {
-			return false, false, errors.New("--prefer-source can not be used together with --prefer-install")
+			return false, false, ui.Failure("--prefer-source can not be used together with --prefer-install", "--prefer-source and --prefer-install conflict", "Pass one of them.").Err()
 		}
 		if dist {
-			return false, false, errors.New("--prefer-dist can not be used together with --prefer-install")
+			return false, false, ui.Failure("--prefer-dist can not be used together with --prefer-install", "--prefer-dist and --prefer-install conflict", "Pass one of them.").Err()
 		}
 		switch install {
 		case "dist":
@@ -156,7 +162,7 @@ func preferredInstall(config *composerconfig.Config, in *Input) (preferSource, p
 		case "auto":
 			preferSource, preferDist = false, false
 		default:
-			return false, false, errors.New(`--prefer-install accepts one of "dist", "source" or "auto", got ` + install)
+			return false, false, ui.Failure(`--prefer-install accepts one of "dist", "source" or "auto", got `+install, ui.Escape("Unknown --prefer-install value "+install), "Use dist, source or auto.").Err()
 		}
 	}
 	if source || dist {

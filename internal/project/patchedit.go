@@ -15,6 +15,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/patches"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/store"
+	"github.com/WendellAdriel/pico/internal/ui"
 )
 
 // editRecord sits in an edit folder's .git, naming the package and the git tree of its files before editing.
@@ -67,7 +68,9 @@ func (p *Project) StartPatch(name string) (string, error) {
 		return "", err
 	}
 	if len(definers) > 0 {
-		p.warn(pkg.PrettyName() + " also gets patches defined by " + strings.Join(definers, ", ") + ". Those apply after the patch made here, so it may not apply if it changes the same lines.")
+		p.warn(ui.Warning("<warning>"+pkg.PrettyName()+" also gets patches defined by "+strings.Join(definers, ", ")+". Those apply after the patch made here, so it may not apply if it changes the same lines.</warning>",
+			ui.Escape(pkg.PrettyName()+" has other patches"), ui.Escape(strings.Join(definers, ", ")+" also patch it."),
+			"Those patches apply after this one, so it may fail if they change the same lines."))
 	}
 	git := gitutil.New(p.Ctx, p.Environ)
 	tree, err := snapshot(git, p, dir, "init", "--quiet")

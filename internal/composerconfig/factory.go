@@ -32,9 +32,9 @@ type Factory struct {
 // authConfigKeys are the settings auth.json files and COMPOSER_AUTH may set.
 var authConfigKeys = []string{"bitbucket-oauth", "github-oauth", "gitlab-oauth", "gitlab-token", "http-basic", "bearer", "custom-headers", "client-certificate", "forgejo-token", "github-domains", "gitlab-domains", "forgejo-domains"}
 
-func (f *Factory) warn(message string) {
+func (f *Factory) warn(n ui.Notice) {
 	if f.IO != nil {
-		f.IO.WriteErrorAt(ui.Normal, message)
+		ui.Report(f.IO, ui.Normal, n)
 	}
 }
 
@@ -263,7 +263,11 @@ func (f *Factory) schemaWarning(err error) error {
 	if f.IO == nil {
 		return errors.New(message)
 	}
-	f.warn("<warning>" + message + "</>")
+	body := make([]string, len(invalid.Errors))
+	for i, problem := range invalid.Errors {
+		body[i] = ui.Escape(problem)
+	}
+	f.warn(ui.Warning("<warning>"+message+"</>", ui.Escape(invalid.Message), body...))
 	return nil
 }
 
@@ -292,7 +296,8 @@ func (f *Factory) filterAuth(auth *phpjson.Array, source string) *phpjson.Array 
 	out := auth.Clone()
 	for _, k := range slices.Clone(auth.Keys()) {
 		if k.IsInt() || !slices.Contains(authConfigKeys, k.String()) {
-			f.warn(`<warning>Ignoring the "` + k.String() + `" config set in ` + source + ", only authentication settings can be set there.</warning>")
+			f.warn(ui.Warning(`<warning>Ignoring the "`+k.String()+`" config set in `+source+", only authentication settings can be set there.</warning>",
+				ui.Escape(k.String()+" ignored"), ui.Escape(source+" can only hold authentication settings.")))
 			out.Delete(k)
 		}
 	}
@@ -331,14 +336,18 @@ func (f *Factory) LoadProject(file, cwd string, fullLoad bool) (*Project, error)
 	manifest := jsonfile.New(file)
 	if !manifest.Exists() {
 		message := "Pico could not find the config file: " + file
+		notice := ui.Failure("", ui.Escape("Can't find "+file))
 		if file == "./composer.json" || file == "composer.json" {
 			message = "Pico could not find a composer.json file in " + cwd
+			notice = ui.Failure("", "No composer.json here", ui.Escape("Pico looked in "+cwd+"."))
 		}
 		instructions := ""
 		if fullLoad {
 			instructions = "To initialize a project, please create a composer.json file. See https://getcomposer.org/basic-usage"
+			notice = notice.WithTry("<pico-name>pico require vendor/package</pico-name> <pico-muted>starts a project</pico-muted>")
 		}
-		return nil, errors.New(message + newline + instructions)
+		notice.Composer = message + newline + instructions
+		return nil, notice.Err()
 	}
 	if err := manifest.ValidateSchema(jsonschema.Lax); err != nil {
 		var invalid *jsonfile.ValidationError
@@ -358,7 +367,8 @@ func (f *Factory) LoadProject(file, cwd string, fullLoad bool) (*Project, error)
 	}
 	root, _ := data.(*phpjson.Array)
 	if settings, ok := phpjson.Path(root, "config").(*phpjson.Array); ok && settings.Isset("home") {
-		f.warn(`<warning>Ignoring the "home" config set in ` + file + ", use the COMPOSER_HOME env var to change it.</warning>")
+		f.warn(ui.Warning(`<warning>Ignoring the "home" config set in `+file+", use the COMPOSER_HOME env var to change it.</warning>",
+			"home setting ignored", ui.Escape(file+" can't move Pico's home folder. Set COMPOSER_HOME instead.")))
 		settings.DeleteString("home")
 	}
 	if err := config.Merge(data, file); err != nil {

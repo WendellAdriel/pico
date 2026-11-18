@@ -201,7 +201,7 @@ func runInstallerFixture(t *testing.T, tree string, facts *platform.Facts, f fix
 			repos = append(repos, repo.Repo)
 		}
 	}
-	root, rootErr := packages.RootLoader{Warn: func(message string) { io.WriteErrorAt(ui.Normal, "<warning>"+message+"</warning>") }}.Load(composer)
+	root, rootErr := packages.RootLoader{Warn: func(n ui.Notice) { io.WriteErrorAt(ui.Normal, n.Composer) }}.Load(composer)
 	if rootErr != nil && f.sections["EXPECT-EXCEPTION"] != "" {
 		assertException(t, f, rootErr)
 		return
@@ -421,6 +421,9 @@ func fixturePlatformFacts(t *testing.T) *platform.Facts {
 type fixtureIO struct{ *ui.IO }
 
 var unknownStyles = strings.NewReplacer("<warning>", `\<warning>`, "</warning>", `\</warning>`, "<highlight>", `\<highlight>`, "</highlight>", `\</highlight>`)
+
+// Notify prints Composer's line, as the fixtures expect, through the same style rewrite.
+func (f *fixtureIO) Notify(v ui.Verbosity, n ui.Notice) { f.WriteErrorAt(v, n.Composer) }
 
 func (f *fixtureIO) WriteErrorAt(v ui.Verbosity, message string) {
 	f.IO.WriteErrorAt(v, unknownStyles.Replace(message))

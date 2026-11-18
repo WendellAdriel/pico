@@ -117,6 +117,12 @@ func (c *Cache) write(v ui.Verbosity, message string) {
 	}
 }
 
+func (c *Cache) notify(v ui.Verbosity, n ui.Notice) {
+	if c.out != nil {
+		ui.Report(c.out, v, n)
+	}
+}
+
 func (c *Cache) now() time.Time {
 	if c.Now != nil {
 		return c.Now()
@@ -133,7 +139,9 @@ func (c *Cache) Enabled() bool {
 	}
 	enabled := true
 	if !c.readOnly && ((!fsutil.IsDir(c.root) && os.MkdirAll(c.root, 0o777) != nil) || !fsutil.IsWritable(c.root)) {
-		c.write(ui.Normal, "<warning>Cannot create cache directory "+c.root+", or directory is not writable. Proceeding without cache. See also cache-read-only config if your filesystem is read-only.</warning>")
+		c.notify(ui.Normal, ui.Warning("<warning>Cannot create cache directory "+c.root+", or directory is not writable. Proceeding without cache. See also cache-read-only config if your filesystem is read-only.</warning>",
+			"Running without a cache", ui.Escape("Pico can't create or write to "+c.root+"."),
+			"On a read-only filesystem, set cache-read-only."))
 		enabled = false
 	}
 	c.enabled = &enabled
@@ -195,7 +203,7 @@ func (c *Cache) Write(file string, contents []byte) bool {
 		c.mu.Unlock()
 		return c.Write(file, contents)
 	}
-	c.write(ui.Debug, "<warning>Failed to write into cache: "+err.Error()+"</warning>")
+	c.notify(ui.Debug, ui.Warning("<warning>Failed to write into cache: "+err.Error()+"</warning>", "Cache write failed", ui.Escape(err.Error())))
 	return false
 }
 
@@ -209,7 +217,7 @@ func (c *Cache) CopyFrom(file, source string) bool {
 		return false
 	}
 	if !fsutil.Exists(source) {
-		c.write(ui.Normal, "<error>"+source+" does not exist, can not write into cache</error>")
+		c.notify(ui.Normal, ui.Failure("<error>"+source+" does not exist, can not write into cache</error>", "Can't cache a missing file", ui.Escape(source+" does not exist.")))
 	} else {
 		c.write(ui.Debug, "Writing "+path+" into cache from "+source)
 	}

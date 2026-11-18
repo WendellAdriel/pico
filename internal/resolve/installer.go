@@ -144,7 +144,31 @@ func (i *Installer) LockTransaction() *LockTransaction { return i.lockTransactio
 
 func (i *Installer) write(v ui.Verbosity, message string) { writeError(i.IO, v, message) }
 
+func (i *Installer) notify(v ui.Verbosity, n ui.Notice) {
+	if i.IO != nil {
+		ui.Report(i.IO, v, n)
+	}
+}
+
 func (i *Installer) emit(e ui.Event) { emit(i.IO, e) }
+
+// showProblems reports a failed resolution: message as an error, then advice, which comes before the
+// solver's own hints, and the problem text, which it returns.
+func (i *Installer) showProblems(problems *SolverProblemsError, ctx ProblemContext, isDevExtraction bool, message string, advice ...string) string {
+	pretty, explained, tries := problems.Report(ctx, isDevExtraction)
+	if isDevExtraction {
+		tries = append([]string{"<pico-muted>Without require-dev this fails, so move what require needs out of require-dev.</pico-muted>"}, tries...)
+	}
+	i.emit(ui.Event{
+		Kind:      ui.EventSolverProblems,
+		Verbosity: ui.Quiet,
+		Text:      "<error>" + message + "</error>",
+		Detail:    strings.Join(append(slices.Clone(advice), pretty), "\n"),
+		Problems:  explained,
+		Hints:     tries,
+	})
+	return pretty
+}
 
 func (i *Installer) emitCounts(kind ui.EventKind, label string, installs, updates, removals int) {
 	text := "<info>" + label + ": " + countLabel(installs, "install") + ", " + countLabel(updates, "update") + ", " + countLabel(removals, "removal") + "</info>"
@@ -171,9 +195,11 @@ func (i *Installer) Run() (int, error) {
 	if !i.Update && !locked {
 		fallback := "Updating dependencies to latest instead of installing from lock file. See https://getcomposer.org/install for more information."
 		if !i.WriteLock {
-			i.write(ui.Normal, "<warning>Lockfile creation is disabled in config. "+fallback+"</warning>")
+			i.notify(ui.Normal, ui.Note("<warning>Lockfile creation is disabled in config. "+fallback+"</warning>",
+				"Lock files are off", "The lock setting is false, so Pico resolves the newest versions that fit composer.json."))
 		} else {
-			i.write(ui.Normal, "<warning>No composer.lock file present. "+fallback+"</warning>")
+			i.notify(ui.Normal, ui.Note("<warning>No composer.lock file present. "+fallback+"</warning>",
+				"No composer.lock yet", "Pico resolves the newest versions that fit composer.json and writes the lock file."))
 		}
 		i.Update = true
 	}
@@ -308,10 +334,16 @@ func (i *Installer) warnAbandoned() error {
 			continue
 		}
 		replacement := "No replacement was suggested"
-		if name, ok := data.ReplacementPackage(); ok {
+		name, replaced := data.ReplacementPackage()
+		if replaced {
 			replacement = "Use " + name + " instead"
 		}
-		i.write(ui.Normal, fmt.Sprintf("<warning>Package %s is abandoned, you should avoid using it. %s.</warning>", pkg.PrettyName(), replacement))
+		notice := ui.Warning(fmt.Sprintf("<warning>Package %s is abandoned, you should avoid using it. %s.</warning>", pkg.PrettyName(), replacement),
+			ui.Escape(pkg.PrettyName()+" is abandoned"), "Its author no longer maintains it.")
+		if replaced {
+			notice = notice.WithTry(ui.Escape("pico require " + name))
+		}
+		i.notify(ui.Normal, notice)
 	}
 	return nil
 }
@@ -364,7 +396,8 @@ func (i *Installer) doUpdate() (int, error) {
 		if i.UpdateMirrors {
 			what = "lock file information"
 		}
-		i.write(ui.Quiet, "<error>Cannot update "+what+" without a lock file present. Run `composer update` to generate a lock file.</error>")
+		i.notify(ui.Quiet, ui.Failure("<error>Cannot update "+what+" without a lock file present. Run `composer update` to generate a lock file.</error>",
+			"There's no composer.lock to update", "Updating some packages, or the lock's metadata, needs a lock file first.").WithTry("pico update"))
 		return ErrorNoLockFileForPartialUpdate, nil
 	}
 
@@ -410,11 +443,10 @@ func (i *Installer) doUpdate() (int, error) {
 	transaction, err := solver.Solve(request, i.PlatformFilter)
 	if problems, ok := errors.AsType[*SolverProblemsError](err); ok {
 		message := "Your requirements could not be resolved to an installable set of packages."
-		pretty := problems.PrettyString(i.problemContext(set, request, pool), false)
-		i.write(ui.Quiet, "<error>"+message+"</error>")
-		i.write(ui.Normal, pretty)
+		pretty := i.showProblems(problems, i.problemContext(set, request, pool), false, message)
 		if !i.DevMode {
-			i.write(ui.Quiet, "<warning>Running update with --no-dev does not mean require-dev is ignored, it just means the packages will not be installed. If dev requirements are blocking the update you have to resolve those problems.</warning>")
+			i.notify(ui.Quiet, ui.Note("<warning>Running update with --no-dev does not mean require-dev is ignored, it just means the packages will not be installed. If dev requirements are blocking the update you have to resolve those problems.</warning>",
+				"--no-dev still resolves require-dev", "It only skips installing those packages, so dev requirements can block the update too."))
 		}
 		i.githubActionError(message + "\n" + pretty)
 		return ErrorDependencyResolutionFailed, nil
@@ -434,7 +466,8 @@ func (i *Installer) doUpdate() (int, error) {
 				return 0, err
 			}
 			if fresh {
-				i.write(ui.Normal, "<warning>The --minimal-changes option should be used with package arguments or after modifying composer.json requirements, otherwise it will likely not yield any dependency changes.</warning>")
+				i.notify(ui.Normal, ui.Warning("<warning>The --minimal-changes option should be used with package arguments or after modifying composer.json requirements, otherwise it will likely not yield any dependency changes.</warning>",
+					"--minimal-changes has nothing to do", "composer.json hasn't changed and no packages were named, so the lock stays as it is."))
 			}
 		}
 	}
@@ -574,11 +607,9 @@ func (i *Installer) extractDevPackages(transaction *LockTransaction, platformRep
 	nonDev, err := NewSolver(policy, pool, i.IO).Solve(request, i.PlatformFilter)
 	if problems, ok := errors.AsType[*SolverProblemsError](err); ok {
 		message := "Unable to find a compatible set of packages based on your non-dev requirements alone."
-		pretty := problems.PrettyString(i.problemContext(set, request, pool), true)
-		i.write(ui.Quiet, "<error>"+message+"</error>")
-		i.write(ui.Normal, "Your requirements can be resolved successfully when require-dev packages are present.")
-		i.write(ui.Normal, "You may need to move packages from require-dev or some of their dependencies to require.")
-		i.write(ui.Normal, pretty)
+		pretty := i.showProblems(problems, i.problemContext(set, request, pool), true, message,
+			"Your requirements can be resolved successfully when require-dev packages are present.",
+			"You may need to move packages from require-dev or some of their dependencies to require.")
 		i.githubActionError(message + "\n" + pretty)
 		return ErrorDependencyResolutionFailed, nil
 	}
@@ -596,7 +627,8 @@ func (i *Installer) doInstall(alreadySolved bool) (int, error) {
 			return 0, err
 		}
 		if hash, _ := data.GetString("content-hash"); hash == ConflictedContentHash {
-			i.write(ui.Quiet, "<error>"+ConflictedContentHash+"</error>")
+			i.notify(ui.Quiet, ui.Failure("<error>"+ConflictedContentHash+"</error>",
+				"composer.lock has a merge conflict", "Version control marked its content-hash as conflicted.").WithTry("pico update --lock"))
 			return ErrorLockFileInvalid, nil
 		}
 	}
@@ -700,7 +732,9 @@ func (i *Installer) verifyLock(lockedRepo *repository.Lock) (int, error) {
 		return 0, err
 	}
 	if !fresh {
-		i.write(ui.Quiet, "<warning>Warning: The lock file is not up to date with the latest changes in composer.json. You may be getting outdated dependencies. It is recommended that you run `composer update` or `composer update <package name>`.</warning>")
+		i.notify(ui.Quiet, ui.Warning("<warning>Warning: The lock file is not up to date with the latest changes in composer.json. You may be getting outdated dependencies. It is recommended that you run `composer update` or `composer update <package name>`.</warning>",
+			"composer.lock is out of date", "composer.json changed after the lock was written, so this install may use old versions.").
+			WithTry("pico update", ui.Escape("pico update <package>")))
 	}
 	missing, err := i.Locker.MissingRequirementInfo(i.Root, i.DevMode)
 	if err != nil {
@@ -748,9 +782,7 @@ func (i *Installer) verifyLock(lockedRepo *repository.Lock) (int, error) {
 	transaction, err := NewSolver(policy, pool, i.IO).Solve(request, i.PlatformFilter)
 	if problems, ok := errors.AsType[*SolverProblemsError](err); ok {
 		message := "Your lock file does not contain a compatible set of packages. Please run composer update."
-		pretty := problems.PrettyString(i.problemContext(set, request, pool), false)
-		i.write(ui.Quiet, "<error>"+message+"</error>")
-		i.write(ui.Normal, pretty)
+		pretty := i.showProblems(problems, i.problemContext(set, request, pool), false, message)
 		i.githubActionError(message + "\n" + pretty)
 		return ErrorDependencyResolutionFailed, nil
 	}
@@ -758,7 +790,8 @@ func (i *Installer) verifyLock(lockedRepo *repository.Lock) (int, error) {
 		return 0, err
 	}
 	if len(transaction.Operations()) > 0 {
-		i.write(ui.Quiet, "<error>Your lock file cannot be installed on this system without changes. Please run composer update.</error>")
+		i.notify(ui.Quiet, ui.Failure("<error>Your lock file cannot be installed on this system without changes. Please run composer update.</error>",
+			"composer.lock doesn't fit this system", "Installing it would need different versions than the lock lists.").WithTry("pico update"))
 		return ErrorLockFileInvalid, nil
 	}
 	return 0, nil

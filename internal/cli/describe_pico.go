@@ -59,7 +59,7 @@ func (d describer) program() string {
 }
 
 func (d describer) panelWidth() int {
-	return min(d.app.width-1, maxPanelWidth)
+	return min(d.app.width-1-len(ui.Indent), maxPanelWidth)
 }
 
 func (d describer) panel(p *page, title string, lines []string) {
@@ -120,7 +120,7 @@ func (d describer) applicationPico(options describeOptions) error {
 	p := d.newPage()
 	version := strings.TrimSpace(d.app.version + " " + d.app.date)
 	p.add("")
-	p.add("  <pico-title> " + d.app.name + " </pico-title> <pico-muted>" + ui.Escape(version) + "</pico-muted>   " + tagline)
+	p.add(ui.Header(d.app.name, "", version) + "   " + tagline)
 	p.add("")
 	p.add("  <pico-heading>Usage</pico-heading>  " + d.program() + " <pico-name>\\<command></pico-name> <pico-muted>[options] [arguments]</pico-muted>")
 	p.add("")
@@ -157,7 +157,7 @@ func (d describer) commandPico(command *Command) {
 	p := d.newPage()
 	inner := d.panelWidth() - 4
 	p.add("")
-	p.add("  <pico-title> " + d.program() + " " + command.Name + " </pico-title>")
+	p.add(ui.Header(d.program(), command.Name, ""))
 	if command.Description != "" {
 		p.add("")
 		for _, line := range wrap(ui.Format(command.Description, p.decorated), d.panelWidth()-2) {

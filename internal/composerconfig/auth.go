@@ -26,12 +26,18 @@ func LoadAuthentications(config *Config, out Output) (Authentications, error) {
 			out.WriteErrorAt(v, message)
 		}
 	}
+	notify := func(n ui.Notice) {
+		if out != nil {
+			ui.Report(out, ui.Normal, n)
+		}
+	}
 	set := func(host, username string, password *string) {
 		if current, ok := auths[host]; ok {
 			if current.Username == username && equalPointers(current.Password, password) {
 				return
 			}
-			write(ui.Normal, "<warning>Warning: You should avoid overwriting already defined auth settings for "+host+".</warning>")
+			notify(ui.Warning("<warning>Warning: You should avoid overwriting already defined auth settings for "+host+".</warning>",
+				ui.Escape("Credentials for "+host+" set twice"), "The later setting replaces the earlier one."))
 		}
 		auths[host] = Credentials{Username: username, Password: password}
 	}
@@ -90,7 +96,8 @@ func LoadAuthentications(config *Config, out Output) (Authentications, error) {
 				}
 			}
 			if !options.Has("local_cert") {
-				write(ui.Normal, fmt.Sprintf("<warning>Warning: Client certificate configuration is missing key `local_cert` for %s.</warning>", host))
+				notify(ui.Warning(fmt.Sprintf("<warning>Warning: Client certificate configuration is missing key `local_cert` for %s.</warning>", host),
+					ui.Escape("Client certificate for "+host+" ignored"), "Its client-certificate setting has no local_cert."))
 				return
 			}
 			set(host, "client-certificate", ptr(phpjson.MustEncode(options, 0)))

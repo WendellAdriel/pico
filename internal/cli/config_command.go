@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -53,7 +52,7 @@ func (cmd *configCommand) initialize() error {
 	in, env := cmd.c.Input, cmd.c.Env
 	file, hasFile := in.Option("file").(string)
 	if cmd.global() && hasFile {
-		return errors.New("--file and --global can not be combined")
+		return ui.Failure("--file and --global can not be combined", "--file and --global conflict", "Pass one of them.").Err()
 	}
 	cwd := getwd(env)
 	config, err := cmd.c.App.factory(cmd.c.IO, env).CreateConfig(cwd)
@@ -83,7 +82,7 @@ func (cmd *configCommand) initialize() error {
 		}
 	}
 	if !cmd.configFile.Exists() {
-		return fmt.Errorf(`File "%s" cannot be found in the current directory`, configPath)
+		return ui.Failure(fmt.Sprintf(`File "%s" cannot be found in the current directory`, configPath), ui.Escape(strings.TrimPrefix(configPath, "./")+" not found"), "Pico looked in the current folder.").Err()
 	}
 
 	authPath := cmd.home() + "/auth.json"
@@ -188,7 +187,7 @@ func (cmd *configCommand) execute() error {
 	values, _ := in.Argument("setting-value").([]string)
 	unset := in.OptionBool("unset")
 	if len(values) > 0 && unset {
-		return errors.New("You can not combine a setting value with --unset")
+		return ui.Failure("You can not combine a setting value with --unset", "A value and --unset conflict", "Pass a value to set it, or --unset to remove it.").Err()
 	}
 	if len(values) == 0 && !unset {
 		return cmd.show(key)
@@ -291,7 +290,7 @@ func (cmd *configCommand) show(key string) error {
 		name := key[m[2]:m[3]]
 		repos, _ := repositories.(*phpjson.Array)
 		if !repos.Isset(name) {
-			return fmt.Errorf("There is no %s repository defined", name)
+			return ui.Failure(fmt.Sprintf("There is no %s repository defined", name), ui.Escape("No repository named "+name)).Err()
 		}
 		value, _ = repos.GetString(name)
 	case strings.Index(key, ".") > 0:
@@ -313,7 +312,7 @@ func (cmd *configCommand) show(key string) error {
 			}
 		}
 		if !match {
-			return errors.New(key + " is not defined.")
+			return ui.Failure(key+" is not defined.", ui.Escape(key+" isn't set")).WithTry("pico config --list").Err()
 		}
 		value = current
 	case phpjson.Path(data, "config", key) != nil:
@@ -333,7 +332,7 @@ func (cmd *configCommand) show(key string) error {
 	default:
 		fallback, ok := propertyDefault(key)
 		if !ok {
-			return errors.New(key + " is not defined")
+			return ui.Failure(key+" is not defined", ui.Escape(key+" isn't set")).WithTry("pico config --list").Err()
 		}
 		value, source = fallback, "defaults"
 	}

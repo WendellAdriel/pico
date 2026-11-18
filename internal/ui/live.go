@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"sync"
 
 	"charm.land/bubbles/v2/progress"
 	"charm.land/bubbles/v2/spinner"
@@ -19,6 +20,11 @@ type live struct {
 	stopped chan struct{}
 	// out takes the lines once the program has stopped, as it does when Ctrl-C cancels the command.
 	out io.Writer
+	// Lines wait in pending until the renderer has drawn: before its first frame it sizes the screen to
+	// the whole terminal, and a printed line lands at the top, pushing what was there off the bottom.
+	mu      sync.Mutex
+	ready   chan struct{}
+	pending []string
 }
 
 type liveStatus struct {
@@ -37,23 +43,45 @@ func startLive(ctx context.Context, o *IO) *live {
 	if o.ASCII {
 		model.spinner.Spinner = spinner.Line
 	}
-	l := &live{stopped: make(chan struct{}), out: o.Err}
+	l := &live{stopped: make(chan struct{}), out: o.Err, ready: make(chan struct{})}
+	model.drawn = func() { close(l.ready) }
 	l.program = tea.NewProgram(model, tea.WithContext(ctx), tea.WithInput(nil), tea.WithOutput(o.Err), tea.WithoutSignalHandler())
 	go func() {
 		defer close(l.stopped)
 		_, _ = l.program.Run()
+	}()
+	go func() {
+		select {
+		case <-l.ready:
+			l.mu.Lock()
+			defer l.mu.Unlock()
+			for _, text := range l.pending {
+				l.insert(text)
+			}
+			l.pending = nil
+		case <-l.stopped:
+		}
 	}()
 	return l
 }
 
 // println prints a finished line above the status line.
 func (l *live) println(text string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
 	select {
 	case <-l.stopped:
+		l.drain()
 		write(l.out, text)
+	case <-l.ready:
+		l.insert(text)
 	default:
-		l.program.Send(tea.Println(strings.TrimSuffix(text, "\n"))())
+		l.pending = append(l.pending, text)
 	}
+}
+
+func (l *live) insert(text string) {
+	l.program.Send(tea.Println(strings.TrimSuffix(text, "\n"))())
 }
 
 func barOptions(ascii bool) []progress.Option {
@@ -72,6 +100,17 @@ func (l *live) status(s liveStatus) {
 func (l *live) stop() {
 	l.program.Send(liveQuit{})
 	<-l.stopped
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.drain()
+}
+
+// drain writes the lines still waiting once the program has stopped. The caller holds mu.
+func (l *live) drain() {
+	for _, text := range l.pending {
+		write(l.out, text)
+	}
+	l.pending = nil
 }
 
 type liveModel struct {
@@ -80,6 +119,10 @@ type liveModel struct {
 	status  liveStatus
 	width   int
 	quit    bool
+	// drawn is called on the second spinner tick. The first comes from Init at once, the second a
+	// spinner frame later, after the renderer has drawn.
+	drawn func()
+	ticks int
 }
 
 func (m liveModel) Init() tea.Cmd {
@@ -96,6 +139,9 @@ func (m liveModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.quit = true
 		return m, tea.Quit
 	case spinner.TickMsg:
+		if m.ticks++; m.ticks == 2 {
+			m.drawn()
+		}
 		var cmd tea.Cmd
 		m.spinner, cmd = m.spinner.Update(msg)
 		return m, cmd

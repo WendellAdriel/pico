@@ -7,18 +7,36 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/WendellAdriel/pico/internal/ui"
 )
 
 // consoleError is a message shown to people exactly as Composer words it, ending punctuation included.
+// A color terminal shows Pico's title and body instead.
 type consoleError struct {
 	message string
+	title   string
+	body    []string
 }
 
 func (e *consoleError) Error() string {
 	return e.message
 }
 
-func consoleErrorf(format string, args ...any) error {
+func (e *consoleError) Card() ui.Card {
+	if e.title == "" {
+		return ui.Card{Tone: ui.ToneError, Title: "Check the command", Body: []string{ui.Escape(e.message)}}
+	}
+	return ui.Card{Tone: ui.ToneError, Title: e.title, Body: e.body}
+}
+
+// titled sets Pico's wording. Both texts are markup.
+func (e *consoleError) titled(title string, body ...string) *consoleError {
+	e.title, e.body = title, body
+	return e
+}
+
+func consoleErrorf(format string, args ...any) *consoleError {
 	return &consoleError{message: fmt.Sprintf(format, args...)}
 }
 

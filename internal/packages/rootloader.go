@@ -9,6 +9,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/ui"
 	"github.com/WendellAdriel/pico/internal/version"
 )
 
@@ -20,7 +21,7 @@ type RootLoader struct {
 	Guess func(config *phpjson.Array, dir string) (*VersionData, error)
 	Dir   string
 	// Warn shows a warning to the user. Nil drops it.
-	Warn func(message string)
+	Warn func(ui.Notice)
 	// Repositories is the configured repositories list, Config::getRepositories.
 	Repositories *phpjson.Array
 }
@@ -53,7 +54,8 @@ func (r RootLoader) Load(config *phpjson.Array) (Interface, error) {
 		}
 		if !config.Isset("version") {
 			if r.Warn != nil && name != "__root__" && get(config, "type") != "project" {
-				r.Warn(fmt.Sprintf("Composer could not detect the root package (%s) version, defaulting to '1.0.0'. See https://getcomposer.org/root-version", name))
+				r.Warn(ui.Warning(fmt.Sprintf("<warning>Composer could not detect the root package (%s) version, defaulting to '1.0.0'. See https://getcomposer.org/root-version</warning>", name),
+					ui.Escape(name+" has no version"), "Pico uses 1.0.0. Set a version in composer.json or COMPOSER_ROOT_VERSION to choose one."))
 			}
 			config.SetString("version", "1.0.0")
 			autoVersioned = true

@@ -644,3 +644,64 @@ func TestInstallSummaryCountsPackagesFromTheStore(t *testing.T) {
 		t.Errorf("install from the store:\n%s", again)
 	}
 }
+
+func TestUpdateDrawsSolverProblemsOnlyOnAColorTerminal(t *testing.T) {
+	dir := installProject(t, map[string]any{"require": map[string]any{"acme/lib": "^9.0"}}, "library")
+	update := func(options ...runOption) string {
+		t.Helper()
+		r := runApp(t, []string{"update"}, append([]runOption{inDir(dir)}, options...)...)
+		if r.code != 2 {
+			t.Fatalf("code %d\n%s", r.code, r.stderr)
+		}
+		return r.stderr
+	}
+	drawn := nonBlankLines(ansi.Strip(update(withTerminals(), withEnv("TERM", "xterm-256color"))))
+	for _, want := range []string{"╭─ ✗ Pico can't find versions that work together", "│ • composer.json requires acme/lib ^9.0, but", "│ Try"} {
+		if !strings.Contains(drawn, want) {
+			t.Errorf("terminal lacks %q:\n%s", want, drawn)
+		}
+	}
+	if piped := update(); !strings.Contains(piped, "Your requirements could not be resolved to an installable set of packages.\n\n  Problem 1\n    - Root composer.json requires acme/lib ^9.0") {
+		t.Errorf("piped update must print Composer's lines:\n%s", piped)
+	}
+}
+
+// A root requirement that blocks a dependency gets a Try with a constraint that fits.
+func TestSolverCardSuggestsAConstraintThatFits(t *testing.T) {
+	pkg := func(name, version string, require map[string]any) map[string]any {
+		p := map[string]any{"name": name, "version": version, "dist": map[string]any{"type": "zip", "url": "dist/lib.zip"}}
+		if require != nil {
+			p["require"] = require
+		}
+		return p
+	}
+	dir := installProject(t, map[string]any{
+		"repositories": []any{map[string]any{"packagist.org": false}, map[string]any{"type": "package", "package": []any{
+			pkg("acme/lib", "1.0.0", map[string]any{"acme/dep": "^2.0"}),
+			pkg("acme/dep", "1.0.0", nil),
+			pkg("acme/dep", "2.0.0", nil),
+		}}},
+		"require": map[string]any{"acme/lib": "^1.0", "acme/dep": "^1.0"},
+	}, "library")
+	r := runApp(t, []string{"update"}, inDir(dir), withTerminals(), withEnv("TERM", "xterm-256color"))
+	drawn := nonBlankLines(ansi.Strip(r.stderr))
+	for _, want := range []string{
+		"• acme/lib 1.0.0 needs acme/dep ^2.0, but acme/dep[2.0.0] doesn't fit",
+		"› pico require acme/dep:^2.0 if that version suits you",
+	} {
+		if !strings.Contains(drawn, want) {
+			t.Errorf("terminal lacks %q:\n%s", want, drawn)
+		}
+	}
+}
+
+// nonBlankLines drops the blank lines and carriage returns a live view leaves in a test buffer.
+func nonBlankLines(text string) string {
+	var lines []string
+	for line := range strings.SplitSeq(strings.ReplaceAll(text, "\r", ""), "\n") {
+		if strings.TrimSpace(line) != "" {
+			lines = append(lines, line)
+		}
+	}
+	return strings.Join(lines, "\n")
+}

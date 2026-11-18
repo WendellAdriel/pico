@@ -55,7 +55,7 @@ func FindHeader(headers []string, name string) (string, bool) {
 func (r *Response) DecodeJSON() (any, error) {
 	data, err := jsonfile.ParseJSON(string(r.Body), r.URL)
 	if parsing := (*jsonfile.ParsingError)(nil); errors.As(err, &parsing) {
-		return nil, &jsonfile.ParsingError{Message: `"` + Sanitize(r.URL) + `" does not contain valid JSON`}
+		return nil, &jsonfile.ParsingError{Message: `"` + Sanitize(r.URL) + `" does not contain valid JSON`, File: Sanitize(r.URL)}
 	}
 	return data, err
 }

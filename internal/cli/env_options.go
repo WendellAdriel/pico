@@ -1,6 +1,10 @@
 package cli
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/WendellAdriel/pico/internal/ui"
+)
 
 // envOptions are the environment variables BaseCommand::initialize turns into options a command has.
 var envOptions = []struct {
@@ -36,13 +40,15 @@ func applyEnvOptions(c *Context) {
 	if in.hasOption("ignore-platform-reqs") && !in.OptionBool("ignore-platform-reqs") {
 		if value, _ := getenv("COMPOSER_IGNORE_PLATFORM_REQS"); phpTruthy(value) {
 			in.setOption("ignore-platform-reqs", true)
-			c.IO.WriteError("<warning>COMPOSER_IGNORE_PLATFORM_REQS is set. You may experience unexpected errors.</warning>")
+			c.IO.Notify(ui.Normal, ui.Warning("<warning>COMPOSER_IGNORE_PLATFORM_REQS is set. You may experience unexpected errors.</warning>",
+				"Platform checks are off", "COMPOSER_IGNORE_PLATFORM_REQS is set, so packages may need PHP or extensions you don't have."))
 		}
 	}
 	if in.hasOption("ignore-platform-req") && (!in.hasOption("ignore-platform-reqs") || !in.OptionBool("ignore-platform-reqs")) {
 		if value, ok := getenv("COMPOSER_IGNORE_PLATFORM_REQ"); ok && value != "" && len(inputList(in.Option("ignore-platform-req"))) == 0 {
 			in.setOption("ignore-platform-req", strings.Split(value, ","))
-			c.IO.WriteError("<warning>COMPOSER_IGNORE_PLATFORM_REQ is set to ignore " + value + ". You may experience unexpected errors.</warning>")
+			c.IO.Notify(ui.Normal, ui.Warning("<warning>COMPOSER_IGNORE_PLATFORM_REQ is set to ignore "+value+". You may experience unexpected errors.</warning>",
+				"Some platform checks are off", ui.Escape("COMPOSER_IGNORE_PLATFORM_REQ skips "+value+", so packages may need what you don't have.")))
 		}
 	}
 }

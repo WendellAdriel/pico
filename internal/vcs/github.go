@@ -347,7 +347,8 @@ func (d *GitHubDriver) parseFunding(funding string) *phpjson.Array {
 		case bareDomain.MatchString(url):
 			item.SetString("url", "https://"+url)
 		default:
-			d.env.IO.WriteErrorAt(ui.Normal, "<warning>Funding URL "+url+" not in a supported format.</warning>")
+			ui.Report(d.env.IO, ui.Normal, ui.Warning("<warning>Funding URL "+url+" not in a supported format.</warning>",
+				"Funding link skipped", ui.Escape(url+" is not a GitHub funding format Pico knows.")))
 			result.Delete(k)
 		}
 	}
@@ -631,15 +632,18 @@ func (d *GitHubDriver) fetchRootIdentifier(ctx context.Context) error {
 
 func (d *GitHubDriver) writeRateLimitError(failure *transport.TransportError) {
 	if !d.env.auth().Has(d.originURL) {
-		d.env.IO.WriteErrorAt(ui.Normal, "<error>GitHub API limit exhausted. Failed to get metadata for the "+transport.Sanitize(d.url)+
-			" repository, try running in interactive mode so that you can enter your GitHub credentials to increase the API limit</error>")
+		ui.Report(d.env.IO, ui.Normal, ui.Failure("<error>GitHub API limit exhausted. Failed to get metadata for the "+transport.Sanitize(d.url)+
+			" repository, try running in interactive mode so that you can enter your GitHub credentials to increase the API limit</error>",
+			"GitHub API limit reached", ui.Escape("Pico can't read "+transport.Sanitize(d.url)+"."),
+			"A GitHub token raises the limit. Run the command again in an interactive terminal to enter one."))
 		return
 	}
 	limit, reset := transport.RateLimit(failure.Headers)
 	if _, err := strconv.Atoi(limit); err != nil {
 		limit = "0"
 	}
-	d.env.IO.WriteErrorAt(ui.Normal, "<error>GitHub API limit ("+limit+" calls/hr) is exhausted. You are already authorized so you have to wait until "+reset+" before doing more requests</error>")
+	ui.Report(d.env.IO, ui.Normal, ui.Failure("<error>GitHub API limit ("+limit+" calls/hr) is exhausted. You are already authorized so you have to wait until "+reset+" before doing more requests</error>",
+		"GitHub API limit reached", ui.Escape("Your token allows "+limit+" calls an hour. The limit resets at "+reset+".")))
 }
 
 // attemptCloneFallback reads a repository the API hid, possibly as private, by cloning it over ssh.
@@ -650,7 +654,8 @@ func (d *GitHubDriver) attemptCloneFallback(ctx context.Context) error {
 	d.isPrivate = true
 	if err := d.setupGitDriver(ctx, d.sshURL()); err != nil {
 		d.gitDriver = nil
-		d.env.IO.WriteErrorAt(ui.Normal, "<error>Failed to clone the "+d.sshURL()+" repository, try running in interactive mode so that you can enter your GitHub credentials</error>")
+		ui.Report(d.env.IO, ui.Normal, ui.Failure("<error>Failed to clone the "+d.sshURL()+" repository, try running in interactive mode so that you can enter your GitHub credentials</error>",
+			"Can't clone "+ui.Escape(d.sshURL()), "Pico needs your GitHub credentials to read it. Run the command again in an interactive terminal to enter them."))
 		return err
 	}
 	return nil

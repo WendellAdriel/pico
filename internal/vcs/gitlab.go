@@ -421,7 +421,8 @@ func (d *GitLabDriver) attemptCloneFallback(ctx context.Context) error {
 	}
 	driver := NewGitDriver(ctx, d.env, phpjson.Pair("url", url))
 	if err := driver.Initialize(ctx); err != nil {
-		d.env.IO.WriteErrorAt(ui.Normal, "<error>Failed to clone the "+transport.Sanitize(url)+" repository, try running in interactive mode so that you can enter your credentials</error>")
+		ui.Report(d.env.IO, ui.Normal, ui.Failure("<error>Failed to clone the "+transport.Sanitize(url)+" repository, try running in interactive mode so that you can enter your credentials</error>",
+			"Can't clone "+ui.Escape(transport.Sanitize(url)), "Pico needs your credentials to read it. Run the command again in an interactive terminal to enter them."))
 		return err
 	}
 	d.gitDriver = driver
@@ -467,7 +468,8 @@ func (d *GitLabDriver) contents(ctx context.Context, rawURL string, fetchingRepo
 			dummy := dummyResponse
 			return &dummy, nil
 		}
-		d.env.IO.WriteErrorAt(ui.Normal, "<warning>Failed to download "+d.namespace+"/"+d.repository+":"+failure.Message+"</warning>")
+		ui.Report(d.env.IO, ui.Normal, ui.Warning("<warning>Failed to download "+d.namespace+"/"+d.repository+":"+failure.Message+"</warning>",
+			"Can't read "+ui.Escape(d.namespace+"/"+d.repository), ui.Escape(failure.Message), "The repository may be private, so Pico asks for your credentials."))
 		if _, err := auth.GitLabInteractive(ctx, d.scheme, d.originURL, "Your credentials are required to fetch private repository metadata (<info>"+transport.Sanitize(d.url)+"</info>)"); err != nil {
 			return nil, err
 		}
@@ -509,7 +511,8 @@ func (d *GitLabDriver) checkProjectAccess(ctx context.Context, resp *transport.R
 			}
 		}
 		if !moreThanGuest {
-			d.env.IO.WriteErrorAt(ui.Normal, "<warning>GitLab token with Guest or Planner only access detected</warning>")
+			ui.Report(d.env.IO, ui.Normal, ui.Warning("<warning>GitLab token with Guest or Planner only access detected</warning>",
+				"GitLab token can't read code", "It has Guest or Planner access only, so Pico clones the repository instead."))
 			if err := d.attemptCloneFallback(ctx); err != nil {
 				return nil, err
 			}

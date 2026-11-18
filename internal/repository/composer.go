@@ -31,6 +31,10 @@ type SecurityError struct{ Message string }
 
 func (e *SecurityError) Error() string { return e.Message }
 
+func (e *SecurityError) Card() ui.Card {
+	return ui.Card{Tone: ui.ToneError, Title: "Repository metadata failed its check", Body: []string{ui.Escape(e.Message)}}
+}
+
 // Downloader is what a Composer repository needs from transport.Downloader.
 type Downloader interface {
 	Get(ctx context.Context, url string, opts transport.Options) (*transport.Response, error)
@@ -184,7 +188,13 @@ func (r *Composer) BaseURL() string { return r.baseURL }
 // RequiresPublishedTime is false when require-published-time is turned off for the repository.
 func (r *Composer) RequiresPublishedTime() bool { return r.requirePublishedTime }
 
-func (r *Composer) warn(message string) { r.io.WriteErrorAt(ui.Normal, message) }
+func (r *Composer) warn(n ui.Notice) { ui.Report(r.io, ui.Normal, n) }
+
+// keyMismatchNotice reports a packages key that names another package than its metadata.
+func keyMismatchNotice(composer, key, name, repository string) ui.Notice {
+	return ui.Warning(composer, "A repository lists a package under another name",
+		ui.Escape("The key '"+key+"' holds metadata for '"+name+"', in "+repository+"."))
+}
 
 func (r *Composer) hasProvidersCheck() (bool, error) {
 	if _, err := r.loadRootServerFile(nil); err != nil {
@@ -816,7 +826,7 @@ func (r *Composer) whatProvides(name string, acceptable map[string]bool, flags *
 			source = "downloaded file (" + transport.Sanitize(url) + ")"
 			if status := transport.StatusCode(err); err != nil && r.lazyURL != "" && (status == 404 || status == 499) {
 				if status == 499 {
-					r.io.WriteErrorAt(ui.Normal, "<error><warning>"+err.Error()+"</warning></error>")
+					ui.Report(r.io, ui.Normal, ui.Warning("<error><warning>"+err.Error()+"</warning></error>", "A package lookup failed", ui.Escape(err.Error())))
 				}
 				data, err = phpjson.Pair("packages", phpjson.NewArray()), nil
 				source = "not-found file (" + transport.Sanitize(url) + ")"
@@ -1438,7 +1448,8 @@ func (r *Composer) initializePartialPackages() error {
 			}
 			r.partialByName[name] = append(r.partialByName[name], v)
 			if !r.warnedPackageIndex && name != asciiLower(key.String()) {
-				r.warn(fmt.Sprintf("<warning>Warning: the packages key '%s' doesn't match the name defined in the package metadata '%s' in repository %s</warning>", key.String(), phpjson.ToString(get(v, "name")), r.baseURL))
+				r.warn(keyMismatchNotice(fmt.Sprintf("<warning>Warning: the packages key '%s' doesn't match the name defined in the package metadata '%s' in repository %s</warning>", key.String(), phpjson.ToString(get(v, "name")), r.baseURL),
+					key.String(), phpjson.ToString(get(v, "name")), r.baseURL))
 				r.warnedPackageIndex = true
 			}
 		}
@@ -1519,7 +1530,8 @@ func (r *Composer) loadIncludes(data *phpjson.Array) ([]*phpjson.Array, error) {
 				name := phpjson.ToString(get(v, "name"))
 				if !r.warnedPackageIndex && asciiLower(key.String()) != asciiLower(name) {
 					r.warnedPackageIndex = true
-					r.warn(fmt.Sprintf("<warning>Warning: the packages key '%s' doesn't match the name defined in the package metadata '%s' in repository %s</warning>", key.String(), name, r.baseURL))
+					r.warn(keyMismatchNotice(fmt.Sprintf("<warning>Warning: the packages key '%s' doesn't match the name defined in the package metadata '%s' in repository %s</warning>", key.String(), name, r.baseURL),
+						key.String(), name, r.baseURL))
 				}
 			}
 		}
@@ -1661,7 +1673,8 @@ func (r *Composer) markDegraded(err error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if !r.degradedMode {
-		r.warn("<warning>" + transport.Sanitize(r.url) + " could not be fully loaded (" + err.Error() + "), package information was loaded from the local cache and may be out of date</warning>")
+		r.warn(ui.Warning("<warning>"+transport.Sanitize(r.url)+" could not be fully loaded ("+err.Error()+"), package information was loaded from the local cache and may be out of date</warning>",
+			ui.Escape(transport.Sanitize(r.url)+" didn't fully load"), "Pico used cached package data, which may be out of date.", ui.Escape(err.Error())))
 	}
 	r.degradedMode = true
 }

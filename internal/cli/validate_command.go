@@ -35,11 +35,13 @@ func runValidate(c *Context) error {
 		}
 	}
 	if !fsutil.Exists(file) {
-		io.WriteError("<error>" + file + " not found.</error>")
+		io.Notify(ui.Normal, ui.Failure("<error>"+file+" not found.</error>",
+			ui.Escape(file+" doesn't exist"), "Run validate in the project's folder, or pass the file's path."))
 		return &ExitError{Code: validateFileMissing}
 	}
 	if !fsutil.IsReadable(file) {
-		io.WriteError("<error>" + file + " is not readable.</error>")
+		io.Notify(ui.Normal, ui.Failure("<error>"+file+" is not readable.</error>",
+			"Can't read "+ui.Escape(file), "Check the file's permissions."))
 		return &ExitError{Code: validateFileMissing}
 	}
 
@@ -169,7 +171,8 @@ func newValidationReport(r configvalidator.Result, checkPublish, checkLock bool,
 func (report validationReport) print(io *ui.IO, name string) {
 	switch report.status {
 	case validationInvalid:
-		io.WriteError("<error>" + name + " is invalid, the following errors/warnings were found:</error>")
+		io.Notify(ui.Normal, ui.Failure("<error>"+name+" is invalid, the following errors/warnings were found:</error>",
+			ui.Escape(name+" is invalid"), "The problems are listed below."))
 	case validationNotPublishable:
 		io.WriteError("<info>" + name + " is valid for simple usage with Composer but has</info>")
 		io.WriteError("<info>strict errors that make it unable to be published as a package</info>")
@@ -181,7 +184,8 @@ func (report validationReport) print(io *ui.IO, name string) {
 		io.Write("<info>" + name + " is valid</info>")
 	}
 	if report.printURL {
-		io.WriteError("<warning>See https://getcomposer.org/doc/04-schema.md for details on the schema</warning>")
+		io.Notify(ui.Normal, ui.Note("<warning>See https://getcomposer.org/doc/04-schema.md for details on the schema</warning>",
+			"Schema reference", "https://getcomposer.org/doc/04-schema.md"))
 	}
 	for _, side := range []struct {
 		style  string
@@ -255,7 +259,7 @@ func (report validationReport) draw(io *ui.IO, name string) {
 	for _, line := range rendered {
 		panelWidth = max(panelWidth, ansi.StringWidth(line)+4)
 	}
-	io.WriteRaw("\n" + indentLines(ui.Panel(strings.TrimPrefix(name, "./"), rendered, min(panelWidth, width-2), io.ASCII, true), " ") + "\n")
+	io.WriteRaw("\n" + ui.Panel(strings.TrimPrefix(name, "./"), rendered, min(panelWidth, width-len(ui.Indent)), io.ASCII, true) + "\n")
 }
 
 // reworded applies Pico's wording, which stderr lines get on their way out, to a line printed raw.

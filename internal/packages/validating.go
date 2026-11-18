@@ -9,6 +9,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/phpfilter"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/phpurl"
+	"github.com/WendellAdriel/pico/internal/ui"
 	"github.com/WendellAdriel/pico/internal/version"
 )
 
@@ -29,6 +30,14 @@ const (
 type InvalidPackageError struct {
 	Errors, Warnings []string
 	Data             *phpjson.Array
+}
+
+func (e *InvalidPackageError) Card() ui.Card {
+	card := ui.Card{Tone: ui.ToneError, Title: "Invalid package data"}
+	for _, problem := range append(slices.Clone(e.Errors), e.Warnings...) {
+		card.Body = append(card.Body, ui.Escape("• "+problem))
+	}
+	return card
 }
 
 func (e *InvalidPackageError) Error() string {

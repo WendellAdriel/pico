@@ -40,7 +40,16 @@ type Installer struct {
 	VendorDir string
 }
 
-func (i *Installer) warn(message string) { i.IO.WriteError(message) }
+// skipped reports a bin left out for reason, in Composer's tagged line.
+func (i *Installer) skipped(bin string, pkg packages.Interface, reason string) {
+	ui.Report(i.IO, ui.Normal, ui.Warning("    <warning>Skipped installation of bin "+bin+" for package "+pkg.Name()+": "+reason+"</warning>",
+		ui.Escape("Skipped "+bin+" of "+pkg.Name()), ui.Escape(strings.ToUpper(reason[:1])+reason[1:]+".")))
+}
+
+// warn reports composer's line, or Pico's card titled title with body.
+func (i *Installer) warn(composer, title, body string) {
+	ui.Report(i.IO, ui.Normal, ui.Warning(composer, ui.Escape(title), ui.Escape(body)))
+}
 
 // Install writes a proxy for each of the package's binaries and makes the binaries executable. A file
 // already in the bin directory that is not one of Pico's links is kept.
@@ -51,28 +60,27 @@ func (i *Installer) Install(pkg packages.Interface, installPath string, warnOnOv
 	}
 	fsutil.WorkaroundFilesystemIssues()
 	for _, bin := range binaries {
-		skip := "    <warning>Skipped installation of bin " + bin + " for package " + pkg.Name() + ": "
 		if !IsSafeBinPath(bin) {
-			i.warn(skip + "the bin path contains invalid characters</warning>")
+			i.skipped(bin, pkg, "the bin path contains invalid characters")
 			continue
 		}
 		binPath := installPath + "/" + bin
 		info, err := os.Stat(binPath)
 		if err != nil {
-			i.warn(skip + "file not found in package</warning>")
+			i.skipped(bin, pkg, "file not found in package")
 			continue
 		}
 		if info.IsDir() {
-			i.warn(skip + "found a directory at that path</warning>")
+			i.skipped(bin, pkg, "found a directory at that path")
 			continue
 		}
 		if !IsBinPathInsidePackage(installPath, binPath) {
-			i.warn(skip + "the bin resolves to a path outside of the package directory</warning>")
+			i.skipped(bin, pkg, "the bin resolves to a path outside of the package directory")
 			continue
 		}
 		if !fsutil.IsAbsolutePath(binPath) {
 			if binPath, err = realpath(binPath); err != nil {
-				i.warn(skip + "the bin path could not be resolved</warning>")
+				i.skipped(bin, pkg, "the bin path could not be resolved")
 				continue
 			}
 		}
@@ -83,7 +91,8 @@ func (i *Installer) Install(pkg packages.Interface, installPath string, warnOnOv
 		if fsutil.Exists(link) {
 			if !isLink(link) {
 				if warnOnOverwrite {
-					i.warn("    Skipped installation of bin " + bin + " for package " + pkg.Name() + ": name conflicts with an existing file")
+					i.warn("    Skipped installation of bin "+bin+" for package "+pkg.Name()+": name conflicts with an existing file",
+						"Skipped "+bin+" of "+pkg.Name(), "A file with that name is already in the bin folder.")
 				}
 				continue
 			}
@@ -93,7 +102,7 @@ func (i *Installer) Install(pkg packages.Interface, installPath string, warnOnOv
 				}
 			}
 		}
-		installed, err := i.installProxies(pkg, bin, binPath, link, skip)
+		installed, err := i.installProxies(pkg, bin, binPath, link)
 		if err != nil {
 			return err
 		}
@@ -107,7 +116,7 @@ func (i *Installer) Install(pkg packages.Interface, installPath string, warnOnOv
 
 // installProxies writes the bin's proxies. It reports false when the path cannot appear in a .bat proxy,
 // which skips the bin.
-func (i *Installer) installProxies(pkg packages.Interface, bin, binPath, link, skip string) (bool, error) {
+func (i *Installer) installProxies(pkg packages.Interface, bin, binPath, link string) (bool, error) {
 	compat := i.BinCompat
 	if compat == "auto" && (runtime.GOOS == "windows" || fsutil.IsWindowsSubsystemForLinux()) {
 		compat = "full"
@@ -116,7 +125,7 @@ func (i *Installer) installProxies(pkg packages.Interface, bin, binPath, link, s
 		return true, i.installUnixyProxy(binPath, link)
 	}
 	if batchUnsafe.MatchString(binPath) || batchUnsafe.MatchString(i.BinDir) {
-		i.warn(skip + "the path contains a double quote or line break, which cannot be used in a Windows bin proxy</warning>")
+		i.skipped(bin, pkg, "the path contains a double quote or line break, which cannot be used in a Windows bin proxy")
 		return false, nil
 	}
 	if !strings.HasSuffix(binPath, ".bat") {
@@ -125,7 +134,8 @@ func (i *Installer) installProxies(pkg packages.Interface, bin, binPath, link, s
 		}
 		link += ".bat"
 		if fsutil.Exists(link) {
-			i.warn("    Skipped installation of bin " + bin + ".bat proxy for package " + pkg.Name() + ": a .bat proxy was already installed")
+			i.warn("    Skipped installation of bin "+bin+".bat proxy for package "+pkg.Name()+": a .bat proxy was already installed",
+				"Skipped the "+bin+".bat proxy of "+pkg.Name(), "A .bat proxy is already installed.")
 		}
 	}
 	if fsutil.Exists(link) {
