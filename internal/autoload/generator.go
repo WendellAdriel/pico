@@ -4,16 +4,18 @@ package autoload
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/classmap"
 	"github.com/WendellAdriel/pico/internal/fsutil"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/phpruntime"
@@ -65,12 +67,18 @@ type generator struct {
 	targetDir      string
 	vendorPathCode string
 	appBaseDirCode string
+	// facts records what the dump reads from the filesystem, and outputs the digest of each file it writes.
+	facts    *classmap.Facts
+	outputs  map[string][sha256.Size]byte
+	contents map[[sha256.Size]byte]string
 }
 
 // Dump is AutoloadGenerator::dump with the "composer" target folder. It returns the class map it built.
 // Scripts are not dispatched here.
 func Dump(io Writer, local *repository.InstalledFilesystem, root packages.Interface, paths repository.InstallPaths, opts Options) (*classmap.ClassMap, error) {
-	g := &generator{io: io, platformFilter: opts.PlatformFilter, cwd: opts.Cwd}
+	messages := &recorder{Writer: io}
+	g := &generator{io: messages, platformFilter: opts.PlatformFilter, cwd: opts.Cwd, facts: opts.Cache.Facts(), outputs: map[string][sha256.Size]byte{},
+		contents: map[[sha256.Size]byte]string{}}
 	canonical, err := repository.CanonicalPackages(local)
 	if err != nil {
 		return nil, err
@@ -86,11 +94,11 @@ func Dump(io Writer, local *repository.InstalledFilesystem, root packages.Interf
 	if err := os.MkdirAll(opts.VendorDir, 0o777); err != nil { // #nosec G301 -- the umask applies.
 		return nil, err
 	}
-	if g.realCwd, err = realpath(opts.Cwd); err != nil {
+	if g.realCwd, err = g.realpath(opts.Cwd); err != nil {
 		return nil, err
 	}
 	g.basePath = fsutil.NormalizePath(g.realCwd)
-	vendorReal, err := realpath(opts.VendorDir)
+	vendorReal, err := g.realpath(opts.VendorDir)
 	if err != nil {
 		return nil, err
 	}
@@ -99,7 +107,7 @@ func Dump(io Writer, local *repository.InstalledFilesystem, root packages.Interf
 	if err := os.MkdirAll(g.targetDir, 0o777); err != nil { // #nosec G301 -- the umask applies.
 		return nil, err
 	}
-	realTarget, err := realpath(g.targetDir)
+	realTarget, err := g.realpath(g.targetDir)
 	if err != nil {
 		return nil, err
 	}
@@ -112,6 +120,17 @@ func Dump(io Writer, local *repository.InstalledFilesystem, root packages.Interf
 		return nil, err
 	}
 	devNames := local.DevPackageNames
+	key, err := memoKey(opts, packageMap, devNames, g.devMode, local.Content())
+	if err != nil {
+		return nil, err
+	}
+	if result, ok := opts.Cache.Reuse(key); ok {
+		// Saves the facts Reuse had to check by content with their new states, so the next run only stats them.
+		if err := opts.Cache.Save(); err != nil {
+			return nil, err
+		}
+		return replay(io, result), nil
+	}
 	parsed := g.parseAutoloads(packageMap, !g.devMode, devNames)
 
 	namespacesFile := g.namespaceFile("autoload_namespaces.php", parsed.psr0)
@@ -132,6 +151,11 @@ func Dump(io Writer, local *repository.InstalledFilesystem, root packages.Interf
 
 	scanner := classmap.NewGenerator([]string{"php", "inc", "hh"}, opts.Cwd)
 	scanner.Cache = opts.Cache
+	prefetch := slices.Clone(parsed.classmap)
+	if optimize {
+		prefetch = append(prefetch, g.psrDirs(parsed)...)
+	}
+	scanner.Prefetch(prefetch)
 	for _, dir := range parsed.classmap {
 		if err := scanner.ScanPaths(dir, g.exclusionRegex(dir, parsed.exclude), classmap.TypeClassmap, ""); err != nil {
 			return nil, err
@@ -155,9 +179,24 @@ func Dump(io Writer, local *repository.InstalledFilesystem, root packages.Interf
 	for _, class := range classes {
 		classPaths[class], _ = classMap.Path(class)
 	}
+	suffix := g.suffix(opts)
+	includeFiles := g.filesFile(parsed.files)
+	// The static file repeats the class map, so both are built at once.
+	type built struct {
+		code string
+		err  error
+	}
+	static := make(chan built, 1)
+	go func() {
+		maps, err := g.staticMaps(parsed, classes, classPaths, includeFiles != "")
+		if err != nil {
+			static <- built{err: err}
+			return
+		}
+		static <- built{code: g.staticFile(suffix, maps)}
+	}()
 	classmapFile := g.classmapFile(classes, classPaths)
 
-	suffix := g.suffix(opts)
 	if opts.DryRun {
 		return classMap, nil
 	}
@@ -168,23 +207,22 @@ func Dump(io Writer, local *repository.InstalledFilesystem, root packages.Interf
 		"autoload_classmap.php":   classmapFile,
 	}
 	for _, name := range []string{"autoload_namespaces.php", "autoload_psr4.php", "autoload_classmap.php"} {
-		if err := fsutil.FilePutContentsIfModified(g.targetDir+"/"+name, []byte(files[name])); err != nil {
+		if err := g.put(g.targetDir+"/"+name, files[name]); err != nil {
 			return nil, err
 		}
 	}
 	includePaths := g.includePathsFile(packageMap)
-	if err := writeOrRemove(g.targetDir+"/include_paths.php", includePaths); err != nil {
+	if err := g.putOrRemove(g.targetDir+"/include_paths.php", includePaths); err != nil {
 		return nil, err
 	}
-	includeFiles := g.filesFile(parsed.files)
-	if err := writeOrRemove(g.targetDir+"/autoload_files.php", includeFiles); err != nil {
+	if err := g.putOrRemove(g.targetDir+"/autoload_files.php", includeFiles); err != nil {
 		return nil, err
 	}
-	maps, err := g.staticMaps(parsed, classes, classPaths, includeFiles != "")
-	if err != nil {
-		return nil, err
+	staticFile := <-static
+	if staticFile.err != nil {
+		return nil, staticFile.err
 	}
-	if err := fsutil.FilePutContentsIfModified(g.targetDir+"/autoload_static.php", []byte(g.staticFile(suffix, maps))); err != nil {
+	if err := g.put(g.targetDir+"/autoload_static.php", staticFile.code); err != nil {
 		return nil, err
 	}
 
@@ -194,11 +232,11 @@ func Dump(io Writer, local *repository.InstalledFilesystem, root packages.Interf
 		platformCheck = g.platformCheck(packageMap, opts.PlatformCheck == true, devNames)
 		checkPlatform = platformCheck != ""
 	}
-	if err := writeOrRemove(g.targetDir+"/platform_check.php", platformCheck); err != nil {
+	if err := g.putOrRemove(g.targetDir+"/platform_check.php", platformCheck); err != nil {
 		return nil, err
 	}
 
-	if err := fsutil.FilePutContentsIfModified(g.vendorPath+"/autoload.php", []byte(autoloadFile(vendorPathToTargetDirCode, suffix))); err != nil {
+	if err := g.put(g.vendorPath+"/autoload.php", autoloadFile(vendorPathToTargetDirCode, suffix)); err != nil {
 		return nil, err
 	}
 	prepend := "true"
@@ -211,16 +249,18 @@ func Dump(io Writer, local *repository.InstalledFilesystem, root packages.Interf
 	if opts.Apcu {
 		real.apcuPrefix = apcuPrefix(opts.ApcuPrefix)
 	}
-	if err := fsutil.FilePutContentsIfModified(g.targetDir+"/autoload_real.php", []byte(autoloadRealFile(real))); err != nil {
+	if err := g.put(g.targetDir+"/autoload_real.php", autoloadRealFile(real)); err != nil {
 		return nil, err
 	}
-	if err := fsutil.FilePutContentsIfModified(g.targetDir+"/ClassLoader.php", phpruntime.ClassLoader); err != nil {
+	if err := g.put(g.targetDir+"/ClassLoader.php", string(phpruntime.ClassLoader)); err != nil {
 		return nil, err
 	}
-	if err := fsutil.FilePutContentsIfModified(g.targetDir+"/LICENSE", phpruntime.License); err != nil {
+	if err := g.put(g.targetDir+"/LICENSE", string(phpruntime.License)); err != nil {
 		return nil, err
 	}
 	if opts.Cache != nil {
+		opts.Cache.Remember(&classmap.Result{Key: key, Outputs: g.outputs, Contents: g.contents, Messages: messages.messages, Violations: classMap.PsrViolations(),
+			Classes: classMap.Count(), Ambiguous: opts.StrictAmbiguous && classMap.HasAmbiguities(false)})
 		if err := opts.Cache.Save(); err != nil {
 			return nil, err
 		}
@@ -247,6 +287,20 @@ func buildPackageMap(root packages.Interface, canonical []packages.Interface, pa
 	return packageMap, nil
 }
 
+// psrDirs lists the PSR-4 and PSR-0 folders scanPsr scans.
+func (g *generator) psrDirs(parsed autoloads) []string {
+	var dirs []string
+	for _, maps := range []*phpjson.Array{parsed.psr4, parsed.psr0} {
+		for _, key := range maps.Keys() {
+			value, _ := maps.Get(key)
+			for _, dir := range stringList(value) {
+				dirs = append(dirs, g.absolute(dir))
+			}
+		}
+	}
+	return dirs
+}
+
 // scanPsr adds the classes under the PSR-4 and PSR-0 folders, longest namespace first.
 func (g *generator) scanPsr(scanner *classmap.Generator, parsed autoloads) error {
 	type group struct {
@@ -271,7 +325,7 @@ func (g *generator) scanPsr(scanner *classmap.Generator, parsed autoloads) error
 		for _, grp := range value.([]group) {
 			for _, dir := range grp.paths {
 				dir = g.absolute(dir)
-				if !fsutil.IsDir(dir) {
+				if !g.facts.IsDir(dir) {
 					continue
 				}
 				if err := scanner.ScanPaths(dir, g.exclusionRegex(dir, parsed.exclude), grp.kind, key.String()); err != nil {
@@ -305,8 +359,8 @@ func (g *generator) warnAmbiguous(classMap *classmap.ClassMap, filter bool) {
 	}
 }
 
-var suffixInAutoload = regexp.MustCompile(`ComposerAutoloaderInit([^:\s]+)::`)
-var hexHash = regexp.MustCompile(`^[a-f0-9]+$`)
+var suffixInAutoload = lazyregexp.New(`ComposerAutoloaderInit([^:\s]+)::`)
+var hexHash = lazyregexp.New(`^[a-f0-9]+$`)
 
 // suffix picks the autoloader class suffix, keeping the current one when nothing sets it.
 func (g *generator) suffix(opts Options) string {
@@ -429,24 +483,14 @@ func (g *generator) evaluate(path string) string {
 	} else {
 		code, value = rel, rel
 	}
-	if pharPath.MatchString(code) {
+	if isPharPath(code) {
 		return "phar://" + value
 	}
 	return value
 }
 
-func writeOrRemove(path, content string) error {
-	if content != "" {
-		return fsutil.FilePutContentsIfModified(path, []byte(content))
-	}
-	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-		return err
-	}
-	return nil
-}
-
-func realpath(path string) (string, error) {
-	resolved, ok := fsutil.Realpath(path)
+func (g *generator) realpath(path string) (string, error) {
+	resolved, ok := g.facts.Realpath(path)
 	if !ok {
 		return "", fmt.Errorf("realpath of %s failed", filepath.ToSlash(path))
 	}

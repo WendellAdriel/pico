@@ -1,17 +1,18 @@
 package classmap
 
 import (
-	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 )
 
 // duplicatesFilter is ClassMap::DEFAULT_DUPLICATES_FILTER: paths whose duplicates are not worth a warning.
 // The cases are spelled out because Go's (?i) also folds "ſ" and the Kelvin sign, which PCRE does not.
-var duplicatesFilter = regexp.MustCompile(`(?:^|/)([Tt][Ee][Ss][Tt]|[Ff][Ii][Xx][Tt][Uu][Rr][Ee]|[Ee][Xx][Aa][Mm][Pp][Ll][Ee]|[Ss][Tt][Uu][Bb])[Ss]?/`)
+var duplicatesFilter = lazyregexp.New(`(?:^|/)([Tt][Ee][Ss][Tt]|[Ff][Ii][Xx][Tt][Uu][Rr][Ee]|[Ee][Xx][Aa][Mm][Pp][Ll][Ee]|[Ss][Tt][Uu][Bb])[Ss]?/`)
 
 // rootPrefix matches a scheme or drive prefix such as "phar://", "vfs://c:" or "c:".
-var rootPrefix = regexp.MustCompile(`^(?:[0-9A-Za-z]{2,}:(?://(?:[A-Za-z]:)?)?|[A-Za-z]:)`)
+var rootPrefix = lazyregexp.New(`^(?:[0-9A-Za-z]{2,}:(?://(?:[A-Za-z]:)?)?|[A-Za-z]:)`)
 
 // ClassMap is class-map-generator's ClassMap: classes and the files declaring them, in the order found,
 // with the duplicates and PSR violations the scan ran into.
@@ -21,6 +22,8 @@ type ClassMap struct {
 	ambiguous ordered[[]string]
 	// violations are the PSR warnings per file, keyed by its path with forward slashes.
 	violations ordered[[]string]
+	// replayed holds what a reused dump recorded, in place of the classes it did not scan again.
+	replayed *Result
 }
 
 // NewClassMap returns an empty class map.
@@ -231,4 +234,31 @@ func (o *ordered[V]) remove(key string) {
 	}
 	delete(o.values, key)
 	o.keys = slices.DeleteFunc(o.keys, func(k string) bool { return k == key })
+}
+
+// Replayed is the class map a reused dump returns: its PSR warnings, class count and ambiguity.
+func Replayed(result *Result) *ClassMap {
+	m := NewClassMap()
+	for _, warning := range result.Violations {
+		m.addPsrViolation(warning, "")
+	}
+	m.replayed = result
+	return m
+}
+
+// Count is the number of classes, as count($classMap) is.
+func (m *ClassMap) Count() int {
+	if m.replayed != nil {
+		return m.replayed.Classes
+	}
+	return len(m.classes)
+}
+
+// HasAmbiguities reports duplicate classes or path casings. filter leaves out those in test, fixture,
+// example and stub folders. A reused dump answers for the filter its dump used.
+func (m *ClassMap) HasAmbiguities(filter bool) bool {
+	if m.replayed != nil {
+		return m.replayed.Ambiguous
+	}
+	return len(m.AmbiguousClasses(filter)) > 0 || len(m.AmbiguousFolders(filter)) > 0
 }

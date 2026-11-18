@@ -183,3 +183,22 @@ func equalGroups(a, b map[string][]string) bool {
 	}
 	return true
 }
+
+func TestCandidatePath(t *testing.T) {
+	for _, c := range []struct {
+		path, want string
+		stream     bool
+	}{
+		{"src//A.php", "/proj/src/A.php", false},
+		{"/abs//dir///A.php", "/abs/dir/A.php", false},
+		{"/abs/A.php", "/abs/A.php", false},
+		{`C:\dir\\A.php`, `C:\dir/A.php`, false},
+		{"/data/x://y.php", "/data/x://y.php", false},
+		{"phar://x.phar//src/A.php", "phar://x.phar/src/A.php", true},
+	} {
+		got, stream := candidatePath(c.path, "/proj")
+		if got != c.want || stream != c.stream {
+			t.Errorf("candidatePath(%q) = %q, %v; want %q, %v", c.path, got, stream, c.want, c.stream)
+		}
+	}
+}

@@ -2,15 +2,15 @@ package autoload
 
 import (
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/fsutil"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 )
 
-var pharPath = regexp.MustCompile(`\.phar([\\/]|$)`)
+var pharPath = lazyregexp.New(`\.phar([\\/]|$)`)
 
 // pathCode is getPathCode: PHP code for path, relative to $vendorDir or $baseDir when it can be.
 func (g *generator) pathCode(path string) string {
@@ -29,7 +29,7 @@ func (g *generator) pathCode(path string) string {
 			path = "/" + path
 		}
 	}
-	if pharPath.MatchString(path) {
+	if isPharPath(path) {
 		baseDir = "'phar://' . " + baseDir
 	}
 	return baseDir + phpjson.VarExport(path, "")
@@ -343,4 +343,9 @@ func indentStatic(value string) string {
 type staticMap struct {
 	name  string
 	value *phpjson.Array
+}
+
+// isPharPath is pharPath.MatchString, which almost no path needs the regexp for.
+func isPharPath(path string) bool {
+	return strings.Contains(path, ".phar") && pharPath.MatchString(path)
 }

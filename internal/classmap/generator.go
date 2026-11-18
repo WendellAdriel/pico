@@ -9,26 +9,94 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/WendellAdriel/pico/internal/fsutil"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 )
 
 // vcsDirectories are the folders Symfony Finder skips by default.
 var vcsDirectories = []string{".svn", "_svn", "CVS", "_darcs", ".arch-params", ".monotone", ".bzr", ".git", ".hg"}
 
 // streamWrapper matches the PHP stream wrapper prefixes a CLI build registers.
-var streamWrapper = regexp.MustCompile(`^(?:https|ftps|compress\.zlib|php|file|glob|data|http|ftp|phar|zip)://`)
+var streamWrapper = lazyregexp.New(`^(?:https|ftps|compress\.zlib|php|file|glob|data|http|ftp|phar|zip)://`)
 
 // Generator is class-map-generator's ClassMapGenerator with avoidDuplicateScans on: it scans files and
 // folders for classes, and skips a file it already took classes from.
 type Generator struct {
 	extensions []string
 	cwd        string
-	scanned    map[string]bool
+	// resolvedCwd is cwd's real path, resolved once.
+	resolvedCwd string
+	scanned     map[string]bool
 	// Map collects the classes found so far.
 	Map *ClassMap
 	// Cache, when set, holds the classes of files scanned before, by content hash.
 	Cache *Cache
+	// prefetched holds the folders Prefetch walked, and classes the classes of the files it parsed.
+	prefetched map[string]walked
+	classes    map[string]parsedFile
+}
+
+type walked struct {
+	found []foundFile
+	err   error
+}
+
+type parsedFile struct {
+	classes []string
+	err     error
+}
+
+// Prefetch walks the folders among paths and parses their files in parallel, so the ScanPaths calls
+// that follow, which must run in order, find that work done.
+func (g *Generator) Prefetch(paths []string) {
+	var dirs []string
+	seen := map[string]bool{}
+	for _, path := range paths {
+		if !seen[path] && !strings.Contains(path, "*") && g.facts().IsDir(path) {
+			seen[path] = true
+			dirs = append(dirs, path)
+		}
+	}
+	results := make([]walked, len(dirs))
+	runParallel(len(dirs), func(i int) {
+		results[i].found, results[i].err = g.find(dirs[i])
+	})
+	g.prefetched = map[string]walked{}
+	cwd := g.realCwd()
+	var files []string
+	for i, dir := range dirs {
+		g.prefetched[dir] = results[i]
+		for _, f := range results[i].found {
+			if slices.Contains(g.extensions, extension(f.path)) {
+				path, _ := candidatePath(f.path, cwd)
+				files = append(files, path)
+			}
+		}
+	}
+	parsed := make([]parsedFile, len(files))
+	runParallel(len(files), func(i int) {
+		parsed[i].classes, parsed[i].err = g.findClasses(files[i])
+	})
+	g.classes = map[string]parsedFile{}
+	for i, file := range files {
+		g.classes[file] = parsed[i]
+	}
+}
+
+// runParallel calls work for each index on every CPU.
+func runParallel(n int, work func(i int)) {
+	var next atomic.Int64
+	var wg sync.WaitGroup
+	for range min(runtime.GOMAXPROCS(0), n) {
+		wg.Go(func() {
+			for i := int(next.Add(1)) - 1; i < n; i = int(next.Add(1)) - 1 {
+				work(i)
+			}
+		})
+	}
+	wg.Wait()
 }
 
 // NewGenerator scans files with the given extensions. Relative paths resolve against cwd.
@@ -49,11 +117,16 @@ const (
 func (g *Generator) ScanPaths(path string, excluded *regexp.Regexp, autoloadType, namespace string) error {
 	var found []foundFile
 	switch {
-	case fsutil.IsFile(path):
+	case g.facts().IsFile(path):
 		found = []foundFile{{path: path}}
-	case fsutil.IsDir(path) || strings.Contains(path, "*"):
+	case g.facts().IsDir(path) || strings.Contains(path, "*"):
 		var err error
-		if found, err = g.find(path); err != nil {
+		if prefetched, ok := g.prefetched[path]; ok {
+			found, err = prefetched.found, prefetched.err
+		} else {
+			found, err = g.find(path)
+		}
+		if err != nil {
 			return err
 		}
 	default:
@@ -111,19 +184,13 @@ func (g *Generator) candidates(found []foundFile, excluded *regexp.Regexp) ([]ca
 		if !slices.Contains(g.extensions, extension(file.path)) {
 			continue
 		}
-		filePath := file.path
-		isStream := streamWrapper.MatchString(filePath)
-		if !isAbsolutePath(filePath) && !isStream {
-			filePath = fsutil.NormalizePath(cwd + "/" + filePath)
-		} else {
-			filePath = collapseSlashes(filePath)
-		}
+		filePath, isStream := candidatePath(file.path, cwd)
 		realPath := file.real
 		switch {
 		case isStream:
 			realPath = filePath
 		case realPath == "":
-			resolved, ok := fsutil.Realpath(filePath)
+			resolved, ok := g.facts().Realpath(filePath)
 			if !ok {
 				return nil, fmt.Errorf("realpath of %s failed to resolve, got false", filePath)
 			}
@@ -133,6 +200,15 @@ func (g *Generator) candidates(found []foundFile, excluded *regexp.Regexp) ([]ca
 		files = append(files, candidate{path: filePath, real: realPath, skip: skip})
 	}
 	return files, nil
+}
+
+// candidatePath is the path scanPaths parses a found file at, and whether it is a stream URL.
+func candidatePath(path, cwd string) (string, bool) {
+	isStream := strings.Contains(path, "://") && streamWrapper.MatchString(path)
+	if !isAbsolutePath(path) && !isStream {
+		return fsutil.NormalizePath(cwd + "/" + path), false
+	}
+	return collapseSlashes(path), isStream
 }
 
 // parse finds the classes of the files not skipped or scanned before, in parallel.
@@ -147,13 +223,21 @@ func (g *Generator) parse(files []candidate) {
 		})
 	}
 	for i := range files {
-		if !files[i].skip && !g.scanned[files[i].real] {
-			work <- i
+		if files[i].skip || g.scanned[files[i].real] {
+			continue
 		}
+		if parsed, ok := g.classes[files[i].path]; ok {
+			files[i].classes, files[i].err = parsed.classes, parsed.err
+			continue
+		}
+		work <- i
 	}
 	close(work)
 	wg.Wait()
 }
+
+// facts records the scan's filesystem reads when a cache keeps them.
+func (g *Generator) facts() *Facts { return g.Cache.Facts() }
 
 func (g *Generator) findClasses(path string) ([]string, error) {
 	if g.Cache == nil {
@@ -218,10 +302,13 @@ func shorten(path, cwd string) string {
 }
 
 func (g *Generator) realCwd() string {
-	if real, ok := fsutil.Realpath(g.cwd); ok {
-		return real
+	if g.resolvedCwd == "" {
+		g.resolvedCwd = g.cwd
+		if real, ok := g.facts().Realpath(g.cwd); ok {
+			g.resolvedCwd = real
+		}
 	}
-	return g.cwd
+	return g.resolvedCwd
 }
 
 // foundFile is a file the finder listed, with its real path when the walk could derive it.
@@ -231,10 +318,10 @@ type foundFile struct{ path, real string }
 // directory order, depth first, without VCS folders and dot files.
 func (g *Generator) find(path string) ([]foundFile, error) {
 	var roots []string
-	if fsutil.IsDir(path) {
+	if g.facts().IsDir(path) {
 		roots = []string{normalizeDir(path)}
 	} else {
-		matches := fsutil.GlobDirs(path)
+		matches := g.facts().GlobDirs(path)
 		if len(matches) == 0 {
 			return nil, fmt.Errorf("The \"%s\" directory does not exist.", path)
 		}
@@ -249,7 +336,7 @@ func (g *Generator) find(path string) ([]foundFile, error) {
 		if base != "/" && !strings.HasSuffix(base, string(filepath.Separator)) && !strings.HasSuffix(base, "/") {
 			base += string(filepath.Separator)
 		}
-		real, _ := fsutil.Realpath(root)
+		real, _ := g.facts().Realpath(root)
 		if err := g.walk(base, "", real, &files); err != nil {
 			return nil, err
 		}
@@ -260,6 +347,8 @@ func (g *Generator) find(path string) ([]foundFile, error) {
 // walk lists the files under base+sub. real is that folder's real path, or "" when unknown; entries
 // that are not symlinks extend it without a system call.
 func (g *Generator) walk(base, sub, real string, files *[]foundFile) error {
+	// The folder's own state shows files added, removed or renamed in it.
+	_, _ = g.facts().stat(base + sub)
 	dir, err := os.Open(base + sub) // #nosec G304 -- a folder the autoload configuration names.
 	if err != nil {
 		return fmt.Errorf("RecursiveDirectoryIterator::__construct(%s): %s", base+sub, fsutil.DirectoryWarning(base+sub, err))
@@ -269,6 +358,9 @@ func (g *Generator) walk(base, sub, real string, files *[]foundFile) error {
 	if err != nil {
 		return err
 	}
+	if facts := g.facts(); facts != nil {
+		facts.content(base+sub, listingContent(entries))
+	}
 	for _, entry := range entries {
 		name := entry.Name()
 		mode := entry.Type()
@@ -277,12 +369,12 @@ func (g *Generator) walk(base, sub, real string, files *[]foundFile) error {
 			entryReal = strings.TrimSuffix(real, string(filepath.Separator)) + string(filepath.Separator) + name
 		}
 		if mode&os.ModeSymlink != 0 {
-			info, err := os.Stat(base + sub + name)
+			info, err := g.facts().stat(base + sub + name)
 			if err != nil {
 				continue
 			}
 			mode = info.Mode().Type()
-			entryReal, _ = fsutil.Realpath(base + sub + name)
+			entryReal, _ = g.facts().Realpath(base + sub + name)
 		}
 		if mode.IsDir() {
 			if slices.Contains(vcsDirectories, name) || isDotName(name) {
@@ -338,6 +430,9 @@ func isAbsolutePath(path string) bool {
 // collapseSlashes is preg_replace('{(?<![:/])[\\/]{2,}}', '/'): runs of separators become one slash,
 // unless the run follows a colon or a slash, as in "phar://".
 func collapseSlashes(path string) string {
+	if !hasSlashRun(path) {
+		return path
+	}
 	var b strings.Builder
 	for i := 0; i < len(path); {
 		if isSlash(path[i]) && (i == 0 || path[i-1] != ':' && path[i-1] != '/') {
@@ -358,3 +453,12 @@ func collapseSlashes(path string) string {
 }
 
 func isSlash(c byte) bool { return c == '/' || c == '\\' }
+
+func hasSlashRun(path string) bool {
+	for i := 1; i < len(path); i++ {
+		if isSlash(path[i]) && isSlash(path[i-1]) {
+			return true
+		}
+	}
+	return false
+}

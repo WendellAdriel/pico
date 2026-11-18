@@ -7,14 +7,15 @@ import (
 	"unicode/utf8"
 
 	"github.com/WendellAdriel/pico/internal/fsutil"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 )
 
 var (
-	slashRuns = regexp.MustCompile(`/+`)
+	slashRuns = lazyregexp.New(`/+`)
 	// leadingUpdirs matches quoted "./" and "../" segments at the start of a pattern.
-	leadingUpdirs = regexp.MustCompile(`^((?:(?:\\\.){1,2}/)+)`)
+	leadingUpdirs = lazyregexp.New(`^((?:(?:\\\.){1,2}/)+)`)
 	// literalPrefix keeps the part of a pattern before its first unescaped regex metacharacter.
-	literalPrefix = regexp.MustCompile(`^(([^.+*?\[^\]$(){}=!<>|:\\#-]+|\\[.+*?\[^\]$(){}=!<>|:#-])*).*`)
+	literalPrefix = lazyregexp.New(`^(([^.+*?\[^\]$(){}=!<>|:\\#-]+|\\[.+*?\[^\]$(){}=!<>|:#-])*).*`)
 )
 
 // pregQuote is PHP's preg_quote without a delimiter. A byte that is not valid UTF-8 becomes U+FFFD,
@@ -58,7 +59,7 @@ func (g *generator) exclusionPattern(path, installPath string) (string, string) 
 	if installPath == "" {
 		installPath = filepath.ToSlash(g.cwd)
 	}
-	resolved, ok := fsutil.Realpath(installPath + "/" + updir)
+	resolved, ok := g.facts.Realpath(installPath + "/" + updir)
 	if !ok {
 		return "", installPath
 	}
@@ -75,8 +76,8 @@ func (g *generator) exclusionRegex(dir string, excluded []string) *regexp.Regexp
 	if len(excluded) == 0 {
 		return nil
 	}
-	if fsutil.Exists(dir) {
-		real, _ := fsutil.Realpath(dir)
+	if g.facts.Exists(dir) {
+		real, _ := g.facts.Realpath(dir)
 		dirMatch := pregQuote(filepath.ToSlash(real))
 		dirMatchNormalized := pregQuote(filepath.ToSlash(g.absolute(dir)))
 		isSymlink := dirMatch != dirMatchNormalized
