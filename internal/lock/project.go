@@ -45,13 +45,15 @@ type Loaded struct {
 	ComposerLockStale bool
 	// ComposerLockMissing means composer-lock is on but composer.lock is gone, so it must be rebuilt.
 	ComposerLockMissing bool
+	// WritesComposerLock is the lock.composer-lock setting, or its default when pico.json has none.
+	WritesComposerLock bool
 }
 
 // FrozenError is a lock that a frozen install cannot use as it is.
 type FrozenError struct{ Reason string }
 
 func (e *FrozenError) Error() string {
-	return "the lock files cannot be used for a frozen install: " + e.Reason
+	return "The lock files cannot be used for a frozen install: " + e.Reason
 }
 
 // Load reads the lock files without writing anything and decides which one is current. With composer-lock
@@ -91,7 +93,7 @@ func Load(paths Paths, frozen bool) (*Loaded, error) {
 		return nil, fmt.Errorf("%s: %w", paths.PicoLock, err)
 	}
 
-	loaded := &Loaded{Source: source}
+	loaded := &Loaded{Source: source, WritesComposerLock: writesComposerLock}
 	switch source {
 	case NeedsUpdate:
 		if frozen {
@@ -101,6 +103,9 @@ func Load(paths Paths, frozen bool) (*Loaded, error) {
 	case FromComposerLock:
 		if frozen && picoData != nil {
 			return nil, &FrozenError{Reason: filepath.Base(paths.ComposerLock) + " changed after pico.lock was written"}
+		}
+		if frozen {
+			return nil, &FrozenError{Reason: "there is no " + filepath.Base(paths.PicoLock) + " yet"}
 		}
 		if err := loaded.importComposerLock(composerData, picoData); err != nil {
 			return nil, fmt.Errorf("%s: %w", paths.ComposerLock, err)
@@ -183,6 +188,15 @@ func Save(paths Paths, lock PicoLock, composerLock []byte) error {
 		if err := recordComposerLockSetting(paths.PicoJSON, composerLock != nil); err != nil {
 			return err
 		}
+	}
+	return fsutil.SafeFilePutContents(paths.PicoLock, lock.Encode(), 0o666)
+}
+
+// SavePicoLock writes pico.lock alone, keeping the composer.lock digest it already records, as an install
+// does after it imports a lock or fills in integrity values.
+func SavePicoLock(paths Paths, lock PicoLock, writesComposerLock bool) error {
+	if err := recordComposerLockSetting(paths.PicoJSON, writesComposerLock); err != nil {
+		return err
 	}
 	return fsutil.SafeFilePutContents(paths.PicoLock, lock.Encode(), 0o666)
 }

@@ -255,51 +255,17 @@ type Contents struct {
 // SetLockData builds the lock and writes it when it changed, or with write false keeps it in memory
 // only. It reports whether the lock changed.
 func (l *Locker) SetLockData(c Contents, write bool) (bool, error) {
-	aliases := phpjson.NewArray()
-	for _, alias := range c.Aliases {
-		ver := alias.Version
-		if ver == "dev-master" || ver == "dev-trunk" || ver == "dev-default" {
-			ver = version.DefaultBranchAlias
-		}
-		entry := phpjson.NewArray()
-		entry.SetString("package", alias.Package)
-		entry.SetString("version", ver)
-		entry.SetString("alias", alias.Alias)
-		entry.SetString("alias_normalized", alias.AliasNormalized)
-		aliases.Append(entry)
-	}
 	locked, err := l.lockPackages(c.Packages)
 	if err != nil {
 		return false, err
 	}
-	data := phpjson.NewArray()
-	data.SetString("_readme", phpjson.List(
-		"This file locks the dependencies of your project to a known state",
-		"Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
-		"This file is @gener"+"ated automatically",
-	))
-	data.SetString("content-hash", l.contentHash)
-	data.SetString("packages", locked)
-	data.SetString("packages-dev", nil)
-	data.SetString("aliases", aliases)
-	data.SetString("minimum-stability", c.MinimumStability)
-	data.SetString("stability-flags", orEmpty(c.StabilityFlags).Clone())
-	data.SetString("prefer-stable", c.PreferStable)
-	data.SetString("prefer-lowest", c.PreferLowest)
+	var dev *phpjson.Array
 	if c.DevPackages != nil {
-		dev, err := l.lockPackages(c.DevPackages)
-		if err != nil {
+		if dev, err = l.lockPackages(c.DevPackages); err != nil {
 			return false, err
 		}
-		data.SetString("packages-dev", dev)
 	}
-	data.SetString("platform", orEmpty(c.Platform).Clone())
-	data.SetString("platform-dev", orEmpty(c.PlatformDev).Clone())
-	if c.PlatformOverrides.Len() > 0 {
-		data.SetString("platform-overrides", c.PlatformOverrides)
-	}
-	data.SetString("plugin-api-version", PluginAPIVersion)
-	fixupJSONDataType(data)
+	data := lockData(l.contentHash, locked, dev, c)
 
 	isLocked, err := l.IsLocked()
 	if err != nil {
@@ -330,6 +296,48 @@ func (l *Locker) SetLockData(c Contents, write bool) (bool, error) {
 	return true, nil
 }
 
+// lockData lays out the lock file as setLockData does. A nil dev writes packages-dev as null.
+func lockData(contentHash string, locked, dev *phpjson.Array, c Contents) *phpjson.Array {
+	aliases := phpjson.NewArray()
+	for _, alias := range c.Aliases {
+		ver := alias.Version
+		if ver == "dev-master" || ver == "dev-trunk" || ver == "dev-default" {
+			ver = version.DefaultBranchAlias
+		}
+		entry := phpjson.NewArray()
+		entry.SetString("package", alias.Package)
+		entry.SetString("version", ver)
+		entry.SetString("alias", alias.Alias)
+		entry.SetString("alias_normalized", alias.AliasNormalized)
+		aliases.Append(entry)
+	}
+	data := phpjson.NewArray()
+	data.SetString("_readme", phpjson.List(
+		"This file locks the dependencies of your project to a known state",
+		"Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
+		"This file is @gener"+"ated automatically",
+	))
+	data.SetString("content-hash", contentHash)
+	data.SetString("packages", locked)
+	data.SetString("packages-dev", nil)
+	data.SetString("aliases", aliases)
+	data.SetString("minimum-stability", c.MinimumStability)
+	data.SetString("stability-flags", orEmpty(c.StabilityFlags).Clone())
+	data.SetString("prefer-stable", c.PreferStable)
+	data.SetString("prefer-lowest", c.PreferLowest)
+	if dev != nil {
+		data.SetString("packages-dev", dev)
+	}
+	data.SetString("platform", orEmpty(c.Platform).Clone())
+	data.SetString("platform-dev", orEmpty(c.PlatformDev).Clone())
+	if c.PlatformOverrides.Len() > 0 {
+		data.SetString("platform-overrides", c.PlatformOverrides)
+	}
+	data.SetString("plugin-api-version", PluginAPIVersion)
+	fixupJSONDataType(data)
+	return data
+}
+
 // fixupJSONDataType writes empty maps as JSON objects and sorts the stability flags.
 func fixupJSONDataType(data *phpjson.Array) {
 	for _, key := range []string{"stability-flags", "platform", "platform-dev"} {
@@ -358,33 +366,12 @@ func (l *Locker) lockPackages(pkgs []packages.Interface) (*phpjson.Array, error)
 		if _, ok := pkg.(*packages.Alias); ok {
 			continue
 		}
-		name, ver := pkg.PrettyName(), pkg.PrettyVersion()
-		if !phpjson.Truthy(name) || !phpjson.Truthy(ver) {
-			return nil, fmt.Errorf(`Package "%s" has no version or name and can not be locked`, packages.UniqueName(pkg))
-		}
-		spec := packages.Dump(pkg)
-		spec.DeleteString("version_normalized")
-		releaseTime, _ := spec.GetString("time")
-		publishedTime, _ := spec.GetString("published-time")
-		spec.DeleteString("time")
-		spec.DeleteString("published-time")
-		if source := pkg.Data().InstallationSource; pkg.IsDev() && source != nil && *source == "source" && l.PackageTime != nil {
-			if commitTime := l.PackageTime(pkg); commitTime != "" {
-				releaseTime = commitTime
-			}
-		}
-		if releaseTime != nil {
-			spec.SetString("time", releaseTime)
-		}
-		if publishedTime != nil {
-			spec.SetString("published-time", publishedTime)
-		}
-		spec.DeleteString("installation-source")
-		if l.RemoveRestorableHeaders != nil {
-			spec = l.RemoveRestorableHeaders(pkg, spec)
+		spec, err := l.LockEntry(pkg)
+		if err != nil {
+			return nil, err
 		}
 		if phpjson.Path(spec, "transport-options", "http", "header") != nil {
-			withHeaders = append(withHeaders, name)
+			withHeaders = append(withHeaders, pkg.PrettyName())
 		}
 		locked = append(locked, spec)
 	}
@@ -402,6 +389,36 @@ func (l *Locker) lockPackages(pkgs []packages.Interface) (*phpjson.Array, error)
 		list.Append(spec)
 	}
 	return list, nil
+}
+
+// LockEntry is one package as the lock file holds it.
+func (l *Locker) LockEntry(pkg packages.Interface) (*phpjson.Array, error) {
+	name, ver := pkg.PrettyName(), pkg.PrettyVersion()
+	if !phpjson.Truthy(name) || !phpjson.Truthy(ver) {
+		return nil, fmt.Errorf(`Package "%s" has no version or name and can not be locked`, packages.UniqueName(pkg))
+	}
+	spec := packages.Dump(pkg)
+	spec.DeleteString("version_normalized")
+	releaseTime, _ := spec.GetString("time")
+	publishedTime, _ := spec.GetString("published-time")
+	spec.DeleteString("time")
+	spec.DeleteString("published-time")
+	if source := pkg.Data().InstallationSource; pkg.IsDev() && source != nil && *source == "source" && l.PackageTime != nil {
+		if commitTime := l.PackageTime(pkg); commitTime != "" {
+			releaseTime = commitTime
+		}
+	}
+	if releaseTime != nil {
+		spec.SetString("time", releaseTime)
+	}
+	if publishedTime != nil {
+		spec.SetString("published-time", publishedTime)
+	}
+	spec.DeleteString("installation-source")
+	if l.RemoveRestorableHeaders != nil {
+		spec = l.RemoveRestorableHeaders(pkg, spec)
+	}
+	return spec, nil
 }
 
 // MissingRequirementInfo is getMissingRequirementInfo: one line per root requirement the locked
@@ -498,4 +515,45 @@ func orEmpty(a *phpjson.Array) *phpjson.Array {
 		return phpjson.NewArray()
 	}
 	return a
+}
+
+// UpdateHash is Locker::updateHash: it records the content hash of the new composer.json contents
+// without changing the locked packages. process, when set, edits the lock data first.
+func (l *Locker) UpdateHash(composerContents []byte, process func(data *phpjson.Array)) error {
+	data, err := l.file.Read()
+	if err != nil {
+		return err
+	}
+	contentHash, err := ContentHash(composerContents)
+	if err != nil {
+		return err
+	}
+	data.SetString("content-hash", contentHash)
+	if process != nil {
+		process(data)
+	}
+	fixupJSONDataType(data)
+	if err := l.file.Write(data); err != nil {
+		return err
+	}
+	sum := md5.Sum(composerContents) // #nosec G401 -- see the import comment.
+	l.hash, l.contentHash = hex.EncodeToString(sum[:]), contentHash
+	l.cache, l.virtualFileWritten = nil, false
+	return nil
+}
+
+// SetStabilityFlags sets lock data's stability flags for the given packages, keeping the others.
+func SetStabilityFlags(data *phpjson.Array, flags *phpjson.Array) {
+	merged := phpjson.NewArray()
+	if current, ok := get(data, "stability-flags").(*phpjson.Array); ok {
+		for _, key := range current.Keys() {
+			value, _ := current.Get(key)
+			merged.Set(key, value)
+		}
+	}
+	for _, key := range flags.Keys() {
+		value, _ := flags.Get(key)
+		merged.Set(key, value)
+	}
+	data.SetString("stability-flags", merged)
 }

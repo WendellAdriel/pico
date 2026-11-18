@@ -9,7 +9,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/WendellAdriel/pico/internal/binary"
 	"github.com/WendellAdriel/pico/internal/composerconfig"
@@ -123,4 +125,64 @@ func TestDistExecuteMatchesComposer(t *testing.T) {
 func withoutInstalledPHP(files map[string]string) map[string]string {
 	delete(files, "composer/installed.php")
 	return files
+}
+
+// A package staged while another download still runs is dropped when that download fails, leaving vendor/
+// as it was.
+func TestFailedDownloadDropsStagedPackages(t *testing.T) {
+	project := distProject(t)
+	vendor := filepath.Join(project, "vendor")
+	archive := zipOf(t, map[string]string{"zipped-1/src/A.php": "<?php\n", "zipped-1/bin/run": "#!/bin/sh\n"})
+	var sawStage atomic.Bool
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/staged.zip" {
+			_, _ = w.Write(archive)
+			return
+		}
+		// Fails only once the other package is staged, so the failure has a staged package to drop.
+		for range 500 {
+			if staged, _ := filepath.Glob(filepath.Join(vendor, "composer", ".pico-tx", "stage-*")); len(staged) > 0 {
+				sawStage.Store(true)
+				break
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		http.NotFound(w, r)
+	}))
+	t.Cleanup(server.Close)
+	missing := strings.ReplaceAll(string(zipPackage(server.URL+"/missing.zip", "1.0.0")), "acme/zipped", "acme/missing")
+	ops := []step{
+		{Op: "install", Package: zipPackage(server.URL+"/staged.zip", "1.0.0")},
+		{Op: "install", Package: json.RawMessage(missing)},
+	}
+
+	s, err := store.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(project)
+	var errOut bytes.Buffer
+	io := &ui.IO{Err: &errOut, Verbosity: ui.Normal}
+	config := composerconfig.New(func(string) (string, bool) { return "", false }, false, t.TempDir())
+	terminal := transport.TerminalIO{IO: io}
+	client, err := transport.New(transport.Settings{MaxJobs: 4}, transport.NewAuth(config, terminal, nil), terminal, transport.NewProxies(func(string) string { return "" }))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := &Manager{IO: io, VendorDir: vendor, Cwd: project, Getenv: func(string) (string, bool) { return "", false },
+		Binaries: &binary.Installer{IO: io, BinDir: filepath.Join(vendor, "bin"), BinCompat: "auto", VendorDir: vendor},
+		Store:    s, Dists: &download.Downloader{HTTP: client, Out: io}, Workers: 2}
+	local := localRepository(t, vendor)
+	if err := m.Execute(local, operations(t, local, ops), true); err == nil || !strings.Contains(err.Error(), "404") {
+		t.Fatalf("error %v", err)
+	}
+	if !sawStage.Load() {
+		t.Fatal("no package was staged before the download failed")
+	}
+	if _, err := os.Stat(filepath.Join(vendor, "acme")); !os.IsNotExist(err) {
+		t.Errorf("vendor changed: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(vendor, "composer", ".pico-tx")); !os.IsNotExist(err) {
+		t.Errorf("the staged package was left behind: %v", err)
+	}
 }

@@ -9,11 +9,11 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"runtime"
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/fsutil"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/ui"
@@ -21,12 +21,12 @@ import (
 
 var (
 	// unsafeProxyChars cannot be embedded safely in a generated proxy.
-	unsafeProxyChars = regexp.MustCompile("[*$`\"&^|<>()%!;\\x00-\\x1f\\x7f]")
-	shebangLine      = regexp.MustCompile(`^#!(?:/[a-zA-Z0-9_.+-]+)*/([a-zA-Z0-9_.+][a-zA-Z0-9_.+-]*(?:[ \t][^\n]*)?)$`)
-	envPrefix        = regexp.MustCompile(`^env[ \t]+(?:-S[ \t]*)?`)
-	phpInterpreter   = regexp.MustCompile(`^php[0-9.]*(?:[ \t]|$)`)
-	batchUnsafe      = regexp.MustCompile("[\"\r\n\x1a]")
-	phpOpening       = regexp.MustCompile(`^(#![^\n]*\r?\n)?[\r\n\t ]*<\?php`)
+	unsafeProxyChars = lazyregexp.New("[*$`\"&^|<>()%!;\\x00-\\x1f\\x7f]")
+	shebangLine      = lazyregexp.New(`^#!(?:/[a-zA-Z0-9_.+-]+)*/([a-zA-Z0-9_.+][a-zA-Z0-9_.+-]*(?:[ \t][^\n]*)?)$`)
+	envPrefix        = lazyregexp.New(`^env[ \t]+(?:-S[ \t]*)?`)
+	phpInterpreter   = lazyregexp.New(`^php[0-9.]*(?:[ \t]|$)`)
+	batchUnsafe      = lazyregexp.New("[\"\r\n\x1a]")
+	phpOpening       = lazyregexp.New(`^(#![^\n]*\r?\n)?[\r\n\t ]*<\?php`)
 )
 
 // Installer is BinaryInstaller.

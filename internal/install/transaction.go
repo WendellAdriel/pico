@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"sync"
 
 	"github.com/WendellAdriel/pico/internal/fsutil"
 )
@@ -21,7 +22,9 @@ type transaction struct {
 	// installed is the SHA-256 of installed.json before the operation's first move.
 	installed string
 	moves     []move
-	count     int
+	// mu guards count, as downloads name staging paths concurrently.
+	mu    sync.Mutex
+	count int
 }
 
 type journal struct {
@@ -60,8 +63,11 @@ func (t *transaction) next(prefix string) (string, error) {
 	if err := os.MkdirAll(t.dir, 0o777); err != nil {
 		return "", err
 	}
+	t.mu.Lock()
 	t.count++
-	return filepath.Join(t.dir, prefix+strconv.Itoa(t.count)), nil
+	n := t.count
+	t.mu.Unlock()
+	return filepath.Join(t.dir, prefix+strconv.Itoa(n)), nil
 }
 
 // stage names a fresh staging path, which the caller creates.
@@ -111,6 +117,9 @@ func (t *transaction) move(from, to string) error {
 	}
 	return os.Rename(from, to)
 }
+
+// pending reports moves that wait for installed.json to record their operation.
+func (t *transaction) pending() bool { return len(t.moves) > 0 }
 
 // commit forgets the moves once installed.json records the operation, and deletes what was moved aside.
 func (t *transaction) commit() error {

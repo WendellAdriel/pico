@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 
 	"github.com/WendellAdriel/pico/internal/binary"
 	"github.com/WendellAdriel/pico/internal/download"
@@ -38,16 +39,42 @@ type Manager struct {
 	Store   *store.Store
 	Dists   *download.Downloader
 	Workers int
+	// Mode is how store files reach vendor/. Empty picks Store.Auto's mode for vendor/ on first use.
+	Mode     store.Mode
+	auto     store.Mode
+	autoOnce sync.Once
 	// Git serves source installs.
 	Git *vcs.GitDownloader
-	// Integrity is the lock's integrity value for each package name, checked when a dist is fetched.
-	Integrity map[string]string
+	// Integrity is the lock's integrity value for each package name, checked when that locked version's
+	// dist is fetched.
+	Integrity map[string]Integrity
+	// DownloadOnly fetches every package and changes nothing in vendor/, as --download-only does.
+	DownloadOnly bool
+	// Patches applies the project's patches; nil when it has none.
+	Patches Patcher
+	// KeepPatches leaves the patches already on installed packages alone, as --no-plugins does.
+	KeepPatches bool
+	// Detach hands notify-on-install's POSTs to another process and reports whether it took them. Nil
+	// sends them from this one.
+	Detach func([]Notification) bool
 
 	// Entries are the store entries of the dists this run fetched, by package name.
 	Entries map[string]*store.Entry
 
 	path *pathDownloader
 	tx   *transaction
+	// Written maps the install path of each package this run materialized from the store to its entry.
+	Written map[string]*store.Entry
+	// prepared holds the staging directory materialized ahead for each package, by name.
+	prepared   map[string]string
+	preparedMu sync.Mutex
+	// unrecorded is set while installed.json lacks operations that ran.
+	unrecorded bool
+	// patches records which packages' files carry which patches.
+	patches *patchState
+	notify  notifications
+	// gitMu runs git downloads one at a time, and entriesMu guards Entries while downloads run.
+	gitMu, entriesMu sync.Mutex
 }
 
 // InstallPath is LibraryInstaller::getInstallPath, or "" for a metapackage, which has no files.
@@ -85,21 +112,71 @@ func (m *Manager) Execute(local resolve.LocalRepository, operations []resolve.Op
 	if err := m.prepare(); err != nil {
 		return err
 	}
+	if m.DownloadOnly {
+		return m.downloadAll(local, operations)
+	}
 	defer func() { err = errors.Join(err, m.tx.close()) }()
-	for _, operation := range operations {
-		if err := m.download(local, operation); err != nil {
-			return err
-		}
+	if m.patches, err = loadPatchState(m.VendorDir); err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, m.patches.save()) }()
+	if err := m.downloadAll(local, operations); err != nil {
+		return err
 	}
 	for _, operation := range operations {
 		if err := m.execute(local, operation, devMode); err != nil {
+			// Composer writes after each operation, so the ones before a failed one stay recorded.
+			if m.unrecorded && !m.tx.pending() {
+				return errors.Join(err, m.write(local, devMode))
+			}
 			return err
 		}
 	}
-	return m.write(local, devMode)
+	if err := m.write(local, devMode); err != nil {
+		return err
+	}
+	return m.repatch(local, operations, devMode)
+}
+
+// downloadJobs is how many packages are fetched and unpacked at once. The transport keeps HTTP requests to
+// COMPOSER_MAX_PARALLEL_HTTP, so this only bounds the unpacking, which is disk and CPU work.
+var downloadJobs = max(12, 2*runtime.GOMAXPROCS(0))
+
+// downloadAll fetches every operation's package before any changes, as Composer queues all downloads
+// first. Downloads run in parallel, and the first failure in operation order is returned.
+func (m *Manager) downloadAll(local resolve.LocalRepository, operations []resolve.Operation) error {
+	errs := make([]error, len(operations))
+	slots := make(chan struct{}, downloadJobs)
+	var wg sync.WaitGroup
+	for i, operation := range operations {
+		wg.Go(func() {
+			slots <- struct{}{}
+			defer func() { <-slots }()
+			errs[i] = m.download(local, operation)
+		})
+	}
+	wg.Wait()
+	for _, err := range errs {
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (m *Manager) prepare() error {
+	if m.Getenv == nil {
+		m.Getenv = os.LookupEnv
+	}
+	if m.Workers < 1 {
+		m.Workers = 1
+	}
+	m.path = &pathDownloader{io: m.IO, cwd: m.Cwd, getenv: m.Getenv}
+	m.Entries = map[string]*store.Entry{}
+	m.prepared = map[string]string{}
+	if m.DownloadOnly {
+		return nil
+	}
 	if err := os.MkdirAll(m.VendorDir, 0o777); err != nil {
 		return err
 	}
@@ -111,14 +188,6 @@ func (m *Manager) prepare() error {
 	if runtime.GOOS == "windows" {
 		m.VendorDir = real
 	}
-	if m.Getenv == nil {
-		m.Getenv = os.LookupEnv
-	}
-	if m.Workers < 1 {
-		m.Workers = 1
-	}
-	m.path = &pathDownloader{io: m.IO, cwd: m.Cwd, getenv: m.Getenv}
-	m.Entries = map[string]*store.Entry{}
 	m.tx, err = openTransaction(filepath.Join(m.VendorDir, "composer"))
 	return err
 }
@@ -129,6 +198,7 @@ func (m *Manager) write(local resolve.LocalRepository, devMode bool) error {
 			return err
 		}
 	}
+	m.unrecorded = false
 	return m.tx.commit()
 }
 
@@ -165,11 +235,11 @@ func (m *Manager) download(local resolve.LocalRepository, operation resolve.Oper
 	}
 	return download.WithFallback(sources, pkg.PrettyName(), m.IO, func(source string) error {
 		data.InstallationSource = &source
-		return m.fetch(pkg, source)
+		return m.fetch(pkg)
 	})
 }
 
-func (m *Manager) fetch(pkg packages.Interface, source string) error {
+func (m *Manager) fetch(pkg packages.Interface) error {
 	path, _ := m.InstallPath(pkg)
 	switch kindOf(pkg) {
 	case "path":
@@ -178,6 +248,9 @@ func (m *Manager) fetch(pkg packages.Interface, source string) error {
 		if m.Git == nil {
 			return errors.New("git source installs are not configured")
 		}
+		// Git commands share mirrors in the VCS cache, so they run one at a time.
+		m.gitMu.Lock()
+		defer m.gitMu.Unlock()
 		return m.Git.Download(m.context(), sourceOf(pkg))
 	case "source":
 		return fmt.Errorf("Unknown downloader type: %s. Available types: git, path, zip, tar, gzip, xz, phar, rar.", stringOf(pkg.Data().SourceType))
@@ -185,10 +258,20 @@ func (m *Manager) fetch(pkg packages.Interface, source string) error {
 	if m.Store == nil || m.Dists == nil {
 		return errors.New("dist installs are not configured")
 	}
-	entry, _, err := m.Dists.Fetch(m.context(), m.Store, distOf(pkg), m.Integrity[pkg.Name()])
+	entry, _, err := m.Dists.Fetch(m.context(), m.Store, distOf(pkg), m.integrityOf(pkg))
 	if err != nil {
 		return err
 	}
+	if m.modeFor(pkg) == store.Hardlink {
+		if entry, err = m.linkable(pkg, entry); err != nil {
+			return err
+		}
+	}
+	if err := m.prestage(pkg, entry); err != nil {
+		return err
+	}
+	m.entriesMu.Lock()
+	defer m.entriesMu.Unlock()
 	m.Entries[pkg.Name()] = entry
 	return nil
 }
@@ -207,21 +290,29 @@ func kindOf(pkg packages.Interface) string {
 }
 
 func (m *Manager) execute(local resolve.LocalRepository, operation resolve.Operation, devMode bool) error {
+	// An update or removal moves files aside, and a failure restores them, so what ran before is recorded first.
+	if t := operation.Type(); m.unrecorded && (t == "update" || t == "uninstall") {
+		if err := m.write(local, devMode); err != nil {
+			return err
+		}
+	}
 	var err error
 	switch op := operation.(type) {
 	case resolve.MarkAliasInstalledOperation:
 		m.IO.WriteErrorAt(ui.Debug, "  - "+op.Show(false))
-		if has, _ := local.HasPackage(op.Package); !has {
-			return local.AddPackage(op.Package)
-		}
-		return nil
+		return addIfMissing(local, op.Package)
 	case resolve.MarkAliasUninstalledOperation:
 		m.IO.WriteErrorAt(ui.Debug, "  - "+op.Show(false))
 		return local.RemovePackage(op.Package)
 	case resolve.InstallOperation:
 		err = m.install(local, op.Package)
+		m.markForNotification(op.Package)
 	case resolve.UpdateOperation:
 		err = m.update(local, op)
+		// Composer marks an update only when the package type stays the same.
+		if op.Initial.Data().PackageType() == op.Target.Data().PackageType() {
+			m.markForNotification(op.Target)
+		}
 	case resolve.UninstallOperation:
 		err = m.uninstall(local, op.Package)
 	default:
@@ -232,6 +323,13 @@ func (m *Manager) execute(local resolve.LocalRepository, operation resolve.Opera
 		label := strings.ToUpper(operation.Type()[:1]) + operation.Type()[1:]
 		m.IO.WriteError("    <error>" + label + " of " + pkg.PrettyName() + " failed</error>")
 		return err
+	}
+	m.recordPatches(operation)
+	// installed.json must record an operation before what it moved aside is deleted. One that only added
+	// files is recorded with the rest at the end: after a crash, the next run installs it again.
+	if !m.tx.pending() {
+		m.unrecorded = true
+		return nil
 	}
 	return m.write(local, devMode)
 }
@@ -326,21 +424,100 @@ func (m *Manager) installCode(pkg packages.Interface, path string, output bool) 
 		}
 		return m.staged(path, func(stage string) error { return m.path.install(pkg, path, stage, output) })
 	case "git":
-		return m.staged(path, func(stage string) error { return m.Git.Install(m.context(), sourceOf(pkg), stage) })
+		return m.staged(path, func(stage string) error {
+			if err := m.Git.Install(m.context(), sourceOf(pkg), stage); err != nil {
+				return err
+			}
+			return m.patch(pkg, stage)
+		})
 	}
 	if output {
 		m.IO.WriteError("  - " + resolve.InstallOperation{Package: pkg}.Show(false) + archiveAppendix(pkg))
 	}
-	return m.staged(path, func(stage string) error { return m.materialize(pkg, stage) })
+	if err := m.staged(path, func(stage string) error {
+		if err := m.materialize(pkg, stage); err != nil {
+			return err
+		}
+		return m.patch(pkg, stage)
+	}); err != nil {
+		return err
+	}
+	// Patched files differ from the store's, so the autoload dump must not reuse what it knows of them.
+	if m.patchDigest(pkg) != "" {
+		return nil
+	}
+	if m.Written == nil {
+		m.Written = map[string]*store.Entry{}
+	}
+	m.Written[path] = m.Entries[pkg.Name()]
+	return nil
+}
+
+// prestage materializes a fetched package into a staging directory while other downloads still run, so
+// its operation only moves the directory into place. vendor/ stays untouched until every download is done,
+// and the transaction removes unused staging directories.
+func (m *Manager) prestage(pkg packages.Interface, entry *store.Entry) error {
+	if m.DownloadOnly || m.tx == nil {
+		return nil
+	}
+	dir, err := m.tx.stage()
+	if err != nil {
+		return err
+	}
+	if _, err := m.Store.Materialize(entry, dir, m.modeFor(pkg), min(m.Workers, max(2, m.Workers/4, len(entry.Files)/64))); err != nil {
+		_ = removePath(dir)
+		return err
+	}
+	m.preparedMu.Lock()
+	defer m.preparedMu.Unlock()
+	m.prepared[pkg.Name()] = dir
+	return nil
 }
 
 func (m *Manager) materialize(pkg packages.Interface, stage string) error {
+	m.preparedMu.Lock()
+	dir, ok := m.prepared[pkg.Name()]
+	delete(m.prepared, pkg.Name())
+	m.preparedMu.Unlock()
+	if ok {
+		return os.Rename(dir, stage)
+	}
 	entry := m.Entries[pkg.Name()]
 	if entry == nil {
 		return fmt.Errorf("%s was not downloaded", pkg.PrettyName())
 	}
-	_, err := m.Store.Materialize(entry, stage, store.CloneOrCopy(), m.Workers)
+	_, err := m.Store.Materialize(entry, stage, m.modeFor(pkg), m.Workers)
 	return err
+}
+
+func (m *Manager) mode() store.Mode {
+	if m.Mode != "" {
+		return m.Mode
+	}
+	if m.Store == nil {
+		return store.CloneOrCopy()
+	}
+	m.autoOnce.Do(func() { m.auto = m.Store.Auto(m.VendorDir) })
+	return m.auto
+}
+
+// linkable checks a store entry before its files are hardlinked. A file changed through a project that
+// linked it is repaired when only its mode or time moved; when its content changed, the store drops it and
+// the package is fetched again.
+func (m *Manager) linkable(pkg packages.Interface, entry *store.Entry) (*store.Entry, error) {
+	check, err := m.Store.CheckLinkable(entry, m.Workers)
+	if err != nil {
+		return nil, err
+	}
+	if check.Repaired > 0 {
+		m.IO.WriteErrorAt(ui.Verbose, fmt.Sprintf("    Restored the mode and time of %d store files of %s that a project changed", check.Repaired, pkg.PrettyName()))
+	}
+	if !check.Evicted {
+		return entry, nil
+	}
+	m.IO.WriteError("    <warning>A project changed " + pkg.PrettyName() + "'s files in Pico's store through a hardlink; fetching it again</warning>")
+	entry, _, err = m.Dists.Fetch(m.context(), m.Store, distOf(pkg), m.integrityOf(pkg))
+	return entry, err
 }
 
 // staged fills a staging directory and swaps it in for path, keeping what path held until the
@@ -375,7 +552,9 @@ func (m *Manager) updateCode(op resolve.UpdateOperation) error {
 		}
 	}
 	initialKind, targetKind := kindOf(initial), kindOf(target)
-	if initialKind != targetKind {
+	// A patched checkout is cloned again rather than updated in place, so a patch that fails leaves the
+	// previous version as it was, and the old patches are not taken for local changes.
+	if initialKind != targetKind || (targetKind == "git" && (m.patchDigest(target) != "" || m.carriesPatches(initial))) {
 		if err := m.removeCode(initial, targetPath, true); err != nil {
 			return err
 		}
@@ -419,6 +598,10 @@ func (m *Manager) removeCode(pkg packages.Interface, path string, output bool) e
 			return m.path.remove(pkg, path, output)
 		}
 	case "git":
+		// Pico's own patches are not local changes to ask about.
+		if m.carriesPatches(pkg) {
+			break
+		}
 		if err := m.Git.Prepare(m.context(), "uninstall", sourceOf(pkg), path); err != nil {
 			return err
 		}
@@ -429,11 +612,12 @@ func (m *Manager) removeCode(pkg packages.Interface, path string, output bool) e
 	return m.tx.discard(path)
 }
 
+// addIfMissing adds a clone, as Composer's installers do, so the package can stay in its own repository.
 func addIfMissing(local resolve.LocalRepository, pkg packages.Interface) error {
 	if has, _ := local.HasPackage(pkg); has {
 		return nil
 	}
-	return local.AddPackage(pkg)
+	return local.AddPackage(packages.Clone(pkg))
 }
 
 // archiveAppendix is ArchiveDownloader's ": Extracting archive". Other dist types print nothing more.

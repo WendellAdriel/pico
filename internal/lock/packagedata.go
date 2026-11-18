@@ -1,9 +1,12 @@
 package lock
 
 import (
+	"slices"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/version"
 )
 
 // manifestOnly are composer.json keys that never describe an installed package: pico.lock owns the
@@ -57,6 +60,32 @@ func (p Locked) PackageData(manifest *phpjson.Array) (*phpjson.Array, error) {
 	return data, nil
 }
 
+// Rebuild lays out composer.lock's data from pico.lock when no current composer.lock exists (Phase 9
+// kickoff decision 3), ready to encode. entries holds each package's data in pico.lock's order. pico.lock
+// keeps no root fields, so c gives them from composer.json, and prefer-lowest is always false.
+func (pl PicoLock) Rebuild(entries []*phpjson.Array, c Contents) *phpjson.Array {
+	locked, dev := phpjson.NewArray(), phpjson.NewArray()
+	versions := map[string]string{}
+	for i, p := range pl.Packages {
+		if p.Dev {
+			dev.Append(entries[i])
+		} else {
+			locked.Append(entries[i])
+		}
+		versions[strings.ToLower(p.Name)], _ = version.Normalize(p.Version)
+	}
+	// Composer only locks the root aliases the solver used, which are those of the locked versions.
+	var aliases []packages.RootAlias
+	for _, alias := range c.Aliases {
+		if lockedVersion, ok := versions[alias.Package]; ok && lockedVersion == alias.Version {
+			aliases = append(aliases, alias)
+		}
+	}
+	slices.SortStableFunc(aliases, func(a, b packages.RootAlias) int { return strings.Compare(a.Package, b.Package) })
+	c.Aliases = aliases
+	return lockData(pl.ContentHash, locked, dev, c)
+}
+
 func isManifestOnly(key string) bool {
 	for _, k := range manifestOnly {
 		if k == key {
@@ -70,7 +99,10 @@ func originData(o Origin) *phpjson.Array {
 	data := phpjson.NewArray()
 	data.SetString("type", o.Type)
 	data.SetString("url", o.URL)
-	data.SetString("reference", o.Reference)
+	// pico.lock writes a null reference as "", and ArrayDumper leaves a null one out.
+	if o.Reference != "" {
+		data.SetString("reference", o.Reference)
+	}
 	return data
 }
 
