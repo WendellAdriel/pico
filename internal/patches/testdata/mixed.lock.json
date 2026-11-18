@@ -1,0 +1,28 @@
+{
+    "_hash": "41c05bcf0980e9f21266cbc31d3f32ca2f8837b76ccb72c6299798def3dbe3b6",
+    "patches": {
+        "acme/lib": [
+            {
+                "package": "acme/lib",
+                "description": "Retitle",
+                "url": "patches/lib.patch",
+                "sha256": "59f7729d19f73b3fc6faf7834987807abcdf060c6c66bef33f8e15701dae7e2b",
+                "depth": 1,
+                "extra": {
+                    "note": "x",
+                    "provenance": "root"
+                }
+            },
+            {
+                "package": "acme/lib",
+                "description": "Other",
+                "url": "patches/two.patch",
+                "sha256": "dee83d5c88e3e53beb55a5f0a0ba7d446ff9780c71596466e869f91067a64c3c",
+                "depth": 1,
+                "extra": {
+                    "provenance": "patches-file:more.json"
+                }
+            }
+        ]
+    }
+}

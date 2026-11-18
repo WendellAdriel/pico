@@ -1,0 +1,17 @@
+{
+    "_hash": "17009fc9720b35e321b9234a5e840438ccc27b350c842c18dc4c8465b47b8cc1",
+    "patches": {
+        "acme/lib": [
+            {
+                "package": "acme/lib",
+                "description": "Retitle the README",
+                "url": "patches/lib.patch",
+                "sha256": "59f7729d19f73b3fc6faf7834987807abcdf060c6c66bef33f8e15701dae7e2b",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ]
+    }
+}

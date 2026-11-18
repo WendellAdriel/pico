@@ -1,0 +1,27 @@
+{
+    "_hash": "7eec9bc70fa486bf6c8477c7436c720a401c26f86382ed62fd23734a89e45f02",
+    "patches": {
+        "acme/lib": [
+            {
+                "package": "acme/lib",
+                "description": "Root one",
+                "url": "patches/two.patch",
+                "sha256": "dee83d5c88e3e53beb55a5f0a0ba7d446ff9780c71596466e869f91067a64c3c",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            },
+            {
+                "package": "acme/lib",
+                "description": "From the lib",
+                "url": "patches/lib.patch",
+                "sha256": "59f7729d19f73b3fc6faf7834987807abcdf060c6c66bef33f8e15701dae7e2b",
+                "depth": 1,
+                "extra": {
+                    "provenance": "dependency:acme/lib"
+                }
+            }
+        ]
+    }
+}
