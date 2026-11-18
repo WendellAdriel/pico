@@ -1,10 +1,11 @@
 package packages
 
 import (
-	"regexp"
 	"slices"
 	"strings"
+	"time"
 
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpfilter"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/phpurl"
@@ -37,22 +38,22 @@ func (e *InvalidPackageError) Error() string {
 // ValidatingLoader is Composer's ValidatingArrayLoader: it checks package data, drops invalid optional
 // values with a warning, and refuses data with errors before loading it.
 //
-// It does not check license identifiers against the SPDX list or parse "time" as PHP's DateTime does:
-// both only affect warnings and error wording, which the validate command will need.
+// It reads "time" in the formats ParseDate knows rather than all of PHP's DateTime, so a date it cannot read
+// gets no error and counts as unknown for the license check.
 type ValidatingLoader struct {
 	Loader Loader
 	Flags  ValidationFlags
 }
 
 var (
-	typePattern      = regexp.MustCompile(`^[A-Za-z0-9-]+\n?$`)
-	keywordPattern   = regexp.MustCompile(`^[\p{N}\p{L} ._-]+\n?$`)
-	linkKeyPattern   = regexp.MustCompile(`^[A-Za-z0-9_./-]+\n?$`)
-	leadingDash      = regexp.MustCompile(`^[ \t\n\v\f\r]*-`)
-	parentDirSegment = regexp.MustCompile(`(?:^|[\\/])\.\.(?:[\\/]|\n?$)`)
-	unsafeBinChars   = regexp.MustCompile("[*$`\"&^|<>()%!;\x00-\x1f\x7f]")
-	perforceShell    = regexp.MustCompile(`^[ \t\n\v\f\r]*(?:[rR][sS][hH]|[jJ][sS][hH])[ \t\n\v\f\r]*:`)
-	perforcePort     = regexp.MustCompile(`^(?:(?:[tT][cC][pP]|[sS][sS][lL])(?:4|6|46|64)?:)?(?:\[[0-9a-fA-F:.]+\]|[a-zA-Z0-9._][a-zA-Z0-9._-]*)(?::[a-zA-Z0-9._][a-zA-Z0-9._-]*)?$`)
+	typePattern      = lazyregexp.New(`^[A-Za-z0-9-]+\n?$`)
+	keywordPattern   = lazyregexp.New(`^[\p{N}\p{L} ._-]+\n?$`)
+	linkKeyPattern   = lazyregexp.New(`^[A-Za-z0-9_./-]+\n?$`)
+	leadingDash      = lazyregexp.New(`^[ \t\n\v\f\r]*-`)
+	parentDirSegment = lazyregexp.New(`(?:^|[\\/])\.\.(?:[\\/]|\n?$)`)
+	unsafeBinChars   = lazyregexp.New("[*$`\"&^|<>()%!;\x00-\x1f\x7f]")
+	perforceShell    = lazyregexp.New(`^[ \t\n\v\f\r]*(?:[rR][sS][hH]|[jJ][sS][hH])[ \t\n\v\f\r]*:`)
+	perforcePort     = lazyregexp.New(`^(?:(?:[tT][cC][pP]|[sS][sS][lL])(?:4|6|46|64)?:)?(?:\[[0-9a-fA-F:.]+\]|[a-zA-Z0-9._][a-zA-Z0-9._-]*)(?::[a-zA-Z0-9._][a-zA-Z0-9._-]*)?$`)
 )
 
 // IsValidPerforcePort is Perforce::isValidPort: [tcp|ssl:][host:]port, never an rsh: or jsh: command.
@@ -113,7 +114,7 @@ func (v *validation) validate(original *phpjson.Array) {
 	v.validateURL("homepage")
 	v.validateFlatArray("keywords", keywordPattern, `[\p{N}\p{L} ._-]+`)
 	v.validateString("time")
-	v.validateLicense()
+	v.validateLicense(v.releaseDate())
 	v.validateAuthors()
 	v.validateSupport()
 	v.validateFunding()
@@ -208,7 +209,18 @@ func binError(bin string) string {
 	return ""
 }
 
-func (v *validation) validateLicense() {
+// releaseDate is the parsed "time", or nil without one or when Pico cannot read it.
+func (v *validation) releaseDate() *time.Time {
+	raw, ok := v.get("time").(string)
+	if !ok || isDigits(raw) {
+		return nil
+	}
+	return ParseDate(raw)
+}
+
+// validateLicense drops licenses that are not strings and, for releases from the last 8 days or without
+// a date, warns about identifiers that are not SPDX expressions.
+func (v *validation) validateLicense(releaseDate *time.Time) {
 	if !v.isset("license") {
 		return
 	}
@@ -230,7 +242,29 @@ func (v *validation) validateLicense() {
 			licenses.Delete(key)
 		}
 	}
+	if releaseDate == nil || !releaseDate.Before(time.Now().AddDate(0, 0, -8)) {
+		for _, key := range licenses.Keys() {
+			value, _ := licenses.Get(key)
+			v.checkSPDX(value.(string))
+		}
+	}
 	v.config.SetString("license", licenses.ArrayValues())
+}
+
+// checkSPDX accepts "proprietary" alone or in place of an identifier, as Composer does.
+func (v *validation) checkSPDX(license string) {
+	if license == "proprietary" {
+		return
+	}
+	candidate := strings.ReplaceAll(license, "proprietary", "MIT")
+	switch {
+	case ValidSPDXLicense(candidate):
+	case ValidSPDXLicense(strings.Trim(candidate, " \t\n\r\x00\v")):
+		v.warningf("License ", phpjson.MustEncode(license, 0), " must not contain extra spaces, make sure to trim it.")
+	default:
+		v.warningf("License ", phpjson.MustEncode(license, 0), " is not a valid SPDX license identifier, see https://spdx.org/licenses/ if you use an open license.\n",
+			`If the software is closed-source, you may use "proprietary" as license.`)
+	}
 }
 
 func (v *validation) validateAuthors() {
@@ -709,7 +743,7 @@ func (v *validation) validateBranchAlias() {
 	}
 }
 
-func (v *validation) validateRegex(property string, pattern *regexp.Regexp, source string) bool {
+func (v *validation) validateRegex(property string, pattern *lazyregexp.Regexp, source string) bool {
 	if !v.validateString(property) {
 		return false
 	}
@@ -754,7 +788,7 @@ func (v *validation) validateArray(property string) bool {
 	return true
 }
 
-func (v *validation) validateFlatArray(property string, pattern *regexp.Regexp, source string) bool {
+func (v *validation) validateFlatArray(property string, pattern *lazyregexp.Regexp, source string) bool {
 	if !v.validateArray(property) {
 		return false
 	}

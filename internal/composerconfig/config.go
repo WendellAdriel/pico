@@ -2,11 +2,11 @@ package composerconfig
 
 import (
 	"errors"
-	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/jsonfile"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 )
 
@@ -402,7 +402,7 @@ func typeName(v any) string {
 	return "array"
 }
 
-var packagistURL = regexp.MustCompile(`^https?://(?:[a-z0-9-.]+\.)?packagist.org(/|$)`)
+var packagistURL = lazyregexp.New(`^https?://(?:[a-z0-9-.]+\.)?packagist.org(/|$)`)
 
 func (c *Config) mergeRepositories(repos *phpjson.Array, source string) {
 	c.repositories = reversed(c.repositories)
@@ -474,7 +474,7 @@ func reversed(a *phpjson.Array) *phpjson.Array {
 }
 
 // MaxSizePattern matches a cache-files-maxsize value, such as 300MiB.
-var MaxSizePattern = regexp.MustCompile(`(?i)^[ \t\n\v\f\r]*([0-9.]+)[ \t\n\v\f\r]*(?:([kmg])(?:i?b)?)?[ \t\n\v\f\r]*$`)
+var MaxSizePattern = lazyregexp.New(`(?i)^[ \t\n\v\f\r]*([0-9.]+)[ \t\n\v\f\r]*(?:([kmg])(?:i?b)?)?[ \t\n\v\f\r]*$`)
 
 // Get returns a resolved setting, as Config::get does.
 func (c *Config) Get(key string, flags int) (any, error) {
@@ -704,7 +704,7 @@ func (c *Config) audit(key string) (any, error) {
 	return result, nil
 }
 
-var placeholder = regexp.MustCompile(`\{\$(.+)\}`)
+var placeholder = lazyregexp.New(`\{\$(.+)\}`)
 
 // process replaces {$key} with the value of key, as Config::process does.
 func (c *Config) process(value any, flags int) (any, error) {
@@ -727,7 +727,7 @@ func (c *Config) process(value any, flags int) (any, error) {
 	return out.String(), nil
 }
 
-var absolutePath = regexp.MustCompile(`(?i)^(?:/|[a-z]:|[a-z0-9.]+://|\\\\)`)
+var absolutePath = lazyregexp.New(`(?i)^(?:/|[a-z]:|[a-z0-9.]+://|\\\\)`)
 
 func (c *Config) realpath(path string) string {
 	if absolutePath.MatchString(path) || c.baseDir == "" {

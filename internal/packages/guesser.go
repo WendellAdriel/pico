@@ -12,6 +12,7 @@ import (
 	"sync"
 
 	"github.com/WendellAdriel/pico/internal/gitutil"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/phpsort"
 	"github.com/WendellAdriel/pico/internal/version"
@@ -57,7 +58,7 @@ func (g Guesser) Guess(ctx context.Context, config *phpjson.Array, dir string) (
 	return postprocess(data), nil
 }
 
-var nineSevensDev = regexp.MustCompile(`\.9{7}`)
+var nineSevensDev = lazyregexp.New(`\.9{7}`)
 
 func postprocess(data VersionData) *VersionData {
 	if data.FeatureVersion != "" && data.FeatureVersion == data.Version && data.FeaturePrettyVersion == data.PrettyVersion {
@@ -73,12 +74,12 @@ func postprocess(data VersionData) *VersionData {
 }
 
 var (
-	currentBranch = regexp.MustCompile(`^(?:\* ) *(\(no branch\)|\(detached from \S+\)|\(HEAD detached at \S+\)|\S+) *([a-f0-9]+) .*$`)
-	remoteHead    = regexp.MustCompile(`^ *.+/HEAD `)
-	listedBranch  = regexp.MustCompile(`^(?:\* )? *((?:remotes/(?:origin|upstream)/)?[^\s/]+) *([a-f0-9]+) .*$`)
-	remotePrefix  = regexp.MustCompile(`^remotes/\S+/`)
-	commitHeader  = regexp.MustCompile(`(?m)^commit [a-f0-9]{40}\n?`)
-	lineBreak     = regexp.MustCompile(`\r?\n`)
+	currentBranch = lazyregexp.New(`^(?:\* ) *(\(no branch\)|\(detached from \S+\)|\(HEAD detached at \S+\)|\S+) *([a-f0-9]+) .*$`)
+	remoteHead    = lazyregexp.New(`^ *.+/HEAD `)
+	listedBranch  = lazyregexp.New(`^(?:\* )? *((?:remotes/(?:origin|upstream)/)?[^\s/]+) *([a-f0-9]+) .*$`)
+	remotePrefix  = lazyregexp.New(`^remotes/\S+/`)
+	commitHeader  = lazyregexp.New(`(?m)^commit [a-f0-9]{40}\n?`)
+	lineBreak     = lazyregexp.New(`\r?\n`)
 )
 
 func (r *vcs) gitVersion(config *phpjson.Array) (VersionData, error) {

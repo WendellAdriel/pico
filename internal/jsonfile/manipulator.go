@@ -2,10 +2,10 @@ package jsonfile
 
 import (
 	"errors"
-	"regexp"
 	"slices"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/phpsort"
 )
@@ -184,7 +184,7 @@ func (m *Manipulator) RemoveLink(typ, pkg string) (bool, error) {
 	return m.RemoveMainKeyIfEmpty(typ)
 }
 
-var platformPackage = regexp.MustCompile(`(?i)^(?:php(?:-64bit|-ipv6|-zts|-debug)?|hhvm|(?:ext|lib)-[a-z0-9](?:[_.-]?[a-z0-9]+)*|composer(?:-(?:plugin|runtime)-api)?)$`)
+var platformPackage = lazyregexp.New(`(?i)^(?:php(?:-64bit|-ipv6|-zts|-debug)?|hhvm|(?:ext|lib)-[a-z0-9](?:[_.-]?[a-z0-9]+)*|composer(?:-(?:plugin|runtime)-api)?)$`)
 
 // sortedPackages orders links as JsonManipulator::sortPackages does: platform packages first, then the
 // rest, each in natural order.

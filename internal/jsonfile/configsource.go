@@ -3,11 +3,11 @@ package jsonfile
 import (
 	"errors"
 	"os"
-	"regexp"
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/jsonschema"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 )
 
@@ -139,7 +139,7 @@ func (s *ConfigSource) RemoveRepository(name string) error {
 	})
 }
 
-var authSection = regexp.MustCompile(`^(bitbucket-oauth|github-oauth|gitlab-oauth|gitlab-token|bearer|http-basic|custom-headers|forgejo-token|platform)\.`)
+var authSection = lazyregexp.New(`^(bitbucket-oauth|github-oauth|gitlab-oauth|gitlab-token|bearer|http-basic|custom-headers|forgejo-token|platform)\.`)
 
 // AddConfigSetting sets a config key; in auth.json, auth keys live at the root.
 func (s *ConfigSource) AddConfigSetting(name string, value any) error {
@@ -250,9 +250,9 @@ func (s *ConfigSource) RemoveConfigSetting(name string) error {
 	})
 }
 
-var propertySection = regexp.MustCompile(`^(suggest|extra|scripts)\.`)
+var propertySection = lazyregexp.New(`^(suggest|extra|scripts)\.`)
 
-var removablePropertySection = regexp.MustCompile(`^(suggest|extra|scripts|autoload|autoload-dev)\.`)
+var removablePropertySection = lazyregexp.New(`^(suggest|extra|scripts|autoload|autoload-dev)\.`)
 
 // AddProperty sets a root property, or a nested suggest, extra or scripts entry.
 func (s *ConfigSource) AddProperty(name string, value any) error {

@@ -4,10 +4,10 @@ package packages
 
 import (
 	"maps"
-	"regexp"
 	"strings"
 	"time"
 
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/version"
 )
@@ -215,7 +215,7 @@ func (p *Package) PackageType() string {
 	return p.Type
 }
 
-var dotSegments = regexp.MustCompile(`(?:^|[\\/]+)\.\.?(?:[\\/]+|$)(?:\.\.?(?:[\\/]+|$))*`)
+var dotSegments = lazyregexp.New(`(?:^|[\\/]+)\.\.?(?:[\\/]+|$)(?:\.\.?(?:[\\/]+|$))*`)
 
 // CleanTargetDir is getTargetDir: the target-dir without "." and ".." segments or a leading slash.
 func (p *Package) CleanTargetDir() *string {
@@ -230,7 +230,7 @@ func (p *Package) CleanTargetDir() *string {
 	return &dir
 }
 
-var forgeDistURL = regexp.MustCompile(`(?i)^https?://(?:(?:www\.)?bitbucket\.org|(api\.)?github\.com|(?:www\.)?gitlab\.com|codeberg\.org)/`)
+var forgeDistURL = lazyregexp.New(`(?i)^https?://(?:(?:www\.)?bitbucket\.org|(api\.)?github\.com|(?:www\.)?gitlab\.com|codeberg\.org)/`)
 
 // SetSourceDistReferences points the source, and a forge dist URL, at another commit.
 func (p *Package) SetSourceDistReferences(reference string) {
@@ -246,7 +246,7 @@ func (p *Package) SetSourceDistReferences(reference string) {
 	}
 }
 
-var sha1Ref = regexp.MustCompile(`(?i)[a-f0-9]{40}`)
+var sha1Ref = lazyregexp.New(`(?i)[a-f0-9]{40}`)
 
 // replaceDistReference is preg_replace('{(?<=/|sha=)[a-f0-9]{40}(?=/|(?:\.zip)?(?:$|\?))}i'), which RE2
 // cannot express: a 40-hex reference after "/" or "sha=", before "/", ".zip", "?" or the end.

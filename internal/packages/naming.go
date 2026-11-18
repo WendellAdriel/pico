@@ -4,17 +4,22 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 )
 
 var (
-	platformPackage = regexp.MustCompile(`(?i)^(?:php(?:-64bit|-ipv6|-zts|-debug)?|hhvm|(?:ext|lib)-[a-z0-9](?:[_.-]?[a-z0-9]+)*|composer(?:-(?:plugin|runtime)-api)?)$`)
-	packageName     = regexp.MustCompile(`(?i)^[a-z0-9](?:[_.-]?[a-z0-9]+)*/[a-z0-9](?:(?:[_.]|-{1,2})?[a-z0-9]+)*$`)
-	camelCase       = regexp.MustCompile(`([a-z])([A-Z])|([A-Z])([A-Z][a-z])`)
+	platformPackage = lazyregexp.New(`(?i)^(?:php(?:-64bit|-ipv6|-zts|-debug)?|hhvm|(?:ext|lib)-[a-z0-9](?:[_.-]?[a-z0-9]+)*|composer(?:-(?:plugin|runtime)-api)?)$`)
+	packageName     = lazyregexp.New(`(?i)^[a-z0-9](?:[_.-]?[a-z0-9]+)*/[a-z0-9](?:(?:[_.]|-{1,2})?[a-z0-9]+)*$`)
+	camelCase       = lazyregexp.New(`([a-z])([A-Z])|([A-Z])([A-Z][a-z])`)
 	reservedNames   = []string{"nul", "con", "prn", "aux", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9"}
 )
 
 // IsPlatformPackage is PlatformRepository::isPlatformPackage: php, extensions, libraries and Composer's APIs.
-func IsPlatformPackage(name string) bool { return isASCII(name) && platformPackage.MatchString(name) }
+// No platform name has a slash, so vendor/package names skip the pattern.
+func IsPlatformPackage(name string) bool {
+	return !strings.Contains(name, "/") && isASCII(name) && platformPackage.MatchString(name)
+}
 
 // NamingError is ValidatingArrayLoader::hasPackageNamingError; it is empty for a valid name.
 func NamingError(name string, isLink bool) string {

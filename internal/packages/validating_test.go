@@ -23,7 +23,8 @@ var validationMutations = map[string][]string{
 	"description":       {`5`, `"  "`, `"desc"`},
 	"homepage":          {`"https://x.org"`, `"ftp://x.org"`, `"x.org"`, `""`, `5`},
 	"keywords":          {`["ok","b@d","with space","é1"]`, `[true]`, `"x"`, `[1.5]`},
-	"license":           {`"MIT"`, `["MIT",5,null]`, `5`, `{"a":"MIT","b":[1]}`},
+	"license":           {`"MIT"`, `["MIT",5,null]`, `5`, `{"a":"MIT","b":[1]}`, `"Apache 2"`, `" MIT"`, `["GPL-2.0+ OR proprietary","proprietary"]`},
+	"time":              {`"2099-01-01"`, `"2099-01-01 10:00:00"`, `"2020-05-05T10:00:00+02:00"`, `5`},
 	"authors":           {`[{"name":"A","email":"bad","homepage":"ftp://x"},{"name":5},"x",{"email":"a@b.co","homepage":"https://h.io"},{"homepage":"x"}]`, `"x"`, `[]`, `[{"email":5}]`},
 	"support":           {`{"email":"no","irc":"http://x","issues":"https://i.io","wiki":"w","rss":5,"chat":"irc://x/y"}`, `{"irc":"ircs://x/y"}`, `{"email":"a@b.io"}`, `5`},
 	"funding":           {`[{"type":"x","url":"ftp://x"},5,{"url":5},{"url":"https://f.io","type":1}]`, `[]`},
@@ -131,11 +132,6 @@ func slicesSort(s []string) {
 	}
 }
 
-// spdxWarning reports the license warnings Pico does not produce, as it does not ship the SPDX list.
-func spdxWarning(w string) bool {
-	return strings.HasPrefix(w, "License ") && (strings.Contains(w, "SPDX") || strings.Contains(w, "extra spaces"))
-}
-
 func TestValidatingLoaderMatchesComposer(t *testing.T) {
 	configs := validationConfigs()
 	crashes := 0
@@ -165,16 +161,6 @@ func TestValidatingLoaderMatchesComposer(t *testing.T) {
 			if w.Crash != "" {
 				crashes++
 				continue
-			}
-			var kept []string
-			for _, warning := range w.Warnings {
-				if !spdxWarning(warning) {
-					kept = append(kept, warning)
-				}
-			}
-			w.Warnings = kept
-			if w.Message != "" {
-				w.Message = "Invalid package information: \n" + strings.Join(append(append([]string{}, w.Errors...), kept...), "\n")
 			}
 			g, _ := json.Marshal(normalize(got))
 			e, _ := json.Marshal(normalize(w))

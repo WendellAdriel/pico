@@ -2,11 +2,11 @@ package packages
 
 import (
 	"cmp"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 )
 
@@ -64,7 +64,7 @@ func CompareStrings(x, y string) int {
 	return cmp.Compare(fx, fy)
 }
 
-var numericString = regexp.MustCompile(`^[ \t\n\r\v\f]*([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)[ \t\n\r\v\f]*$`)
+var numericString = lazyregexp.New(`^[ \t\n\r\v\f]*([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)[ \t\n\r\v\f]*$`)
 
 // IsNumeric is PHP 8's is_numeric for strings.
 func IsNumeric(s string) bool {

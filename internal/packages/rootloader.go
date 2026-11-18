@@ -3,11 +3,11 @@ package packages
 import (
 	"errors"
 	"fmt"
-	"regexp"
 	"runtime"
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/composerconfig"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/version"
 )
@@ -130,12 +130,12 @@ func (r RootLoader) Load(config *phpjson.Array) (Interface, error) {
 }
 
 var (
-	aliasPattern     = regexp.MustCompile(`(?:^|\| *|, *)([^,\t\n\v\f\r #|]+)(?:#[^ ]+)? +as +([^,\t\n\v\f\r |]+)(?:\n?$| *\|| *,)`)
-	aliasSource      = regexp.MustCompile(`^([^,\t\n\v\f\r @]+) as .+$`)
-	orSeparator      = regexp.MustCompile(`[\t\n\v\f\r ]*\|\|?[\t\n\v\f\r ]*`)
-	stabilityFlag    = regexp.MustCompile(`(?i)^[^@]*?@(stable|RC|beta|alpha|dev)\n?$`)
-	singleVersion    = regexp.MustCompile(`^[^,\t\n\v\f\r @]+\n?$`)
-	referenceVersion = regexp.MustCompile(`^[^,\t\n\v\f\r @]+?#([a-f0-9]+)\n?$`)
+	aliasPattern     = lazyregexp.New(`(?:^|\| *|, *)([^,\t\n\v\f\r #|]+)(?:#[^ ]+)? +as +([^,\t\n\v\f\r |]+)(?:\n?$| *\|| *,)`)
+	aliasSource      = lazyregexp.New(`^([^,\t\n\v\f\r @]+) as .+$`)
+	orSeparator      = lazyregexp.New(`[\t\n\v\f\r ]*\|\|?[\t\n\v\f\r ]*`)
+	stabilityFlag    = lazyregexp.New(`(?i)^[^@]*?@(stable|RC|beta|alpha|dev)\n?$`)
+	singleVersion    = lazyregexp.New(`^[^,\t\n\v\f\r @]+\n?$`)
+	referenceVersion = lazyregexp.New(`^[^,\t\n\v\f\r @]+?#([a-f0-9]+)\n?$`)
 )
 
 func extractAliases(requires *phpjson.Array, aliases []RootAlias) ([]RootAlias, error) {
@@ -249,7 +249,7 @@ func RootVersionFromEnv(v string) string {
 	return v
 }
 
-var numericDevBranch = regexp.MustCompile(`(?i)^(\d+(?:\.\d+)*)-dev\n?$`)
+var numericDevBranch = lazyregexp.New(`(?i)^(\d+(?:\.\d+)*)-dev\n?$`)
 
 func eol() string {
 	if runtime.GOOS == "windows" {

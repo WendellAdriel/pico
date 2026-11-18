@@ -3,9 +3,10 @@ package packages
 import (
 	"errors"
 	"fmt"
-	"regexp"
+	"slices"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/version"
 )
@@ -38,7 +39,7 @@ func (l Loader) Load(config *phpjson.Array, kind Kind) (Interface, error) {
 
 // LoadPackages loads many versions of packages, sharing parsed links between equal constraints.
 func (l Loader) LoadPackages(versions []*phpjson.Array) ([]Interface, error) {
-	cache := map[string]*Link{}
+	cache := &linkCache{links: map[string]*Link{}, sections: map[linkSection]Links{}}
 	result := make([]Interface, 0, len(versions))
 	for _, config := range versions {
 		p, err := l.create(config, KindComplete)
@@ -251,7 +252,19 @@ func configureComplete(p *Package, config *phpjson.Array) {
 	}
 }
 
-func configureCachedLinks(cache map[string]*Link, p *Package, config *phpjson.Array) error {
+// linkCache holds the links made for one LoadPackages call: each link by package, section, target and
+// constraint, and each whole section by its array, as expanded versions share the sections they repeat.
+type linkCache struct {
+	links    map[string]*Link
+	sections map[linkSection]Links
+}
+
+type linkSection struct {
+	name, kind string
+	section    *phpjson.Array
+}
+
+func configureCachedLinks(cache *linkCache, p *Package, config *phpjson.Array) error {
 	for _, kind := range LinkKinds {
 		section, ok := get(config, kind.Section).(*phpjson.Array)
 		if !ok {
@@ -260,7 +273,13 @@ func configureCachedLinks(cache map[string]*Link, p *Package, config *phpjson.Ar
 			}
 			continue
 		}
+		sectionKey := linkSection{p.name, kind.Type, section}
+		if links, ok := cache.sections[sectionKey]; ok {
+			p.SetLinks(kind.Type, slices.Clone(links))
+			continue
+		}
 		var links Links
+		selfVersion := false
 		for _, key := range section.Keys() {
 			value, _ := section.Get(key)
 			target := asciiLower(key.String())
@@ -272,6 +291,7 @@ func configureCachedLinks(cache map[string]*Link, p *Package, config *phpjson.Ar
 				return linkTypeError(p.name, kind.Type, target, value)
 			}
 			if constraint == "self.version" {
+				selfVersion = true
 				link, err := CreateLink(p.name, p.prettyVersion, kind.Type, target, constraint)
 				if err != nil {
 					return err
@@ -280,15 +300,19 @@ func configureCachedLinks(cache map[string]*Link, p *Package, config *phpjson.Ar
 				continue
 			}
 			cacheKey := p.name + "\x00" + kind.Section + "\x00" + target + "\x00" + constraint
-			link, cached := cache[cacheKey]
+			link, cached := cache.links[cacheKey]
 			if !cached {
 				var err error
 				if link, err = CreateLink(p.name, p.prettyVersion, kind.Type, target, constraint); err != nil {
 					return err
 				}
-				cache[cacheKey] = link
+				cache.links[cacheKey] = link
 			}
 			links = links.Set(link)
+		}
+		// self.version links follow each version, so only sections without them are shared.
+		if !selfVersion {
+			cache.sections[sectionKey] = slices.Clone(links)
 		}
 		p.SetLinks(kind.Type, links)
 	}
@@ -332,7 +356,7 @@ func linkTypeError(source, linkType, target string, value any) error {
 	return fmt.Errorf("Link constraint in %s %s > %s should be a string, got %s", source, linkType, target, phpType(value))
 }
 
-var nineSevens = regexp.MustCompile(`(\.9{7})+`)
+var nineSevens = lazyregexp.New(`(\.9{7})+`)
 
 // BranchAlias returns the normalized alias a dev version gets from extra.branch-alias, or 9999999-dev for
 // a non-numeric default branch. It is empty when there is none.

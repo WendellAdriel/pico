@@ -3,10 +3,10 @@ package packages
 import (
 	"crypto/md5" // #nosec G501 -- mirror URLs use the MD5 Composer computes, not a security hash.
 	"encoding/hex"
-	"regexp"
 	"slices"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 )
 
@@ -67,7 +67,7 @@ func stringOf(s *string) string {
 	return *s
 }
 
-var hexReference = regexp.MustCompile(`^([a-f0-9]*|%reference%)$`)
+var hexReference = lazyregexp.New(`^([a-f0-9]*|%reference%)$`)
 
 // processMirrorURL is ComposerMirror::processUrl.
 func processMirrorURL(mirrorURL, name, version, reference, kind, prettyVersion string) string {
@@ -81,8 +81,8 @@ func processMirrorURL(mirrorURL, name, version, reference, kind, prettyVersion s
 }
 
 var (
-	githubSource    = regexp.MustCompile(`^(?:(?:https?|git)://github\.com/|git@github\.com:)([^/]+)/(.+?)(?:\.git)?$`)
-	bitbucketSource = regexp.MustCompile(`^https://bitbucket\.org/([^/]+)/(.+?)(?:\.git)?/?$`)
+	githubSource    = lazyregexp.New(`^(?:(?:https?|git)://github\.com/|git@github\.com:)([^/]+)/(.+?)(?:\.git)?$`)
+	bitbucketSource = lazyregexp.New(`^https://bitbucket\.org/([^/]+)/(.+?)(?:\.git)?/?$`)
 )
 
 // processGitMirrorURL is ComposerMirror::processGitUrl.

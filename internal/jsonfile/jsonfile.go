@@ -38,7 +38,12 @@ func (e *ValidationError) Error() string { return e.Message }
 type File struct {
 	Path   string
 	indent string
+	// content is the file's content as the last Read or Write left it.
+	content string
 }
+
+// Content is the file's content as the last Read or Write left it, or "" before either.
+func (f *File) Content() string { return f.content }
 
 // New returns the file at path.
 func New(path string) *File {
@@ -61,6 +66,7 @@ func (f *File) Read() (any, error) {
 		return nil, errors.New("Could not read " + f.Path)
 	}
 	f.indent = DetectIndenting(string(data))
+	f.content = string(data)
 	return ParseJSON(string(data), f.Path)
 }
 
@@ -83,9 +89,14 @@ func (f *File) Write(data any) error {
 	}
 	content := encoded + "\n"
 	if current, err := os.ReadFile(f.Path); err == nil && string(current) == content {
+		f.content = content
 		return nil
 	}
-	return fsutil.SafeFilePutContents(f.Path, []byte(content), 0o666)
+	if err := fsutil.SafeFilePutContents(f.Path, []byte(content), 0o666); err != nil {
+		return err
+	}
+	f.content = content
+	return nil
 }
 
 // ValidateSchema checks the file against Composer's schema, as JsonFile::validateSchema does.
