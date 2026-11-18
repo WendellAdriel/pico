@@ -9,6 +9,9 @@ import (
 // NormalizePath is Filesystem::normalizePath: forward slashes, no trailing slash, and "." and ".." folded
 // where they can be. A protocol or drive prefix is kept, with the drive letter in upper case.
 func NormalizePath(path string) string {
+	if isNormalPath(path) {
+		return path
+	}
 	path = strings.ReplaceAll(path, `\`, "/")
 	absolute := ""
 	if strings.HasPrefix(path, "//") && len(path) > 2 {
@@ -174,4 +177,22 @@ func Dirname(path string) string {
 func Basename(path string) string {
 	trimmed := strings.TrimRight(path, "/")
 	return trimmed[strings.LastIndexByte(trimmed, '/')+1:]
+}
+
+// isNormalPath reports a path NormalizePath would return unchanged: forward slashes, no prefix, and no
+// empty, "." or ".." segment. Most paths in a scan already are, and checking is cheaper than rebuilding.
+func isNormalPath(path string) bool {
+	if path == "" || strings.ContainsAny(path, `\:`) {
+		return false
+	}
+	rest := strings.TrimPrefix(path, "/")
+	if rest == "" {
+		return path == "/"
+	}
+	for segment := range strings.SplitSeq(rest, "/") {
+		if segment == "" || segment == "." || segment == ".." {
+			return false
+		}
+	}
+	return true
 }

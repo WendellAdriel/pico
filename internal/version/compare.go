@@ -10,22 +10,36 @@ import (
 // CompareVersions is PHP's version_compare without an operator: -1, 0 or 1. It follows PHP 8.4 and later,
 // which drop an empty last component ("1.0." equals "1.0").
 func CompareVersions(a, b string) int {
-	if a == "" || b == "" {
-		switch {
-		case a == "" && b == "":
-			return 0
-		case a != "":
-			return 1
-		}
-		return -1
+	if compare, empty := compareEmpty(a, b); empty {
+		return compare
 	}
-	if a[0] != '#' {
-		a = canonicalize(a)
-	}
-	if b[0] != '#' {
-		b = canonicalize(b)
-	}
+	return compareCanonical(canonical(a), canonical(b))
+}
 
+// compareEmpty orders the operands when either is empty, before any canonicalization.
+func compareEmpty(a, b string) (int, bool) {
+	switch {
+	case a == "" && b == "":
+		return 0, true
+	case b == "":
+		return 1, true
+	case a == "":
+		return -1, true
+	}
+	return 0, false
+}
+
+// canonical is canonicalize for a non-empty operand, keeping "#"-prefixed ones as they are.
+func canonical(version string) string {
+	if version[0] == '#' {
+		return version
+	}
+	return canonicalize(version)
+}
+
+// compareCanonical is CompareVersions for non-empty operands already passed through canonical, so a
+// constraint can canonicalize its version once.
+func compareCanonical(a, b string) int {
 	compare := 0
 	p1, p2 := a, b
 	more1, more2 := true, true
@@ -41,17 +55,24 @@ func CompareVersions(a, b string) int {
 	if compare != 0 {
 		return compare
 	}
+	// The rest of a canonical version is canonical too, so the tail comparisons skip canonicalize.
 	switch {
 	case more1:
 		if isDigit(firstByte(p1)) {
 			return 1
 		}
-		return CompareVersions(p1, "#N#")
+		if compare, empty := compareEmpty(p1, "#N#"); empty {
+			return compare
+		}
+		return compareCanonical(p1, "#N#")
 	case more2:
 		if isDigit(firstByte(p2)) {
 			return -1
 		}
-		return CompareVersions("#N#", p2)
+		if compare, empty := compareEmpty("#N#", p2); empty {
+			return compare
+		}
+		return compareCanonical("#N#", p2)
 	}
 	return 0
 }
@@ -59,7 +80,10 @@ func CompareVersions(a, b string) int {
 // VersionCompare is PHP's version_compare with an operator. An unknown operator reports false, where PHP
 // throws; callers only pass Composer's operators.
 func VersionCompare(a, b, operator string) bool {
-	compare := CompareVersions(a, b)
+	return compareResult(CompareVersions(a, b), operator)
+}
+
+func compareResult(compare int, operator string) bool {
 	switch operator {
 	case "<", "lt":
 		return compare == -1
@@ -92,6 +116,9 @@ func compareParts(p1, p2 string) int {
 
 // canonicalize is php_canonicalize_version: separators become dots, and a dot splits digits from letters.
 func canonicalize(version string) string {
+	if isCanonical(version) {
+		return version
+	}
 	var b strings.Builder
 	b.Grow(len(version) * 2)
 	b.WriteByte(version[0])
@@ -122,6 +149,20 @@ func canonicalize(version string) string {
 		last = c
 	}
 	return strings.TrimSuffix(b.String(), ".")
+}
+
+// isCanonical reports a version of digits split by single dots, such as a normalized "1.2.3.0", which
+// canonicalize returns unchanged.
+func isCanonical(version string) bool {
+	for i := 0; i < len(version); i++ {
+		switch c := version[i]; {
+		case isDigit(c):
+		case c == '.' && i > 0 && i < len(version)-1 && version[i-1] != '.':
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 var specialForms = []struct {

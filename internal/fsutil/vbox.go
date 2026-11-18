@@ -37,6 +37,10 @@ var virtualBoxGuest = sync.OnceValue(func() bool {
 		probe.user = u.Username
 	}
 	probe.runLsmod = func() (string, bool) {
+		// lsmod prints /proc/modules; reading it directly saves starting a process.
+		if out, err := os.ReadFile("/proc/modules"); err == nil {
+			return string(out), true
+		}
 		out, err := exec.CommandContext(context.Background(), "lsmod").Output()
 		return string(out), err == nil
 	}

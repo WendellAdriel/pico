@@ -42,20 +42,36 @@ func (c *Single) compile(other Op) compiled {
 		return alwaysFalse
 	}
 
+	// The constraint's side is canonicalized once here instead of on every comparison.
+	raw := version
+	if version != "" {
+		version = canonical(version)
+	}
+	versionCompare := func(v, operator string) bool {
+		if compare, empty := compareEmpty(v, raw); empty {
+			return compareResult(compare, operator)
+		}
+		return compareResult(compareCanonical(canonical(v), version), operator)
+	}
 	switch c.op {
 	case OpEQ:
 		switch other {
 		case OpEQ:
-			return checker(func(v string, _ bool) bool { return VersionCompare(v, version, "==") })
+			return checker(func(v string, _ bool) bool { return versionCompare(v, "==") })
 		case OpNE:
-			return checker(func(v string, b bool) bool { return b || VersionCompare(v, version, "!=") })
+			return checker(func(v string, b bool) bool { return b || versionCompare(v, "!=") })
 		}
 		operator := other.String()
-		return checker(func(v string, b bool) bool { return !b && VersionCompare(version, v, operator) })
+		return checker(func(v string, b bool) bool {
+			if compare, empty := compareEmpty(raw, v); empty {
+				return !b && compareResult(compare, operator)
+			}
+			return !b && compareResult(compareCanonical(version, canonical(v)), operator)
+		})
 	case OpNE:
 		switch other {
 		case OpEQ:
-			return checker(func(v string, b bool) bool { return b || VersionCompare(v, version, "!=") })
+			return checker(func(v string, b bool) bool { return b || versionCompare(v, "!=") })
 		case OpNE:
 			return alwaysTrue
 		}
@@ -76,10 +92,10 @@ func (c *Single) compile(other Op) compiled {
 	operator := c.op.String()
 	if (c.op == OpLE && other == OpGT) || (c.op == OpGE && other == OpLT) {
 		return checker(func(v string, b bool) bool {
-			return !b && VersionCompare(v, version, "!=") && VersionCompare(v, version, operator)
+			return !b && versionCompare(v, "!=") && versionCompare(v, operator)
 		})
 	}
-	return checker(func(v string, b bool) bool { return !b && VersionCompare(v, version, operator) })
+	return checker(func(v string, b bool) bool { return !b && versionCompare(v, operator) })
 }
 
 func (c *Multi) compile(other Op) compiled {

@@ -3,10 +3,10 @@ package jsonlint
 import (
 	"errors"
 	"html"
-	"regexp"
 	"strconv"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 )
 
@@ -136,8 +136,8 @@ type (
 )
 
 var (
-	unescapedBackslash = regexp.MustCompile(`".+?(\\[^"bfnrt/\\u](...)?)`)
-	escapeSequence     = regexp.MustCompile(`\\["bfnrt/\\]|\\u[a-fA-F0-9]{4}`)
+	unescapedBackslash = lazyregexp.New(`".+?(\\[^"bfnrt/\\u](...)?)`)
+	escapeSequence     = lazyregexp.New(`\\["bfnrt/\\]|\\u[a-fA-F0-9]{4}`)
 )
 
 // Lint returns the error seld/jsonlint reports for input, or nil when it parses.

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 )
 
@@ -35,7 +36,7 @@ var (
 	devBranch          = pcre(`(?i)(.*?)[.-]?dev$`)
 	numericAliasPrefix = pcre(`(?i)^((\d+\.)*\d+)(?:\.x)?-dev$`)
 	numericBranch      = pcre(`(?i)^v?(\d+)(\.(?:\d+|[xX*]))?(\.(?:\d+|[xX*]))?(\.(?:\d+|[xX*]))?$`)
-	orSeparator        = regexp.MustCompile(`[` + space + `]*\|\|?[` + space + `]*`)
+	orSeparator        = lazyregexp.New(`[` + space + `]*\|\|?[` + space + `]*`)
 	constraintFlag     = pcre(`(?i)^([^,` + space + `]*?)@(` + stabilities + `)$`)
 	constraintRef      = pcre(`(?i)^(dev-[^,` + space + `@]+?|[^,` + space + `@]+?\.x-dev)#.+$`)
 	matchAllPattern    = pcre(`(?i)^(v)?[xX*](\.[xX*])*$`)
@@ -43,8 +44,8 @@ var (
 	caretRange         = pcre(`(?i)^\^` + versionPart + `($)`)
 	xRange             = pcre(`^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.[xX*])+$`)
 	hyphenRange        = pcre(`(?i)^(?P<from>` + versionPart + `) +- +(?P<to>` + versionPart + `)($)`)
-	basicComparator    = regexp.MustCompile(`^(<>|!=|>=?|<=?|==?)?[` + space + `]*(.*)`)
-	branchLike         = regexp.MustCompile(`^[0-9a-zA-Z-./]+$`)
+	basicComparator    = lazyregexp.New(`^(<>|!=|>=?|<=?|==?)?[` + space + `]*(.*)`)
+	branchLike         = lazyregexp.New(`^[0-9a-zA-Z-./]+$`)
 	stabilitySuffix    = pcre(`(?i)-` + modifier + `$`)
 )
 
@@ -62,6 +63,9 @@ func (p pcreRegexp) matches(s string) bool { return p.re.MatchString(s) }
 
 // ParseStability returns the stability of a version: stable, RC, beta, alpha or dev.
 func ParseStability(version string) string {
+	if isNumeric(version) {
+		return "stable"
+	}
 	if m := refSuffix.re.FindStringIndex(version); m != nil {
 		// The final newline PCRE's "$" stands before is not part of the match.
 		newline := ""
@@ -222,8 +226,8 @@ func startsWithAs(s string) bool {
 }
 
 var (
-	buildMetadata = regexp.MustCompile(`^([^,` + space + `+]+)\+[^` + space + `]+$`)
-	nonDigit      = regexp.MustCompile(`\D`)
+	buildMetadata = lazyregexp.New(`^([^,` + space + `+]+)\+[^` + space + `]+$`)
+	nonDigit      = lazyregexp.New(`\D`)
 )
 
 // ParseNumericAliasPrefix returns "1.2." for a numeric branch such as "1.2.x-dev", or false.
@@ -558,4 +562,18 @@ func phpTrim(s string) string { return strings.Trim(s, " \t\n\r\x00\v") }
 
 func hasPrefixFold(s, prefix string) bool {
 	return len(s) >= len(prefix) && strings.EqualFold(s[:len(prefix)], prefix)
+}
+
+// isNumeric reports a version of only digits and dots, such as a normalized release. It is always
+// stable, which the regular expressions would find much more slowly.
+func isNumeric(version string) bool {
+	if version == "" {
+		return false
+	}
+	for i := 0; i < len(version); i++ {
+		if c := version[i]; c != '.' && (c < '0' || c > '9') {
+			return false
+		}
+	}
+	return true
 }

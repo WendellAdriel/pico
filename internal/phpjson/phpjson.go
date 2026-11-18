@@ -6,6 +6,7 @@ import (
 	"encoding/json/jsontext"
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -19,8 +20,10 @@ type Value struct {
 	Values []Value       // object values in key order, or array items
 }
 
+// Parse reads data into a Value. A repeated object key keeps the first key's position with the last
+// value, as json_decode does.
 func Parse(data []byte) (Value, error) {
-	dec := jsontext.NewDecoder(bytes.NewReader(data))
+	dec := jsontext.NewDecoder(bytes.NewReader(data), jsontext.AllowDuplicateNames(true))
 	v, err := parseValue(dec)
 	if err != nil {
 		return Value{}, err
@@ -50,7 +53,11 @@ func parseValue(dec *jsontext.Decoder) (Value, error) {
 			if err != nil {
 				return Value{}, err
 			}
-			v.Keys, v.Values = append(v.Keys, key), append(v.Values, item)
+			if i := slices.Index(v.Keys, key); i >= 0 {
+				v.Values[i] = item
+			} else {
+				v.Keys, v.Values = append(v.Keys, key), append(v.Values, item)
+			}
 		}
 		_, err = dec.ReadToken()
 	case '[':

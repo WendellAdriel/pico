@@ -1,18 +1,19 @@
 package jsonschema
 
 import (
-	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 )
 
 // URI patterns from the library's UriValidator. PCRE's $ without the D modifier also matches before a final
 // newline, hence the \n?.
 var (
-	hierarchicalURI = regexp.MustCompile(`^([a-zA-Z][a-zA-Z0-9+\-.]*)://(?:([^:@/?#]+)(?::([^@/?#]*))?@)?([a-zA-Z0-9._~-]+|\[[a-fA-F0-9:.]+\])(?::(\d{1,5}))?(/[a-zA-Z0-9._~!$&'()*+,;=:@/%-]*)*(\?([^#]*))?(#(.*))?\n?\z`)
-	mailtoAddress   = regexp.MustCompile(`^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$`)
-	newsGroup       = regexp.MustCompile(`^[a-zA-Z0-9]+(\.[a-zA-Z0-9]+)*$`)
-	telNumber       = regexp.MustCompile(`^\+?[0-9.\-() ]+$`)
+	hierarchicalURI = lazyregexp.New(`^([a-zA-Z][a-zA-Z0-9+\-.]*)://(?:([^:@/?#]+)(?::([^@/?#]*))?@)?([a-zA-Z0-9._~-]+|\[[a-fA-F0-9:.]+\])(?::(\d{1,5}))?(/[a-zA-Z0-9._~!$&'()*+,;=:@/%-]*)*(\?([^#]*))?(#(.*))?\n?\z`)
+	mailtoAddress   = lazyregexp.New(`^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$`)
+	newsGroup       = lazyregexp.New(`^[a-zA-Z0-9]+(\.[a-zA-Z0-9]+)*$`)
+	telNumber       = lazyregexp.New(`^\+?[0-9.\-() ]+$`)
 )
 
 // validURI is UriValidator::isValid.

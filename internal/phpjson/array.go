@@ -67,9 +67,29 @@ type Array struct {
 	next   int64
 }
 
+// indexThreshold is the size above which an array keeps a key index. Below it, a scan of the keys is
+// faster than a map, and package metadata objects, with about 20 keys, stay below it.
+const indexThreshold = 32
+
 // NewArray returns an empty PHP array.
 func NewArray() *Array {
 	return &Array{}
+}
+
+// newList returns a list holding a copy of values under the keys 0 to n-1.
+func newList(values []any) *Array {
+	n := len(values)
+	a := &Array{keys: make([]Key, n), values: append(make([]any, 0, n), values...), next: int64(n)}
+	for i := range a.keys {
+		a.keys[i] = IntKey(int64(i))
+	}
+	if n > indexThreshold {
+		a.index = make(map[Key]int, n)
+		for i, k := range a.keys {
+			a.index[k] = i
+		}
+	}
+	return a
 }
 
 // NewObject returns an empty stdClass object.
@@ -167,7 +187,7 @@ func (a *Array) Set(key Key, value any) {
 	}
 	a.keys = append(a.keys, key)
 	a.values = append(a.values, value)
-	if len(a.keys) > 8 {
+	if len(a.keys) > indexThreshold {
 		if a.index == nil {
 			a.index = make(map[Key]int, len(a.keys))
 			for i, k := range a.keys {
@@ -236,6 +256,21 @@ func (a *Array) Clone() *Array {
 		}
 		c.values[i] = v
 	}
+	if a.index != nil {
+		c.index = make(map[Key]int, len(a.index))
+		for k, i := range a.index {
+			c.index[k] = i
+		}
+	}
+	return c
+}
+
+// ShallowClone copies only the top level and shares nested arrays, so callers must not change those.
+func (a *Array) ShallowClone() *Array {
+	if a == nil {
+		return nil
+	}
+	c := &Array{Object: a.Object, keys: append([]Key(nil), a.keys...), values: append([]any(nil), a.values...), next: a.next}
 	if a.index != nil {
 		c.index = make(map[Key]int, len(a.index))
 		for k, i := range a.index {

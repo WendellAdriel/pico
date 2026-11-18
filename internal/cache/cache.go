@@ -13,13 +13,13 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/WendellAdriel/pico/internal/fsutil"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
@@ -48,7 +48,7 @@ type Cache struct {
 	Now func() time.Time
 }
 
-var unusable = regexp.MustCompile(`(^|[\\/])(\$null|nul|NUL|/dev/null)([\\/]|\n?$)`)
+var unusable = lazyregexp.New(`(^|[\\/])(\$null|nul|NUL|/dev/null)([\\/]|\n?$)`)
 
 // IsUsable reports whether path can be a cache: not a null device such as /dev/null or NUL.
 func IsUsable(path string) bool {

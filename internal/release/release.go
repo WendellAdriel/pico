@@ -3,8 +3,9 @@ package release
 
 import (
 	"fmt"
-	"regexp"
 	"strings"
+
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 )
 
 // Version is the next stable release. Release builds embed it; plain go build binaries report "dev".
@@ -26,7 +27,7 @@ var Targets = []Target{
 	{"windows", "amd64"}, {"windows", "arm64"},
 }
 
-var stableVersion = regexp.MustCompile(`^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
+var stableVersion = lazyregexp.New(`^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
 
 func ValidVersion(version string) bool {
 	return stableVersion.MatchString(version)

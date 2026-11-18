@@ -2,10 +2,11 @@
 package phpfilter
 
 import (
-	"regexp"
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 )
 
 // IP literal forms of PHP's FILTER_VALIDATE_EMAIL pattern, without the lookaheads that validEmail checks.
@@ -16,11 +17,11 @@ const (
 )
 
 var (
-	ipv6Full           = regexp.MustCompile(`^` + ipv6Tag + hexGroup + `(?::` + hexGroup + `){7}\]$`)
-	ipv6Compressed     = regexp.MustCompile(`^` + ipv6Tag + `(?:` + hexGroup + `(?::` + hexGroup + `){0,5})?::(?:` + hexGroup + `(?::` + hexGroup + `){0,5})?\]$`)
-	ipv4Literal        = regexp.MustCompile(`^\[` + ipv4 + `\]$`)
-	ipv6Mapped         = regexp.MustCompile(`^` + ipv6Tag + hexGroup + `(?::` + hexGroup + `){5}:` + ipv4 + `\]$`)
-	ipv6MappedCompress = regexp.MustCompile(`^` + ipv6Tag + `(?:` + hexGroup + `(?::` + hexGroup + `){0,3})?::(?:` + hexGroup + `(?::` + hexGroup + `){0,3}:)?` + ipv4 + `\]$`)
+	ipv6Full           = lazyregexp.New(`^` + ipv6Tag + hexGroup + `(?::` + hexGroup + `){7}\]$`)
+	ipv6Compressed     = lazyregexp.New(`^` + ipv6Tag + `(?:` + hexGroup + `(?::` + hexGroup + `){0,5})?::(?:` + hexGroup + `(?::` + hexGroup + `){0,5})?\]$`)
+	ipv4Literal        = lazyregexp.New(`^\[` + ipv4 + `\]$`)
+	ipv6Mapped         = lazyregexp.New(`^` + ipv6Tag + hexGroup + `(?::` + hexGroup + `){5}:` + ipv4 + `\]$`)
+	ipv6MappedCompress = lazyregexp.New(`^` + ipv6Tag + `(?:` + hexGroup + `(?::` + hexGroup + `){0,3})?::(?:` + hexGroup + `(?::` + hexGroup + `){0,3}:)?` + ipv4 + `\]$`)
 )
 
 // ValidEmail is PHP's filter_var with FILTER_VALIDATE_EMAIL, and with FILTER_FLAG_EMAIL_UNICODE when

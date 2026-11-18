@@ -7,10 +7,10 @@ import (
 	"context"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/version"
 )
@@ -23,7 +23,7 @@ type Git struct {
 	Version string
 }
 
-var versionLine = regexp.MustCompile(`(?m)^git version (\d+(?:\.\d+)+)`)
+var versionLine = lazyregexp.New(`(?m)^git version (\d+(?:\.\d+)+)`)
 
 // New detects git's version and cleans environ as Git::cleanEnv does: no credential prompts, no
 // variables from a running git hook, C messages and no DYLD_LIBRARY_PATH.
@@ -87,7 +87,7 @@ func (g *Git) RevListCommand(args ...string) []string {
 	return append(command, args...)
 }
 
-var commitHeader = regexp.MustCompile(`(?m)^commit [a-f0-9]{40}\n?`)
+var commitHeader = lazyregexp.New(`(?m)^commit [a-f0-9]{40}\n?`)
 
 // ParseRevListOutput is parseRevListOutput: it drops the "commit <hash>" lines older git prints.
 func (g *Git) ParseRevListOutput(output string) string {

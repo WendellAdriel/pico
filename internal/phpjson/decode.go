@@ -20,12 +20,12 @@ func Decode(data []byte, assoc bool) (any, error) {
 	if len(bytes.TrimLeft(data, " \t\r\n")) == 0 {
 		return nil, ErrSyntax
 	}
-	dec := jsontext.NewDecoder(bytes.NewReader(data), jsontext.AllowDuplicateNames(true))
-	v, err := decodeValue(dec, assoc, 0)
+	d := &decoder{dec: jsontext.NewDecoder(bytes.NewReader(data), jsontext.AllowDuplicateNames(true)), assoc: assoc}
+	v, err := d.value(0)
 	if err != nil {
 		return nil, ErrSyntax
 	}
-	if len(bytes.TrimLeft(data[dec.InputOffset():], " \t\r\n")) > 0 {
+	if len(bytes.TrimLeft(data[d.dec.InputOffset():], " \t\r\n")) > 0 {
 		return nil, ErrSyntax
 	}
 	return v, nil
@@ -36,52 +36,84 @@ func DecodeString(data string, assoc bool) (any, error) {
 	return Decode([]byte(data), assoc)
 }
 
-func decodeValue(dec *jsontext.Decoder, assoc bool, depth int) (any, error) {
-	tok, err := dec.ReadToken()
+// decoder builds PHP values from JSON tokens. Entries of the objects and lists being read wait on
+// shared stacks, so each array is allocated once at its final size.
+type decoder struct {
+	dec    *jsontext.Decoder
+	assoc  bool
+	keys   []Key
+	values []any
+}
+
+// str reads a string token, copying it straight from the input when it has no escapes.
+func (d *decoder) str() (string, error) {
+	raw, err := d.dec.ReadValue()
+	if err != nil {
+		return "", err
+	}
+	if content := raw[1 : len(raw)-1]; bytes.IndexByte(content, '\\') < 0 {
+		return string(content), nil
+	}
+	unquoted, err := jsontext.AppendUnquote(nil, raw)
+	return string(unquoted), err
+}
+
+func (d *decoder) value(depth int) (any, error) {
+	switch d.dec.PeekKind() {
+	case '"':
+		return d.str()
+	case '{', '[':
+		if depth >= maxDepth {
+			return nil, ErrSyntax
+		}
+	}
+	tok, err := d.dec.ReadToken()
 	if err != nil {
 		return nil, err
 	}
 	switch tok.Kind() {
 	case '{':
-		if depth >= maxDepth {
-			return nil, ErrSyntax
-		}
-		out := NewArray()
-		out.Object = !assoc
-		for dec.PeekKind() != '}' {
-			name, err := dec.ReadToken()
+		keyBase, valueBase := len(d.keys), len(d.values)
+		for d.dec.PeekKind() != '}' {
+			key, err := d.str()
 			if err != nil {
 				return nil, err
 			}
-			// A token is only valid until the next decoder call, so the key is copied out first.
-			key := name.String()
-			if !assoc && strings.HasPrefix(key, "\x00") {
+			if !d.assoc && strings.HasPrefix(key, "\x00") {
 				return nil, ErrSyntax
 			}
-			item, err := decodeValue(dec, assoc, depth+1)
+			item, err := d.value(depth + 1)
 			if err != nil {
 				return nil, err
 			}
-			out.SetString(key, item)
+			d.keys = append(d.keys, StrKey(key))
+			d.values = append(d.values, item)
 		}
-		_, err = dec.ReadToken()
-		return out, err
+		if _, err := d.dec.ReadToken(); err != nil {
+			return nil, err
+		}
+		keys, values := d.keys[keyBase:], d.values[valueBase:]
+		out := &Array{Object: !d.assoc, keys: make([]Key, 0, len(keys)), values: make([]any, 0, len(keys))}
+		for i, key := range keys {
+			out.Set(key, values[i])
+		}
+		d.keys, d.values = d.keys[:keyBase], d.values[:valueBase]
+		return out, nil
 	case '[':
-		if depth >= maxDepth {
-			return nil, ErrSyntax
-		}
-		out := NewArray()
-		for dec.PeekKind() != ']' {
-			item, err := decodeValue(dec, assoc, depth+1)
+		base := len(d.values)
+		for d.dec.PeekKind() != ']' {
+			item, err := d.value(depth + 1)
 			if err != nil {
 				return nil, err
 			}
-			out.Append(item)
+			d.values = append(d.values, item)
 		}
-		_, err = dec.ReadToken()
-		return out, err
-	case '"':
-		return tok.String(), nil
+		if _, err := d.dec.ReadToken(); err != nil {
+			return nil, err
+		}
+		out := newList(d.values[base:])
+		d.values = d.values[:base]
+		return out, nil
 	case '0':
 		return parseNumber(tok.String()), nil
 	case 't':
