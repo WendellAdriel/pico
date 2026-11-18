@@ -3,11 +3,11 @@ package repository
 import (
 	"errors"
 	"os"
-	"regexp"
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/transport"
 )
@@ -18,7 +18,7 @@ type Named struct {
 	Repo Repository
 }
 
-var httpPrefix = regexp.MustCompile(`^[hH][tT][tT][pP][sS]?://`)
+var httpPrefix = lazyregexp.New(`^[hH][tT][tT][pP][sS]?://`)
 
 // ConfigFromString is RepositoryFactory::configFromString: a repository configuration from an http
 // URL, a .json file, or a JSON object. A .json file that is not a composer repository becomes a

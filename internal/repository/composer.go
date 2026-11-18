@@ -17,6 +17,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/phpurl"
@@ -85,15 +86,28 @@ type Composer struct {
 	degradedMode     bool
 	freshMetadata    map[string]bool
 	packagesNotFound map[string]bool
+
+	// fetchMu guards the metadata files fetched ahead of their load, and every file name fetched so far.
+	fetchMu sync.Mutex
+	ahead   map[string]*aheadFetch
+	fetched map[string]bool
+}
+
+// aheadFetch is a metadata file download started before the pool builder asked for it.
+type aheadFetch struct {
+	done   chan struct{}
+	data   *phpjson.Array
+	source string
+	err    error
 }
 
 var (
-	hasScheme         = regexp.MustCompile(`^[A-Za-z0-9_.]+\??://`)
-	packagistOrg      = regexp.MustCompile(`^([hH][tT][tT][pP][sS]?)://[pP][aA][cC][kK][aA][gG][iI][sS][tT]\.[oO][rR][gG]/?\n?$`)
-	baseURLSuffix     = regexp.MustCompile(`((?:/[^/\\]+\.json)?(?:[?#][^\n]*)?)\n?$`)
-	httpScheme        = regexp.MustCompile(`^[hH][tT][tT][pP][sS]?://`)
-	devSuffix         = regexp.MustCompile(`~dev\n?$`)
-	vendorPrefixQuery = regexp.MustCompile(`^\^(([a-zA-Z0-9_.-]+)/[a-zA-Z0-9_.-]*)\*?\n?$`)
+	hasScheme         = lazyregexp.New(`^[A-Za-z0-9_.]+\??://`)
+	packagistOrg      = lazyregexp.New(`^([hH][tT][tT][pP][sS]?)://[pP][aA][cC][kK][aA][gG][iI][sS][tT]\.[oO][rR][gG]/?\n?$`)
+	baseURLSuffix     = lazyregexp.New(`((?:/[^/\\]+\.json)?(?:[?#][^\n]*)?)\n?$`)
+	httpScheme        = lazyregexp.New(`^[hH][tT][tT][pP][sS]?://`)
+	devSuffix         = lazyregexp.New(`~dev\n?$`)
+	vendorPrefixQuery = lazyregexp.New(`^\^(([a-zA-Z0-9_.-]+)/[a-zA-Z0-9_.-]*)\*?\n?$`)
 )
 
 // NewComposer configures a Composer repository from its repositories entry. Network requests made
@@ -211,7 +225,7 @@ func (r *Composer) find(name string, constraint version.Constraint, first bool) 
 		if r.hasAvailableList && !r.availableContains(name) {
 			return nil, nil
 		}
-		result, err := r.loadAsyncPackages([]Wanted{{Name: name, Constraint: constraint}}, nil, nil, nil)
+		result, err := r.loadAsyncPackages([]Wanted{{Name: name, Constraint: constraint}}, nil, nil, nil, false)
 		if err != nil || len(result.Packages) == 0 {
 			return nil, err
 		}
@@ -260,7 +274,7 @@ func (r *Composer) Packages() ([]packages.Interface, error) {
 			for i, name := range r.availableNames {
 				wanted[i] = Wanted{Name: name, Constraint: &version.MatchAll{}}
 			}
-			result, err := r.loadAsyncPackages(wanted, nil, nil, nil)
+			result, err := r.loadAsyncPackages(wanted, nil, nil, nil, false)
 			return result.Packages, err
 		}
 		partial, err := r.partialPackages()
@@ -507,7 +521,7 @@ func (r *Composer) LoadPackages(req LoadRequest) (LoadResult, error) {
 		if r.hasAvailableList {
 			remaining = slices.DeleteFunc(slices.Clone(remaining), func(w Wanted) bool { return !r.availableContains(asciiLower(w.Name)) })
 		}
-		loaded, err := r.loadAsyncPackages(remaining, req.Acceptable, req.Flags, req.AlreadyLoaded)
+		loaded, err := r.loadAsyncPackages(remaining, req.Acceptable, req.Flags, req.AlreadyLoaded, req.Prefetch)
 		if err != nil {
 			return LoadResult{}, err
 		}
@@ -908,7 +922,7 @@ func withNormalizedVersion(v *phpjson.Array) (*phpjson.Array, error) {
 	if err != nil {
 		return nil, err
 	}
-	v = v.Clone()
+	v = v.ShallowClone()
 	v.SetString("version_normalized", n)
 	return v, nil
 }
@@ -938,7 +952,7 @@ func (r *Composer) initialize() error {
 }
 
 // loadAsyncPackages loads v2 metadata files, the stable and ~dev file of each name, in parallel.
-func (r *Composer) loadAsyncPackages(names []Wanted, acceptable map[string]bool, flags *phpjson.Array, alreadyLoaded map[string]map[string]bool) (LoadResult, error) {
+func (r *Composer) loadAsyncPackages(names []Wanted, acceptable map[string]bool, flags *phpjson.Array, alreadyLoaded map[string]map[string]bool, prefetch bool) (LoadResult, error) {
 	if _, err := r.loadRootServerFile(nil); err != nil {
 		return LoadResult{}, err
 	}
@@ -947,10 +961,11 @@ func (r *Composer) loadAsyncPackages(names []Wanted, acceptable map[string]bool,
 	}
 	files := r.metadataFiles(names, acceptable, flags)
 
+	// Each file is downloaded and turned into packages in its own goroutine; results join in file order.
 	type outcome struct {
-		data   *phpjson.Array
-		source string
-		err    error
+		found bool
+		pkgs  []packages.Interface
+		err   error
 	}
 	outcomes := make([]outcome, len(files))
 	var wg sync.WaitGroup
@@ -961,8 +976,8 @@ func (r *Composer) loadAsyncPackages(names []Wanted, acceptable map[string]bool,
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			data, source, err := r.startCachedAsyncDownload(file.name, file.realName)
-			outcomes[i] = outcome{data, source, err}
+			found, pkgs, err := r.loadMetadataFile(file, acceptable, flags, alreadyLoaded, prefetch)
+			outcomes[i] = outcome{found, pkgs, err}
 		}()
 	}
 	wg.Wait()
@@ -975,44 +990,14 @@ func (r *Composer) loadAsyncPackages(names []Wanted, acceptable map[string]bool,
 		if o.err != nil {
 			return LoadResult{}, o.err
 		}
-		versions, _ := phpjson.Path(o.data, "packages", file.realName).(*phpjson.Array)
-		if o.data == nil || versions == nil {
+		if !o.found {
 			continue
-		}
-		var list []*phpjson.Array
-		if get(o.data, "minified") == "composer/2.0" {
-			list = expandMetadata(versions)
-		} else {
-			for _, v := range versions.Values() {
-				list = append(list, asArray(v))
-			}
 		}
 		if !found[file.realName] {
 			found[file.realName] = true
 			namesFound = append(namesFound, file.realName)
 		}
-		var load []*phpjson.Array
-		for _, v := range list {
-			v, err := withNormalizedVersion(v)
-			if err != nil {
-				return LoadResult{}, err
-			}
-			if alreadyLoaded[file.realName][phpjson.ToString(get(v, "version_normalized"))] {
-				continue
-			}
-			ok, err := r.isVersionAcceptable(file.constraint, file.realName, v, acceptable, flags)
-			if err != nil {
-				return LoadResult{}, err
-			}
-			if ok {
-				load = append(load, v)
-			}
-		}
-		pkgs, err := r.createPackages(load, o.source)
-		if err != nil {
-			return LoadResult{}, err
-		}
-		for _, pkg := range pkgs {
+		for _, pkg := range o.pkgs {
 			if err := pkg.SetRepository(r); err != nil {
 				return LoadResult{}, err
 			}
@@ -1026,6 +1011,114 @@ func (r *Composer) loadAsyncPackages(names []Wanted, acceptable map[string]bool,
 		}
 	}
 	return LoadResult{NamesFound: namesFound, Packages: result.list}, nil
+}
+
+// loadMetadataFile downloads one v2 metadata file and creates the packages of its acceptable versions
+// that are not loaded yet. found is false when the file has no versions of the package. With prefetch,
+// the files of those versions' requirements start downloading, as the pool builder asks for them next.
+func (r *Composer) loadMetadataFile(file metadataFile, acceptable map[string]bool, flags *phpjson.Array, alreadyLoaded map[string]map[string]bool, prefetch bool) (bool, []packages.Interface, error) {
+	data, source, err := r.fetchMetadata(file)
+	if err != nil {
+		return false, nil, err
+	}
+	versions, _ := phpjson.Path(data, "packages", file.realName).(*phpjson.Array)
+	if data == nil || versions == nil {
+		return false, nil, nil
+	}
+	var load []*phpjson.Array
+	// consider keeps v when it is acceptable and not loaded yet; a transient v is copied before keeping.
+	consider := func(v *phpjson.Array, transient bool) error {
+		normalized, err := withNormalizedVersion(v)
+		if err != nil {
+			return err
+		}
+		if alreadyLoaded[file.realName][phpjson.ToString(get(normalized, "version_normalized"))] {
+			return nil
+		}
+		ok, err := r.isVersionAcceptable(file.constraint, file.realName, normalized, acceptable, flags)
+		if err != nil || !ok {
+			return err
+		}
+		if transient && normalized == v {
+			normalized = v.ShallowClone()
+		}
+		load = append(load, normalized)
+		return nil
+	}
+	if get(data, "minified") == "composer/2.0" {
+		err = eachExpanded(versions, func(v *phpjson.Array) error { return consider(v, true) })
+	} else {
+		for _, v := range versions.Values() {
+			if err = consider(asArray(v), false); err != nil {
+				break
+			}
+		}
+	}
+	if err != nil {
+		return false, nil, err
+	}
+	if prefetch {
+		r.fetchRequirements(load, acceptable, flags)
+	}
+	pkgs, err := r.createPackages(load, source)
+	return true, pkgs, err
+}
+
+// fetchMetadata returns a metadata file, waiting for its fetch when one started ahead.
+func (r *Composer) fetchMetadata(file metadataFile) (*phpjson.Array, string, error) {
+	r.fetchMu.Lock()
+	f := r.ahead[file.name]
+	delete(r.ahead, file.name)
+	if r.fetched == nil {
+		r.fetched = map[string]bool{}
+	}
+	r.fetched[file.name] = true
+	r.fetchMu.Unlock()
+	if f == nil {
+		return r.startCachedAsyncDownload(file.name, file.realName)
+	}
+	<-f.done
+	return f.data, f.source, f.err
+}
+
+// fetchRequirements starts fetching the metadata files of the versions' requirements that were not
+// fetched yet, leaving out what the available-packages list excludes, as LoadPackages does. A file is
+// fetched ahead once; a later load of it fetches it again, as before.
+func (r *Composer) fetchRequirements(versions []*phpjson.Array, acceptable map[string]bool, flags *phpjson.Array) {
+	var wanted []Wanted
+	for _, v := range versions {
+		requires, ok := get(v, "require").(*phpjson.Array)
+		if !ok {
+			continue
+		}
+		for _, key := range requires.Keys() {
+			name := key.String()
+			if packages.IsPlatformPackage(name) || r.hasAvailableList && !r.availableContains(asciiLower(name)) {
+				continue
+			}
+			wanted = append(wanted, Wanted{Name: name})
+		}
+	}
+	r.fetchMu.Lock()
+	defer r.fetchMu.Unlock()
+	if r.fetched == nil {
+		r.fetched = map[string]bool{}
+	}
+	for _, file := range r.metadataFiles(wanted, acceptable, flags) {
+		if r.fetched[file.name] || packages.IsPlatformPackage(file.realName) {
+			continue
+		}
+		if r.ahead == nil {
+			r.ahead = map[string]*aheadFetch{}
+		}
+		r.fetched[file.name] = true
+		f := &aheadFetch{done: make(chan struct{})}
+		r.ahead[file.name] = f
+		go func() {
+			defer close(f.done)
+			f.data, f.source, f.err = r.startCachedAsyncDownload(file.name, file.realName)
+		}()
+	}
 }
 
 type metadataFile struct {
@@ -1298,7 +1391,7 @@ func (r *Composer) readMirrors(mirrors *phpjson.Array) error {
 	return nil
 }
 
-var urlOrigin = regexp.MustCompile(`^[^:]+://[^/]*`)
+var urlOrigin = lazyregexp.New(`^[^:]+://[^/]*`)
 
 // canonicalizeURL resolves a root-relative URL against the repository's origin.
 func (r *Composer) canonicalizeURL(url string) (string, error) {
@@ -1463,7 +1556,7 @@ func (r *Composer) createPackages(versions []*phpjson.Array, source string) ([]p
 	prepared := make([]*phpjson.Array, len(versions))
 	for i, v := range versions {
 		if !v.Isset("notification-url") {
-			v = v.Clone()
+			v = v.ShallowClone()
 			if r.notifyURL != nil {
 				v.SetString("notification-url", *r.notifyURL)
 			} else {

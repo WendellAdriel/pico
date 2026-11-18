@@ -435,7 +435,13 @@ func (s *Solver) runSat() {
 		writeError(s.io, ui.Debug, "Looking at all rules.")
 		for i, n := 0, 0; n < rulesCount; i, n = i+1, n+1 {
 			if i == rulesCount {
-				writeError(s.io, ui.Debug, fmt.Sprintf("Something's changed, looking at all rules again (pass #%d)", pass))
+				// Composer overwrites this line on each later pass.
+				message := fmt.Sprintf("Something's changed, looking at all rules again (pass #%d)", pass)
+				if status, ok := s.io.(statusWriter); ok {
+					status.StatusErrorAt(ui.Debug, message)
+				} else {
+					writeError(s.io, ui.Debug, message)
+				}
 				i = 0
 				pass++
 			}

@@ -2,10 +2,10 @@ package resolve
 
 import (
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/phpsort"
@@ -380,8 +380,8 @@ func moveUninstallsToFront(operations []Operation) []Operation {
 }
 
 var (
-	leadingDash   = regexp.MustCompile(`^[ \t\n\v\f\r]*-`)
-	parentSegment = regexp.MustCompile(`(?:^|[\\/])\.\.(?:[\\/]|\n?$)`)
+	leadingDash   = lazyregexp.New(`^[ \t\n\v\f\r]*-`)
+	parentSegment = lazyregexp.New(`(?:^|[\\/])\.\.(?:[\\/]|\n?$)`)
 )
 
 // ValidateResolvedPackage is ValidatingArrayLoader::validatePackage: the security checks a resolved

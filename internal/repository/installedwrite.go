@@ -86,6 +86,7 @@ func (r *Filesystem) Write(devMode bool, paths InstallPaths, cwd string) error {
 	if err := r.file.Write(data); err != nil {
 		return err
 	}
+	r.inFile = canonical
 	if r.RootPackage == nil {
 		return nil
 	}

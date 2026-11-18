@@ -9,6 +9,7 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/gitutil"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/transport"
@@ -224,9 +225,9 @@ func verbosity(io transport.IO) ui.Verbosity {
 }
 
 var (
-	tagDevSuffix  = regexp.MustCompile(`(?i)[.-]?dev$`)
-	devAffix      = regexp.MustCompile(`(?i)(^dev-|[.-]?dev$)`)
-	sevenNines    = regexp.MustCompile(`(\.9{7})+`)
+	tagDevSuffix  = lazyregexp.New(`(?i)[.-]?dev$`)
+	devAffix      = lazyregexp.New(`(?i)(^dev-|[.-]?dev$)`)
+	sevenNines    = lazyregexp.New(`(\.9{7})+`)
 	releasePrefix = "release-"
 )
 

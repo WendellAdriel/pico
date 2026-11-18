@@ -1,0 +1,193 @@
+package resolve
+
+import (
+	"errors"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
+	"github.com/WendellAdriel/pico/internal/packages"
+	"github.com/WendellAdriel/pico/internal/platform"
+	"github.com/WendellAdriel/pico/internal/repository"
+	"github.com/WendellAdriel/pico/internal/ui"
+	"github.com/WendellAdriel/pico/internal/version"
+)
+
+// VersionSelector is Composer's VersionSelector without the cooldown policy, which Pico does not have.
+type VersionSelector struct {
+	set                 *RepositorySet
+	platformConstraints map[string][]version.Constraint
+	// PHPVersion is the running PHP's major.minor.release, for ext- packages versioned with PHP.
+	PHPVersion string
+}
+
+// NewVersionSelector picks from set. A platform repository, when given, rules out candidates whose
+// platform requirements it cannot meet.
+func NewVersionSelector(set *RepositorySet, platformRepo *repository.Platform) (*VersionSelector, error) {
+	s := &VersionSelector{set: set, platformConstraints: map[string][]version.Constraint{}}
+	if platformRepo == nil {
+		return s, nil
+	}
+	pkgs, err := platformRepo.Packages()
+	if err != nil {
+		return nil, err
+	}
+	for _, pkg := range pkgs {
+		s.platformConstraints[pkg.Name()] = append(s.platformConstraints[pkg.Name()], version.NewSingle(version.OpEQ, pkg.Version()))
+	}
+	return s, nil
+}
+
+// FindBestCandidate returns the version of name that a require without a constraint would pick, or nil.
+// Warnings about platform requirements go to io when it is set.
+func (s *VersionSelector) FindBestCandidate(name, targetVersion, preferredStability string, filter platform.Filter, repoSetFlags int, io *ui.IO) (packages.Interface, error) {
+	minPriority, ok := packages.Stabilities[preferredStability]
+	if !ok {
+		return nil, errors.New("Expected a valid stability name as 3rd argument, got " + preferredStability)
+	}
+	var constraint version.Constraint
+	if targetVersion != "" {
+		parsed, err := version.ParseConstraints(targetVersion)
+		if err != nil {
+			return nil, err
+		}
+		constraint = parsed
+	}
+	candidates, err := s.set.FindPackages(strings.ToLower(name), constraint, repoSetFlags)
+	if err != nil {
+		return nil, err
+	}
+	slices.SortStableFunc(candidates, func(a, b packages.Interface) int {
+		aPriority, bPriority := packages.Stabilities[a.Stability()], packages.Stabilities[b.Stability()]
+		switch {
+		case minPriority < aPriority && bPriority < aPriority:
+			return 1
+		case minPriority < aPriority && aPriority < bPriority:
+			return -1
+		case minPriority >= aPriority && minPriority < bPriority:
+			return -1
+		}
+		return version.CompareVersions(b.Version(), a.Version())
+	})
+
+	var selected packages.Interface
+	if len(s.platformConstraints) > 0 && !filter.IgnoresAll() {
+		warned, seen := map[string]bool{}, map[string]bool{}
+		for _, pkg := range candidates {
+			if s.satisfiesPlatform(pkg, filter, io, warned, seen) {
+				selected = pkg
+				break
+			}
+		}
+	} else if len(candidates) > 0 {
+		selected = candidates[0]
+	}
+	if selected == nil {
+		return nil, nil
+	}
+	// A default branch's 9999999-dev alias stands for the branch itself.
+	if alias, ok := selected.(*packages.Alias); ok && alias.Version() == version.DefaultBranchAlias {
+		return alias.AliasOf(), nil
+	}
+	return selected, nil
+}
+
+// satisfiesPlatform checks a candidate's platform requirements, warning about the first one it misses.
+func (s *VersionSelector) satisfiesPlatform(pkg packages.Interface, filter platform.Filter, io *ui.IO, warned, seen map[string]bool) bool {
+	ok := true
+	for _, link := range pkg.Links(packages.Require) {
+		name := link.Target
+		if !packages.IsPlatformPackage(name) || filter.IsIgnored(name) {
+			continue
+		}
+		reason := "is missing from your platform"
+		if provided, known := s.platformConstraints[name]; known {
+			if s.platformMatches(link, provided, filter) {
+				continue
+			}
+			reason = "is not satisfied by your platform"
+		}
+		isLatest := !seen[pkg.Name()]
+		seen[pkg.Name()] = true
+		if io != nil {
+			key := pkg.Name() + "/" + name
+			verbosity := ui.Verbose
+			if !warned[key] {
+				verbosity = ui.Normal
+			}
+			warned[key] = true
+			latest := ""
+			if isLatest {
+				latest = "'s latest version"
+			}
+			io.WriteErrorAt(verbosity, "<warning>Cannot use "+pkg.PrettyName()+latest+" "+pkg.PrettyVersion()+" as it "+
+				link.Description+" "+name+" "+link.PrettyConstraint+" which "+reason+".</>")
+		}
+		ok = false
+	}
+	return ok
+}
+
+func (s *VersionSelector) platformMatches(link *packages.Link, provided []version.Constraint, filter platform.Filter) bool {
+	for _, constraint := range provided {
+		if link.Constraint.Matches(constraint) {
+			return true
+		}
+		if filter.IsList() && filter.IsUpperBoundIgnored(link.Target) &&
+			filter.FilterConstraint(link.Target, link.Constraint, true).Matches(constraint) {
+			return true
+		}
+	}
+	return false
+}
+
+var (
+	branchAliasPatch = lazyregexp.New(`^(\d+\.\d+\.\d+)(\.9999999)-dev$`)
+	semverExtra      = lazyregexp.New(`^\d+\D?`)
+)
+
+// FindRecommendedRequireVersion is the constraint require writes for pkg, such as ^2.1 for 2.1.3.
+func (s *VersionSelector) FindRecommendedRequireVersion(pkg packages.Interface) string {
+	// ext- packages versioned with PHP get "*", so bumping PHP needs only one requirement changed.
+	if strings.HasPrefix(pkg.Name(), "ext-") && s.PHPVersion != "" {
+		parts := strings.Split(pkg.Version(), ".")
+		if strings.Join(parts[:min(3, len(parts))], ".") == s.PHPVersion {
+			return "*"
+		}
+	}
+	if !pkg.IsDev() {
+		return transformVersion(pkg.Version(), pkg.PrettyVersion(), pkg.Stability())
+	}
+	extra, err := packages.BranchAlias(packages.Dump(pkg))
+	if err == nil && extra != "" && extra != version.DefaultBranchAlias {
+		if replaced := branchAliasPatch.ReplaceAllString(extra, "$1.0"); replaced != extra {
+			replaced = strings.ReplaceAll(replaced, ".9999999", ".0")
+			return transformVersion(replaced, replaced, "dev")
+		}
+	}
+	return pkg.PrettyVersion()
+}
+
+// transformVersion turns 2.1.1 into ^2.1, and 0.3.1 into ^0.3.1, so updates can move through minor versions.
+func transformVersion(v, prettyVersion, stability string) string {
+	parts := strings.Split(v, ".")
+	if len(parts) != 4 || !semverExtra.MatchString(parts[3]) {
+		return prettyVersion
+	}
+	if parts[0] == "0" {
+		parts = parts[:3]
+	} else {
+		parts = parts[:2]
+	}
+	v = strings.Join(parts, ".")
+	if stability != "stable" {
+		v += "@" + stability
+	}
+	return "^" + v
+}
+
+// PHPRelease formats a PHP_VERSION_ID as major.minor.release.
+func PHPRelease(versionID int64) string {
+	return strconv.FormatInt(versionID/10000, 10) + "." + strconv.FormatInt(versionID/100%100, 10) + "." + strconv.FormatInt(versionID%100, 10)
+}

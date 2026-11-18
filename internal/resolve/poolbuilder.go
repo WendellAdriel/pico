@@ -23,6 +23,11 @@ type IO interface {
 	WriteErrorAt(v ui.Verbosity, message string)
 }
 
+// statusWriter is an IO that can redraw a status line in place, as overwriteError does.
+type statusWriter interface {
+	StatusErrorAt(v ui.Verbosity, message string)
+}
+
 func write(io IO, v ui.Verbosity, message string) {
 	if io != nil {
 		io.WriteAt(v, message)
@@ -86,6 +91,9 @@ type poolBuilder struct {
 	updateAllowWarned         map[string]bool
 	repositories              []repository.Repository
 	err                       error
+
+	// subsets remembers IsSubsetOf per constraint pair, as many versions repeat the same requirements.
+	subsets map[[2]version.Constraint]bool
 }
 
 func newPoolBuilder(set *RepositorySet, options PoolOptions) *poolBuilder {
@@ -267,13 +275,13 @@ func (b *poolBuilder) markPackageNameForLoading(request *Request, name string, c
 	if packages.IsPlatformPackage(name) || b.maxExtendedReqs[name] {
 		return
 	}
-	if rootConstraint, ok := request.Require(name); ok && !version.IsSubsetOf(constraint, rootConstraint) {
+	if rootConstraint, ok := request.Require(name); ok && !b.isSubsetOf(constraint, rootConstraint) {
 		constraint = rootConstraint
 	}
 	loaded, isLoaded := b.loadedPackages.get(name)
 	if !isLoaded {
 		if pending, ok := b.packagesToLoad.get(name); ok {
-			if version.IsSubsetOf(constraint, pending) {
+			if b.isSubsetOf(constraint, pending) {
 				return
 			}
 			constraint = version.CompactConstraint(version.Create([]version.Constraint{pending, constraint}, false))
@@ -281,11 +289,24 @@ func (b *poolBuilder) markPackageNameForLoading(request *Request, name string, c
 		b.packagesToLoad.set(name, constraint)
 		return
 	}
-	if version.IsSubsetOf(constraint, loaded) {
+	if b.isSubsetOf(constraint, loaded) {
 		return
 	}
 	b.packagesToLoad.set(name, version.CompactConstraint(version.Create([]version.Constraint{loaded, constraint}, false)))
 	b.loadedPackages.delete(name)
+}
+
+func (b *poolBuilder) isSubsetOf(candidate, constraint version.Constraint) bool {
+	key := [2]version.Constraint{candidate, constraint}
+	if subset, ok := b.subsets[key]; ok {
+		return subset
+	}
+	if b.subsets == nil {
+		b.subsets = map[[2]version.Constraint]bool{}
+	}
+	subset := version.IsSubsetOf(candidate, constraint)
+	b.subsets[key] = subset
+	return subset
 }
 
 type batch = orderedMap[version.Constraint]
@@ -337,6 +358,7 @@ func (b *poolBuilder) loadPackagesMarkedForLoading(request *Request) {
 				Acceptable:    b.set.acceptable,
 				Flags:         b.set.stabilityFlags,
 				AlreadyLoaded: b.loadedPerRepo[repoIndex],
+				Prefetch:      b.restrictedPackages == nil,
 			})
 			if err != nil {
 				b.err = err

@@ -42,6 +42,15 @@ func NewDefaultPolicy(preferStable, preferLowest bool, preferredVersions map[str
 	}
 }
 
+// fresh is a copy of the policy with empty caches, for use on another goroutine. The caches only
+// remember results, so the copy selects the same packages.
+func (p *DefaultPolicy) fresh() *DefaultPolicy {
+	c := *p
+	c.resultCache = map[*Pool]map[string][]int{}
+	c.sortingCache = map[*Pool]map[string]int{}
+	return &c
+}
+
 func phpTruthy(s string) bool { return s != "" && s != "0" }
 
 // VersionCompare reports whether a's version relates to b's by the operator, stability first when

@@ -49,6 +49,9 @@ type LoadRequest struct {
 	Acceptable    map[string]bool
 	Flags         *phpjson.Array
 	AlreadyLoaded map[string]map[string]bool
+	// Prefetch tells repositories that the caller loads the requirements of what it gets next, so
+	// they may start fetching those ahead.
+	Prefetch bool
 }
 
 // LoadResult lists the names a repository knows and the packages it loaded for them.

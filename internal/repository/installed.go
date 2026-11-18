@@ -2,6 +2,7 @@ package repository
 
 import (
 	"errors"
+	"slices"
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/jsonfile"
@@ -134,6 +135,8 @@ func (r *InstalledArray) installedKind() {}
 type Filesystem struct {
 	Array
 	file *jsonfile.File
+	// inFile is the package list the file held when last read or written.
+	inFile []packages.Interface
 	// DevPackageNames lists the packages installed for require-dev.
 	DevPackageNames []string
 	// DevMode is the file's "dev" flag, or nil when the file does not set it.
@@ -159,6 +162,20 @@ func (r *Filesystem) Path() string { return r.file.Path }
 // InstalledFilesystem is InstalledFilesystemRepository: vendor/composer/installed.json.
 type InstalledFilesystem struct{ Filesystem }
 
+// Content is installed.json as the last read or write left it, while the repository still holds the
+// packages the file held, or "" otherwise. It names every package's data, so it can stand for them in a
+// cache key.
+func (r *Filesystem) Content() string {
+	if r.inFile == nil {
+		return ""
+	}
+	current, err := CanonicalPackages(r)
+	if err != nil || !slices.Equal(current, r.inFile) {
+		return ""
+	}
+	return r.file.Content()
+}
+
 // NewInstalledFilesystem reads the installed repository at path when its packages are first needed.
 func NewInstalledFilesystem(path string) *InstalledFilesystem {
 	r := &InstalledFilesystem{Filesystem{file: jsonfile.New(path)}}
@@ -167,6 +184,9 @@ func NewInstalledFilesystem(path string) *InstalledFilesystem {
 }
 
 // Name is "installed array repo (defining N packages)", as Composer names it.
+// SetDevPackageNames is setDevPackageNames: the installer lists the require-dev packages before installing.
+func (r *InstalledFilesystem) SetDevPackageNames(names []string) { r.DevPackageNames = names }
+
 func (r *InstalledFilesystem) Name() string { return "installed " + r.Array.Name() }
 
 // IsFresh reports that no installed.json exists yet.
@@ -195,7 +215,8 @@ func (r *Filesystem) initialize() error {
 			return err
 		}
 	}
-	return nil
+	r.inFile, err = CanonicalPackages(r)
+	return err
 }
 
 func (r *Filesystem) readPackages() (*phpjson.Array, error) {

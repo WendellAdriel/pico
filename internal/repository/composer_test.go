@@ -203,27 +203,34 @@ func (o *quietIO) text() string {
 
 // The PHP side sorts loaded packages: Composer adds them in the order parallel downloads finish.
 
+// newGoComposerRepo returns a Go repository for url that caches in cacheDir and writes to io.
+func newGoComposerRepo(t *testing.T, url, cacheDir string, io *quietIO) *Composer {
+	t.Helper()
+	config := composerconfig.New(func(string) (string, bool) { return "", false }, false, t.TempDir())
+	values, _ := phpjson.DecodeString(`{"config":{"cache-repo-dir":`+jsonString(cacheDir)+`,"secure-http":false}}`, true)
+	if err := config.Merge(values, "test"); err != nil {
+		t.Fatal(err)
+	}
+	auth := transport.NewAuth(config, io, nil)
+	auth.GitConfig = func(context.Context, string) (string, bool) { return "", false }
+	dl, err := transport.New(transport.Settings{MaxJobs: 12, UserAgent: transport.UserAgent(transport.UserAgentInfo{})}, auth, io, transport.NewProxies(func(string) string { return "" }))
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo, err := NewComposer(t.Context(), phpjson.Pair("url", url), io, config, dl)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return repo
+}
+
 // runComposerRepo runs the calls of each run against a fresh Go repository sharing one cache directory.
 func runComposerRepo(t *testing.T, url, cacheDir string, runs [][]call) []runOutput {
 	t.Helper()
 	var outputs []runOutput
 	for _, run := range runs {
 		io := &quietIO{}
-		config := composerconfig.New(func(string) (string, bool) { return "", false }, false, t.TempDir())
-		values, _ := phpjson.DecodeString(`{"config":{"cache-repo-dir":`+jsonString(cacheDir)+`,"secure-http":false}}`, true)
-		if err := config.Merge(values, "test"); err != nil {
-			t.Fatal(err)
-		}
-		auth := transport.NewAuth(config, io, nil)
-		auth.GitConfig = func(context.Context, string) (string, bool) { return "", false }
-		dl, err := transport.New(transport.Settings{MaxJobs: 12, UserAgent: transport.UserAgent(transport.UserAgentInfo{})}, auth, io, transport.NewProxies(func(string) string { return "" }))
-		if err != nil {
-			t.Fatal(err)
-		}
-		repo, err := NewComposer(t.Context(), phpjson.Pair("url", url), io, config, dl)
-		if err != nil {
-			t.Fatal(err)
-		}
+		repo := newGoComposerRepo(t, url, cacheDir, io)
 		var results []json.RawMessage
 		for _, c := range run {
 			results = append(results, mustJSON(t, goCall(t, repo, c)))
@@ -362,5 +369,28 @@ func compareComposerRepo(t *testing.T, server *metadataServer, path string, runs
 	}
 	if !slices.Equal(goLog, phpLog) {
 		t.Errorf("requests:\n pico     %q\n composer %q", goLog, phpLog)
+	}
+}
+
+// Fetching requirements ahead skips the packages a repository's available-packages list leaves out, as
+// loading them does.
+func TestPrefetchSkipsPackagesTheRepositoryLacks(t *testing.T) {
+	server := newMetadataServer(t, map[string]route{
+		"/packages.json": {body: `{"packages":[],"metadata-url":"/p2/%package%.json","available-packages":["acme/p","acme/q"]}`},
+		"/p2/acme/p.json": {body: `{"packages":{"acme/p":[{"name":"acme/p","version":"1.0.0",` +
+			`"require":{"acme/q":"^1.0","other/lib":"^1.0","php":">=8.1"}}]}}`},
+	})
+	repo := newGoComposerRepo(t, server.URL, t.TempDir(), &quietIO{})
+	req := LoadRequest{Names: []Wanted{{Name: "acme/p"}}, Acceptable: map[string]bool{"stable": true}, Flags: phpjson.NewArray(), Prefetch: true}
+	if _, err := repo.LoadPackages(req); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range repo.ahead {
+		<-f.done
+	}
+	for _, request := range server.takeLog("go") {
+		if strings.Contains(request, "other/lib") {
+			t.Errorf("fetched a package missing from available-packages: %s", request)
+		}
 	}
 }

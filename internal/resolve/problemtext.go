@@ -1,11 +1,11 @@
 package resolve
 
 import (
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpsort"
 	"github.com/WendellAdriel/pico/internal/repository"
@@ -169,9 +169,9 @@ func (p *Problem) isCausedByLock(ctx ProblemContext) bool {
 const pcreNonSpace = `[^ \t\n\v\f\r]`
 
 var (
-	dedupMessage   = regexp.MustCompile(`^(` + pcreNonSpace + `+) (` + pcreNonSpace + `+) (requires|conflicts)`)
-	dedupPrefix    = regexp.MustCompile(`^` + pcreNonSpace + `+ ` + pcreNonSpace + `+ `)
-	pluralRelation = regexp.MustCompile(`^(%s%s (?:require|conflict))s`)
+	dedupMessage   = lazyregexp.New(`^(` + pcreNonSpace + `+) (` + pcreNonSpace + `+) (requires|conflicts)`)
+	dedupPrefix    = lazyregexp.New(`^` + pcreNonSpace + `+ ` + pcreNonSpace + `+ `)
+	pluralRelation = lazyregexp.New(`^(%s%s (?:require|conflict))s`)
 )
 
 func formatDeduplicatedRules(rules []*Rule, indent string, ctx ProblemContext) string {
@@ -255,7 +255,7 @@ func sortedVersionValues(versions *versionMap) []string {
 	return values
 }
 
-var majorVersion = regexp.MustCompile(`^(\d+)\..*`)
+var majorVersion = lazyregexp.New(`^(\d+)\..*`)
 
 // condenseVersionList shortens a long list to the first and last version of each major version.
 // keys and values are the version map's sorted keys and pretty versions.
@@ -382,11 +382,11 @@ func constraintToText(constraint version.Constraint) string {
 }
 
 var (
-	exactVersion      = regexp.MustCompile(`^\d+(?:\.\d+)*\n?$`)
-	devHashConstraint = regexp.MustCompile(`^dev-.*#.*`)
-	inlineAliasSuffix = regexp.MustCompile(` +as +([^,\s|]+)\n?$`)
-	validPackageChars = regexp.MustCompile(`^[A-Za-z0-9_./-]+\n?$`)
-	packageNameChars  = regexp.MustCompile(`[A-Za-z0-9_./-]+`)
+	exactVersion      = lazyregexp.New(`^\d+(?:\.\d+)*\n?$`)
+	devHashConstraint = lazyregexp.New(`^dev-.*#.*`)
+	inlineAliasSuffix = lazyregexp.New(` +as +([^,\s|]+)\n?$`)
+	validPackageChars = lazyregexp.New(`^[A-Za-z0-9_./-]+\n?$`)
+	packageNameChars  = lazyregexp.New(`[A-Za-z0-9_./-]+`)
 )
 
 func requiresPrefix(name string, constraint version.Constraint, suffix string) string {

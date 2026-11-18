@@ -88,7 +88,12 @@ func (s *RepositorySet) AddRepository(repo repository.Repository) error {
 	if s.locked {
 		return ErrPoolCreated
 	}
-	if composite, ok := repo.(*repository.Composite); ok {
+	// InstalledRepository is a CompositeRepository too, so it is unfolded the same way.
+	switch composite := repo.(type) {
+	case *repository.Composite:
+		s.repositories = append(s.repositories, composite.Repositories()...)
+		return nil
+	case *repository.Installed:
 		s.repositories = append(s.repositories, composite.Repositories()...)
 		return nil
 	}

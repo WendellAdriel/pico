@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/version"
@@ -256,7 +257,7 @@ func searchText(p *packages.Package) string {
 	return strings.Join(words, " ") + " " + description
 }
 
-var whitespace = regexp.MustCompile(`[ \t\n\v\f\r]+`)
+var whitespace = lazyregexp.New(`[ \t\n\v\f\r]+`)
 
 // searchRegexp is '{(?:'.implode('|', Preg::split('{\s+}', $query)).')}i', quoting the words of
 // full-text queries first.

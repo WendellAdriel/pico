@@ -10,14 +10,15 @@ import (
 	"errors"
 	"io"
 	"os"
-	"regexp"
 	"runtime"
 	"sort"
 	"strings"
+
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 )
 
 var (
-	metadataName = regexp.MustCompile(`^(?:\._[^\n]*|\.DS_Store|__MACOSX|\.AppleDouble|\.fseventsd|\.Spotlight-V100|\.Trashes|` +
+	metadataName = lazyregexp.New(`^(?:\._[^\n]*|\.DS_Store|__MACOSX|\.AppleDouble|\.fseventsd|\.Spotlight-V100|\.Trashes|` +
 		`[tT][hH][uU][mM][bB][sS]\.[dD][bB]|[dD][eE][sS][kK][tT][oO][pP]\.[iI][nN][iI])\n?$`)
 	errNoComposerJSON = errors.New("No composer.json found either at the top level or within the topmost directory")
 )

@@ -8,20 +8,20 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/gitutil"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/transport"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
-var archiveName = regexp.MustCompile(`^[^\n]+\.(?:[zZ][iI][pP]|[tT][aA][rR]|[gG][zZ]|[tT][gG][zZ])\n?$`)
+var archiveName = lazyregexp.New(`^[^\n]+\.(?:[zZ][iI][pP]|[tT][aA][rR]|[gG][zZ]|[tT][gG][zZ])\n?$`)
 
 // Artifact is ArtifactRepository: packages read from the zip and tar archives under a directory.
 //

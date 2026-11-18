@@ -1,9 +1,12 @@
 package resolve
 
 import (
+	"crypto/sha256"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/version"
@@ -21,6 +24,8 @@ type PoolOptimizer struct {
 	toRemove                 map[int]bool
 	aliasesPerPackage        map[int][]*packages.Alias
 	removedVersionsByPackage map[packages.Interface]*versionMap
+	// ownsRemoved marks the removed version maps that are not shared with a group, so can take merges.
+	ownsRemoved map[packages.Interface]bool
 }
 
 // NewPoolOptimizer builds an optimizer that keeps the versions the policy prefers.
@@ -36,6 +41,7 @@ func (o *PoolOptimizer) Optimize(request *Request, pool *Pool) *Pool {
 	o.toRemove = map[int]bool{}
 	o.aliasesPerPackage = map[int][]*packages.Alias{}
 	o.removedVersionsByPackage = map[packages.Interface]*versionMap{}
+	o.ownsRemoved = map[packages.Interface]bool{}
 
 	o.prepare(request, pool)
 	o.optimizeByIdenticalDependencies(pool)
@@ -52,12 +58,25 @@ func (o *PoolOptimizer) prepare(request *Request, pool *Pool) {
 	for _, require := range request.Requires() {
 		extractConstraints(&o.requireConstraints, require.Name, require.Constraint)
 	}
+	// Parsed constraints are shared, so most links repeat a target and constraint already extracted.
+	type extracted struct {
+		conflict   bool
+		target     string
+		constraint version.Constraint
+	}
+	seen := map[extracted]bool{}
 	for _, pkg := range pool.Packages() {
 		for _, link := range pkg.Links(packages.Require) {
-			extractConstraints(&o.requireConstraints, link.Target, link.Constraint)
+			if key := (extracted{false, link.Target, link.Constraint}); !seen[key] {
+				seen[key] = true
+				extractConstraints(&o.requireConstraints, link.Target, link.Constraint)
+			}
 		}
 		for _, link := range pkg.Links(packages.Conflict) {
-			extractConstraints(&o.conflictConstraints, link.Target, link.Constraint)
+			if key := (extracted{true, link.Target, link.Constraint}); !seen[key] {
+				seen[key] = true
+				extractConstraints(&o.conflictConstraints, link.Target, link.Constraint)
+			}
 		}
 		if alias, ok := pkg.(*packages.Alias); ok {
 			o.aliasesPerPackage[alias.AliasOf().ID()] = append(o.aliasesPerPackage[alias.AliasOf().ID()], alias)
@@ -71,6 +90,9 @@ func (o *PoolOptimizer) prepare(request *Request, pool *Pool) {
 		} else {
 			irremovableConstraints[name] = version.NewMulti(constraints, false)
 		}
+	}
+	if len(irremovableConstraints) == 0 {
+		return
 	}
 	for _, pkg := range pool.Packages() {
 		constraint, ok := irremovableConstraints[pkg.Name()]
@@ -106,76 +128,177 @@ func (o *PoolOptimizer) applyRemovals(pool *Pool) *Pool {
 	return newPool(kept, pool.UnacceptableFixedOrLockedPackages(), removed, o.removedVersionsByPackage)
 }
 
-// nested is identicalDefinitionsPerPackage: name, then group hash, then dependency hash, to package IDs.
-type nested = orderedMap[*orderedMap[*orderedMap[[]int]]]
-
 func (o *PoolOptimizer) optimizeByIdenticalDependencies(pool *Pool) {
-	var definitions nested
-	for _, pkg := range pool.Packages() {
+	all := pool.Packages()
+	groups := o.dependencyGroups(all)
+	// Composer's identicalDefinitionsPerPackage files each package by name, group hash and dependency
+	// hash, each level in first-seen order; the jobs keep that order.
+	type groupKey struct{ name, hash string }
+	type jobKey struct {
+		group        int
+		dependencies [sha256.Size]byte
+	}
+	var names []string
+	nameGroups := map[string][]int{}
+	groupIndex := map[groupKey]int{}
+	var groupJobs [][]int
+	jobIndex := map[jobKey]int{}
+	var filed []preferenceJob
+	for i, pkg := range all {
 		if o.irremovable[pkg.ID()] {
 			continue
 		}
 		o.markForRemoval(pkg.ID())
-		dependencyHash := dependencyHash(pkg)
-		var replaceHashParts []string
-		for _, link := range pkg.Links(packages.Replace) {
-			if version.Match(link.Constraint, version.OpEQ, pkg.Version()) {
-				replaceHashParts = append(replaceHashParts, "require:"+link.Constraint.String())
-			}
-		}
-		for _, name := range pkg.Names(false) {
-			requires, ok := o.requireConstraints.get(name)
+		for _, g := range groups[i].groups {
+			group, ok := groupIndex[groupKey{g.name, g.hash}]
 			if !ok {
-				continue
-			}
-			invariantParts := slices.Clone(replaceHashParts)
-			if conflicts, ok := o.conflictConstraints.get(name); ok {
-				for _, key := range conflicts.keyList() {
-					conflict, _ := conflicts.get(key)
-					if version.Match(conflict, version.OpEQ, pkg.Version()) {
-						invariantParts = append(invariantParts, "conflict:"+conflict.String())
-					}
+				if _, known := nameGroups[g.name]; !known {
+					names = append(names, g.name)
 				}
+				group = len(groupJobs)
+				groupIndex[groupKey{g.name, g.hash}] = group
+				nameGroups[g.name] = append(nameGroups[g.name], group)
+				groupJobs = append(groupJobs, nil)
 			}
-			invariantHash := strings.Join(invariantParts, "")
-			addedToInvariantGroup := false
-			for _, key := range requires.keyList() {
-				require, _ := requires.get(key)
-				var groupHash string
-				if version.Match(require, version.OpEQ, pkg.Version()) {
-					groupHash = "require:" + require.String() + invariantHash
-				} else {
-					if addedToInvariantGroup || invariantHash == "" {
-						continue
-					}
-					addedToInvariantGroup = true
-					groupHash = invariantHash
-				}
-				byGroup := getOrCreate(&definitions, name)
-				byDependencies := getOrCreate(byGroup, groupHash)
-				ids, _ := byDependencies.get(dependencyHash)
-				byDependencies.set(dependencyHash, append(ids, pkg.ID()))
+			key := jobKey{group, groups[i].dependencyHash}
+			job, ok := jobIndex[key]
+			if !ok {
+				job = len(filed)
+				jobIndex[key] = job
+				groupJobs[group] = append(groupJobs[group], job)
+				filed = append(filed, preferenceJob{name: g.name})
+			}
+			filed[job].ids = append(filed[job].ids, pkg.ID())
+		}
+	}
+	jobs := make([]preferenceJob, 0, len(filed))
+	for _, name := range names {
+		for _, group := range nameGroups[name] {
+			for _, job := range groupJobs[group] {
+				jobs = append(jobs, filed[job])
 			}
 		}
 	}
+	o.selectPreferred(pool, jobs)
+	for _, job := range jobs {
+		for _, id := range job.keep {
+			o.keepInGroup(pool.PackageByID(id), job.name, job.versions)
+		}
+	}
+}
 
-	for _, name := range definitions.keyList() {
-		byGroup, _ := definitions.get(name)
-		for _, groupHash := range byGroup.keyList() {
-			byDependencies, _ := byGroup.get(groupHash)
-			for _, dependencyHash := range byDependencies.keyList() {
-				ids, _ := byDependencies.get(dependencyHash)
-				versions := groupVersions(pool, ids)
-				if len(ids) == 1 {
-					o.keepInGroup(pool.PackageByID(ids[0]), name, versions)
+// preferenceJob is one group of packages with identical dependencies: the versions it covers and the
+// package IDs the policy keeps, best first.
+type preferenceJob struct {
+	name     string
+	ids      []int
+	versions *versionMap
+	keep     []int
+}
+
+// selectPreferred fills in each job's versions and kept packages. Jobs only read the pool, so with
+// Composer's default policy they run in parallel, each worker with its own policy caches.
+func (o *PoolOptimizer) selectPreferred(pool *Pool, jobs []preferenceJob) {
+	run := func(policy Policy, job *preferenceJob) {
+		job.versions = groupVersions(pool, job.ids)
+		if len(job.ids) == 1 {
+			job.keep = job.ids
+			return
+		}
+		for _, literal := range policy.SelectPreferredPackages(pool, job.ids, "") {
+			job.keep = append(job.keep, pool.LiteralToPackage(literal).ID())
+		}
+	}
+	defaultPolicy, ok := o.policy.(*DefaultPolicy)
+	workers := min(runtime.GOMAXPROCS(0), max(1, len(jobs)/64))
+	if !ok || workers == 1 {
+		for i := range jobs {
+			run(o.policy, &jobs[i])
+		}
+		return
+	}
+	var wg sync.WaitGroup
+	for w := range workers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			policy := defaultPolicy.fresh()
+			for i := w; i < len(jobs); i += workers {
+				run(policy, &jobs[i])
+			}
+		}()
+	}
+	wg.Wait()
+}
+
+// packageGroups is where optimizeByIdenticalDependencies files one package: its dependency hash and the
+// name and group hash of each group it joins, in order.
+type packageGroups struct {
+	dependencyHash [sha256.Size]byte
+	groups         []struct{ name, hash string }
+}
+
+// dependencyGroups works out each removable package's groups. The work only reads the pool and the
+// collected constraints, so it runs in parallel; the caller files the results in pool order.
+func (o *PoolOptimizer) dependencyGroups(all []packages.Interface) []packageGroups {
+	result := make([]packageGroups, len(all))
+	workers := min(runtime.GOMAXPROCS(0), max(1, len(all)/256))
+	var wg sync.WaitGroup
+	for w := range workers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := w; i < len(all); i += workers {
+				if !o.irremovable[all[i].ID()] {
+					result[i] = o.packageGroups(all[i])
+				}
+			}
+		}()
+	}
+	wg.Wait()
+	return result
+}
+
+func (o *PoolOptimizer) packageGroups(pkg packages.Interface) packageGroups {
+	result := packageGroups{dependencyHash: dependencyHash(pkg)}
+	var replaceHashParts []string
+	for _, link := range pkg.Links(packages.Replace) {
+		if version.Match(link.Constraint, version.OpEQ, pkg.Version()) {
+			replaceHashParts = append(replaceHashParts, "require:"+link.Constraint.String())
+		}
+	}
+	for _, name := range pkg.Names(false) {
+		requires, ok := o.requireConstraints.get(name)
+		if !ok {
+			continue
+		}
+		invariantParts := slices.Clone(replaceHashParts)
+		if conflicts, ok := o.conflictConstraints.get(name); ok {
+			for _, key := range conflicts.keyList() {
+				conflict, _ := conflicts.get(key)
+				if version.Match(conflict, version.OpEQ, pkg.Version()) {
+					invariantParts = append(invariantParts, "conflict:"+conflict.String())
+				}
+			}
+		}
+		invariantHash := strings.Join(invariantParts, "")
+		addedToInvariantGroup := false
+		for _, key := range requires.keyList() {
+			require, _ := requires.get(key)
+			var groupHash string
+			if version.Match(require, version.OpEQ, pkg.Version()) {
+				groupHash = "require:" + require.String() + invariantHash
+			} else {
+				if addedToInvariantGroup || invariantHash == "" {
 					continue
 				}
-				for _, literal := range o.policy.SelectPreferredPackages(pool, ids, "") {
-					o.keepInGroup(pool.LiteralToPackage(literal), name, versions)
-				}
+				addedToInvariantGroup = true
+				groupHash = invariantHash
 			}
+			result.groups = append(result.groups, struct{ name, hash string }{name, groupHash})
 		}
 	}
+	return result
 }
 
 func getOrCreate[V any](m *orderedMap[*orderedMap[V]], key string) *orderedMap[V] {
@@ -187,28 +310,29 @@ func getOrCreate[V any](m *orderedMap[*orderedMap[V]], key string) *orderedMap[V
 	return inner
 }
 
-func dependencyHash(pkg packages.Interface) string {
-	var hash strings.Builder
+// dependencyHash is calculateDependencyHash, digested: each section's targets in order with their
+// constraints, the last link to a target winning.
+func dependencyHash(pkg packages.Interface) [sha256.Size]byte {
+	var hash []byte
 	for _, section := range [][2]string{{"requires", packages.Require}, {"conflicts", packages.Conflict}, {"replaces", packages.Replace}, {"provides", packages.Provide}} {
 		links := pkg.Links(section[1])
 		if len(links) == 0 {
 			continue
 		}
-		hash.WriteString(section[0] + ":")
-		byTarget := map[string]string{}
-		for _, link := range links {
-			byTarget[link.Target] = link.Constraint.String()
-		}
-		targets := make([]string, 0, len(byTarget))
-		for target := range byTarget {
-			targets = append(targets, target)
-		}
-		slices.Sort(targets)
-		for _, target := range targets {
-			hash.WriteString(target + "@" + byTarget[target])
+		hash = append(hash, section[0]...)
+		hash = append(hash, ':')
+		sorted := slices.Clone(links)
+		slices.SortStableFunc(sorted, func(a, b *packages.Link) int { return strings.Compare(a.Target, b.Target) })
+		for i, link := range sorted {
+			if i+1 < len(sorted) && sorted[i+1].Target == link.Target {
+				continue
+			}
+			hash = append(hash, link.Target...)
+			hash = append(hash, '@')
+			hash = append(hash, link.Constraint.String()...)
 		}
 	}
-	return hash.String()
+	return sha256.Sum256(hash)
 }
 
 func (o *PoolOptimizer) markForRemoval(id int) {
@@ -249,13 +373,24 @@ func groupVersions(pool *Pool, ids []int) *versionMap {
 }
 
 func (o *PoolOptimizer) recordRemovedVersions(pkg packages.Interface, name string, versions *versionMap) {
-	if !slices.Contains(pkg.Names(false), name) {
+	if pkg.Name() != name && !slices.Contains(pkg.Names(false), name) {
 		return
 	}
 	recorded := o.removedVersionsByPackage[pkg]
 	if recorded == nil {
+		// As with Composer's array assignment, the group's map is shared until another group merges in.
+		o.removedVersionsByPackage[pkg] = versions
+		return
+	}
+	if !o.ownsRemoved[pkg] {
+		shared := recorded
 		recorded = &versionMap{}
+		for _, v := range shared.keyList() {
+			pretty, _ := shared.get(v)
+			recorded.set(v, pretty)
+		}
 		o.removedVersionsByPackage[pkg] = recorded
+		o.ownsRemoved[pkg] = true
 	}
 	for _, v := range versions.keyList() {
 		pretty, _ := versions.get(v)

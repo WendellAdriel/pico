@@ -26,6 +26,7 @@ const (
 	ErrorDependencyResolutionFailed = 2
 	ErrorNoLockFileForPartialUpdate = 3
 	ErrorLockFileInvalid            = 4
+	ErrorPsrAutoloadViolation       = 6
 )
 
 // ConflictedContentHash is the content-hash a lock file gets when a VCS merge conflict is detected.
@@ -75,13 +76,25 @@ type Installer struct {
 	Environment   Environment
 	// PrePoolCreate is the plugin hook run before each pool is created.
 	PrePoolCreate func(event *PrePoolCreateEvent) error
-	// DumpAutoload writes the autoloader after the operations ran. Nil skips it.
-	DumpAutoload func() error
+	// DumpAutoload writes the autoloader after the operations ran and reports whether PSR-0 or PSR-4
+	// mappings were violated. Nil skips it.
+	DumpAutoload func() (psrViolations bool, err error)
+	// NotifyInstalls sends notify-on-install's notifications after operations ran, while the rest of the
+	// run goes on; Run returns once they are sent. Nil skips it.
+	NotifyInstalls func()
+	// EnsureBinaries recreates missing bin proxies of every installed package. Nil skips it.
+	EnsureBinaries func() error
+	// CheckSolution can reject an update's solution before the lock is written. Nil accepts every one.
+	CheckSolution func(transaction *LockTransaction) error
+	// Operations is how many operations the install from the lock found, which Run sets.
+	Operations int
 
 	DevMode                           bool
 	Update                            bool
 	Install                           bool
 	DryRun                            bool
+	DownloadOnly                      bool
+	StrictPsrAutoloader               bool
 	WriteLock                         bool
 	ExecuteOperations                 bool
 	DumpAutoloader                    bool
@@ -164,7 +177,7 @@ func (i *Installer) Run() (int, error) {
 			return 0, err
 		}
 	}
-	if i.Update && !i.Install {
+	if i.DownloadOnly || i.Update && !i.Install {
 		i.DumpAutoloader = false
 	}
 
@@ -173,6 +186,15 @@ func (i *Installer) Run() (int, error) {
 		code, err = i.doUpdate()
 	} else {
 		code, err = i.doInstall(false)
+	}
+	if i.ExecuteOperations && i.Install && i.NotifyInstalls != nil && (err != nil || code == 0) {
+		// Nothing reads the notifications' outcome, so they go out while the autoloader is dumped.
+		sent := make(chan struct{})
+		go func() {
+			defer close(sent)
+			i.NotifyInstalls()
+		}()
+		defer func() { <-sent }()
 	}
 	if err != nil || code != 0 {
 		return code, err
@@ -193,9 +215,18 @@ func (i *Installer) Run() (int, error) {
 			i.write(ui.Normal, "<info>Generating autoload files</info>")
 		}
 		if i.DumpAutoload != nil {
-			if err := i.DumpAutoload(); err != nil {
+			violations, err := i.DumpAutoload()
+			if err != nil {
 				return 0, err
 			}
+			if i.StrictPsrAutoloader && violations {
+				return ErrorPsrAutoloadViolation, nil
+			}
+		}
+	}
+	if i.Install && i.ExecuteOperations && i.EnsureBinaries != nil {
+		if err := i.EnsureBinaries(); err != nil {
+			return 0, err
 		}
 	}
 	return 0, i.outputFunding()
@@ -404,6 +435,11 @@ func (i *Installer) doUpdate() (int, error) {
 		return code, err
 	}
 
+	if i.CheckSolution != nil {
+		if err := i.CheckSolution(transaction); err != nil {
+			return 0, err
+		}
+	}
 	i.outputLockOperations(transaction)
 	root := i.Root.Data()
 	updated, err := i.Locker.SetLockData(lock.Contents{
@@ -595,6 +631,7 @@ func (i *Installer) doInstall(alreadySolved bool) (int, error) {
 			uninstalls = append(uninstalls, op.Package.PrettyName())
 		}
 	}
+	i.Operations = len(local.Operations())
 	if len(installs)+len(updates)+len(uninstalls) == 0 {
 		i.write(ui.Normal, "Nothing to install, update or remove")
 	} else {
@@ -605,6 +642,13 @@ func (i *Installer) doInstall(alreadySolved bool) (int, error) {
 	}
 	if i.ExecuteOperations {
 		if i.Executor != nil {
+			names, err := i.Locker.DevPackageNames()
+			if err != nil {
+				return 0, err
+			}
+			if named, ok := i.Local.(interface{ SetDevPackageNames(names []string) }); ok {
+				named.SetDevPackageNames(names)
+			}
 			if err := i.Executor.Execute(i.Local, local.Operations(), i.DevMode); err != nil {
 				return 0, err
 			}

@@ -1,10 +1,10 @@
 package resolve
 
 import (
-	"regexp"
 	"slices"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/packages"
 )
 
@@ -92,8 +92,8 @@ func (t *LockTransaction) NewLockPackages(devMode, updateMirrors bool) []package
 }
 
 var (
-	knownDistHost = regexp.MustCompile(`(?i)^https?://(?:(?:www\.)?bitbucket\.org|(api\.)?github\.com|(?:www\.)?gitlab\.com)/`)
-	hexRun        = regexp.MustCompile(`(?i)[a-f0-9]{40}`)
+	knownDistHost = lazyregexp.New(`(?i)^https?://(?:(?:www\.)?bitbucket\.org|(api\.)?github\.com|(?:www\.)?gitlab\.com)/`)
+	hexRun        = lazyregexp.New(`(?i)[a-f0-9]{40}`)
 )
 
 // updateMirrorAndUrls returns the present package with the same version and source type, its source

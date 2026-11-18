@@ -8,13 +8,13 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/gitutil"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/transport"
@@ -33,7 +33,7 @@ type Path struct {
 	io         transport.IO
 }
 
-var globChars = regexp.MustCompile(`[*{}]`)
+var globChars = lazyregexp.New(`[*{}]`)
 
 // NewPath configures a path repository. Git and version guessing run in environ.
 func NewPath(ctx context.Context, repoConfig *phpjson.Array, io transport.IO, environ []string) (*Path, error) {
