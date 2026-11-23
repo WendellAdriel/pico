@@ -330,3 +330,34 @@ func TestValidateWarnsAboutCredentialsInPicoYAML(t *testing.T) {
 		t.Error("init --force did not move the credentials")
 	}
 }
+
+// A require that fails leaves pico.yaml and the composer.json generated from it as they were.
+func TestFailedRequireLeavesPicoYAML(t *testing.T) {
+	dir := yamlProject(t)
+	if r := runApp(t, []string{"install"}, inDir(dir)); r.code != 0 {
+		t.Fatalf("install: code %d\n%s", r.code, r.stderr)
+	}
+	before := map[string]string{}
+	for _, name := range []string{"pico.yaml", "composer.json", "pico.lock"} {
+		before[name] = string(readTestFile(t, filepath.Join(dir, name)))
+	}
+	if r := runApp(t, []string{"require", "acme/missing"}, inDir(dir)); r.code == 0 {
+		t.Fatalf("require of a missing package passed:\n%s", r.stderr)
+	}
+	for name, contents := range before {
+		if after := string(readTestFile(t, filepath.Join(dir, name))); after != contents {
+			t.Errorf("%s changed:\n%s", name, after)
+		}
+	}
+}
+
+// show --self reads the manifest pico.yaml generates, so an edit to pico.yaml shows straight away.
+func TestShowSelfReadsPicoYAML(t *testing.T) {
+	dir := yamlProject(t)
+	path := filepath.Join(dir, "pico.yaml")
+	writeFile(t, path, append(readTestFile(t, path), []byte("\nkeywords: [from-pico-yaml]\n")...))
+	r := runApp(t, []string{"show", "--self"}, inDir(dir))
+	if r.code != 0 || !strings.Contains(r.stdout, "from-pico-yaml") {
+		t.Errorf("code %d\nstdout:\n%s\nstderr:\n%s", r.code, r.stdout, r.stderr)
+	}
+}
