@@ -14,7 +14,10 @@ import (
 	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
+	"github.com/WendellAdriel/pico/internal/lock"
+	"github.com/WendellAdriel/pico/internal/manifest"
 	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/store"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
@@ -98,6 +101,37 @@ func (a *App) useParentProject(ctx context.Context, input *Input, out *ui.IO, en
 		return cwd, nil
 	}
 	return "", nil
+}
+
+// syncManifest generates composer.json from pico.yaml before a command reads the project, and stops when
+// composer.json was edited by hand. The returned project carries the command's composer.json changes back.
+func syncManifest(env *Env, command string, found bool) (*manifest.Tracked, error) {
+	if !found || slices.Contains(commandsWithoutProject, command) {
+		return nil, nil
+	}
+	composer, _ := env.Getenv("COMPOSER")
+	files := manifest.Resolve(strings.Trim(composer, phpTrimSet), func(path string) bool {
+		_, err := env.Stat(path)
+		return err == nil
+	})
+	if files.YAML == "" {
+		return nil, nil
+	}
+	if _, err := env.Stat(files.YAML); err != nil {
+		return nil, nil //nolint:nilerr // Without pico.yaml, composer.json is the manifest.
+	}
+	cwd := getwd(env)
+	files = manifest.Files{YAML: inDirectory(cwd, files.YAML), JSON: inDirectory(cwd, files.JSON)}
+	storeDir, _ := store.DefaultDir(env.Getenv)
+	return manifest.Track(files, lock.ProjectPaths(files.JSON).PicoLock, storeDir)
+}
+
+// inDirectory resolves a path against the command's working directory.
+func inDirectory(cwd, path string) string {
+	if filepath.IsAbs(path) || cwd == "" {
+		return path
+	}
+	return filepath.Join(cwd, path)
 }
 
 func getwd(env *Env) string {

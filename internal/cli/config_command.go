@@ -9,11 +9,13 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/authfile"
 	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
 	"github.com/WendellAdriel/pico/internal/jsonschema"
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
+	"github.com/WendellAdriel/pico/internal/manifest"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
@@ -25,7 +27,14 @@ type configCommand struct {
 	configFile   *jsonfile.File
 	configSource *jsonfile.ConfigSource
 	authFile     *jsonfile.File
-	authSource   *jsonfile.ConfigSource
+	authSource   authSource
+	authYAML     bool
+}
+
+// authSource is where pico config writes credentials: auth.json, or pico.auth.yaml in a YAML project.
+type authSource interface {
+	AddConfigSetting(name string, value any) error
+	RemoveConfigSetting(name string) error
 }
 
 func runConfig(c *Context) error {
@@ -88,6 +97,10 @@ func (cmd *configCommand) initialize() error {
 	authPath := cmd.home() + "/auth.json"
 	if !cmd.global() {
 		authPath = filepath.Dir(configPath) + "/auth.json"
+		if yamlPath := filepath.Join(filepath.Dir(configPath), authfile.FileName); usesPicoAuth(yamlPath, authPath) {
+			cmd.authFile, cmd.authSource, cmd.authYAML = jsonfile.New(yamlPath), authfile.Source{Path: yamlPath}, true
+			return nil
+		}
 	}
 	cmd.authFile = jsonfile.New(authPath)
 	cmd.authSource = jsonfile.NewConfigSource(cmd.authFile, true)
@@ -101,6 +114,15 @@ func (cmd *configCommand) initialize() error {
 		}
 	}
 	return nil
+}
+
+// usesPicoAuth reports whether the project keeps its credentials in pico.auth.yaml: the file exists, or
+// the project's manifest is pico.yaml and it has no auth.json.
+func usesPicoAuth(yamlPath, authPath string) bool {
+	if fsutil.Exists(yamlPath) {
+		return true
+	}
+	return fsutil.Exists(filepath.Join(filepath.Dir(yamlPath), manifest.FileName)) && !fsutil.Exists(authPath)
 }
 
 // composerConfigFile is the file the command edits: the global config.json, --file, or the project's.
@@ -135,6 +157,25 @@ func sameRealpath(a, b string) bool {
 	return aok == bok && ra == rb
 }
 
+// readAuth reads the project's credentials, empty when the file does not exist.
+func (cmd *configCommand) readAuth() (any, error) {
+	if !cmd.authFile.Exists() {
+		return phpjson.NewArray(), nil
+	}
+	if !cmd.authYAML {
+		return cmd.authFile.Read()
+	}
+	data, err := os.ReadFile(cmd.authFile.Path)
+	if err != nil {
+		return nil, err
+	}
+	auth, err := authfile.Read(data)
+	if err != nil {
+		return nil, err
+	}
+	return phpjson.Decode([]byte(phpjson.MustEncode(auth, 0)), true)
+}
+
 func (cmd *configCommand) write(text string) {
 	cmd.c.IO.WriteAt(ui.Quiet, text)
 }
@@ -152,11 +193,9 @@ func (cmd *configCommand) execute() error {
 		if err := cmd.config.Merge(data, cmd.configFile.Path); err != nil {
 			return err
 		}
-		var auth any = phpjson.NewArray()
-		if cmd.authFile.Exists() {
-			if auth, err = cmd.authFile.Read(); err != nil {
-				return err
-			}
+		auth, err := cmd.readAuth()
+		if err != nil {
+			return err
 		}
 		if err := cmd.config.Merge(phpjson.Pair("config", auth), cmd.authFile.Path); err != nil {
 			return err

@@ -393,6 +393,10 @@ func (a *App) runComposer(ctx context.Context, input *Input, out *ui.IO, env *En
 	}
 
 	command, found := a.commandNameBeforeBinding(input)
+	tracked, err := syncManifest(env, command, found)
+	if err != nil {
+		return 1, err
+	}
 	if !workingDir {
 		previous, err := a.useParentProject(ctx, input, out, env, command, found)
 		if err != nil {
@@ -400,6 +404,12 @@ func (a *App) runComposer(ctx context.Context, input *Input, out *ui.IO, env *En
 		}
 		if previous != "" {
 			defer func() { _ = env.Chdir(previous) }()
+		}
+		// A command run from a subdirectory finds the parent's pico.yaml only now.
+		if previous != "" && tracked == nil {
+			if tracked, err = syncManifest(env, command, found); err != nil {
+				return 1, err
+			}
 		}
 	}
 	proceed, err := a.rootChecks(ctx, input, out, env, command, found)
@@ -409,6 +419,16 @@ func (a *App) runComposer(ctx context.Context, input *Input, out *ui.IO, env *En
 
 	started := time.Now()
 	code, err := a.doRun(ctx, input, out, env, running)
+	if tracked != nil {
+		// A failed command may still have changed composer.json, so a failed merge is reported either way.
+		if finishErr := tracked.Finish(); finishErr != nil {
+			if err == nil {
+				code = 1
+			}
+			err = errors.Join(err, finishErr)
+		}
+		err = explainYAML(err, tracked)
+	}
 	if err != nil {
 		a.githubError(out, env, err)
 		return code, err

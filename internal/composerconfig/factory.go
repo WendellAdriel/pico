@@ -317,6 +317,12 @@ func ComposerFile(env Env) (string, error) {
 			if fsutil.IsDir(value) {
 				return "", errors.New("The COMPOSER environment variable is set to " + value + " which is a directory, this variable should point to a composer.json or be left unset.")
 			}
+			// A YAML manifest generates the .json beside it, which is what Composer and Pico read.
+			for _, ext := range []string{".yaml", ".yml"} {
+				if base, ok := strings.CutSuffix(value, ext); ok {
+					return base + ".json", nil
+				}
+			}
 			return value, nil
 		}
 	}

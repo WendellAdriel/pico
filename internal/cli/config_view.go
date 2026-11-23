@@ -354,6 +354,9 @@ func (cmd *configCommand) showValue(value any, source string) error {
 // confirm prints one line on stderr after a change, naming the setting and file but never a secret.
 func (cmd *configCommand) confirm(key string, values []string, unset bool) {
 	file := cmd.configFile.Path
+	if yaml := yamlManifestOf(cmd.c.Env, file); !cmd.global() && yaml != "" {
+		file = yaml
+	}
 	setting, rest, nested := strings.Cut(key, ".")
 	var message string
 	switch {

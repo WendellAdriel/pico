@@ -62,9 +62,11 @@ func (e *ValidationError) Card() ui.Card {
 			card.Body = append(card.Body, ui.Escape(strings.Replace(line, "- ", "• ", 1)))
 		}
 	}
-	if strings.Contains(lines[0], "composer.json") {
-		card.Title = "composer.json doesn't match its schema"
-		card.Try = []string{"<pico-name>pico validate</pico-name> <pico-muted>checks it in detail</pico-muted>"}
+	for _, name := range []string{"composer.json", "pico.yaml"} {
+		if strings.Contains(lines[0], name) {
+			card.Title = name + " doesn't match its schema"
+			card.Try = []string{"<pico-name>pico validate</pico-name> <pico-muted>checks it in detail</pico-muted>"}
+		}
 	}
 	return card
 }

@@ -2,14 +2,19 @@ package cli
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/WendellAdriel/pico/internal/authfile"
 	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/configvalidator"
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
+	"github.com/WendellAdriel/pico/internal/manifest"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/ui"
@@ -28,6 +33,7 @@ func runValidate(c *Context) error {
 		return err
 	}
 	file, _ := in.Argument("file").(string)
+	defaultFile := file == ""
 	if file == "" {
 		var err error
 		if file, err = composerconfig.ComposerFile(composerconfig.Env(c.Env.Getenv)); err != nil {
@@ -66,7 +72,13 @@ func runValidate(c *Context) error {
 	if err != nil {
 		return err
 	}
-	exitCode := validationResult(io, file, result, checkPublish, checkLock, lockErrors, true, strict)
+	name := file
+	if yamlPath := yamlManifestOf(c.Env, file); defaultFile && yamlPath != "" {
+		name = yamlPath
+		result.Warnings = append(result.Warnings, credentialWarnings(file)...)
+		result = withYAMLLines(result, inDirectory(getwd(c.Env), yamlPath))
+	}
+	exitCode := validationResult(io, name, result, checkPublish, checkLock, lockErrors, true, strict)
 
 	if in.OptionBool("with-dependencies") {
 		deps, err := p.DependencyManifests()
@@ -85,6 +97,89 @@ func runValidate(c *Context) error {
 		return &ExitError{Code: exitCode}
 	}
 	return nil
+}
+
+// yamlManifestOf is the pico.yaml that file is generated from, or "" when composer.json is the manifest.
+func yamlManifestOf(env *Env, file string) string {
+	composer, _ := env.Getenv("COMPOSER")
+	files := manifest.Resolve(strings.Trim(composer, phpTrimSet), func(path string) bool {
+		_, err := env.Stat(path)
+		return err == nil
+	})
+	if files.YAML == "" || filepath.Clean(files.JSON) != filepath.Clean(file) {
+		return ""
+	}
+	if !strings.HasPrefix(files.YAML, ".") && !filepath.IsAbs(files.YAML) {
+		return "./" + files.YAML
+	}
+	return files.YAML
+}
+
+// explainYAML names pico.yaml, and the line of each problem, in a schema error about the composer.json
+// Pico generated from it.
+func explainYAML(err error, tracked *manifest.Tracked) error {
+	var invalid *jsonfile.ValidationError
+	if tracked == nil || !errors.As(err, &invalid) || !strings.Contains(invalid.Message, filepath.Base(tracked.Files().JSON)+`"`) {
+		return err
+	}
+	yamlPath := tracked.Files().YAML
+	header, folded, _ := strings.Cut(invalid.Message, "\n")
+	var problems []string
+	for line := range strings.Lines(folded) {
+		problems = append(problems, strings.TrimPrefix(strings.TrimRight(line, "\r\n"), " - "))
+	}
+	located := withYAMLLines(configvalidator.Result{Errors: problems, Warnings: invalid.Errors}, yamlPath)
+	message := strings.Replace(header, filepath.Base(tracked.Files().JSON), filepath.Base(yamlPath), 1)
+	if len(located.Errors) > 0 {
+		message += "\n - " + strings.Join(located.Errors, "\n - ")
+	}
+	return &jsonfile.ValidationError{Message: message, Errors: located.Warnings}
+}
+
+// credentialWarnings warns about credentials in the config of a composer.json generated from pico.yaml,
+// which is committed: they belong in pico.auth.yaml.
+func credentialWarnings(file string) []string {
+	data, err := os.ReadFile(file) // #nosec G304 -- the project's generated manifest.
+	if err != nil {
+		return nil
+	}
+	decoded, err := phpjson.Decode(data, true)
+	if err != nil {
+		return nil
+	}
+	settings, _ := phpjson.Path(decoded, "config").(*phpjson.Array)
+	var warnings []string
+	for _, key := range authfile.CredentialKeys {
+		if settings == nil {
+			break
+		}
+		if _, ok := settings.GetString(key); ok {
+			warnings = append(warnings, "config."+key+" : holds credentials, which belong in "+authfile.FileName+". Run pico init --force to move them there.")
+		}
+	}
+	return warnings
+}
+
+// withYAMLLines adds the pico.yaml line to each problem that names a composer.json property.
+func withYAMLLines(r configvalidator.Result, yamlPath string) configvalidator.Result {
+	data, err := os.ReadFile(yamlPath) // #nosec G304 -- the project's manifest.
+	if err != nil {
+		return r
+	}
+	mark := func(lines []string) []string {
+		out := make([]string, len(lines))
+		for i, line := range lines {
+			out[i] = line
+			if key, _, found := strings.Cut(line, " : "); found && !strings.Contains(key, " ") {
+				if at := manifest.Locate(data, key); at > 0 {
+					out[i] = line + " (" + filepath.Base(yamlPath) + " line " + strconv.Itoa(at) + ")"
+				}
+			}
+		}
+		return out
+	}
+	r.Errors, r.PublishErrors, r.Warnings = mark(r.Errors), mark(r.PublishErrors), mark(r.Warnings)
+	return r
 }
 
 // validationResult prints ValidateCommand::outputResult, in Pico's design on a color terminal, and returns
