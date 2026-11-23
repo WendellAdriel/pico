@@ -59,8 +59,9 @@ func (e *HandEditError) Card() ui.Card {
 
 // Sync writes composer.json from pico.yaml when it is missing or is a file Pico generated earlier, and
 // returns a HandEditError otherwise. storeDir holds the local record of the last generated file; the
-// committed record is pico.lock's composer-json digest.
-func Sync(files Files, picoLock, storeDir string) error {
+// committed record is pico.lock's composer-json digest. Without either, committed reports whether git
+// holds composer.json unchanged, as on a fresh clone of a project that commits no pico.lock.
+func Sync(files Files, picoLock, storeDir string, committed func(path string) bool) error {
 	yaml, err := os.ReadFile(files.YAML) // #nosec G304 -- the project's manifest.
 	if err != nil {
 		return err
@@ -79,7 +80,7 @@ func Sync(files Files, picoLock, storeDir string) error {
 		// as a library, can edit pico.yaml.
 		record(storeDir, files.JSON, generated)
 		return nil
-	case !generatedEarlier(lock.TextDigest(current), picoLock, recordPath(storeDir, files.JSON)):
+	case !generatedEarlier(lock.TextDigest(current), picoLock, recordPath(storeDir, files.JSON)) && (committed == nil || !committed(files.JSON)):
 		return &HandEditError{Files: files}
 	}
 	return Write(files.JSON, generated, picoLock, storeDir)
@@ -94,8 +95,8 @@ type Tracked struct {
 }
 
 // Track syncs composer.json from pico.yaml and returns the project to finish after the command.
-func Track(files Files, picoLock, storeDir string) (*Tracked, error) {
-	if err := Sync(files, picoLock, storeDir); err != nil {
+func Track(files Files, picoLock, storeDir string, committed func(path string) bool) (*Tracked, error) {
+	if err := Sync(files, picoLock, storeDir, committed); err != nil {
 		return nil, err
 	}
 	generated, err := os.ReadFile(files.JSON) // #nosec G304 -- the project's generated manifest.

@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -116,6 +117,32 @@ func TestPicoYAMLEditWithoutALock(t *testing.T) {
 	writeFile(t, path, append([]byte("description: An app.\n"), readTestFile(t, path)...))
 	if r := runApp(t, []string{"validate"}, inDir(dir), clone); strings.Contains(r.stderr, "by hand") {
 		t.Fatalf("a pico.yaml edit counted as a hand edit:\n%s", r.stderr)
+	}
+}
+
+// On a fresh clone of a project that commits no pico.lock, git's unchanged composer.json counts as the
+// generated file, so a pico.yaml edit made before any Pico command works. An uncommitted edit still stops.
+func TestPicoYAMLEditOnAFreshClone(t *testing.T) {
+	dir := yamlProject(t)
+	path := withEnv("PATH", os.Getenv("PATH"))
+	runApp(t, []string{"validate"}, inDir(dir), path, withEnv("PICO_STORE_DIR", t.TempDir()))
+	if err := os.Remove(filepath.Join(dir, "composer.lock")); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"init", "-q"}, {"add", "."}, {"-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-qm", "init"}} {
+		if out, err := exec.CommandContext(t.Context(), "git", append([]string{"-C", dir}, args...)...).CombinedOutput(); err != nil { // #nosec G204 -- fixed git arguments on a test folder.
+			t.Skipf("git %v: %v %s", args, err, out)
+		}
+	}
+	yaml := filepath.Join(dir, "pico.yaml")
+	writeFile(t, yaml, append([]byte("description: An app.\n"), readTestFile(t, yaml)...))
+	if r := runApp(t, []string{"validate"}, inDir(dir), path, withEnv("PICO_STORE_DIR", t.TempDir())); strings.Contains(r.stderr, "by hand") {
+		t.Fatalf("a pico.yaml edit on a fresh clone counted as a hand edit:\n%s", r.stderr)
+	}
+	edited := bytes.Replace(readTestFile(t, filepath.Join(dir, "composer.json")), []byte("An app."), []byte("Edited."), 1)
+	writeFile(t, filepath.Join(dir, "composer.json"), edited)
+	if r := runApp(t, []string{"validate"}, inDir(dir), path, withEnv("PICO_STORE_DIR", t.TempDir())); !strings.Contains(r.stderr, "by hand") {
+		t.Errorf("an uncommitted composer.json edit did not stop:\n%s", r.stderr)
 	}
 }
 

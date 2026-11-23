@@ -81,7 +81,7 @@ pico config sort-packages true
 
 `php` and `extensions` stay apart from `dependencies` only while they come first in `require`, since Composer's content hash depends on that order. Without `sort-packages`, `pico require ext-mbstring` adds the extension after the packages, so Pico writes `php`, the extensions and the packages together under `dependencies`, and the comments in that block are lost. Turn on `sort-packages` to keep them apart.
 
-Commit `pico.yaml`, `composer.json` and `pico.lock` together. `pico.lock` records the `composer.json` Pico wrote, so a teammate who pulls all three can edit `pico.yaml` straight away.
+Commit `pico.yaml`, `composer.json` and `pico.lock` together. `pico.lock` records the `composer.json` Pico wrote, so a teammate who pulls all three can edit `pico.yaml` straight away. A project that commits no `pico.lock`, such as a library, works too: Pico treats a `composer.json` that git holds unchanged as the one it generated.
 
 If you, or a tool, change `composer.json` by hand, the next command stops and changes nothing:
 

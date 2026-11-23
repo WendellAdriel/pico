@@ -13,6 +13,7 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/fsutil"
+	"github.com/WendellAdriel/pico/internal/gitutil"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
 	"github.com/WendellAdriel/pico/internal/lock"
 	"github.com/WendellAdriel/pico/internal/manifest"
@@ -105,7 +106,7 @@ func (a *App) useParentProject(ctx context.Context, input *Input, out *ui.IO, en
 
 // syncManifest generates composer.json from pico.yaml before a command reads the project, and stops when
 // composer.json was edited by hand. The returned project carries the command's composer.json changes back.
-func syncManifest(env *Env, command string, found bool) (*manifest.Tracked, error) {
+func syncManifest(ctx context.Context, env *Env, command string, found bool) (*manifest.Tracked, error) {
 	if !found || slices.Contains(commandsWithoutProject, command) {
 		return nil, nil
 	}
@@ -123,7 +124,16 @@ func syncManifest(env *Env, command string, found bool) (*manifest.Tracked, erro
 	cwd := getwd(env)
 	files = manifest.Files{YAML: inDirectory(cwd, files.YAML), JSON: inDirectory(cwd, files.JSON)}
 	storeDir, _ := store.DefaultDir(env.Getenv)
-	return manifest.Track(files, lock.ProjectPaths(files.JSON).PicoLock, storeDir)
+	return manifest.Track(files, lock.ProjectPaths(files.JSON).PicoLock, storeDir, func(path string) bool {
+		return committedUnchanged(ctx, env, path)
+	})
+}
+
+// committedUnchanged reports whether git tracks path and holds it unchanged: empty status output, for a
+// file inside a work tree.
+func committedUnchanged(ctx context.Context, env *Env, path string) bool {
+	out, _, ok := gitutil.New(ctx, environOf(env)).Run(ctx, filepath.Dir(path), "git", "status", "--porcelain", "--untracked-files=all", "--", filepath.Base(path))
+	return ok && out == ""
 }
 
 // inDirectory resolves a path against the command's working directory.

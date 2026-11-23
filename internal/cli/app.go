@@ -394,7 +394,7 @@ func (a *App) runComposer(ctx context.Context, input *Input, out *ui.IO, env *En
 	}
 
 	command, found := a.commandNameBeforeBinding(input)
-	tracked, err := syncManifest(env, command, found)
+	tracked, err := syncManifest(ctx, env, command, found)
 	if err != nil {
 		return 1, err
 	}
@@ -408,7 +408,7 @@ func (a *App) runComposer(ctx context.Context, input *Input, out *ui.IO, env *En
 		}
 		// A command run from a subdirectory finds the parent's pico.yaml only now.
 		if previous != "" && tracked == nil {
-			if tracked, err = syncManifest(env, command, found); err != nil {
+			if tracked, err = syncManifest(ctx, env, command, found); err != nil {
 				return 1, err
 			}
 		}
