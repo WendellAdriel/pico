@@ -15,6 +15,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
 	"github.com/WendellAdriel/pico/internal/manifest"
+	"github.com/WendellAdriel/pico/internal/manifestname"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/ui"
@@ -101,8 +102,7 @@ func runValidate(c *Context) error {
 
 // yamlManifestOf is the pico.yaml that file is generated from, or "" when composer.json is the manifest.
 func yamlManifestOf(env *Env, file string) string {
-	composer, _ := env.Getenv("COMPOSER")
-	files := manifest.Resolve(strings.Trim(composer, phpTrimSet), func(path string) bool {
+	files := manifestname.Select(composerValue(env), func(path string) bool {
 		_, err := env.Stat(path)
 		return err == nil
 	})

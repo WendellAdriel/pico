@@ -17,6 +17,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/jsonschema"
 	"github.com/WendellAdriel/pico/internal/lock"
 	"github.com/WendellAdriel/pico/internal/manifest"
+	"github.com/WendellAdriel/pico/internal/manifestname"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/repository"
 	"github.com/WendellAdriel/pico/internal/store"
@@ -69,16 +70,7 @@ func runInit(c *Context) error {
 
 // initFiles names the files init writes: pico.yaml and composer.json, or the pair COMPOSER selects.
 func initFiles(env *Env) manifest.Files {
-	composer, _ := env.Getenv("COMPOSER")
-	composer = strings.Trim(composer, phpTrimSet)
-	if composer == "" {
-		return manifest.Files{YAML: "./" + manifest.FileName, JSON: "./composer.json"}
-	}
-	files := manifest.Resolve(composer, func(string) bool { return false })
-	if files.YAML == "" {
-		files.YAML = strings.TrimSuffix(composer, ".json") + ".yaml"
-	}
-	return files
+	return manifestname.ForInit(composerValue(env))
 }
 
 func initOptionsGiven(in *Input) bool {
@@ -237,7 +229,7 @@ func writeManifests(c *Context, files manifest.Files, yaml, generated []byte) er
 	}
 	dir := filepath.Dir(files.JSON)
 	storeDir, _ := store.DefaultDir(c.Env.Getenv)
-	if err := manifest.Write(files.JSON, generated, lock.ProjectPaths(files.JSON).PicoLock, storeDir); err != nil {
+	if err := manifest.Write(files.JSON, generated, lock.ProjectPaths(files.JSON, composerValue(c.Env)).PicoLock, storeDir); err != nil {
 		return err
 	}
 	return config.RecordComposerLock(dir, fsutil.Exists(filepath.Join(dir, "composer.lock")))

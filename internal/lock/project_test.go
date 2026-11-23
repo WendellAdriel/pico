@@ -16,7 +16,7 @@ func project(t *testing.T) Paths {
 	for _, name := range []string{"composer.json", "composer.lock"} {
 		writeFile(t, filepath.Join(dir, name), readFile(t, filepath.Join(workspace, "apps", "api", name)))
 	}
-	return ProjectPaths(filepath.Join(dir, "composer.json"))
+	return ProjectPaths(filepath.Join(dir, "composer.json"), "")
 }
 
 func writeFile(t *testing.T, path string, data []byte) {
@@ -38,9 +38,35 @@ func load(t *testing.T, paths Paths, frozen bool) *Loaded {
 func TestProjectPathsFollowComposerFileName(t *testing.T) {
 	cases := map[string]string{"composer.json": "composer.lock", "custom.json": "custom.lock", "manifest": "manifest.lock"}
 	for composer, want := range cases {
-		paths := ProjectPaths(filepath.Join("app", composer))
+		paths := ProjectPaths(filepath.Join("app", composer), "")
 		if paths.ComposerLock != filepath.Join("app", want) || paths.PicoLock != filepath.Join("app", "pico.lock") || paths.PicoConfig != filepath.Join("app", "pico.config.yaml") {
 			t.Errorf("%s: %+v", composer, paths)
+		}
+	}
+}
+
+// A YAML file beside the manifest is its source only when COMPOSER selects it, so pico.lock never records
+// a composer-json digest for a hand-written x.json.
+func TestProjectPathsFindTheYAMLManifestCOMPOSERSelects(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{"api.json", "api.yaml", "composer.json", "pico.yaml"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("{}"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cases := []struct{ file, composer, want string }{
+		{"composer.json", "", "pico.yaml"},
+		{"composer.json", "composer.json", ""},
+		{"api.json", "api.yaml", "api.yaml"},
+		{"api.json", "api.json", ""},
+	}
+	for _, c := range cases {
+		want := c.want
+		if want != "" {
+			want = filepath.Join(dir, want)
+		}
+		if got := ProjectPaths(filepath.Join(dir, c.file), c.composer).YAML; got != want {
+			t.Errorf("COMPOSER=%q, %s: YAML %q, want %q", c.composer, c.file, got, want)
 		}
 	}
 }

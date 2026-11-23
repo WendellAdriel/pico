@@ -16,6 +16,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/install"
 	"github.com/WendellAdriel/pico/internal/lock"
+	"github.com/WendellAdriel/pico/internal/manifestname"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/platform"
@@ -40,6 +41,15 @@ type Options struct {
 	PlatformFacts func() (*platform.Facts, error)
 	// DetachNotifications hands notify-on-install's POSTs to another process; nil sends them in this one.
 	DetachNotifications func([]install.Notification) bool
+}
+
+// composer is the trimmed COMPOSER value, which decides whether a YAML manifest generates composer.json.
+func (o Options) composer() string {
+	if o.Getenv == nil {
+		return ""
+	}
+	value, _ := o.Getenv("COMPOSER")
+	return manifestname.Trim(value)
 }
 
 // Project is a loaded project, ready for the installer.
@@ -74,7 +84,7 @@ func Load(loaded *composerconfig.Project, opts Options) (*Project, error) {
 	if err != nil {
 		return nil, err
 	}
-	p := &Project{Options: opts, Dir: filepath.Dir(file), Config: loaded.Config, Manifest: loaded.Root, Paths: lock.ProjectPaths(file)}
+	p := &Project{Options: opts, Dir: filepath.Dir(file), Config: loaded.Config, Manifest: loaded.Root, Paths: lock.ProjectPaths(file, opts.composer())}
 	if p.Lock, err = lock.Load(p.Paths, opts.Frozen); err != nil {
 		return nil, err
 	}
@@ -101,8 +111,8 @@ func Load(loaded *composerconfig.Project, opts Options) (*Project, error) {
 	p.Local.RootPackage = p.Root
 	p.Local.RestoreHeaders, p.Local.RemoveRestorableHeaders = p.Repos.RestoreHTTPHeaders, p.Repos.RemoveRestorableHTTPHeaders
 	if !p.lockEnabled() && fsutil.Exists(p.Paths.ComposerLock) {
-		p.warn(ui.Warning("<warning>"+lock.ProjectPaths(loaded.File).ComposerLock+` is present but ignored as the "lock" config option is disabled.</warning>`,
-			"Lock file ignored", ui.Escape(lock.ProjectPaths(loaded.File).ComposerLock+" exists, but the lock setting is off.")))
+		p.warn(ui.Warning("<warning>"+lock.ProjectPaths(loaded.File, opts.composer()).ComposerLock+` is present but ignored as the "lock" config option is disabled.</warning>`,
+			"Lock file ignored", ui.Escape(lock.ProjectPaths(loaded.File, opts.composer()).ComposerLock+" exists, but the lock setting is off.")))
 	}
 	return p, nil
 }

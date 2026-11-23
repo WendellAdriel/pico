@@ -10,6 +10,7 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/config"
 	"github.com/WendellAdriel/pico/internal/fsutil"
+	"github.com/WendellAdriel/pico/internal/manifestname"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
@@ -21,34 +22,18 @@ type Paths struct {
 }
 
 // ProjectPaths names composer.lock as Composer's Factory::getLockFile does: the manifest's name with .json
-// replaced by .lock, or .lock appended. pico.lock and pico.config.yaml sit next to the manifest.
-func ProjectPaths(composerFile string) Paths {
+// replaced by .lock, or .lock appended. pico.lock and pico.config.yaml sit next to the manifest. composer is
+// the trimmed COMPOSER value, which decides whether composerFile is generated from a YAML manifest.
+func ProjectPaths(composerFile, composer string) Paths {
 	dir := filepath.Dir(composerFile)
 	composerLock := composerFile + ".lock"
 	if strings.HasSuffix(composerFile, ".json") {
 		composerLock = strings.TrimSuffix(composerFile, "json") + "lock"
 	}
-	paths := Paths{Composer: composerFile, ComposerLock: composerLock, PicoLock: filepath.Join(dir, "pico.lock"), PicoConfig: filepath.Join(dir, config.FileName)}
-	for _, yaml := range yamlManifests(composerFile) {
-		if _, err := os.Stat(yaml); err == nil {
-			paths.YAML = yaml
-			break
-		}
+	return Paths{
+		Composer: composerFile, ComposerLock: composerLock, PicoLock: filepath.Join(dir, "pico.lock"), PicoConfig: filepath.Join(dir, config.FileName),
+		YAML: manifestname.Source(composer, composerFile, fsutil.Exists),
 	}
-	return paths
-}
-
-// yamlManifests are the YAML files composerFile may be generated from: pico.yaml for composer.json, and
-// x.yaml or x.yml for any other x.json.
-func yamlManifests(composerFile string) []string {
-	if filepath.Base(composerFile) == "composer.json" {
-		return []string{filepath.Join(filepath.Dir(composerFile), "pico.yaml")}
-	}
-	base, ok := strings.CutSuffix(composerFile, ".json")
-	if !ok {
-		return nil
-	}
-	return []string{base + ".yaml", base + ".yml"}
 }
 
 // composerJSONDigest is the digest pico.lock records for a composer.json generated from pico.yaml.

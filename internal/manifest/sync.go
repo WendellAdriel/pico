@@ -9,35 +9,16 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/lock"
+	"github.com/WendellAdriel/pico/internal/manifestname"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
-// Files are a project's manifests. YAML is empty when composer.json is the manifest.
-type Files struct {
-	YAML, JSON string
-}
-
-// Resolve picks the manifest (decision 3): COMPOSER naming a .yaml or .yml file selects that YAML manifest
-// and the .json beside it, any other COMPOSER value is a composer.json, and without COMPOSER pico.yaml is
-// the manifest when it exists.
-func Resolve(composer string, exists func(string) bool) Files {
-	if composer != "" {
-		for _, ext := range []string{".yaml", ".yml"} {
-			if base, ok := strings.CutSuffix(composer, ext); ok {
-				return Files{YAML: composer, JSON: base + ".json"}
-			}
-		}
-		return Files{JSON: composer}
-	}
-	if exists(FileName) {
-		return Files{YAML: FileName, JSON: "./composer.json"}
-	}
-	return Files{JSON: "./composer.json"}
-}
+// Files are a project's manifests, as manifestname pairs them. YAML is empty when composer.json is the
+// manifest.
+type Files = manifestname.Pair
 
 // HandEditError stops a command when composer.json is not the file Pico generated from pico.yaml.
 type HandEditError struct{ Files Files }

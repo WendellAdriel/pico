@@ -10,12 +10,13 @@ import (
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/lock"
+	"github.com/WendellAdriel/pico/internal/manifestname"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/yamlfile"
 )
 
 // FileName is the default name of the YAML manifest.
-const FileName = "pico.yaml"
+const FileName = manifestname.DefaultYAML
 
 // yamlOnly are the pico.yaml keys that replace Composer keys, which pico.yaml does not accept.
 var yamlOnly = map[string]string{

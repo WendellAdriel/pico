@@ -56,7 +56,7 @@ func runRequire(c *Context) error {
 	if err != nil {
 		return err
 	}
-	r := &requireRun{c: c, file: file, path: path, paths: lock.ProjectPaths(path), lockDisplay: lockFileName(file)}
+	r := &requireRun{c: c, file: file, path: path, paths: lock.ProjectPaths(path, composerValue(c.Env)), lockDisplay: lockFileName(file)}
 	r.newlyCreated = !fsutil.IsFile(path)
 	if r.newlyCreated {
 		if err := os.WriteFile(path, []byte("{\n}\n"), 0o644); err != nil { // #nosec G306 -- composer.json is not secret.

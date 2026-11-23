@@ -13,6 +13,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
 	"github.com/WendellAdriel/pico/internal/jsonschema"
+	"github.com/WendellAdriel/pico/internal/manifestname"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
@@ -312,18 +313,13 @@ var errMalformedAuth = errors.New("COMPOSER_AUTH environment variable is malform
 // ComposerFile is Factory::getComposerFile: COMPOSER, or ./composer.json.
 func ComposerFile(env Env) (string, error) {
 	if value, ok := env.Get("COMPOSER"); ok {
-		value = strings.Trim(value, " \t\n\r\x00\x0B")
+		value = manifestname.Trim(value)
 		if value != "" {
 			if fsutil.IsDir(value) {
 				return "", errors.New("The COMPOSER environment variable is set to " + value + " which is a directory, this variable should point to a composer.json or be left unset.")
 			}
 			// A YAML manifest generates the .json beside it, which is what Composer and Pico read.
-			for _, ext := range []string{".yaml", ".yml"} {
-				if base, ok := strings.CutSuffix(value, ext); ok {
-					return base + ".json", nil
-				}
-			}
-			return value, nil
+			return manifestname.JSON(value), nil
 		}
 	}
 	return "./composer.json", nil

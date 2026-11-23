@@ -388,7 +388,7 @@ func TestInstallRejectsScriptsAndPlugins(t *testing.T) {
 // would need writing, and leaves missing integrity values missing (Phase 9 kickoff decisions 2 and 5).
 func TestFrozenInstall(t *testing.T) {
 	dir := installProject(t, nil, "library")
-	paths := lock.ProjectPaths(filepath.Join(dir, "composer.json"))
+	paths := lock.ProjectPaths(filepath.Join(dir, "composer.json"), "")
 	if r := runApp(t, []string{"install", "--frozen"}, inDir(dir)); r.code != 4 || !strings.Contains(oneLine(r.stderr), "there is no pico.lock yet") {
 		t.Fatalf("frozen import: code %d\n%s", r.code, r.stderr)
 	}
@@ -429,7 +429,7 @@ func TestFrozenInstall(t *testing.T) {
 // A download whose content differs from the integrity pico.lock records stops the install.
 func TestInstallRejectsAnIntegrityMismatch(t *testing.T) {
 	dir := installProject(t, nil, "library")
-	paths := lock.ProjectPaths(filepath.Join(dir, "composer.json"))
+	paths := lock.ProjectPaths(filepath.Join(dir, "composer.json"), "")
 	if r := runApp(t, []string{"install"}, inDir(dir)); r.code != 0 {
 		t.Fatalf("install: code %d\n%s", r.code, r.stderr)
 	}

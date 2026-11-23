@@ -17,6 +17,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/jsonfile"
 	"github.com/WendellAdriel/pico/internal/lock"
 	"github.com/WendellAdriel/pico/internal/manifest"
+	"github.com/WendellAdriel/pico/internal/manifestname"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/store"
 	"github.com/WendellAdriel/pico/internal/ui"
@@ -104,14 +105,20 @@ func (a *App) useParentProject(ctx context.Context, input *Input, out *ui.IO, en
 	return "", nil
 }
 
+// composerValue is COMPOSER as Composer reads it.
+func composerValue(env *Env) string {
+	value, _ := env.Getenv("COMPOSER")
+	return manifestname.Trim(value)
+}
+
 // syncManifest generates composer.json from pico.yaml before a command reads the project, and stops when
 // composer.json was edited by hand. The returned project carries the command's composer.json changes back.
 func syncManifest(ctx context.Context, env *Env, command string, found bool) (*manifest.Tracked, error) {
 	if !found || slices.Contains(commandsWithoutProject, command) {
 		return nil, nil
 	}
-	composer, _ := env.Getenv("COMPOSER")
-	files := manifest.Resolve(strings.Trim(composer, phpTrimSet), func(path string) bool {
+	composer := composerValue(env)
+	files := manifestname.Select(composer, func(path string) bool {
 		_, err := env.Stat(path)
 		return err == nil
 	})
@@ -124,7 +131,7 @@ func syncManifest(ctx context.Context, env *Env, command string, found bool) (*m
 	cwd := getwd(env)
 	files = manifest.Files{YAML: inDirectory(cwd, files.YAML), JSON: inDirectory(cwd, files.JSON)}
 	storeDir, _ := store.DefaultDir(env.Getenv)
-	return manifest.Track(files, lock.ProjectPaths(files.JSON).PicoLock, storeDir, func(path string) bool {
+	return manifest.Track(files, lock.ProjectPaths(files.JSON, composer).PicoLock, storeDir, func(path string) bool {
 		return committedUnchanged(ctx, env, path)
 	})
 }
