@@ -45,7 +45,7 @@ pico update --with acme/lib:1.0.*
 
 ## Lock files
 
-An update writes `pico.lock`, and `composer.lock` when `pico.json` has `"lock": {"composer-lock": true}`. A project that had a `composer.lock` before its first Pico run gets that setting automatically. A new project gets `pico.lock` only. See [install](/commands/install#lock-files) for how the two files stay in step.
+An update writes `pico.lock`, and `composer.lock` when `pico.config.yaml` has `composer-lock: true`. A project that had a `composer.lock` before its first Pico run gets that setting automatically. A new project gets `pico.lock` only. See [install](/commands/install#lock-files) for how the two files stay in step.
 
 ## Not supported yet
 

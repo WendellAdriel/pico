@@ -11,6 +11,9 @@ Most settings only take effect once the feature that uses them lands. For exampl
 | `composer.json`, under `config` | Settings for one project. |
 | `COMPOSER_HOME/config.json` | Global settings for every project. |
 | `auth.json` next to either file | Credentials: `http-basic`, `bearer`, `github-oauth`, `gitlab-oauth`, `gitlab-token`, `bitbucket-oauth`, `forgejo-token`, `client-certificate`, and `custom-headers`. |
+| `pico.yaml`, under `config` | Settings for a project whose manifest is `pico.yaml`. |
+| `pico.auth.yaml` | Credentials for a `pico.yaml` project, in place of its `auth.json`. |
+| `pico.config.yaml` | Pico's own settings. See [Project files](/files#pico-config-yaml). |
 
 Project settings override global ones. The `COMPOSER_AUTH` environment variable adds credentials as JSON, and other `COMPOSER_*` variables override single settings, such as `COMPOSER_PROCESS_TIMEOUT` for `process-timeout`.
 
@@ -69,7 +72,7 @@ pico config --global github-oauth.github.com TOKEN
 pico config --global bearer.repo.example.org TOKEN
 ```
 
-Credentials go to `auth.json`, never to `composer.json` or `config.json`. Use `--global` to keep them out of the project directory. The confirmation names the host and file, never the secret:
+Credentials go to `auth.json`, never to `composer.json` or `config.json`. In a `pico.yaml` project they go to `pico.auth.yaml`, which Pico adds to `.gitignore`. Use `--global` to keep them out of the project directory. The confirmation names the host and file, never the secret:
 
 ```text
  ✓ Saved credentials for repo.example.org in ./auth.json
@@ -77,7 +80,7 @@ Credentials go to `auth.json`, never to `composer.json` or `config.json`. Use `-
 
 ## Edit project properties
 
-`pico config` also reads and changes most top-level properties of `composer.json`:
+`pico config` also reads and changes most top-level properties of `composer.json`, or of `pico.yaml` in a project that has one:
 
 ```shell
 pico config name acme/app

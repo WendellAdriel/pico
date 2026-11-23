@@ -8,11 +8,11 @@ pico install
 
 ## Lock files
 
-Pico keeps its own lock file, `pico.lock`, next to `composer.json`. It is smaller than `composer.lock` and records a content hash for every package, so a later install can tell when a download no longer has the same files.
+Pico keeps its own lock file, `pico.lock`, next to `composer.json`. It is a YAML file, smaller than `composer.lock`, and records a content hash for every package, so a later install can tell when a download no longer has the same files. [Project files](/files#pico-lock) shows its format.
 
 - **A project with only `composer.lock`.** The first install reads it, writes `pico.lock` from it, and leaves `composer.lock` as it is.
 - **A project with both files.** Pico writes them together. If Composer changes `composer.lock` afterwards, the next install reads it again and says so.
-- **A new project.** Pico writes `pico.lock` only, and records that choice in `pico.json` as `"lock": {"composer-lock": false}`. Set it to `true` to get a `composer.lock` too.
+- **A new project.** Pico writes `pico.lock` only, and records that choice in `pico.config.yaml` as `composer-lock: false`. Set it to `true` to get a `composer.lock` too.
 
 With `composer-lock` on, an install that finds `composer.lock` missing writes it again from the registry, for exactly the versions `pico.lock` lists.
 

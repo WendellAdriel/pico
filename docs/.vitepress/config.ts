@@ -31,11 +31,13 @@ export default defineConfig({
           { text: 'Installation', link: '/getting-started/installation' },
           { text: 'Quickstart', link: '/getting-started/quickstart' },
           { text: 'Configuration', link: '/configuration' },
+          { text: 'Project files', link: '/files' },
         ],
       },
       {
         text: 'Commands',
         items: [
+          { text: 'init', link: '/commands/init' },
           { text: 'install', link: '/commands/install' },
           { text: 'update', link: '/commands/update' },
           { text: 'require', link: '/commands/require' },

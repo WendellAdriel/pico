@@ -11,6 +11,14 @@ pico update
 
 See [install](/commands/install) and [update](/commands/update) for the lock files Pico writes and what they don't support yet.
 
+## Keep the manifest in YAML
+
+```shell
+pico init
+```
+
+`pico init` converts `composer.json` into `pico.yaml`, and Pico writes `composer.json` from it from then on. In a folder without `composer.json`, it starts a new project. See [Project files](/files) for the format.
+
 ## List the commands
 
 ```shell
