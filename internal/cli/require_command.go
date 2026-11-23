@@ -231,7 +231,8 @@ func runRequire(c *Context) error {
 	if r.newlyCreated {
 		created = "created"
 	}
-	io.Emit(ui.Event{Kind: ui.EventManifestUpdated, Text: "<info>" + file + " has been " + created + "</info>", File: file})
+	shown := shownManifest(r.c.Env, file)
+	io.Emit(ui.Event{Kind: ui.EventManifestUpdated, Text: "<info>" + shown + " has been " + created + "</info>", File: shown})
 	if in.OptionBool("no-update") {
 		return nil
 	}

@@ -122,7 +122,8 @@ func runRemove(c *Context) error {
 				ui.Escape(name+" isn't in composer.json"), "Nothing was removed for it."))
 		}
 	}
-	io.Emit(ui.Event{Kind: ui.EventManifestUpdated, Text: "<info>" + file + " has been updated</info>", File: file})
+	shown := shownManifest(c.Env, file)
+	io.Emit(ui.Event{Kind: ui.EventManifestUpdated, Text: "<info>" + shown + " has been updated</info>", File: shown})
 	if in.OptionBool("no-update") {
 		return nil
 	}

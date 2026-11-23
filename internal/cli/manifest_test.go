@@ -257,6 +257,8 @@ func TestCommandsEditPicoYAML(t *testing.T) {
 			t.Fatalf("%v: code %d\n%s", args, r.code, r.stderr)
 		} else if args[0] == "config" && !strings.Contains(r.stderr, "in ./pico.yaml") {
 			t.Errorf("config names the wrong file: %q", r.stderr)
+		} else if args[0] != "config" && (!strings.Contains(r.stdout+r.stderr, "./pico.yaml has been updated") || strings.Contains(r.stdout+r.stderr, "composer.json has been")) {
+			t.Errorf("%s names the wrong file:\n%s%s", args[0], r.stdout, r.stderr)
 		}
 	}
 	yaml := string(readTestFile(t, path))
