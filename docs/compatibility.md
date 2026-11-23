@@ -8,10 +8,10 @@ Pico is compared against Composer 2.11.2 (commit `12c820dbc3f030954b1d09f5884fcf
 
 | Area | Items | Done | Partial | Missing | Not implemented by design |
 | --- | --- | --- | --- | --- | --- |
-| Commands | 37 | 8 | 4 | 25 | 0 |
+| Commands | 37 | 8 | 5 | 24 | 0 |
 | Command aliases | 16 | 8 | 0 | 8 | 0 |
 | Command arguments | 41 | 12 | 0 | 29 | 0 |
-| Command options | 298 | 137 | 20 | 141 | 0 |
+| Command options | 298 | 148 | 20 | 130 | 0 |
 | Global options | 11 | 8 | 3 | 0 | 0 |
 | composer.json properties | 39 | 22 | 17 | 0 | 0 |
 | Config keys | 61 | 41 | 20 | 0 | 0 |
@@ -42,7 +42,7 @@ These outputs differ from Composer on purpose.
 | An archive whose only top-level entry is a link to a directory | Follows the link and installs the directory it points to as the package. | Keeps the link as the package's only entry, so extraction never reads through a link. |
 | File modes of extracted packages | Keeps each tar and phar entry's permission bits, so a 0600 file stays 0600. Zip files keep their modes when `unzip` extracts them, and get 0666 minus the umask when PHP's zip extension does. | Writes every package file as 0644, or 0755 when any execute bit is set, whatever the archive type and umask. The store keeps only the execute bit. |
 | Phar and tar extraction on older PHP | Follows the running PHP's Phar extension. On PHP 8.1, `Phar::extractTo` also creates the phar's empty directories, and `PharData::extractTo` skips every tar entry whose name starts with `.phar`, such as `.pharx`. | Follows PHP 8.5 on every system: a phar's empty directories are not created, and only `.phar` and entries under `.phar/` are skipped. |
-| `installed.json` without `composer.lock` | Builds `installed.json` from the lock or the repository metadata, with `time`, `notification-url`, `support`, `funding` and `license` as the registry gives them. | Builds it from `composer.lock` while that file is current. With `lock.composer-lock` off, it builds it from `pico.lock` and each package's own `composer.json`: `time` and `notification-url` are missing, `support` and `funding` are missing when the package's `composer.json` lacks them, and `license` keeps the package's own spelling. |
+| `installed.json` without `composer.lock` | Builds `installed.json` from the lock or the repository metadata, with `time`, `notification-url`, `support`, `funding` and `license` as the registry gives them. | Builds it from `composer.lock` while that file is current. With `composer-lock` off in `pico.config.yaml`, it builds it from `pico.lock` and each package's own `composer.json`: `time` and `notification-url` are missing, `support` and `funding` are missing when the package's `composer.json` lacks them, and `license` keeps the package's own spelling. |
 | Class scanning with `short_open_tag` | Strips files that contain a backtick with the running PHP's `php_strip_whitespace`, which follows the `short_open_tag` setting. | Strips those files as PHP does with `short_open_tag` off, the setting in PHP's recommended `php.ini` files. Files without a backtick are scanned the same way in both. |
 | A failed install operation | Stops at the failing operation. The package can be left half installed, and `installed.json` lists the operations done so far. | Stages dist and path packages and journals every move. A failed operation restores the previous package, and the next run keeps an interrupted operation `installed.json` already records and rolls back any other. Git source updates run in place, as in Composer. A rollback does not restore removed bin proxies. Script side effects are not rolled back. |
 | A patch that does not apply | composer-patches throws after the package is extracted. The package stays in `vendor/` with the patches before the failing one applied, and `installed.json` records it, so the next install has nothing to do. | Applies patches before the package moves into `vendor/`. The error names the patch and the package, and the previous version, or nothing, stays installed. |
@@ -60,6 +60,11 @@ These outputs differ from Composer on purpose.
 | `validate` on values of the wrong type, such as a numeric license | Stops with a PHP TypeError. | Skips the value in its own checks. The schema errors still report it. |
 | `show --path` for a package whose folder is missing | Stops with a TypeError from `strtok()`. | Prints `null` for that package in the list (`false` in JSON), and the name with an empty path for one package. |
 | Install progress in a terminal | Draws a progress bar while it downloads and installs more than one package, unless CI is set or the output is debug, and reports the percentage to terminals that support OSC 9;4. | Prints each operation on its own line and draws no progress bar, so the OSC 9;4 indicator only shows when the command waits for an answer or fails. |
+| Lock files | Writes `composer.lock`. | Writes `pico.lock`, a YAML file with one block per package, and also `composer.lock` when `pico.config.yaml` has `composer-lock: true`. A project that had a `composer.lock` before its first Pico run gets that setting automatically; a new project gets `pico.lock` only. |
+| `pico.yaml` as the manifest | Reads `composer.json`. | Reads `pico.yaml` when the project has one, and writes `composer.json` from it before each command, so Composer and other tools still read `composer.json`. A `composer.json` changed by hand stops the command with exit code 1. `require`, `remove` and `config` change `pico.yaml` and keep its comments. `COMPOSER=x.yaml` selects `x.yaml` and writes `x.json`. `validate` names `pico.yaml` and the line of each problem, and warns about credentials written in it. |
+| Pico's settings | Has no settings file of its own. | Reads `pico.config.yaml` beside the manifest, for `composer-lock` and `workspace`. Composer settings stay in `pico.yaml` or `composer.json`. |
+| Project credentials | Reads the project's `auth.json`. | Reads `pico.auth.yaml` in its place, one entry per host, and ignores the project's `auth.json` with a warning when both exist. In a `pico.yaml` project, `config` writes credentials there, readable only by their owner, and adds the file to `.gitignore`. The global `auth.json` in `COMPOSER_HOME` is read as Composer reads it. |
+| `init` | Writes `composer.json` from the options, asking for the rest without `-n`, and replaces an existing `composer.json`. | Converts an existing `composer.json` into `pico.yaml` and moves its credentials and the project's `auth.json` into `pico.auth.yaml`; options are refused then. Without `composer.json` it writes `pico.yaml` and the `composer.json` that `init -n` would write. It refuses when `pico.yaml` exists, and adds `--force` to convert `composer.json` again. It does not ask questions yet and does not run `dump-autoload` after `--autoload`. |
 
 ## Commands
 
@@ -83,7 +88,7 @@ These outputs differ from Composer on purpose.
 | `fund` | missing |  |
 | `global` | missing |  |
 | `help` | done | Machine formats and --raw match Composer after Pico's wording in TestCLIMatchesComposer. The terminal layout is Pico's own. |
-| `init` | missing |  |
+| `init` | partial | Converts composer.json into pico.yaml, or writes a new project as init -n does (TestInitStartsANewProjectLikeComposer). The questions Composer asks without -n come in phase 12; until then an interactive run uses the options and their defaults. |
 | `install` | partial | Installs from the lock file with Composer's results. Each listed case except install-without-lock runs Composer and Pico in two copies of a project and compares exit codes and the whole tree (TestCommandsMatchComposer). Imports composer.lock into pico.lock, fills in integrity, installs from pico.lock alone and rebuilds a missing composer.lock (TestInstallImportsTheLockAndFillsIntegrity, TestInstallFromPicoLockAlone, TestRebuiltComposerLockMatchesComposer). Rejects scripts and enabled plugins until Pico can run them, except cweagans/composer-patches 2, whose patches Pico applies itself with the plugin's results (patches-install, patches-warm-install, patches-no-plugins). An edited patch is applied again without a reinstall, a patch that fails leaves nothing half patched, and patched packages never share files with the store (TestInstallFollowsPatchChanges, TestFailedPatchLeavesNothingInstalled, TestPatchesStayOutOfTheStore). Without a lock file it resolves and locks as update does (install-without-lock). Scripts come in phase 10 and plugins in phase 11, so the command stays partial until then. |
 | `licenses` | missing |  |
 | `list` | done | Machine formats and --raw match Composer after Pico's wording in TestCLIMatchesComposer. The terminal layout is Pico's own. |
@@ -253,17 +258,17 @@ These outputs differ from Composer on purpose.
 | `fund --format` | missing |  |
 | `help --format` | done |  |
 | `help --raw` | done |  |
-| `init --author` | missing |  |
-| `init --autoload` | missing |  |
-| `init --description` | missing |  |
-| `init --homepage` | missing |  |
-| `init --license` | missing |  |
-| `init --name` | missing |  |
-| `init --repository` | missing |  |
-| `init --require` | missing |  |
-| `init --require-dev` | missing |  |
-| `init --stability` | missing |  |
-| `init --type` | missing |  |
+| `init --author` | done | As init -n writes it (TestInitStartsANewProjectLikeComposer). |
+| `init --autoload` | done | As init -n writes it (TestInitStartsANewProjectLikeComposer). |
+| `init --description` | done | As init -n writes it (TestInitStartsANewProjectLikeComposer). |
+| `init --homepage` | done | As init -n writes it (TestInitStartsANewProjectLikeComposer). |
+| `init --license` | done | As init -n writes it (TestInitStartsANewProjectLikeComposer). |
+| `init --name` | done | As init -n writes it (TestInitStartsANewProjectLikeComposer). |
+| `init --repository` | done | As init -n writes it (TestInitStartsANewProjectLikeComposer). |
+| `init --require` | done | As init -n writes it (TestInitStartsANewProjectLikeComposer). |
+| `init --require-dev` | done | As init -n writes it (TestInitStartsANewProjectLikeComposer). |
+| `init --stability` | done | As init -n writes it (TestInitStartsANewProjectLikeComposer). |
+| `init --type` | done | As init -n writes it (TestInitStartsANewProjectLikeComposer). |
 | `install --apcu-autoloader` | done | Turns on the APCu autoloader through the same path as --apcu-autoloader-prefix, which install-authoritative compares with Composer. |
 | `install --apcu-autoloader-prefix` | done | Compared with Composer by install-authoritative. |
 | `install --audit` | missing | Rejected with an error until Pico runs audits (TestInstallRejectsScriptsAndPlugins). |

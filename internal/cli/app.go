@@ -127,6 +127,7 @@ func New(version, date string) *App {
 	app.registry.byName["help"].Run = runHelp
 	app.registry.byName["list"].Run = runList
 	app.registry.byName["config"].Run = runConfig
+	app.registry.byName["init"].Run = runInit
 	app.registry.byName["install"].Run = drawn("install", runInstall)
 	app.registry.byName["update"].Run = drawn("update", runUpdate)
 	app.registry.byName["remove"].Run = drawn("remove", runRemove)

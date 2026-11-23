@@ -294,4 +294,10 @@ func TestValidateWarnsAboutCredentialsInPicoYAML(t *testing.T) {
 	if out := r.stdout + r.stderr; !strings.Contains(out, "config.bearer") || !strings.Contains(out, "pico.auth.yaml") || strings.Contains(out, "s3cr3t-token") {
 		t.Errorf("code %d\n%s", r.code, out)
 	}
+	if r := runApp(t, []string{"init", "--force"}, inDir(dir)); r.code != 0 {
+		t.Fatalf("init --force: %s", r.stderr)
+	}
+	if strings.Contains(string(readTestFile(t, path)), "s3cr3t-token") || !strings.Contains(string(readTestFile(t, filepath.Join(dir, "pico.auth.yaml"))), "s3cr3t-token") {
+		t.Error("init --force did not move the credentials")
+	}
 }

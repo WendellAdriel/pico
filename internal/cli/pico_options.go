@@ -3,6 +3,9 @@ package cli
 // picoOptions are the options Pico adds to Composer's commands. Machine formats list them too, after
 // Composer's own.
 var picoOptions = map[string][]Option{
+	"init": {
+		{Name: "force", Description: "Converts composer.json into pico.yaml again, replacing pico.yaml.", Default: false},
+	},
 	"install": {
 		{Name: "frozen", Description: "Fails with exit code 4 instead of importing or changing the lock files (for CI).", Default: false},
 	},

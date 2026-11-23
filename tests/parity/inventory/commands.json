@@ -118,7 +118,8 @@
     {
         "name": "init",
         "phase": 12,
-        "status": "missing"
+        "status": "partial",
+        "notes": "Converts composer.json into pico.yaml, or writes a new project as init -n does (TestInitStartsANewProjectLikeComposer). The questions Composer asks without -n come in phase 12; until then an interactive run uses the options and their defaults."
     },
     {
         "name": "install",

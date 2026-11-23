@@ -80,7 +80,7 @@
     {
         "behavior": "`installed.json` without `composer.lock`",
         "composer": "Builds `installed.json` from the lock or the repository metadata, with `time`, `notification-url`, `support`, `funding` and `license` as the registry gives them.",
-        "pico": "Builds it from `composer.lock` while that file is current. With `lock.composer-lock` off, it builds it from `pico.lock` and each package's own `composer.json`: `time` and `notification-url` are missing, `support` and `funding` are missing when the package's `composer.json` lacks them, and `license` keeps the package's own spelling.",
+        "pico": "Builds it from `composer.lock` while that file is current. With `composer-lock` off in `pico.config.yaml`, it builds it from `pico.lock` and each package's own `composer.json`: `time` and `notification-url` are missing, `support` and `funding` are missing when the package's `composer.json` lacks them, and `license` keeps the package's own spelling.",
         "decision": "0002"
     },
     {
@@ -168,5 +168,30 @@
         "behavior": "Install progress in a terminal",
         "composer": "Draws a progress bar while it downloads and installs more than one package, unless CI is set or the output is debug, and reports the percentage to terminals that support OSC 9;4.",
         "pico": "Prints each operation on its own line and draws no progress bar, so the OSC 9;4 indicator only shows when the command waits for an answer or fails."
+    },
+    {
+        "behavior": "Lock files",
+        "composer": "Writes `composer.lock`.",
+        "pico": "Writes `pico.lock`, a YAML file with one block per package, and also `composer.lock` when `pico.config.yaml` has `composer-lock: true`. A project that had a `composer.lock` before its first Pico run gets that setting automatically; a new project gets `pico.lock` only."
+    },
+    {
+        "behavior": "`pico.yaml` as the manifest",
+        "composer": "Reads `composer.json`.",
+        "pico": "Reads `pico.yaml` when the project has one, and writes `composer.json` from it before each command, so Composer and other tools still read `composer.json`. A `composer.json` changed by hand stops the command with exit code 1. `require`, `remove` and `config` change `pico.yaml` and keep its comments. `COMPOSER=x.yaml` selects `x.yaml` and writes `x.json`. `validate` names `pico.yaml` and the line of each problem, and warns about credentials written in it."
+    },
+    {
+        "behavior": "Pico's settings",
+        "composer": "Has no settings file of its own.",
+        "pico": "Reads `pico.config.yaml` beside the manifest, for `composer-lock` and `workspace`. Composer settings stay in `pico.yaml` or `composer.json`."
+    },
+    {
+        "behavior": "Project credentials",
+        "composer": "Reads the project's `auth.json`.",
+        "pico": "Reads `pico.auth.yaml` in its place, one entry per host, and ignores the project's `auth.json` with a warning when both exist. In a `pico.yaml` project, `config` writes credentials there, readable only by their owner, and adds the file to `.gitignore`. The global `auth.json` in `COMPOSER_HOME` is read as Composer reads it."
+    },
+    {
+        "behavior": "`init`",
+        "composer": "Writes `composer.json` from the options, asking for the rest without `-n`, and replaces an existing `composer.json`.",
+        "pico": "Converts an existing `composer.json` into `pico.yaml` and moves its credentials and the project's `auth.json` into `pico.auth.yaml`; options are refused then. Without `composer.json` it writes `pico.yaml` and the `composer.json` that `init -n` would write. It refuses when `pico.yaml` exists, and adds `--force` to convert `composer.json` again. It does not ask questions yet and does not run `dump-autoload` after `--autoload`."
     }
 ]

@@ -457,57 +457,68 @@
     {
         "name": "init --author",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "As init -n writes it (TestInitStartsANewProjectLikeComposer)."
     },
     {
         "name": "init --autoload",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "As init -n writes it (TestInitStartsANewProjectLikeComposer)."
     },
     {
         "name": "init --description",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "As init -n writes it (TestInitStartsANewProjectLikeComposer)."
     },
     {
         "name": "init --homepage",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "As init -n writes it (TestInitStartsANewProjectLikeComposer)."
     },
     {
         "name": "init --license",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "As init -n writes it (TestInitStartsANewProjectLikeComposer)."
     },
     {
         "name": "init --name",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "As init -n writes it (TestInitStartsANewProjectLikeComposer)."
     },
     {
         "name": "init --repository",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "As init -n writes it (TestInitStartsANewProjectLikeComposer)."
     },
     {
         "name": "init --require",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "As init -n writes it (TestInitStartsANewProjectLikeComposer)."
     },
     {
         "name": "init --require-dev",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "As init -n writes it (TestInitStartsANewProjectLikeComposer)."
     },
     {
         "name": "init --stability",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "As init -n writes it (TestInitStartsANewProjectLikeComposer)."
     },
     {
         "name": "init --type",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "As init -n writes it (TestInitStartsANewProjectLikeComposer)."
     },
     {
         "name": "install --apcu-autoloader",
