@@ -316,3 +316,40 @@ func TestFactoryMatchesComposer(t *testing.T) {
 		}
 	}
 }
+
+// pico.auth.yaml loads as the project's auth.json would, between the global auth.json and COMPOSER_AUTH,
+// and when both files exist the project's auth.json is ignored with a warning.
+func TestPicoAuthYAMLLoads(t *testing.T) {
+	env := map[string]string{"HOME": "{root}/u", "COMPOSER_HOME": "{root}/h", "COMPOSER_AUTH": `{"bearer": {"env.test": "e"}}`}
+	global := `{"github-oauth": {"github.com": "global"}, "bearer": {"yaml.test": "global"}}`
+	json := factoryCase{Env: env, Cwd: "p", Project: true, Files: map[string]string{
+		"h/auth.json":     global,
+		"p/composer.json": `{"name": "a/b"}`,
+		"p/auth.json":     `{"bearer": {"yaml.test": "local", "env.test": "local"}, "http-basic": {"example.org": {"username": "u", "password": "p"}}}`,
+	}}
+	yaml := factoryCase{Env: env, Cwd: "p", Project: true, Files: map[string]string{
+		"h/auth.json":      global,
+		"p/composer.json":  `{"name": "a/b"}`,
+		"p/pico.auth.yaml": "yaml.test:\n  bearer: local\nenv.test:\n  bearer: local\nexample.org:\n  username: u\n  password: p\n",
+	}}
+	want := runFactory(t, t.TempDir(), json)
+	got := runFactory(t, t.TempDir(), yaml)
+	if want.Error != "" || got.Error != "" {
+		t.Fatalf("errors: %q, %q", want.Error, got.Error)
+	}
+	for _, field := range []string{"Raw", "All"} {
+		w, g := fields(want, ""), fields(got, "")
+		if w[field] != g[field] {
+			t.Errorf("%s\n got %s\nwant %s", field, g[field], w[field])
+		}
+	}
+	if !strings.Contains(got.All, `"env.test":"e"`) || !strings.Contains(got.All, `"yaml.test":"local"`) {
+		t.Errorf("precedence: %s", got.All)
+	}
+
+	yaml.Files["p/auth.json"] = `{"bearer": {"other.test": "ignored"}}`
+	both := runFactory(t, t.TempDir(), yaml)
+	if strings.Contains(both.All, "ignored") || !strings.Contains(both.Messages, "Ignoring") {
+		t.Errorf("auth.json was read, or no warning: %s\n%s", both.All, both.Messages)
+	}
+}

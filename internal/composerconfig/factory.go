@@ -2,12 +2,14 @@ package composerconfig
 
 import (
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/authfile"
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
 	"github.com/WendellAdriel/pico/internal/jsonschema"
@@ -381,7 +383,16 @@ func (f *Factory) LoadProject(file, cwd string, fullLoad bool) (*Project, error)
 	f.debug("Loading config file " + file + " (" + absolute + ")")
 	config.Source = jsonfile.NewConfigSource(jsonfile.New(absolute), false)
 	authFile := jsonfile.New(filepath.Dir(absolute) + "/auth.json")
-	if authFile.Exists() {
+	loadedYAML, err := f.loadPicoAuth(config, filepath.Join(filepath.Dir(absolute), authfile.FileName))
+	if err != nil {
+		return nil, err
+	}
+	if loadedYAML && authFile.Exists() {
+		f.warn(ui.Warning("<warning>Ignoring "+authFile.Path+", as "+authfile.FileName+" holds this project's credentials.</warning>",
+			"auth.json ignored", ui.Escape(authfile.FileName+" holds this project's credentials, so Pico does not read "+authFile.Path+".")).
+			WithTry("Move what you still need from auth.json into " + authfile.FileName + ", then delete auth.json"))
+	}
+	if !loadedYAML && authFile.Exists() {
 		f.debug("Loading config file " + authFile.Path)
 		if err := f.validate(authFile, jsonschema.Auth); err != nil {
 			return nil, err
@@ -403,6 +414,32 @@ func (f *Factory) LoadProject(file, cwd string, fullLoad bool) (*Project, error)
 		return nil, err
 	}
 	return &Project{Config: config, Root: root, File: file}, nil
+}
+
+// loadPicoAuth merges pico.auth.yaml where Composer merges the project's auth.json, and reports whether
+// the file exists.
+func (f *Factory) loadPicoAuth(config *Config, path string) (bool, error) {
+	data, err := os.ReadFile(path) // #nosec G304 -- the project's credentials file.
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	f.debug("Loading config file " + path)
+	auth, err := authfile.Read(data)
+	if err != nil {
+		return false, err
+	}
+	decoded, err := phpjson.Decode([]byte(phpjson.MustEncode(auth, 0)), false)
+	if err != nil {
+		return false, err
+	}
+	object, ok := decoded.(*phpjson.Array)
+	if !ok {
+		return true, nil // an empty file
+	}
+	return true, config.Merge(phpjson.Pair("config", object), path)
 }
 
 // read is JsonFile::read for a file that has an IO: it reports the path it reads in debug output.
