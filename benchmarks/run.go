@@ -429,10 +429,13 @@ func (s *Suite) resolution(ctx context.Context, workload string, variant Variant
 				return err
 			}
 		}
-		if err := os.Remove(filepath.Join(dir, "pico.lock")); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return err
+		// A live project reaches Pico without composer.lock, so Pico doesn't write one.
+		for _, name := range []string{"pico.lock", "composer.lock"} {
+			if err := os.Remove(filepath.Join(dir, name)); err != nil && !errors.Is(err, os.ErrNotExist) {
+				return err
+			}
 		}
-		return os.Remove(filepath.Join(dir, "composer.lock"))
+		return nil
 	}
 	runs, err := s.repeat(ctx, before, dir, func() string { return home }, append([]string{"update", "--no-install"}, variant.Args...))
 	return s.result(workload, variant, "unlocked resolution", runs), err
