@@ -1,6 +1,5 @@
-// Package manifest converts between composer.json and pico.yaml. pico.yaml is a simpler spelling of the
-// same manifest: each shorthand maps to exactly one Composer form, and anything without a shorthand keeps
-// its Composer key and shape, so the two files always convert into each other with the same meaning.
+// Package manifest converts between composer.json and pico.yaml. Each shorthand maps to one Composer form
+// and anything else keeps Composer's key and shape, so the two files convert both ways with the same data.
 package manifest
 
 import (
@@ -169,9 +168,8 @@ var composerOnly = map[string]string{
 	"autoload-dev":      "dev-autoload",
 }
 
-// splitPlatform writes require as php, extensions and dependencies when require already lists php first,
-// then the extensions, then the rest: Composer's content hash depends on that order, so any other order
-// stays in dependencies as it is.
+// splitPlatform splits require into php, extensions and dependencies only when require already has that
+// order, since Composer's content hash depends on it. Any other order stays in dependencies.
 func splitPlatform(out *object, require phpjson.Value) {
 	if require.Kind != '{' || !platformFirst(require) {
 		out.set("dependencies", require)

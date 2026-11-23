@@ -38,10 +38,8 @@ func (e *HandEditError) Card() ui.Card {
 	}
 }
 
-// Sync writes composer.json from pico.yaml when it is missing or is a file Pico generated earlier, and
-// returns a HandEditError otherwise. storeDir holds the local record of the last generated file; the
-// committed record is pico.lock's composer-json digest. Without either, committed reports whether git
-// holds composer.json unchanged, as on a fresh clone of a project that commits no pico.lock.
+// Sync writes composer.json from pico.yaml when it is missing or Pico generated it, else returns a
+// HandEditError. Generated means recorded in pico.lock or storeDir, or held unchanged by git (committed).
 func Sync(files Files, picoLock, storeDir string, committed func(path string) bool) error {
 	yaml, err := os.ReadFile(files.YAML) // #nosec G304 -- the project's manifest.
 	if err != nil {

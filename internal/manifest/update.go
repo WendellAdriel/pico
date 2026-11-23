@@ -10,10 +10,8 @@ import (
 	"github.com/WendellAdriel/pico/internal/yamlfile"
 )
 
-// Update returns pico.yaml holding composer.json's data after a command such as require changed
-// composer.json. Entries whose data did not change keep their text and comments; changed mappings are
-// merged entry by entry. When the merged file does not convert back to composer.json, Update returns a
-// fresh conversion instead.
+// Update carries a command's composer.json change into pico.yaml, keeping the text and comments of unchanged
+// entries. When the merge does not convert back to composer.json, it returns a fresh conversion instead.
 func Update(picoYAML, composerJSON []byte) ([]byte, error) {
 	fresh, err := ToYAML(composerJSON)
 	if err != nil {
@@ -182,9 +180,8 @@ func mergedOrder(orig, fresh []entry, top bool) []string {
 	return order
 }
 
-// sameEntry reports whether two entries mean the same composer.json data. Each is converted on its own,
-// inside its parent keys, so php: 8.2 and php: "8.2" are the same; entries that do not convert alone are
-// compared as YAML data.
+// sameEntry converts each entry inside its parent keys, so php: 8.2 and php: "8.2" match. Entries that
+// do not convert alone are compared as YAML data.
 func sameEntry(path []string, origLines []string, o entry, freshLines []string, f entry) bool {
 	a, errA := ToJSON(alone(path, origLines, o))
 	b, errB := ToJSON(alone(path, freshLines, f))

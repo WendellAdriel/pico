@@ -13,9 +13,8 @@ import (
 	"github.com/WendellAdriel/pico/internal/phpjson"
 )
 
-// Source edits pico.auth.yaml for pico config, as Composer's JsonConfigSource edits the project's auth.json.
-// Names are Composer's: a credential setting and a host, such as http-basic.example.org. Creating the
-// file adds it to .gitignore.
+// Source edits pico.auth.yaml for pico config, as Composer's JsonConfigSource edits auth.json, under
+// Composer's names (http-basic.example.org). Creating the file adds it to .gitignore.
 type Source struct{ Path string }
 
 // AddConfigSetting sets one host's credential.

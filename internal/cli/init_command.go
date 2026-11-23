@@ -34,9 +34,8 @@ var (
 	notAlphanumeric = regexp.MustCompile(`(?i)[^a-z0-9]`)
 )
 
-// runInit writes pico.yaml: converted from composer.json when the project has one, and otherwise a new
-// project built from init's options as Composer's init -n builds composer.json. The questions Composer
-// asks without -n come in a later phase, so an interactive run uses the options and defaults.
+// runInit converts composer.json into pico.yaml, or builds a new project as Composer's init -n does.
+// Composer's questions come in Phase 12, so an interactive run uses the options and defaults.
 func runInit(c *Context) error {
 	cwd := getwd(c.Env)
 	shown := initFiles(c.Env)
