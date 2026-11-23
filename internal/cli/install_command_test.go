@@ -118,8 +118,8 @@ func TestInstallImportsTheLockAndFillsIntegrity(t *testing.T) {
 	if len(picoLock.Packages) != 1 || !strings.HasPrefix(picoLock.Packages[0].Integrity, "sha256-") {
 		t.Fatalf("pico.lock packages %+v", picoLock.Packages)
 	}
-	if settings, _ := os.ReadFile(filepath.Join(dir, "pico.json")); !strings.Contains(string(settings), `"composer-lock": true`) {
-		t.Errorf("pico.json is %q", settings)
+	if settings, _ := os.ReadFile(filepath.Join(dir, "pico.config.yaml")); !strings.Contains(string(settings), "\ncomposer-lock: true\n") {
+		t.Errorf("pico.config.yaml is %q", settings)
 	}
 	var index lock.Index
 	indexData, err := os.ReadFile(filepath.Join(dir, "vendor", ".pico", "index.json"))
@@ -151,7 +151,7 @@ func TestInstallFromPicoLockAlone(t *testing.T) {
 	for _, name := range autoloaders {
 		want[name] = readTestFile(t, filepath.Join(dir, "vendor", "composer", name))
 	}
-	writeFile(t, filepath.Join(dir, "pico.json"), []byte(`{"lock": {"composer-lock": false}}`))
+	writeFile(t, filepath.Join(dir, "pico.config.yaml"), []byte("composer-lock: false\n"))
 	for _, path := range []string{"vendor", "composer.lock"} {
 		if err := os.RemoveAll(filepath.Join(dir, path)); err != nil {
 			t.Fatal(err)
@@ -564,8 +564,8 @@ func TestNoOpInstallReplaysUntilAFileChanges(t *testing.T) {
 		t.Error("the replayed install ran")
 	}
 
-	// pico.json and the patches file change what an install does even before they hold anything.
-	for name, content := range map[string]string{"pico.json": "{}", "patches.json": `{"patches": {}}`} {
+	// pico.config.yaml and the patches file change what an install does.
+	for name, content := range map[string]string{"pico.config.yaml": "composer-lock: true\nworkspace: []\n", "patches.json": `{"patches": {}}`} {
 		before := leaseState()
 		writeFile(t, filepath.Join(dir, name), []byte(content))
 		install()

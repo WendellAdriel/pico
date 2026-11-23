@@ -76,7 +76,7 @@ func runRequire(c *Context) error {
 		}
 	}
 	r.backups = map[string][]byte{}
-	for _, backup := range []string{path, r.paths.ComposerLock, r.paths.PicoLock, r.paths.PicoJSON} {
+	for _, backup := range []string{path, r.paths.ComposerLock, r.paths.PicoLock, r.paths.PicoConfig} {
 		if contents, err := os.ReadFile(backup); err == nil {
 			r.backups[backup] = contents
 		}
@@ -422,7 +422,7 @@ func (r *requireRun) revert() {
 			_ = fsutil.SafeFilePutContents(r.paths.ComposerLock, contents, 0o644)
 		}
 	}
-	for _, path := range []string{r.paths.PicoLock, r.paths.PicoJSON} {
+	for _, path := range []string{r.paths.PicoLock, r.paths.PicoConfig} {
 		if contents, ok := r.backups[path]; ok {
 			_ = fsutil.SafeFilePutContents(path, contents, 0o644)
 		} else {

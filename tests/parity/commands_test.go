@@ -31,7 +31,7 @@ func compareOutput(t *testing.T, stream, got, picoProject, want, composerProject
 }
 
 // picoOnlyPaths are the files Pico writes and Composer does not (decision 0002).
-var picoOnlyPaths = []string{"pico.lock", "pico.json", "vendor/.pico"}
+var picoOnlyPaths = []string{"pico.lock", "pico.config.yaml", "vendor/.pico"}
 
 // TestCommandsMatchComposer runs each case marked "pico" with Composer and with Pico in two copies of the
 // project. Both must exit the same way and leave the same project tree, apart from Pico's own files.

@@ -174,8 +174,8 @@ func stableEnviron(environ []string) []string {
 // folder's state, the bin folder, every installed package's folder, the lock files and the store lease.
 func (p *Project) installOutputs(installers *Installers, installed []packages.Interface) (map[string]string, error) {
 	m := installers.Manager
-	// The patches file and pico.json are stamped too, so creating either runs the install in full.
-	paths := []string{filepath.Join(p.VendorDir, "autoload.php"), p.Paths.ComposerLock, p.Paths.PicoLock, p.Paths.PicoJSON, p.patchesFile()}
+	// The patches file and pico.config.yaml are stamped too, so creating either runs the install in full.
+	paths := []string{filepath.Join(p.VendorDir, "autoload.php"), p.Paths.ComposerLock, p.Paths.PicoLock, p.Paths.PicoConfig, p.patchesFile()}
 	lease, err := installers.Store.LeasePath(p.Dir)
 	if err != nil {
 		return nil, err

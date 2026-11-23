@@ -10,25 +10,57 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/config"
 	"github.com/WendellAdriel/pico/internal/fsutil"
-	"github.com/WendellAdriel/pico/internal/jsonfile"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
-// Paths are a project's manifest, its two lock files and pico.json.
+// Paths are a project's manifest, its two lock files and pico.config.yaml. YAML is the pico.yaml that
+// composer.json is generated from, empty when composer.json is the manifest.
 type Paths struct {
-	Composer, ComposerLock, PicoLock, PicoJSON string
+	Composer, ComposerLock, PicoLock, PicoConfig, YAML string
 }
 
 // ProjectPaths names composer.lock as Composer's Factory::getLockFile does: the manifest's name with .json
-// replaced by .lock, or .lock appended. pico.lock and pico.json sit next to the manifest.
+// replaced by .lock, or .lock appended. pico.lock and pico.config.yaml sit next to the manifest.
 func ProjectPaths(composerFile string) Paths {
 	dir := filepath.Dir(composerFile)
 	composerLock := composerFile + ".lock"
 	if strings.HasSuffix(composerFile, ".json") {
 		composerLock = strings.TrimSuffix(composerFile, "json") + "lock"
 	}
-	return Paths{Composer: composerFile, ComposerLock: composerLock, PicoLock: filepath.Join(dir, "pico.lock"), PicoJSON: filepath.Join(dir, "pico.json")}
+	paths := Paths{Composer: composerFile, ComposerLock: composerLock, PicoLock: filepath.Join(dir, "pico.lock"), PicoConfig: filepath.Join(dir, config.FileName)}
+	for _, yaml := range yamlManifests(composerFile) {
+		if _, err := os.Stat(yaml); err == nil {
+			paths.YAML = yaml
+			break
+		}
+	}
+	return paths
+}
+
+// yamlManifests are the YAML files composerFile may be generated from: pico.yaml for composer.json, and
+// x.yaml or x.yml for any other x.json.
+func yamlManifests(composerFile string) []string {
+	if filepath.Base(composerFile) == "composer.json" {
+		return []string{filepath.Join(filepath.Dir(composerFile), "pico.yaml")}
+	}
+	base, ok := strings.CutSuffix(composerFile, ".json")
+	if !ok {
+		return nil
+	}
+	return []string{base + ".yaml", base + ".yml"}
+}
+
+// composerJSONDigest is the digest pico.lock records for a composer.json generated from pico.yaml.
+func composerJSONDigest(paths Paths) (string, error) {
+	if paths.YAML == "" {
+		return "", nil
+	}
+	data, err := os.ReadFile(paths.Composer) // #nosec G304 -- the project's generated manifest.
+	if err != nil {
+		return "", err
+	}
+	return TextDigest(data), nil
 }
 
 // Loaded is what an install reads from a project's lock files (decision 0002).
@@ -46,7 +78,7 @@ type Loaded struct {
 	ComposerLockStale bool
 	// ComposerLockMissing means composer-lock is on but composer.lock is gone, so it must be rebuilt.
 	ComposerLockMissing bool
-	// WritesComposerLock is the lock.composer-lock setting, or its default when pico.json has none.
+	// WritesComposerLock is the composer-lock setting, or its default when pico.config.yaml has none.
 	WritesComposerLock bool
 }
 
@@ -87,13 +119,13 @@ func Load(paths Paths, frozen bool) (*Loaded, error) {
 	if err != nil {
 		return nil, err
 	}
-	settings, err := config.LoadConfig(filepath.Dir(paths.PicoJSON))
+	settings, err := config.Load(filepath.Dir(paths.PicoConfig))
 	if err != nil {
 		return nil, err
 	}
 	writesComposerLock := composerData != nil
-	if settings.Lock.ComposerLock != nil {
-		writesComposerLock = *settings.Lock.ComposerLock
+	if settings.ComposerLock != nil {
+		writesComposerLock = *settings.ComposerLock
 	}
 	compared := composerData
 	if picoData != nil && !writesComposerLock {
@@ -160,7 +192,7 @@ func (l *Loaded) matchComposerLock(composerData []byte) error {
 	switch {
 	case composerData == nil:
 		l.ComposerLockMissing = true
-	case composerLockDigest(composerData) == l.Lock.ComposerLock:
+	case TextDigest(composerData) == l.Lock.ComposerLock:
 		var err error
 		l.ComposerData, err = decodeLock(composerData)
 		return err
@@ -184,19 +216,22 @@ func decodeLock(data []byte) (*phpjson.Array, error) {
 
 // Save publishes a lock. composer.lock is written first and pico.lock last, recording composer.lock's
 // digest, so a crash between them leaves a composer.lock that Load sees as newer and imports again. A nil
-// composerLock means composer-lock is off. The first save records the setting in pico.json.
+// composerLock means composer-lock is off. The first save records the setting in pico.config.yaml.
 func Save(paths Paths, lock PicoLock, composerLock []byte) error {
 	_, err := os.Stat(paths.PicoLock)
 	first := errors.Is(err, fs.ErrNotExist)
+	if lock.ComposerJSON, err = composerJSONDigest(paths); err != nil {
+		return err
+	}
 	lock.ComposerLock = ""
 	if composerLock != nil {
 		if err := fsutil.SafeFilePutContents(paths.ComposerLock, composerLock, 0o666); err != nil {
 			return err
 		}
-		lock.ComposerLock = composerLockDigest(composerLock)
+		lock.ComposerLock = TextDigest(composerLock)
 	}
 	if first {
-		if err := recordComposerLockSetting(paths.PicoJSON, composerLock != nil); err != nil {
+		if err := config.RecordComposerLock(filepath.Dir(paths.PicoConfig), composerLock != nil); err != nil {
 			return err
 		}
 	}
@@ -206,33 +241,15 @@ func Save(paths Paths, lock PicoLock, composerLock []byte) error {
 // SavePicoLock writes pico.lock alone, keeping the composer.lock digest it already records, as an install
 // does after it imports a lock or fills in integrity values.
 func SavePicoLock(paths Paths, lock PicoLock, writesComposerLock bool) error {
-	if err := recordComposerLockSetting(paths.PicoJSON, writesComposerLock); err != nil {
+	if err := config.RecordComposerLock(filepath.Dir(paths.PicoConfig), writesComposerLock); err != nil {
 		return err
 	}
+	digest, err := composerJSONDigest(paths)
+	if err != nil {
+		return err
+	}
+	lock.ComposerJSON = digest
 	return fsutil.SafeFilePutContents(paths.PicoLock, lock.Encode(), 0o666)
-}
-
-// recordComposerLockSetting writes lock.composer-lock to pico.json unless it is already set.
-func recordComposerLockSetting(path string, enabled bool) error {
-	settings, err := config.LoadConfig(filepath.Dir(path))
-	if err != nil || settings.Lock.ComposerLock != nil {
-		return err
-	}
-	contents, err := readOptional(path)
-	if err != nil {
-		return err
-	}
-	if contents == nil {
-		contents = []byte("{\n}\n")
-	}
-	manipulator, err := jsonfile.NewManipulator(string(contents))
-	if err != nil {
-		return fmt.Errorf("%s: %w", path, err)
-	}
-	if ok, err := manipulator.AddSubNode("lock", "composer-lock", enabled, false); err != nil || !ok {
-		return errors.Join(err, fmt.Errorf("%s: could not record lock.composer-lock", path))
-	}
-	return fsutil.SafeFilePutContents(path, []byte(manipulator.Contents()), 0o666)
 }
 
 // readOptional returns nil for a missing file.

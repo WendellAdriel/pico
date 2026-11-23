@@ -2,9 +2,14 @@ package lock
 
 import (
 	"bytes"
+	"fmt"
 	"path/filepath"
+	"reflect"
 	"slices"
+	"strings"
 	"testing"
+
+	"go.yaml.in/yaml/v4"
 
 	"github.com/WendellAdriel/pico/internal/phpjson"
 )
@@ -27,6 +32,7 @@ func TestImportKeepsWhatAnInstallNeeds(t *testing.T) {
 		if !bytes.Equal(again.Encode(), encoded) {
 			t.Errorf("%s: pico.lock does not round-trip", path)
 		}
+		sameAsYAML(t, encoded)
 		want := Packages(composer)
 		byName := map[string]Locked{}
 		for _, p := range again.Packages {
@@ -57,7 +63,7 @@ func TestImportKeepsWhatAnInstallNeeds(t *testing.T) {
 				}
 			}
 		}
-		if again.ContentHash != text(composer, "content-hash") || again.ComposerLock != composerLockDigest(data) {
+		if again.ContentHash != text(composer, "content-hash") || again.ComposerLock != TextDigest(data) {
 			t.Errorf("%s: header %q %q", path, again.ContentHash, again.ComposerLock)
 		}
 		t.Logf("%s: composer.lock %d bytes, %d lines; pico.lock %d bytes, %d lines",
@@ -105,15 +111,176 @@ func TestPicoLockKeepsPathPackagesAndShasums(t *testing.T) {
 	}
 }
 
-func TestOriginSplitsOnFirstSpaceAndLastHash(t *testing.T) {
-	for _, o := range []Origin{
-		{Type: "path", URL: "../my lib", Reference: "abc"},
-		{Type: "zip", URL: "https://example.test/a.zip#frag", Reference: "1.0.0"},
-		{Type: "git", URL: "https://example.test/a.git", Reference: ""},
-		{},
-	} {
-		if got := parseOrigin(originText(o)); got != o {
-			t.Errorf("%+v came back as %+v", o, got)
+func str(s string) phpjson.Value { return phpjson.Value{Kind: '"', Text: s} }
+
+func links(pairs ...string) phpjson.Value {
+	v := phpjson.Value{Kind: '{'}
+	for i := 0; i+1 < len(pairs); i += 2 {
+		v.Keys, v.Values = append(v.Keys, pairs[i]), append(v.Values, str(pairs[i+1]))
+	}
+	return v
+}
+
+func TestPicoLockRoundTrip(t *testing.T) {
+	long := links()
+	for i := range 12 {
+		long.Keys, long.Values = append(long.Keys, fmt.Sprintf("acme/dependency-%02d", i)), append(long.Values, str("^1.0 || ^2.0"))
+	}
+	transport, _ := phpjson.Parse([]byte(`{"relative": true, "symlink": false}`))
+	lock := PicoLock{Format: 2, ContentHash: "53e251eda276e37b819dd47aaa561f8b", ComposerLock: "sha256-AAA=", ComposerJSON: "sha256-BBB=", Packages: []Locked{
+		{Name: "acme/lib", Version: "1.1.0",
+			Dist:      Origin{Type: "zip", URL: "https://example.test/lib.zip", Reference: "4f2a", Shasum: "0123"},
+			Source:    Origin{Type: "git", URL: "https://example.test/lib.git", Reference: "4f2a"},
+			Integrity: "sha256-CCC=", Require: links("php", ">=8.1", "acme/dep", "^1.1"),
+			Extras: phpjson.Value{Kind: '{', Keys: []string{"conflict", "replace", "dist-shasum"}, Values: []phpjson.Value{links("acme/old", "<7.4.15|>=8.0,<8.0.15"), links("acme/legacy", "self.version"), str("0123")}}},
+		{Name: "acme/split", Version: "dev-main",
+			Dist:    Origin{Type: "tar", URL: "https://example.test/a b.tar#frag", Reference: "aaa"},
+			Source:  Origin{Type: "hg", URL: "https://example.test/split", Reference: "bbb"},
+			Require: long, Extras: phpjson.Value{Kind: '{'}},
+		{Name: "acme/path", Version: "dev-main", Dist: Origin{Type: "path", URL: "../my lib", Reference: "ccc"},
+			Require: links(), Extras: phpjson.Value{Kind: '{', Keys: []string{"transport-options"}, Values: []phpjson.Value{transport}}},
+		{Name: "acme/no-ref", Version: "1.0.0", Dist: Origin{Type: "zip", URL: "https://example.test/x.zip"}, Source: Origin{Type: "git", URL: "https://example.test/x.git", Reference: "ddd"},
+			Require: links(), Extras: phpjson.Value{Kind: '{'}},
+		{Name: "acme/tool", Version: "2.0.0", Dev: true, Dist: Origin{Type: "zip", URL: "https://example.test/tool.zip", Reference: "eee"},
+			Require: links(), Extras: phpjson.Value{Kind: '{'}},
+	}}
+	encoded := lock.Encode()
+	want := `# pico.lock: written by Pico. Do not edit.
+format: 2
+hash: 53e251eda276e37b819dd47aaa561f8b
+composer-lock: sha256-AAA=
+composer-json: sha256-BBB=
+
+packages:
+  acme/lib:
+    version: 1.1.0
+    ref: 4f2a
+    dist: https://example.test/lib.zip
+    source: https://example.test/lib.git
+    integrity: sha256-CCC=
+    require: {php: ">=8.1", acme/dep: ^1.1}
+    conflict: {acme/old: "<7.4.15|>=8.0,<8.0.15"}
+    replace: {acme/legacy: self.version}
+    shasum: "0123"
+  acme/split:
+    version: dev-main
+    dist-ref: aaa
+    source-ref: bbb
+    dist: tar https://example.test/a b.tar#frag
+    source: hg https://example.test/split
+    require:
+`
+	if !strings.HasPrefix(string(encoded), want) {
+		t.Fatalf("encoded lock starts\n%s\nwant\n%s", encoded, want)
+	}
+	parsed, err := ParsePicoLock(encoded)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, encoded)
+	}
+	if !reflect.DeepEqual(parsed, lock) {
+		t.Errorf("round trip changed the lock:\n got %+v\nwant %+v\n%s", parsed, lock, encoded)
+	}
+	if !bytes.Equal(parsed.Encode(), encoded) {
+		t.Error("encoding a parsed lock changed its bytes")
+	}
+	sameAsYAML(t, encoded)
+}
+
+// Any YAML reader must see the strings Pico wrote: values YAML would read as numbers, booleans or null,
+// and values with indicators, are quoted.
+func TestPicoLockQuotesValuesYAMLWouldRetype(t *testing.T) {
+	values := []string{"1.10", "1.0", "1", "0x1F", "0o17", "1e3", "1_000", "190:20:30", ".inf", "-.5", "no", "on", "Off", "y", "~", "null", "true", "",
+		"@dev", "*", "&a", "!tag", "|", ">=1.0", "- x", "a: b", "a #b", "#c", " lead", "trail ", "a\"b", "line\nbreak", "{x}", "[x]", "x,y", "? x", "%x", "`x", "'x'", "<<", "=", "dev-main", "1.0.0", "v2.3.4", "^8.2"}
+	lock := PicoLock{Format: 2, ContentHash: "h"}
+	for i, v := range values {
+		lock.Packages = append(lock.Packages, Locked{Name: fmt.Sprintf("acme/p%02d", i), Version: v, Require: links("acme/dep", v), Extras: phpjson.Value{Kind: '{'}})
+	}
+	encoded := lock.Encode()
+	parsed, err := ParsePicoLock(encoded)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, encoded)
+	}
+	if !reflect.DeepEqual(parsed, lock) {
+		t.Errorf("quoted values changed:\n%s", encoded)
+	}
+	sameAsYAML(t, encoded)
+	for _, plain := range []string{"version: dev-main\n", "version: 1.0.0\n", "version: v2.3.4\n", "version: ^8.2\n"} {
+		if !strings.Contains(string(encoded), plain) {
+			t.Errorf("%q should be written without quotes", plain)
+		}
+	}
+}
+
+// sameAsYAML checks that a general YAML reader decodes the lock to the same strings as ParsePicoLock.
+func sameAsYAML(t *testing.T, encoded []byte) {
+	t.Helper()
+	parsed, err := ParsePicoLock(encoded)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Format       int                       `yaml:"format"`
+		Hash         string                    `yaml:"hash"`
+		ComposerLock string                    `yaml:"composer-lock"`
+		ComposerJSON string                    `yaml:"composer-json"`
+		Packages     map[string]map[string]any `yaml:"packages"`
+		Dev          map[string]map[string]any `yaml:"dev"`
+	}
+	if err := yaml.Unmarshal(encoded, &doc); err != nil {
+		t.Fatalf("YAML reader: %v", err)
+	}
+	if doc.Format != 2 || doc.Hash != parsed.ContentHash || doc.ComposerLock != parsed.ComposerLock || doc.ComposerJSON != parsed.ComposerJSON {
+		t.Errorf("YAML header %+v", doc)
+	}
+	for _, p := range parsed.Packages {
+		section := doc.Packages
+		if p.Dev {
+			section = doc.Dev
+		}
+		fields := section[p.Name]
+		if fields == nil {
+			t.Errorf("YAML reader misses %s", p.Name)
+			continue
+		}
+		if got, _ := fields["version"].(string); got != p.Version {
+			t.Errorf("YAML reader sees %s version %#v, want %q", p.Name, fields["version"], p.Version)
+		}
+		require, _ := fields["require"].(map[string]any)
+		for i, key := range p.Require.Keys {
+			if got, ok := require[key].(string); !ok || got != p.Require.Values[i].Text {
+				t.Errorf("YAML reader sees %s require %s %#v, want %q", p.Name, key, require[key], p.Require.Values[i].Text)
+			}
+		}
+	}
+}
+
+func TestParsePicoLockRejects(t *testing.T) {
+	valid := "format: 2\nhash: h\n\npackages:\n  acme/lib:\n    version: 1.0.0\n"
+	if _, err := ParsePicoLock([]byte(valid)); err != nil {
+		t.Fatalf("valid lock: %v", err)
+	}
+	cases := map[string]string{
+		"format 1 JSON":        `{"format": 1, "content-hash": "h", "packages": {}}`,
+		"unknown format":       strings.Replace(valid, "format: 2", "format: 3", 1),
+		"no format":            strings.Replace(valid, "format: 2\n", "", 1),
+		"unknown field":        valid + "    licence: MIT\n",
+		"unknown header":       "colour: blue\n" + valid,
+		"duplicate field":      valid + "    version: 1.0.1\n",
+		"duplicate package":    valid + "dev:\n  acme/lib:\n    version: 1.0.0\n",
+		"anchor":               strings.Replace(valid, "version: 1.0.0", "version: &v 1.0.0", 1),
+		"alias":                strings.Replace(valid, "version: 1.0.0", "version: *v", 1),
+		"tag":                  strings.Replace(valid, "version: 1.0.0", "version: !!str 1.0.0", 1),
+		"retyped scalar":       strings.Replace(valid, "version: 1.0.0", "version: 1.10", 1),
+		"trailing comment":     strings.Replace(valid, "version: 1.0.0", "version: 1.0.0 # pinned", 1),
+		"tab indent":           strings.Replace(valid, "    version", "\tversion", 1),
+		"odd indent":           strings.Replace(valid, "    version", "     version", 1),
+		"list in place of map": strings.Replace(valid, "version: 1.0.0", "version: 1.0.0\n    require: [acme/dep]", 1),
+		"merge conflict":       "<<<<<<< HEAD\n" + valid,
+		"ref without origin":   valid + "    ref: abc\n",
+	}
+	for name, data := range cases {
+		if _, err := ParsePicoLock([]byte(data)); err == nil {
+			t.Errorf("%s: no error", name)
 		}
 	}
 }
@@ -178,6 +345,23 @@ func TestReimportKeepsIntegrityOfUnchangedPackages(t *testing.T) {
 		}
 		if p.Integrity != want {
 			t.Errorf("%s integrity %q, want %q", p.Name, p.Integrity, want)
+		}
+	}
+}
+
+func TestSetComposerJSONDigest(t *testing.T) {
+	cases := map[string]string{
+		"# h\nformat: 2\nhash: abc\ncomposer-json: old\npackages:\n  - name: a/b\n": "# h\nformat: 2\nhash: abc\ncomposer-json: new\npackages:\n  - name: a/b\n",
+		"# h\nformat: 2\nhash: abc\ncomposer-lock: x\npackages:\n":                  "# h\nformat: 2\nhash: abc\ncomposer-lock: x\ncomposer-json: new\npackages:\n",
+		"# h\nformat: 2\nhash: abc\n":                                               "# h\nformat: 2\nhash: abc\ncomposer-json: new\n",
+	}
+	for in, want := range cases {
+		got := string(SetComposerJSONDigest([]byte(in), "new"))
+		if got != want {
+			t.Errorf("%q:\n got %q\nwant %q", in, got, want)
+		}
+		if ComposerJSONDigest([]byte(got)) != "new" {
+			t.Errorf("%q: digest not read back", got)
 		}
 	}
 }

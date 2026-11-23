@@ -39,7 +39,7 @@ func TestProjectPathsFollowComposerFileName(t *testing.T) {
 	cases := map[string]string{"composer.json": "composer.lock", "custom.json": "custom.lock", "manifest": "manifest.lock"}
 	for composer, want := range cases {
 		paths := ProjectPaths(filepath.Join("app", composer))
-		if paths.ComposerLock != filepath.Join("app", want) || paths.PicoLock != filepath.Join("app", "pico.lock") || paths.PicoJSON != filepath.Join("app", "pico.json") {
+		if paths.ComposerLock != filepath.Join("app", want) || paths.PicoLock != filepath.Join("app", "pico.lock") || paths.PicoConfig != filepath.Join("app", "pico.config.yaml") {
 			t.Errorf("%s: %+v", composer, paths)
 		}
 	}
@@ -78,11 +78,11 @@ func TestSaveWritesComposerLockFirstAndRecordsTheSetting(t *testing.T) {
 		t.Fatal(err)
 	}
 	saved, err := ParsePicoLock(readFile(t, paths.PicoLock))
-	if err != nil || saved.ComposerLock != composerLockDigest(composerLock) {
+	if err != nil || saved.ComposerLock != TextDigest(composerLock) {
 		t.Fatalf("pico.lock %+v, %v", saved, err)
 	}
-	if got := string(readFile(t, paths.PicoJSON)); got != "{\n    \"lock\": {\n        \"composer-lock\": true\n    }\n}\n" {
-		t.Fatalf("pico.json = %q", got)
+	if got := string(readFile(t, paths.PicoConfig)); !strings.Contains(got, "\ncomposer-lock: true\n") {
+		t.Fatalf("pico.config.yaml = %q", got)
 	}
 	again := load(t, paths, true)
 	if again.Source != FromPicoLock || again.Imported || again.ComposerData == nil {
@@ -92,14 +92,14 @@ func TestSaveWritesComposerLockFirstAndRecordsTheSetting(t *testing.T) {
 
 func TestSaveKeepsAnExistingSetting(t *testing.T) {
 	paths := project(t)
-	settings := []byte("{\"workspace\": {\"members\": [\"apps/*\"]}, \"lock\": {\"composer-lock\": false}}\n")
-	writeFile(t, paths.PicoJSON, settings)
+	settings := []byte("workspace: [apps/*]\ncomposer-lock: false\n")
+	writeFile(t, paths.PicoConfig, settings)
 	loaded := load(t, paths, false)
 	if err := Save(paths, loaded.Lock, nil); err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal(readFile(t, paths.PicoJSON), settings) {
-		t.Fatal("Save rewrote pico.json")
+	if !bytes.Equal(readFile(t, paths.PicoConfig), settings) {
+		t.Fatal("Save rewrote pico.config.yaml")
 	}
 	saved, _ := ParsePicoLock(readFile(t, paths.PicoLock))
 	if saved.ComposerLock != "" {
@@ -153,7 +153,7 @@ func TestLoadKeepsPicoLockWhenComposerLockIsStale(t *testing.T) {
 	}
 	pl := loaded.Lock
 	pl.ContentHash = hash
-	pl.ComposerLock = composerLockDigest([]byte("an older composer.lock"))
+	pl.ComposerLock = TextDigest([]byte("an older composer.lock"))
 	writeFile(t, paths.PicoLock, pl.Encode())
 
 	again := load(t, paths, true)
@@ -207,15 +207,14 @@ func TestLoadReportsAMissingComposerLockToRebuild(t *testing.T) {
 	}
 }
 
-func TestSaveAddsTheSettingToAnExistingPicoJSON(t *testing.T) {
+func TestSaveAddsTheSettingToAnExistingConfig(t *testing.T) {
 	paths := project(t)
-	writeFile(t, paths.PicoJSON, []byte("{\n    \"workspace\": {\"members\": [\"apps/*\"]}\n}\n"))
+	writeFile(t, paths.PicoConfig, []byte("workspace: [apps/*]\n"))
 	loaded := load(t, paths, false)
 	if err := Save(paths, loaded.Lock, readFile(t, paths.ComposerLock)); err != nil {
 		t.Fatal(err)
 	}
-	want := "{\n    \"workspace\": {\"members\": [\"apps/*\"]},\n    \"lock\": {\n        \"composer-lock\": true\n    }\n}\n"
-	if got := string(readFile(t, paths.PicoJSON)); got != want {
-		t.Fatalf("pico.json = %q", got)
+	if got := string(readFile(t, paths.PicoConfig)); got != "workspace: [apps/*]\ncomposer-lock: true\n" {
+		t.Fatalf("pico.config.yaml = %q", got)
 	}
 }

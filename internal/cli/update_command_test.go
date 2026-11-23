@@ -137,7 +137,7 @@ func TestUpdateRejectsWhatItCannotDoYet(t *testing.T) {
 	}
 }
 
-// A new project's first update writes pico.lock only, and records that choice in pico.json (decision 0002).
+// A new project's first update writes pico.lock only, and records that choice in pico.config.yaml (decision 0002).
 func TestUpdateOfANewProjectWritesPicoLockOnly(t *testing.T) {
 	dir := installProject(t, nil, "library")
 	if err := os.Remove(filepath.Join(dir, "composer.lock")); err != nil {
@@ -149,11 +149,11 @@ func TestUpdateOfANewProjectWritesPicoLockOnly(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "composer.lock")); err == nil {
 		t.Error("composer.lock was written")
 	}
-	if picoLock := string(readTestFile(t, filepath.Join(dir, "pico.lock"))); !strings.Contains(picoLock, `"acme/lib"`) {
+	if picoLock := string(readTestFile(t, filepath.Join(dir, "pico.lock"))); !strings.Contains(picoLock, "\n  acme/lib:\n") {
 		t.Errorf("pico.lock does not lock acme/lib:\n%s", picoLock)
 	}
-	if picoJSON := oneLine(string(readTestFile(t, filepath.Join(dir, "pico.json")))); !strings.Contains(picoJSON, `"composer-lock": false`) {
-		t.Errorf("pico.json does not record composer-lock off:\n%s", picoJSON)
+	if settings := string(readTestFile(t, filepath.Join(dir, "pico.config.yaml"))); !strings.Contains(settings, "\ncomposer-lock: false\n") {
+		t.Errorf("pico.config.yaml does not record composer-lock off:\n%s", settings)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "vendor", "acme", "lib", "src", "Thing.php")); err != nil {
 		t.Error(err)

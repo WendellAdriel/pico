@@ -39,7 +39,7 @@ func TestRequireAndRemoveRestoreFilesWhenTheyStop(t *testing.T) {
 					t.Errorf("%s changed:\n%s", name, after)
 				}
 			}
-			for _, name := range []string{"pico.lock", "pico.json", "vendor"} {
+			for _, name := range []string{"pico.lock", "pico.config.yaml", "vendor"} {
 				if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
 					t.Errorf("%s was written", name)
 				}
