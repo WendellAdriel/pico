@@ -11,18 +11,24 @@
     },
     {
         "name": "post-archive-cmd",
-        "phase": 10,
-        "status": "missing"
+        "phase": 12,
+        "status": "missing",
+        "notes": "Dispatched once its command lands."
     },
     {
         "name": "post-autoload-dump",
         "phase": 10,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "scripts-install",
+            "scripts-dump-autoload"
+        ]
     },
     {
         "name": "post-create-project-cmd",
-        "phase": 10,
-        "status": "missing"
+        "phase": 12,
+        "status": "missing",
+        "notes": "Dispatched once its command lands."
     },
     {
         "name": "post-file-download",
@@ -32,47 +38,85 @@
     {
         "name": "post-install-cmd",
         "phase": 10,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "scripts-install",
+            "scripts-update-changes"
+        ]
     },
     {
         "name": "post-package-install",
-        "phase": 11,
-        "status": "missing"
+        "phase": 10,
+        "status": "done",
+        "cases": [
+            "scripts-install",
+            "scripts-update-changes",
+            "scripts-remove"
+        ],
+        "notes": "Dispatched to root scripts, with the event's operations and installed repository. Plugin listeners come in phase 11."
     },
     {
         "name": "post-package-uninstall",
-        "phase": 11,
-        "status": "missing"
+        "phase": 10,
+        "status": "done",
+        "cases": [
+            "scripts-install",
+            "scripts-update-changes",
+            "scripts-remove"
+        ],
+        "notes": "Dispatched to root scripts, with the event's operations and installed repository. Plugin listeners come in phase 11."
     },
     {
         "name": "post-package-update",
-        "phase": 11,
-        "status": "missing"
+        "phase": 10,
+        "status": "done",
+        "cases": [
+            "scripts-install",
+            "scripts-update-changes",
+            "scripts-remove"
+        ],
+        "notes": "Dispatched to root scripts, with the event's operations and installed repository. Plugin listeners come in phase 11."
     },
     {
         "name": "post-root-package-install",
-        "phase": 11,
-        "status": "missing"
+        "phase": 10,
+        "status": "done",
+        "cases": [
+            "scripts-install",
+            "scripts-update-changes",
+            "scripts-remove"
+        ],
+        "notes": "Dispatched to root scripts, with the event's operations and installed repository. Plugin listeners come in phase 11."
     },
     {
         "name": "post-status-cmd",
-        "phase": 10,
-        "status": "missing"
+        "phase": 12,
+        "status": "missing",
+        "notes": "Dispatched once its command lands."
     },
     {
         "name": "post-update-cmd",
         "phase": 10,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "scripts-install",
+            "scripts-update-changes"
+        ]
     },
     {
         "name": "pre-archive-cmd",
-        "phase": 10,
-        "status": "missing"
+        "phase": 12,
+        "status": "missing",
+        "notes": "Dispatched once its command lands."
     },
     {
         "name": "pre-autoload-dump",
         "phase": 10,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "scripts-install",
+            "scripts-dump-autoload"
+        ]
     },
     {
         "name": "pre-command-run",
@@ -87,27 +131,55 @@
     {
         "name": "pre-install-cmd",
         "phase": 10,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "scripts-install",
+            "scripts-update-changes"
+        ]
     },
     {
         "name": "pre-operations-exec",
-        "phase": 11,
-        "status": "missing"
+        "phase": 10,
+        "status": "done",
+        "cases": [
+            "scripts-install",
+            "scripts-update-changes",
+            "scripts-remove"
+        ],
+        "notes": "Dispatched to root scripts, with the event's operations and installed repository. Plugin listeners come in phase 11."
     },
     {
         "name": "pre-package-install",
-        "phase": 11,
-        "status": "missing"
+        "phase": 10,
+        "status": "done",
+        "cases": [
+            "scripts-install",
+            "scripts-update-changes",
+            "scripts-remove"
+        ],
+        "notes": "Dispatched to root scripts, with the event's operations and installed repository. Plugin listeners come in phase 11."
     },
     {
         "name": "pre-package-uninstall",
-        "phase": 11,
-        "status": "missing"
+        "phase": 10,
+        "status": "done",
+        "cases": [
+            "scripts-install",
+            "scripts-update-changes",
+            "scripts-remove"
+        ],
+        "notes": "Dispatched to root scripts, with the event's operations and installed repository. Plugin listeners come in phase 11."
     },
     {
         "name": "pre-package-update",
-        "phase": 11,
-        "status": "missing"
+        "phase": 10,
+        "status": "done",
+        "cases": [
+            "scripts-install",
+            "scripts-update-changes",
+            "scripts-remove"
+        ],
+        "notes": "Dispatched to root scripts, with the event's operations and installed repository. Plugin listeners come in phase 11."
     },
     {
         "name": "pre-pool-create",
@@ -116,12 +188,17 @@
     },
     {
         "name": "pre-status-cmd",
-        "phase": 10,
-        "status": "missing"
+        "phase": 12,
+        "status": "missing",
+        "notes": "Dispatched once its command lands."
     },
     {
         "name": "pre-update-cmd",
         "phase": 10,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "scripts-install",
+            "scripts-update-changes"
+        ]
     }
 ]

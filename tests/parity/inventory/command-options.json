@@ -539,7 +539,7 @@
         "name": "install --audit",
         "phase": 11,
         "status": "missing",
-        "notes": "Rejected with an error until Pico runs audits (TestInstallRejectsScriptsAndPlugins)."
+        "notes": "Rejected with an error until Pico runs audits (TestInstallRejectsPlugins)."
     },
     {
         "name": "install --audit-format",
@@ -1340,22 +1340,34 @@
     {
         "name": "run-script --dev",
         "phase": 10,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "scripts-run-script"
+        ]
     },
     {
         "name": "run-script --list",
         "phase": 10,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "scripts-list"
+        ]
     },
     {
         "name": "run-script --no-dev",
         "phase": 10,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "scripts-run-no-dev"
+        ]
     },
     {
         "name": "run-script --timeout",
         "phase": 10,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "scripts-timeout"
+        ]
     },
     {
         "name": "search --format",

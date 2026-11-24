@@ -19,7 +19,13 @@ var archiveDownloaders = map[string]bool{"zip": true, "tar": true, "gzip": true,
 // pluginEvents are dispatched to plugins and installers rather than root scripts (Phase 11).
 var pluginEvents = map[string]bool{
 	"init": true, "command": true, "pre-file-download": true, "post-file-download": true,
-	"pre-command-run": true, "pre-pool-create": true, "pre-operations-exec": true,
+	"pre-command-run": true, "pre-pool-create": true,
+}
+
+// laterCommandEvents are dispatched by commands that land in Phase 12.
+var laterCommandEvents = map[string]bool{
+	"pre-status-cmd": true, "post-status-cmd": true, "pre-archive-cmd": true, "post-archive-cmd": true,
+	"post-create-project-cmd": true, "post-root-package-install": true,
 }
 
 // DefaultPhase picks the owning phase for a new row, following the plan's traceability table.
@@ -53,8 +59,11 @@ func DefaultPhase(area, name string) int {
 		}
 		return 8
 	case "events":
-		if pluginEvents[name] || strings.Contains(name, "-package-") {
+		if pluginEvents[name] {
 			return 11
+		}
+		if laterCommandEvents[name] {
+			return 12
 		}
 		return 10
 	case "lock", "runtime":

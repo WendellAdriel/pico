@@ -50,7 +50,11 @@
     {
         "name": "COMPOSER_BINARY",
         "phase": 10,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "scripts-install"
+        ],
+        "notes": "Set to the running Pico for scripts, as Composer sets its own path."
     },
     {
         "name": "COMPOSER_BIN_COMPAT",
@@ -115,7 +119,11 @@
     {
         "name": "COMPOSER_DEBUG_EVENTS",
         "phase": 10,
-        "status": "missing"
+        "status": "partial",
+        "cases": [
+            "scripts-debug-events"
+        ],
+        "notes": "Reports each script event Pico dispatches. Composer also reports its plugin events, such as init and pre-command-run, which Pico dispatches in phase 11."
     },
     {
         "name": "COMPOSER_DEFAULT_AUTHOR",
@@ -140,7 +148,13 @@
     {
         "name": "COMPOSER_DEV_MODE",
         "phase": 10,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "scripts-install",
+            "scripts-install-no-dev",
+            "scripts-run-no-dev"
+        ],
+        "notes": "Set for scripts as Composer sets it."
     },
     {
         "name": "COMPOSER_DISABLE_NETWORK",
@@ -347,7 +361,11 @@
     {
         "name": "COMPOSER_SKIP_SCRIPTS",
         "phase": 10,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "scripts-skip-env"
+        ],
+        "notes": "Skips the listed events' scripts."
     },
     {
         "name": "COMPOSER_TERMINAL_STATUS",
@@ -437,7 +455,7 @@
         "name": "HTTPS_PROXY_REQUEST_FULLURI",
         "phase": 5,
         "status": "done",
-        "notes": "Composer 2.11.2 no longer reads it, and neither does Pico."
+        "notes": "Composer 2.11.3 no longer reads it, and neither does Pico."
     },
     {
         "name": "HTTP_PROXY",
@@ -449,7 +467,7 @@
         "name": "HTTP_PROXY_REQUEST_FULLURI",
         "phase": 5,
         "status": "done",
-        "notes": "Composer 2.11.2 no longer reads it, and neither does Pico."
+        "notes": "Composer 2.11.3 no longer reads it, and neither does Pico."
     },
     {
         "name": "LANGUAGE",

@@ -30,8 +30,12 @@
     {
         "name": "--no-scripts",
         "phase": 2,
-        "status": "partial",
-        "notes": "Parsed and recorded. Scripts arrive in phase 11."
+        "status": "done",
+        "notes": "Skips every root package script, as Composer does (each listed case).",
+        "cases": [
+            "scripts-no-scripts",
+            "scripts-dry-run"
+        ]
     },
     {
         "name": "--profile",

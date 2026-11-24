@@ -67,7 +67,7 @@
         "name": "bitbucket-expose-hostname",
         "phase": 5,
         "status": "done",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Composer 2.11.2 stores this setting but nothing reads it, so Pico does the same."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Composer 2.11.3 stores this setting but nothing reads it, so Pico does the same."
     },
     {
         "name": "bitbucket-oauth",
@@ -305,8 +305,8 @@
     {
         "name": "process-timeout",
         "phase": 10,
-        "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 10."
+        "status": "done",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Limits each script process as Composer does (scripts-timeout)."
     },
     {
         "name": "secure-http",
@@ -330,7 +330,7 @@
         "name": "source-fallback",
         "phase": 9,
         "status": "done",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Parsed only, as in Composer 2.11.2, which reads it nowhere. The dependency commands read it from the loaded configuration."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Parsed only, as in Composer 2.11.3, which reads it nowhere. The dependency commands read it from the loaded configuration."
     },
     {
         "name": "store-auths",

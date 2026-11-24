@@ -177,19 +177,25 @@
         "name": "scripts",
         "phase": 10,
         "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 10."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Each script that is not an event becomes a command, and the events run them (scripts-install, scripts-alias). A script naming a command class without a namespace runs as a shell command, and `list` and `help` show the default description of a command-class script, whose own description `run-script --list` shows."
     },
     {
         "name": "scripts-aliases",
         "phase": 10,
-        "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 10."
+        "status": "done",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Adds the aliases to the script's command (scripts-alias, TestPicoYAMLScriptsRunAsCommands).",
+        "cases": [
+            "scripts-alias"
+        ]
     },
     {
         "name": "scripts-descriptions",
         "phase": 10,
-        "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 10."
+        "status": "done",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Describes the script's command in list, help and run-script --list (scripts-list).",
+        "cases": [
+            "scripts-list"
+        ]
     },
     {
         "name": "source",

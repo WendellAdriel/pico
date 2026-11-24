@@ -65,7 +65,10 @@
     {
         "name": "run-script run",
         "phase": 10,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "scripts-run-alias"
+        ]
     },
     {
         "name": "self-update selfupdate",

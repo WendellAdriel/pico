@@ -185,12 +185,19 @@
     {
         "name": "run-script <args>",
         "phase": 10,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "scripts-run-script"
+        ]
     },
     {
         "name": "run-script <script>",
         "phase": 10,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "scripts-run-script",
+            "scripts-not-defined"
+        ]
     },
     {
         "name": "search <tokens>",

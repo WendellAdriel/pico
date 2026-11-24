@@ -1,13 +1,13 @@
 [
     {
         "behavior": "`--version`",
-        "composer": "Prints `Composer version 2.11.2 DATE` on stdout, then the PHP version and a hint about `diagnose` on stderr.",
+        "composer": "Prints `Composer version 2.11.3 DATE` on stdout, then the PHP version and a hint about `diagnose` on stderr.",
         "pico": "In a color terminal, draws the Pico logo and a box with the version, build date, and targeted Composer release. Piped or with `--no-ansi`, prints one line on stdout, `Pico version VERSION DATE`. Nothing goes to stderr, and Pico does not look for PHP to answer.",
         "decision": "0003"
     },
     {
         "behavior": "`list` and `help` in the terminal",
-        "composer": "Symfony Console's text layout: the Composer logo, `Composer version 2.11.2 DATE`, and yellow and green sections.",
+        "composer": "Symfony Console's text layout: the Composer logo, `Composer version 2.11.3 DATE`, and yellow and green sections.",
         "pico": "Pico's own layout. `list` groups commands by purpose (Dependencies, Inspect, Project, Configuration, Pico) in framed panels, one line per command, and leaves the global options to `help`. `help` shows usage, arguments, options, global options, and the longer help text in framed panels. `--raw` keeps Composer's one-line-per-command list. The json, xml, and md formats keep Composer's structure and name the application `Pico`.",
         "decision": "0001"
     },
@@ -37,8 +37,8 @@
     },
     {
         "behavior": "`composer`, `composer-plugin-api` and `composer-runtime-api` platform packages",
-        "composer": "Reports its own release and APIs: `composer` 2.11.2, `composer-plugin-api` 2.11.0, `composer-runtime-api` 2.2.2.",
-        "pico": "Reports the same versions as Composer 2.11.2, the release Pico targets, so packages that require them resolve the same way.",
+        "composer": "Reports its own release and APIs: `composer` 2.11.3, `composer-plugin-api` 2.11.0, `composer-runtime-api` 2.2.2.",
+        "pico": "Reports the same versions as Composer 2.11.3, the release Pico targets, so packages that require them resolve the same way.",
         "decision": "0003"
     },
     {
@@ -49,7 +49,7 @@
     },
     {
         "behavior": "User-Agent header",
-        "composer": "`Composer/2.11.2 (<os>; <release>; PHP <x>; <http client>; Platform-PHP <x>; CI; agent:<x>; cmd:<x>)`.",
+        "composer": "`Composer/2.11.3 (<os>; <release>; PHP <x>; <http client>; Platform-PHP <x>; CI; agent:<x>; cmd:<x>)`.",
         "pico": "`Pico/<version> (<os>; <release>; PHP <x>; Go <x>; Platform-PHP <x>; CI; agent:<x>; cmd:<x>)`. The PHP field appears only when Pico already started PHP for another reason. The `agent:` field names the coding agent running Pico, detected as Composer detects it.",
         "decision": "0003"
     },
@@ -135,14 +135,9 @@
         "pico": "Fails with an error when interactive, until Pico has the package picker. Without interaction it runs the update with no new requirement, as Composer does."
     },
     {
-        "behavior": "`require` and `remove` stopped by scripts",
-        "composer": "Runs the scripts.",
-        "pico": "Stops before the update, as `update` does, and restores `composer.json` and the lock files as Composer does after a failed update. Run with `--no-scripts` to go on without them."
-    },
-    {
-        "behavior": "`dump-autoload` with autoload scripts or plugins",
-        "composer": "Runs `pre-autoload-dump` and `post-autoload-dump` scripts and loads installed plugins.",
-        "pico": "Stops before writing until it can run them. `--no-scripts` and `--no-plugins` let it go on, and a plugin that `allow-plugins` disables does not stop it."
+        "behavior": "`dump-autoload` with plugins",
+        "composer": "Loads installed plugins.",
+        "pico": "Stops before writing until it can run them. `--no-plugins` lets it go on, and a plugin that `allow-plugins` disables does not stop it."
     },
     {
         "behavior": "`validate`, `check-platform-reqs` and `show` with installed plugins",
@@ -168,6 +163,11 @@
         "behavior": "Install progress in a terminal",
         "composer": "Draws a progress bar while it downloads and installs more than one package, unless CI is set or the output is debug, and reports the percentage to terminals that support OSC 9;4.",
         "pico": "Prints each operation on its own line and draws no progress bar, so the OSC 9;4 indicator only shows when the command waits for an answer or fails."
+    },
+    {
+        "behavior": "Scripts in a terminal",
+        "composer": "Prints `> ` and each script command before it runs, and `Script ... returned with error code N` when one fails.",
+        "pico": "Prints each script as `› event command` among the command's steps. A failure card names the script, its exit code and what the command leaves, and suggests running again with `--no-scripts`. Piped output and `--no-ansi` keep Composer's lines."
     },
     {
         "behavior": "Lock files",
