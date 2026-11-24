@@ -34,7 +34,10 @@ The reinstall keeps the dev mode of the last install. After `pico install --no-d
 
 Pico installs packages from its [package store](/configuration#pico-s-package-store). When the store links files into `vendor/` and an edit changed the store's copy too, Pico notices, fetches the package again, and installs the clean copy.
 
+## Scripts
+
+The reinstall runs `pre-install-cmd`, the package event scripts and `post-install-cmd`, but not the autoload scripts, as Composer does. `--no-scripts` skips them.
+
 ## Not supported yet
 
-- **Scripts.** A `pre-install-cmd`, `post-install-cmd` or package event script stops the command before it changes `vendor/`. Run with `--no-scripts` to reinstall without them.
 - **Plugins.** An installed Composer plugin stops the command too. Run with `--no-plugins`, or turn the plugin off in `allow-plugins`. cweagans/composer-patches 2 doesn't stop it: Pico applies the reinstalled packages' patches itself.

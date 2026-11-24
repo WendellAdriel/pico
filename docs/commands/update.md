@@ -47,8 +47,12 @@ pico update --with acme/lib:1.0.*
 
 An update writes `pico.lock`, and `composer.lock` when `pico.config.yaml` has `composer-lock: true`. A project that had a `composer.lock` before its first Pico run gets that setting automatically. A new project gets `pico.lock` only. See [install](/commands/install#lock-files) for how the two files stay in step.
 
+## Scripts
+
+The update runs the project's `pre-update-cmd`, package, autoload and `post-update-cmd` scripts, as [Scripts](/scripts) lists. `--no-scripts` skips them.
+
 ## Not supported yet
 
 - **Security audit.** Composer audits the locked packages after an update. Pico can't yet, so it prints a warning that it skipped the audit. `--no-audit` or `COMPOSER_NO_AUDIT=1` hides the warning.
-- **Scripts and plugins.** As with install, a script for an update event such as `post-update-cmd`, or a plugin in the new lock, stops the update before it writes anything. `--no-scripts` and `--no-plugins` let it go on. Pico applies the patches of cweagans/composer-patches 2 itself, so that plugin doesn't stop it.
+- **Plugins.** As with install, a plugin in the new lock stops the update before it writes anything. `--no-plugins` lets it go on. Pico applies the patches of cweagans/composer-patches 2 itself, so that plugin doesn't stop it.
 - **`--interactive` and `--bump-after-update`.** Both fail before any change. So does an update with the `bump-after-update` setting on.

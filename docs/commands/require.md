@@ -57,4 +57,4 @@ If the update cannot resolve the new requirement, Pico puts `composer.json` and 
 ## Not supported yet
 
 - **Package search.** Without package names in an interactive terminal, Composer asks which packages to search for. Pico stops with an error instead. For a misspelled name, Pico lists the similar names Composer suggests but does not offer to pick one.
-- **Security audit, scripts and plugins.** These work as in [`pico update`](/commands/update#not-supported-yet). When scripts or plugins stop the update, `composer.json` and the lock files are restored.
+- **Security audit and plugins.** These work as in [`pico update`](/commands/update#not-supported-yet). When plugins stop the update, `composer.json` and the lock files are restored.

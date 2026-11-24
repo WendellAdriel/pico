@@ -28,7 +28,10 @@ When a package that `vendor/composer/installed.json` lists is gone from `vendor/
 
 Pico remembers the last dump for each `vendor/` folder in its [package store](/configuration#pico-s-package-store). When nothing the autoloader depends on has changed, it restores the same files without scanning again, and reports the same class count and warnings.
 
+## Scripts
+
+The dump runs the `pre-autoload-dump` and `post-autoload-dump` scripts, and `post-autoload-dump` is skipped with `--dry-run`. `--no-scripts` skips both. See [Scripts](/scripts).
+
 ## Not supported yet
 
-- **Scripts.** A `pre-autoload-dump` or `post-autoload-dump` script stops the command before it writes. Run with `--no-scripts` to dump without them.
 - **Plugins.** An installed Composer plugin stops the command too. Run with `--no-plugins`, or turn the plugin off in `allow-plugins`.

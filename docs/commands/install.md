@@ -30,8 +30,11 @@ Every content hash in `pico.lock` is checked, with or without `--frozen`. A pack
 
 Pico downloads each package once into a store shared by all your projects and fills `vendor/` from there. [Configuration](/configuration#pico-s-package-store) explains where the store lives and how files get into `vendor/`.
 
+## Scripts
+
+The install runs the project's `pre-install-cmd`, package, autoload and `post-install-cmd` scripts, as [Scripts](/scripts) lists. `--no-scripts` skips them.
+
 ## Not supported yet
 
-- **Scripts.** If `composer.json` defines a script for an event the install would fire, such as `post-install-cmd`, Pico stops before changing anything. Run with `--no-scripts` to install without them.
 - **Plugins.** A lock that installs a Composer plugin stops the install too. Run with `--no-plugins` to install plugins as plain packages, or turn the plugin off in `allow-plugins`. cweagans/composer-patches 2 is the exception: Pico applies its patches itself, as [patch](/commands/patch) explains.
 - **`--audit`.** Pico can't audit packages yet, so `--audit` fails.

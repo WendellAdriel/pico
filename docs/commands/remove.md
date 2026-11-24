@@ -45,4 +45,4 @@ If the update fails, Pico puts `composer.json` back as it was.
 
 ## Not supported yet
 
-The security audit, scripts and plugins work as in [`pico update`](/commands/update#not-supported-yet). When scripts or plugins stop the update, `composer.json` is restored.
+The security audit and plugins work as in [`pico update`](/commands/update#not-supported-yet). When plugins stop the update, `composer.json` is restored.

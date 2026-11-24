@@ -32,6 +32,7 @@ export default defineConfig({
           { text: 'Quickstart', link: '/getting-started/quickstart' },
           { text: 'Configuration', link: '/configuration' },
           { text: 'Project files', link: '/files' },
+          { text: 'Scripts', link: '/scripts' },
         ],
       },
       {
@@ -47,6 +48,7 @@ export default defineConfig({
           { text: 'validate', link: '/commands/validate' },
           { text: 'check-platform-reqs', link: '/commands/check-platform-reqs' },
           { text: 'show', link: '/commands/show' },
+          { text: 'run-script', link: '/commands/run-script' },
           { text: 'patch and patch-commit', link: '/commands/patch' },
         ],
       },
