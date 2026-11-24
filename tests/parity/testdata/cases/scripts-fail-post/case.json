@@ -1,0 +1,18 @@
+{
+    "description": "A failing post-install-cmd leaves the install in place and exits with its code.",
+    "fixture": "scripts-fail-post",
+    "pico": true,
+    "setup": [
+        [
+            "update",
+            "--no-install",
+            "--no-scripts"
+        ]
+    ],
+    "run": [
+        "install"
+    ],
+    "expect": {
+        "exit_code": 4
+    }
+}

@@ -1,0 +1,18 @@
+{
+    "description": "An update that removes a dev package runs the uninstall events with the local repository each one sees.",
+    "fixture": "scripts",
+    "pico": true,
+    "setup": [
+        [
+            "install",
+            "--no-scripts"
+        ]
+    ],
+    "run": [
+        "update",
+        "--no-dev"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

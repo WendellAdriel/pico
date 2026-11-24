@@ -1,0 +1,13 @@
+{
+    "description": "run-script --list shows each script with its command's description.",
+    "fixture": "scripts",
+    "pico": true,
+    "run": [
+        "run-script",
+        "--list"
+    ],
+    "expect": {
+        "exit_code": 0
+    },
+    "compare_output": true
+}

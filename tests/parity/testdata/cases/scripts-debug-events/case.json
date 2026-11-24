@@ -1,0 +1,15 @@
+{
+    "description": "COMPOSER_DEBUG_EVENTS leaves the run unchanged; Pico does not dispatch the plugin events Composer reports.",
+    "fixture": "scripts",
+    "pico": true,
+    "run": [
+        "run-script",
+        "greet"
+    ],
+    "env": {
+        "COMPOSER_DEBUG_EVENTS": "1"
+    },
+    "expect": {
+        "exit_code": 0
+    }
+}

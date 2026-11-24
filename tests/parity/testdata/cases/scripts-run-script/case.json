@@ -1,0 +1,15 @@
+{
+    "description": "run-script passes arguments, @putenv, references and callbacks.",
+    "fixture": "scripts",
+    "pico": true,
+    "run": [
+        "run-script",
+        "greet",
+        "--",
+        "one",
+        "two words"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

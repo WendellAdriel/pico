@@ -1,0 +1,13 @@
+{
+    "description": "run-script --no-dev runs the script with dev mode off.",
+    "fixture": "scripts",
+    "pico": true,
+    "run": [
+        "run-script",
+        "--no-dev",
+        "traced"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

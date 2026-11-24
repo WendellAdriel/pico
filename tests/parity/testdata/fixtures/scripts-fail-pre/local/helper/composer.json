@@ -1,0 +1,6 @@
+{
+    "name": "acme/helper",
+    "version": "1.0.0",
+    "autoload": {"classmap": ["lib/"]},
+    "bin": ["bin/helper"]
+}

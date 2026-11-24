@@ -1,0 +1,18 @@
+{
+    "description": "An install from the lock runs every lifecycle event in Composer's order, with PHP callbacks and @composer.",
+    "fixture": "scripts",
+    "pico": true,
+    "setup": [
+        [
+            "update",
+            "--no-install",
+            "--no-scripts"
+        ]
+    ],
+    "run": [
+        "install"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

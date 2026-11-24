@@ -1,0 +1,19 @@
+{
+    "description": "A dry run only runs pre-operations-exec.",
+    "fixture": "scripts",
+    "pico": true,
+    "setup": [
+        [
+            "update",
+            "--no-install",
+            "--no-scripts"
+        ]
+    ],
+    "run": [
+        "install",
+        "--dry-run"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

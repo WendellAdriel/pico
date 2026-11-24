@@ -1,0 +1,18 @@
+{
+    "description": "A failing pre-install-cmd stops the install before any change.",
+    "fixture": "scripts-fail-pre",
+    "pico": true,
+    "setup": [
+        [
+            "update",
+            "--no-install",
+            "--no-scripts"
+        ]
+    ],
+    "run": [
+        "install"
+    ],
+    "expect": {
+        "exit_code": 3
+    }
+}

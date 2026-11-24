@@ -1,0 +1,14 @@
+{
+    "description": "A script runs by its alias with the alias input.",
+    "fixture": "scripts",
+    "pico": true,
+    "run": [
+        "hello",
+        "one",
+        "--two"
+    ],
+    "expect": {
+        "exit_code": 0
+    },
+    "compare_output": true
+}

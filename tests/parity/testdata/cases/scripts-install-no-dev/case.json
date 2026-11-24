@@ -1,0 +1,19 @@
+{
+    "description": "--no-dev runs the events in production mode.",
+    "fixture": "scripts",
+    "pico": true,
+    "setup": [
+        [
+            "update",
+            "--no-install",
+            "--no-scripts"
+        ]
+    ],
+    "run": [
+        "install",
+        "--no-dev"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

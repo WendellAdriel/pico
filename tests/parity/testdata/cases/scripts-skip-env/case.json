@@ -1,0 +1,21 @@
+{
+    "description": "COMPOSER_SKIP_SCRIPTS skips the events it names.",
+    "fixture": "scripts",
+    "pico": true,
+    "setup": [
+        [
+            "update",
+            "--no-install",
+            "--no-scripts"
+        ]
+    ],
+    "run": [
+        "install"
+    ],
+    "env": {
+        "COMPOSER_SKIP_SCRIPTS": "post-install-cmd, pre-autoload-dump"
+    },
+    "expect": {
+        "exit_code": 0
+    }
+}

@@ -1,0 +1,18 @@
+{
+    "description": "An update runs the update command events and the package events of the install.",
+    "fixture": "scripts",
+    "pico": true,
+    "setup": [
+        [
+            "update",
+            "--no-install",
+            "--no-scripts"
+        ]
+    ],
+    "run": [
+        "update"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

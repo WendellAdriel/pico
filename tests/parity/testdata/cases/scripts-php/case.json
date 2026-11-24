@@ -1,0 +1,12 @@
+{
+    "description": "@php runs PHP with Composer's memory_limit.",
+    "fixture": "scripts",
+    "pico": true,
+    "run": [
+        "run-script",
+        "php-limit"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

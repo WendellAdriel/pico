@@ -1,0 +1,12 @@
+{
+    "description": "run is run-script's alias.",
+    "fixture": "scripts",
+    "pico": true,
+    "run": [
+        "run",
+        "greet"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

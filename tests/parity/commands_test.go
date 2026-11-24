@@ -79,6 +79,10 @@ func TestCommandsMatchComposer(t *testing.T) {
 					t.Fatalf("pico %v exited %d (%v):\n%s", args, result.ExitCode, err, result.Stderr)
 				}
 			}
+			for name, value := range c.Env {
+				composerOracle.Env = append(slices.Clone(composerOracle.Env), name+"="+value)
+				picoOracle.Env = append(picoOracle.Env, name+"="+value)
+			}
 			want := mustRun(t, composerOracle, composerProject, c.Run)
 			got, err := picoOracle.runBinary(context.Background(), picoProject, c.Run...)
 			if err != nil {
@@ -173,7 +177,7 @@ func compareTrees(t *testing.T, got, want map[string]string) {
 		case !inComposer:
 			t.Errorf("%s exists only in Pico's project", path)
 		case g != w:
-			t.Errorf("%s differs\n pico:     %.400q\n composer: %.400q", path, g, w)
+			t.Errorf("%s differs\n pico:     %.4000q\n composer: %.4000q", path, g, w)
 		}
 	}
 }

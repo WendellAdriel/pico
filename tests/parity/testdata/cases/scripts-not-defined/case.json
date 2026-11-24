@@ -1,0 +1,12 @@
+{
+    "description": "run-script of a missing script fails.",
+    "fixture": "scripts",
+    "pico": true,
+    "run": [
+        "run-script",
+        "missing"
+    ],
+    "expect": {
+        "exit_code": 1
+    }
+}

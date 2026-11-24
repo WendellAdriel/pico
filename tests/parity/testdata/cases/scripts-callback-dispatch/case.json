@@ -1,0 +1,13 @@
+{
+    "description": "A script a callback dispatches gets its dev mode and arguments, and its failure ends the run with its code.",
+    "fixture": "scripts",
+    "pico": true,
+    "run": [
+        "run-script",
+        "nested"
+    ],
+    "expect": {
+        "exit_code": 3
+    },
+    "compare_output": true
+}

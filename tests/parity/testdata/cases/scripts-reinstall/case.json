@@ -1,0 +1,18 @@
+{
+    "description": "reinstall runs the install command events and the package events, but no autoload events.",
+    "fixture": "scripts",
+    "pico": true,
+    "setup": [
+        [
+            "install",
+            "--no-scripts"
+        ]
+    ],
+    "run": [
+        "reinstall",
+        "acme/lib"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

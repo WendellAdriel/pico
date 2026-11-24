@@ -1,0 +1,18 @@
+{
+    "description": "dump-autoload runs the autoload events with the optimize flag.",
+    "fixture": "scripts",
+    "pico": true,
+    "setup": [
+        [
+            "install",
+            "--no-scripts"
+        ]
+    ],
+    "run": [
+        "dump-autoload",
+        "--optimize"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

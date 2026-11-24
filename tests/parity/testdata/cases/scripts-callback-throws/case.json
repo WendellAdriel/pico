@@ -1,0 +1,12 @@
+{
+    "description": "A callback's exception ends the run with its code.",
+    "fixture": "scripts",
+    "pico": true,
+    "run": [
+        "run-script",
+        "throws"
+    ],
+    "expect": {
+        "exit_code": 5
+    }
+}

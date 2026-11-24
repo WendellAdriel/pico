@@ -1,0 +1,18 @@
+{
+    "description": "A command starting with composer runs the running tool.",
+    "fixture": "scripts",
+    "pico": true,
+    "setup": [
+        [
+            "install",
+            "--no-scripts"
+        ]
+    ],
+    "run": [
+        "run-script",
+        "plain"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

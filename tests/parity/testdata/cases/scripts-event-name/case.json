@@ -1,0 +1,15 @@
+{
+    "description": "run-script rejects another spelling of a lifecycle event.",
+    "fixture": "scripts",
+    "pico": true,
+    "run": [
+        "run-script",
+        "pre_install_cmd"
+    ],
+    "expect": {
+        "exit_code": 1,
+        "absent": [
+            "trace.log"
+        ]
+    }
+}

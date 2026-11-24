@@ -1,0 +1,12 @@
+{
+    "description": "A command class runs by its script name with its arguments.",
+    "fixture": "scripts",
+    "pico": true,
+    "run": [
+        "hello-class",
+        "pico"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

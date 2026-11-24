@@ -30,6 +30,8 @@ type Case struct {
 	// CompareOutput also compares Pico's stdout and stderr with Composer's, in Pico's wording and with the
 	// project folder replaced, for commands whose output is the result, such as validate.
 	CompareOutput bool `json:"compare_output,omitempty"`
+	// Env sets environment variables for Run, such as COMPOSER_SKIP_SCRIPTS.
+	Env map[string]string `json:"env,omitempty"`
 }
 
 // Expect lists observable results. OracleOutputContains checks Composer's wording only,

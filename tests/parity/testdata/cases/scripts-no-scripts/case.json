@@ -1,0 +1,19 @@
+{
+    "description": "--no-scripts runs no listener.",
+    "fixture": "scripts",
+    "pico": true,
+    "setup": [
+        [
+            "update",
+            "--no-install",
+            "--no-scripts"
+        ]
+    ],
+    "run": [
+        "install",
+        "--no-scripts"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

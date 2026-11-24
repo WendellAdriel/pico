@@ -1,0 +1,144 @@
+{
+    "name": "acme/app",
+    "repositories": [
+        {
+            "packagist.org": false
+        },
+        {
+            "type": "path",
+            "url": "local/helper"
+        },
+        {
+            "type": "package",
+            "package": [
+                {
+                    "name": "acme/lib",
+                    "version": "1.0.0",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/acme-lib-1.0.0.zip"
+                    },
+                    "autoload": {
+                        "psr-4": {
+                            "Acme\\Lib\\": "src/"
+                        }
+                    },
+                    "bin": [
+                        "bin/lib-tool"
+                    ]
+                },
+                {
+                    "name": "acme/tool",
+                    "version": "2.0.0",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/acme-tool-2.0.0.zip"
+                    },
+                    "autoload": {
+                        "files": [
+                            "functions.php"
+                        ]
+                    }
+                }
+            ]
+        }
+    ],
+    "require": {
+        "acme/lib": "^1.0",
+        "acme/helper": "*"
+    },
+    "require-dev": {
+        "acme/tool": "^2.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    },
+    "scripts": {
+        "pre-install-cmd": [
+            "echo pre-install-cmd dev=$COMPOSER_DEV_MODE >> trace.log",
+            "App\\Trace::record"
+        ],
+        "post-install-cmd": [
+            "echo post-install-cmd dev=$COMPOSER_DEV_MODE >> trace.log",
+            "App\\Trace::record",
+            "@composer show --name-only >> trace.log"
+        ],
+        "pre-update-cmd": [
+            "echo pre-update-cmd dev=$COMPOSER_DEV_MODE >> trace.log",
+            "App\\Trace::record"
+        ],
+        "post-update-cmd": [
+            "echo post-update-cmd dev=$COMPOSER_DEV_MODE >> trace.log",
+            "App\\Trace::record"
+        ],
+        "pre-autoload-dump": [
+            "echo pre-autoload-dump dev=$COMPOSER_DEV_MODE >> trace.log",
+            "App\\Trace::record"
+        ],
+        "post-autoload-dump": [
+            "echo post-autoload-dump dev=$COMPOSER_DEV_MODE >> trace.log",
+            "App\\Trace::record"
+        ],
+        "pre-package-install": [
+            "echo pre-package-install dev=$COMPOSER_DEV_MODE >> trace.log",
+            "App\\Trace::record"
+        ],
+        "post-package-install": [
+            "echo post-package-install dev=$COMPOSER_DEV_MODE >> trace.log",
+            "App\\Trace::record"
+        ],
+        "pre-package-update": [
+            "echo pre-package-update dev=$COMPOSER_DEV_MODE >> trace.log",
+            "App\\Trace::record"
+        ],
+        "post-package-update": [
+            "echo post-package-update dev=$COMPOSER_DEV_MODE >> trace.log",
+            "App\\Trace::record"
+        ],
+        "pre-package-uninstall": [
+            "echo pre-package-uninstall dev=$COMPOSER_DEV_MODE >> trace.log",
+            "App\\Trace::record"
+        ],
+        "post-package-uninstall": [
+            "echo post-package-uninstall dev=$COMPOSER_DEV_MODE >> trace.log",
+            "App\\Trace::record"
+        ],
+        "pre-operations-exec": [
+            "echo pre-operations-exec dev=$COMPOSER_DEV_MODE >> trace.log",
+            "App\\Trace::record"
+        ],
+        "greet": [
+            "echo greet >> trace.log",
+            "@putenv GREETING=hi",
+            "echo greeting=$GREETING >> trace.log",
+            "@traced extra",
+            "App\\Trace::record"
+        ],
+        "traced": [
+            "App\\Trace::record",
+            "echo traced >> trace.log"
+        ],
+        "broken": [
+            "echo before >> trace.log",
+            "exit 3",
+            "echo after >> trace.log"
+        ],
+        "php-limit": "@php -r \"file_put_contents('trace.log', ini_get('memory_limit').PHP_EOL, FILE_APPEND);\"",
+        "plain": "composer show --name-only >> trace.log",
+        "throws": "App\\Trace::fail",
+        "hello-class": "App\\Hello",
+        "slow": "sleep 5",
+        "nested": "App\\Trace::nested",
+        "pre_install_cmd": "echo underscored >> trace.log"
+    },
+    "scripts-descriptions": {
+        "greet": "Greets the trace"
+    },
+    "scripts-aliases": {
+        "greet": [
+            "hello"
+        ]
+    }
+}

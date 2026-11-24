@@ -1,0 +1,19 @@
+{
+    "description": "remove runs the update events and the uninstall events.",
+    "fixture": "scripts",
+    "pico": true,
+    "setup": [
+        [
+            "install",
+            "--no-scripts"
+        ]
+    ],
+    "run": [
+        "remove",
+        "--dev",
+        "acme/tool"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}
