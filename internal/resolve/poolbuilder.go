@@ -365,6 +365,7 @@ func (b *poolBuilder) loadPackagesMarkedForLoading(request *Request) {
 		if len(batches) == 0 {
 			break
 		}
+		namesFound := false
 		for _, current := range batches {
 			wanted := make([]repository.Wanted, 0, current.len())
 			for _, name := range current.keyList() {
@@ -384,6 +385,7 @@ func (b *poolBuilder) loadPackagesMarkedForLoading(request *Request) {
 			}
 			for _, name := range result.NamesFound {
 				current.delete(name)
+				namesFound = true
 			}
 			for _, pkg := range result.Packages {
 				if b.loadedPerRepo[repoIndex] == nil {
@@ -399,6 +401,10 @@ func (b *poolBuilder) loadPackagesMarkedForLoading(request *Request) {
 				}
 				b.loadPackage(request, pkg, !b.pathRepoUnlocked[pkg.Name()])
 			}
+		}
+		// A repository that found nothing leaves the batches as they were.
+		if !namesFound {
+			continue
 		}
 		remaining := &batch{}
 		for _, current := range batches {
