@@ -12,6 +12,8 @@ use Composer\DependencyResolver\Operation\UpdateOperation;
 use Composer\DependencyResolver\Request;
 use Composer\DependencyResolver\Transaction;
 use Composer\Factory;
+use Composer\Installer\InstallerEvent;
+use Composer\Installer\PackageEvent;
 use Composer\IO\ConsoleIO;
 use Composer\Package\Dumper\ArrayDumper;
 use Composer\Package\Loader\ArrayLoader;
@@ -22,11 +24,17 @@ use Composer\Plugin\PluginManager;
 use Composer\Plugin\PreFileDownloadEvent;
 use Composer\Plugin\PrePoolCreateEvent;
 use Composer\EventDispatcher\Event;
+use Composer\Script\Event as ScriptEvent;
+use Composer\Util\Platform;
+use Composer\Util\ProcessExecutor;
 use Phar;
 use RuntimeException;
+use Symfony\Component\Console\Command\Command as SymfonyCommand;
 use Symfony\Component\Console\Helper\HelperSet;
+use Symfony\Component\Console\Helper\QuestionHelper;
 use Symfony\Component\Console\Input\ArgvInput;
 use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * Hosts Composer plugins on Composer's own classes, loaded from the pinned PHAR, with Pico's state.
@@ -49,6 +57,12 @@ final class ComposerHost
     /** @var ArrayLoader */
     private $loader;
 
+    /** @var ScriptRunner|null */
+    private $scripts;
+
+    /** @var bool */
+    private $projectLoader = false;
+
     public function __construct(Channel $channel)
     {
         $this->channel = $channel;
@@ -62,6 +76,8 @@ final class ComposerHost
             'composer.boot' => 'boot',
             'plugins.load' => 'loadPlugins',
             'events.script' => 'dispatchScript',
+            'scripts.run' => 'runScript',
+            'scripts.commandClass' => 'commandClass',
             'events.package' => 'dispatchPackageEvent',
             'events.installer' => 'dispatchInstallerEvent',
             'events.prePoolCreate' => 'prePoolCreate',
@@ -80,6 +96,106 @@ final class ComposerHost
                 return $host->{$method}(is_array($params) ? $params : []);
             });
         }
+    }
+
+    /**
+     * Runs one PHP listener of an event Pico dispatches, with Pico's environment and process timeout, and
+     * returns its exit code with the environment and timeout it leaves.
+     *
+     * @param array{event: array, callable: string, env: array<string, string>, timeout: int} $params
+     */
+    private function runScript(array $params): array
+    {
+        if ($this->scripts === null) {
+            throw new RuntimeException('composer.boot ran without scripts');
+        }
+        $this->applyEnvironment($params['env']);
+        ProcessExecutor::setTimeout($params['timeout']);
+        $event = $this->scriptEvent($params['event']);
+        if (!$event instanceof PackageEvent) {
+            $this->composer()->getRepositoryManager()->getLocalRepository()->reload();
+        }
+        $code = $this->scripts->runListener($event, $params['callable'], $params['event']['commandClass'] ?? null);
+
+        return ['code' => $code, 'env' => getenv(), 'timeout' => ProcessExecutor::getTimeout()];
+    }
+
+    /**
+     * Reports whether a script names a Symfony command, which Composer's Application runs as the script's
+     * command, with the description the command sets.
+     *
+     * @param array{name: string, class: string} $params
+     */
+    private function commandClass(array $params): array
+    {
+        if (!$this->projectLoader) {
+            $this->projectLoader = true;
+            $composer = $this->composer();
+            $generator = $composer->getAutoloadGenerator();
+            $packageMap = $generator->buildPackageMap($composer->getInstallationManager(), $composer->getPackage(), []);
+            $map = $generator->parseAutoloads($packageMap, $composer->getPackage());
+            $generator->createLoader($map, $composer->getConfig()->get('vendor-dir'))->register(false);
+        }
+        $class = $params['class'];
+        if (!class_exists($class) || !is_subclass_of($class, SymfonyCommand::class)) {
+            return ['command' => false, 'description' => ''];
+        }
+
+        return ['command' => true, 'description' => (new $class($params['name']))->getDescription()];
+    }
+
+    /** @param array<string, string> $env */
+    private function applyEnvironment(array $env): void
+    {
+        foreach (getenv() as $name => $value) {
+            if (!array_key_exists($name, $env)) {
+                Platform::clearEnv($name);
+            }
+        }
+        foreach ($env as $name => $value) {
+            if (getenv($name) !== $value) {
+                Platform::putEnv($name, $value);
+            }
+        }
+    }
+
+    /** Builds the ScriptEvent, PackageEvent or InstallerEvent Pico describes, with its originating event. */
+    private function scriptEvent(array $data): Event
+    {
+        $kind = $data['data']['kind'] ?? 'script';
+        $dev = $data['dev'] ?? true;
+        if ($kind === 'package') {
+            $repository = $this->composer()->getRepositoryManager()->getLocalRepository();
+            foreach ($repository->getCanonicalPackages() as $package) {
+                $repository->removePackage($package);
+            }
+            foreach ($this->packages($data['data']['local'] ?? []) as $package) {
+                $repository->addPackage($package);
+            }
+            $operations = array_map(function (array $operation): OperationInterface {
+                return $this->operation($operation);
+            }, $data['data']['operations'] ?? []);
+
+            return new PackageEvent($data['name'], $this->composer(), $this->io, $dev, $repository, $operations, $this->operation($data['data']['operation']));
+        }
+        if ($kind === 'installer') {
+            $transaction = new Transaction($this->packages($data['data']['present'] ?? []), $this->packages($data['data']['result'] ?? []));
+
+            return new InstallerEvent($data['name'], $this->composer(), $this->io, $dev, $data['data']['executeOperations'] ?? true, $transaction);
+        }
+        $flags = [];
+        if (isset($data['optimize'])) {
+            $flags['optimize'] = $data['optimize'];
+        }
+        if (isset($data['aliasInput'])) {
+            $flags['script-alias-input'] = $data['aliasInput'];
+        }
+        $event = new ScriptEvent($data['name'], $this->composer(), $this->io, $dev, $data['args'] ?? [], $flags);
+        if (isset($data['originating'])) {
+            $event->setOriginatingEvent($this->scriptEvent($data['originating']));
+        }
+
+        return $event;
     }
 
     /** @param array{name: string, dev?: bool, flags?: array<string, mixed>} $params */
@@ -109,14 +225,34 @@ final class ComposerHost
         }
 
         $input = new ArgvInput($params['argv'] ?? ['composer']);
-        $input->setInteractive(false);
-        $this->io = new ConsoleIO($input, Factory::createOutput(), new HelperSet());
+        $input->setInteractive($params['interactive'] ?? false);
+        $output = Factory::createOutput();
+        if (isset($params['verbosity'])) {
+            $output->setVerbosity($params['verbosity']);
+        }
+        if (isset($params['decorated'])) {
+            $output->setDecorated($params['decorated']);
+        }
+        $this->io = new ConsoleIO($input, $output, new HelperSet([new QuestionHelper()]));
         $this->loader = new ArrayLoader();
 
         chdir($params['project']);
-        $composer = (new Factory())->createComposer($this->io, $params['project'].'/composer.json', true, $params['project'], true, $params['disableScripts'] ?? false);
+        // Pico loaded the project already and showed its warnings, so a host for scripts loads it quietly.
+        $verbosity = $output->getVerbosity();
+        if ($params['scripts'] ?? false) {
+            $output->setVerbosity(OutputInterface::VERBOSITY_QUIET);
+        }
+        try {
+            $composer = (new Factory())->createComposer($this->io, $params['project'].'/composer.json', true, $params['project'], true, $params['disableScripts'] ?? false);
+        } finally {
+            $output->setVerbosity($verbosity);
+        }
         // Set before plugins activate: installers read the download manager when they are constructed.
         $composer->setDownloadManager(new PicoDownloadManager($this->io, $this->channel));
+        if ($params['scripts'] ?? false) {
+            $this->scripts = new ScriptRunner($composer, $this->io, $this->channel);
+            $composer->setEventDispatcher($this->scripts);
+        }
         $this->composer = $composer;
 
         return ['composer' => Composer::getVersion(), 'pluginApi' => \Composer\Plugin\PluginInterface::PLUGIN_API_VERSION];

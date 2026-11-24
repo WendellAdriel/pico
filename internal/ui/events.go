@@ -32,6 +32,8 @@ const (
 	EventFetched
 	// EventSolverProblems is a failed resolution: Text is Composer's error line and Detail its problem text.
 	EventSolverProblems
+	// EventScript runs a script: Text is Composer's "> " line, ScriptEvent the event and Script what runs.
+	EventScript
 )
 
 // Row actions for package events.
@@ -78,6 +80,8 @@ type Event struct {
 	// Problems are each solver problem in Pico's plain sentences, and Hints the Try steps, as markup.
 	Problems [][]string
 	Hints    []string
+	// ScriptEvent and Script name the event and the command or callback of EventScript.
+	ScriptEvent, Script string
 }
 
 // View draws a command's events and messages in Pico's terminal design.
@@ -90,6 +94,18 @@ type View interface {
 	// Close ends the drawing, such as a live progress area, before the command returns. failed skips
 	// the summary, since the command's error follows.
 	Close(failed bool)
+}
+
+// Pause stops the View's live status line while a child process uses the terminal, and returns the function
+// that starts it again. Without a live View it does nothing.
+func (o *IO) Pause() (resume func()) {
+	if pauser, ok := o.View.(interface{ Pause() func() }); ok {
+		return pauser.Pause()
+	}
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	o.endStatus()
+	return func() {}
 }
 
 // Emit reports a step: to the View when one draws this command, or as Composer's line otherwise.
@@ -109,6 +125,15 @@ func (o *IO) Emit(e Event) {
 	}
 	if e.Stdout {
 		o.WriteAt(e.Verbosity, e.Text)
+		return
+	}
+	if e.Kind == EventScript {
+		// The line shows what runs, so Pico's wording never changes it.
+		o.mu.Lock()
+		defer o.mu.Unlock()
+		o.endStatus()
+		o.afterCard = false
+		write(o.Err, Format(e.Text, o.ErrDecorated)+"\n")
 		return
 	}
 	o.WriteErrorAt(e.Verbosity, e.Text)

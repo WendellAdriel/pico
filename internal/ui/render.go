@@ -55,8 +55,10 @@ type CommandView struct {
 	patched map[string]bool
 	// later are steps printed after the open list, such as a written patches lock.
 	later []string
-	// live is the status line on a terminal, nil when lines print as they come.
+	// live is the status line on a terminal, nil when lines print as they come. liveCtx starts it again
+	// after a Pause.
 	live     *live
+	liveCtx  context.Context
 	opsDone  int
 	opsTotal int
 	// fromStore and downloaded count the packages whose files the store already had, or that were fetched.
@@ -86,7 +88,31 @@ func (v *CommandView) RecordLines(record func(text string)) func() {
 
 // StartLive shows the step in progress under the view's lines until Close.
 func (v *CommandView) StartLive(ctx context.Context) {
+	v.liveCtx = ctx
 	v.live = startLive(ctx, v.io)
+}
+
+// Pause prints what waits for the next line and stops the live status line, so a child process can write
+// to the terminal. The returned function starts the status line again.
+func (v *CommandView) Pause() func() {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	v.flushRows()
+	if len(v.warnings) > 0 {
+		v.emit("")
+	}
+	if v.live == nil || v.closed {
+		return func() {}
+	}
+	v.live.stop()
+	v.live = nil
+	return func() {
+		v.mu.Lock()
+		defer v.mu.Unlock()
+		if !v.closed {
+			v.live = startLive(v.liveCtx, v.io)
+		}
+	}
 }
 
 func (v *CommandView) status(text string) {
@@ -152,6 +178,16 @@ func (v *CommandView) Event(e Event) {
 			verb = " created"
 		}
 		v.later = append(v.later, e.File+verb)
+		return
+	}
+	if e.Kind == EventScript {
+		// The autoloader's step stays open around its dump events; a command event follows the steps before it.
+		if strings.HasSuffix(e.ScriptEvent, "-cmd") {
+			v.flush()
+		} else {
+			v.flushRows()
+		}
+		v.line("  <pico-accent>" + v.g.detail + "</pico-accent> <pico-name>" + Escape(e.ScriptEvent) + "</pico-name> <pico-muted>" + Escape(e.Script) + "</pico-muted>")
 		return
 	}
 	v.flush()

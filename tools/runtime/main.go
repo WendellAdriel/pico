@@ -1,0 +1,151 @@
+// Command runtime builds the PHP runtime Pico ships for scripts and plugins (decision 0004): the pinned
+// Composer PHAR's classes without the install engine, written to internal/composerruntime/composer.tar.gz.
+package main
+
+import (
+	"archive/tar"
+	"compress/gzip"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/WendellAdriel/pico/internal/archive"
+	"github.com/WendellAdriel/pico/tests/parity"
+)
+
+// removed are the install engine's classes, which Go replaces and plugin code must not run.
+var removed = []string{
+	"src/Composer/Installer.php",
+	"src/Composer/DependencyResolver/Decisions.php",
+	"src/Composer/DependencyResolver/DefaultPolicy.php",
+	"src/Composer/DependencyResolver/GenericRule.php",
+	"src/Composer/DependencyResolver/MultiConflictRule.php",
+	"src/Composer/DependencyResolver/PolicyInterface.php",
+	"src/Composer/DependencyResolver/PoolBuilder.php",
+	"src/Composer/DependencyResolver/PoolOptimizer.php",
+	"src/Composer/DependencyResolver/Problem.php",
+	"src/Composer/DependencyResolver/Rule2Literals.php",
+	"src/Composer/DependencyResolver/Rule.php",
+	"src/Composer/DependencyResolver/RuleSetGenerator.php",
+	"src/Composer/DependencyResolver/RuleSetIterator.php",
+	"src/Composer/DependencyResolver/RuleSet.php",
+	"src/Composer/DependencyResolver/RuleWatchChain.php",
+	"src/Composer/DependencyResolver/RuleWatchGraph.php",
+	"src/Composer/DependencyResolver/RuleWatchNode.php",
+	"src/Composer/DependencyResolver/SolverBugException.php",
+	"src/Composer/DependencyResolver/Solver.php",
+	"src/Composer/DependencyResolver/SolverProblemsException.php",
+}
+
+func main() {
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	root, err := parity.RootDir()
+	if err != nil {
+		return err
+	}
+	pin, err := parity.LoadPin(filepath.Join(root, "tests", "parity", "COMPOSER_PIN.json"))
+	if err != nil {
+		return err
+	}
+	phar, err := parity.EnsurePhar(context.Background(), pin, filepath.Join(root, ".cache", "oracle"))
+	if err != nil {
+		return err
+	}
+	dir, err := os.MkdirTemp("", "pico-runtime-")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = os.RemoveAll(dir) }()
+	if err := archive.Extract(context.Background(), archive.Request{Package: "composer/composer", Type: "phar", File: phar, Dir: dir, Limits: archive.DefaultLimits}); err != nil {
+		return err
+	}
+	for _, file := range removed {
+		if err := os.Remove(filepath.Join(dir, filepath.FromSlash(file))); err != nil {
+			return err
+		}
+	}
+	target := filepath.Join(root, "internal", "composerruntime", "composer.tar.gz")
+	if err := writeTarball(dir, target); err != nil {
+		return err
+	}
+	data, err := os.ReadFile(target) // #nosec G304 -- the file this command just wrote.
+	if err != nil {
+		return err
+	}
+	sum := sha256.Sum256(data)
+	version := pin.Version + " " + hex.EncodeToString(sum[:]) + "\n"
+	return os.WriteFile(filepath.Join(root, "internal", "composerruntime", "VERSION"), []byte(version), 0o644) // #nosec G306 G703 -- committed source file.
+}
+
+// writeTarball writes dir as a gzipped tar with sorted entries and fixed times, so a rebuild is identical.
+func writeTarball(dir, target string) error {
+	var files []string
+	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		rel, err := filepath.Rel(dir, path)
+		files = append(files, filepath.ToSlash(rel))
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	slices.Sort(files)
+	out, err := os.Create(target) // #nosec G304 -- the repository's own file.
+	if err != nil {
+		return err
+	}
+	defer func() { _ = out.Close() }()
+	zipped, err := gzip.NewWriterLevel(out, gzip.BestCompression)
+	if err != nil {
+		return err
+	}
+	tw := tar.NewWriter(zipped)
+	for _, file := range files {
+		if err := addFile(tw, dir, file); err != nil {
+			return err
+		}
+	}
+	if err := tw.Close(); err != nil {
+		return err
+	}
+	if err := zipped.Close(); err != nil {
+		return err
+	}
+	return out.Close()
+}
+
+func addFile(tw *tar.Writer, dir, file string) error {
+	f, err := os.Open(filepath.Join(dir, filepath.FromSlash(file))) // #nosec G304 -- a file of the extracted PHAR.
+	if err != nil {
+		return err
+	}
+	defer func() { _ = f.Close() }()
+	info, err := f.Stat()
+	if err != nil {
+		return err
+	}
+	mode := int64(0o644)
+	if strings.HasPrefix(file, "bin/") {
+		mode = 0o755
+	}
+	if err := tw.WriteHeader(&tar.Header{Name: file, Mode: mode, Size: info.Size(), Typeflag: tar.TypeReg, Format: tar.FormatPAX}); err != nil {
+		return err
+	}
+	_, err = io.Copy(tw, f)
+	return err
+}

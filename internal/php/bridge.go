@@ -25,11 +25,14 @@ const maxFrame = 64 << 20
 type Handler func(ctx context.Context, s *Session, params json.RawMessage) (any, error)
 
 type Options struct {
-	PHP      string
-	Script   string
-	Args     []string
-	Dir      string
-	Env      []string
+	PHP    string
+	Script string
+	Args   []string
+	Dir    string
+	Env    []string
+	// Environ replaces the process environment that Env adds to, when it is not nil.
+	Environ  []string
+	Stdin    io.Reader
 	Stdout   io.Writer
 	Stderr   io.Writer
 	Handlers map[string]Handler
@@ -41,6 +44,8 @@ type Options struct {
 type RemoteError struct {
 	Class   string `json:"class"`
 	Message string `json:"message"`
+	// Code is the PHP exception's code.
+	Code int `json:"code"`
 }
 
 func (e *RemoteError) Error() string { return e.Class + ": " + e.Message }
@@ -89,8 +94,12 @@ func Start(ctx context.Context, opts Options) (*Bridge, error) {
 	// The host outlives the start context, so Close and kill end it, not ctx.
 	cmd := exec.Command(opts.PHP, append([]string{"-d", "display_errors=stderr", opts.Script}, opts.Args...)...) //nolint:noctx,gosec // PHP and the host script come from Pico's configuration.
 	cmd.Dir = opts.Dir
-	cmd.Env = append(append(os.Environ(), opts.Env...), "PICO_BRIDGE_ADDR="+listener.Addr().String(), "PICO_BRIDGE_TOKEN="+token)
-	cmd.Stdout, cmd.Stderr = opts.Stdout, opts.Stderr
+	environ := opts.Environ
+	if environ == nil {
+		environ = os.Environ()
+	}
+	cmd.Env = append(append(environ, opts.Env...), "PICO_BRIDGE_ADDR="+listener.Addr().String(), "PICO_BRIDGE_TOKEN="+token)
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = opts.Stdin, opts.Stdout, opts.Stderr
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
@@ -203,7 +212,10 @@ func (s *Session) answer(ctx context.Context, call message) error {
 	}
 	value, err := handler(ctx, s, call.Params)
 	if err != nil {
-		return s.send(message{ID: call.ID, Type: "error", Error: &RemoteError{Class: "Pico\\Bridge\\GoError", Message: err.Error()}})
+		// A handler returns a RemoteError to choose the exception the host throws.
+		remote := &RemoteError{Class: "Pico\\Bridge\\GoError", Message: err.Error()}
+		errors.As(err, &remote)
+		return s.send(message{ID: call.ID, Type: "error", Error: remote})
 	}
 	encoded, err := json.Marshal(value)
 	if err != nil {

@@ -166,6 +166,16 @@ func (o *IO) WriteRaw(data string) {
 	}
 }
 
+// WriteErrorRaw prints data to stderr unchanged, as a child process's error output.
+func (o *IO) WriteErrorRaw(data string) {
+	if o.Verbosity > Quiet {
+		o.mu.Lock()
+		defer o.mu.Unlock()
+		o.endStatus()
+		write(o.Err, data)
+	}
+}
+
 // Decorated reports whether stdout shows colors.
 func (o *IO) Decorated() bool {
 	return o.OutDecorated

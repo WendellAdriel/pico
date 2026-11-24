@@ -58,7 +58,8 @@ final class Channel
     }
 
     /**
-     * Calls a Go handler and returns its result. A Go error is thrown as a GoError.
+     * Calls a Go handler and returns its result. A failed script dispatch is thrown as Composer's
+     * ScriptExecutionException, and any other Go error as a GoError.
      *
      * @param mixed $params
      * @return mixed
@@ -78,7 +79,12 @@ final class Channel
                 throw new RuntimeException("Reply {$message['id']} while waiting for {$id}");
             }
             if ($message['type'] === 'error') {
-                throw new GoError($message['error']['message']);
+                $error = $message['error'];
+                if ($error['class'] === 'Composer\\EventDispatcher\\ScriptExecutionException') {
+                    throw new \Composer\EventDispatcher\ScriptExecutionException($error['message'], $error['code'] ?? 0);
+                }
+
+                throw new GoError($error['message'], $error['code'] ?? 0);
             }
 
             return $message['result'] ?? null;
@@ -101,6 +107,7 @@ final class Channel
             $this->write(['id' => $call['id'], 'type' => 'error', 'error' => [
                 'class' => get_class($exception),
                 'message' => $exception->getMessage(),
+                'code' => is_int($exception->getCode()) ? $exception->getCode() : 0,
             ]]);
         }
     }
