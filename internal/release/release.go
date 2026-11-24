@@ -14,7 +14,7 @@ const Version = "v0.1.0"
 const Repository = "WendellAdriel/pico"
 
 // ComposerVersion is the Composer release whose behavior Pico targets (tests/parity/COMPOSER_PIN.json).
-const ComposerVersion = "2.11.2"
+const ComposerVersion = "2.11.3"
 
 type Target struct {
 	OS, Arch string

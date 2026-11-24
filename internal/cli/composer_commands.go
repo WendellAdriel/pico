@@ -2,7 +2,7 @@
 
 package cli
 
-// composerGlobal is Composer 2.11.2's application definition.
+// composerGlobal is Composer 2.11.3's application definition.
 var composerGlobal = Definition{
 	Arguments: []Argument{
 		{Name: "command", Required: true, Array: false, Description: "The command to execute", Default: nil},
@@ -22,7 +22,7 @@ var composerGlobal = Definition{
 	},
 }
 
-// composerCommands are Composer 2.11.2's commands, with their own definitions and raw help text.
+// composerCommands are Composer 2.11.3's commands, with their own definitions and raw help text.
 var composerCommands = []Command{
 	{Name: "help", Description: "Display help for a command", Hidden: false,
 		Aliases: nil, Usages: nil,

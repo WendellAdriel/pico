@@ -112,7 +112,7 @@ func (e *NotImplementedError) Card() ui.Card {
 	}}
 }
 
-// New builds the application with every Composer 2.11.2 command. version has no "v" prefix.
+// New builds the application with every Composer 2.11.3 command. version has no "v" prefix.
 func New(version, date string) *App {
 	commands := make([]*Command, 0, len(composerCommands)+len(picoCommands))
 	for i := range composerCommands {

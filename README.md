@@ -1,6 +1,6 @@
 # Pico
 
-Pico is a Composer-compatible package manager for PHP, written in Go. Its goal is to read and write `composer.json`, `composer.lock`, and `vendor/` the way Composer 2.11.2 does, so a project can switch between the two. No command does that yet: see the status below.
+Pico is a Composer-compatible package manager for PHP, written in Go. Its goal is to read and write `composer.json`, `composer.lock`, and `vendor/` the way Composer 2.11.3 does, so a project can switch between the two. No command does that yet: see the status below.
 
 ## Status
 

@@ -2,7 +2,7 @@
 
 Pico is a package manager for PHP that reads and writes the same files as Composer: `composer.json`, `composer.lock`, and `vendor/`. It is a single Go binary, so it starts without PHP. The goal is that you can switch a project between Composer and Pico without changing anything else.
 
-Pico targets Composer 2.11.2. Each Composer behavior is tracked on the [compatibility page](/compatibility), with its status in Pico.
+Pico targets Composer 2.11.3. Each Composer behavior is tracked on the [compatibility page](/compatibility), with its status in Pico.
 
 ## What works today
 
@@ -13,7 +13,7 @@ Pico is in early development and has no release yet. Today you can use it for th
 - `pico validate` checks `composer.json` and the lock, `pico check-platform-reqs` checks your PHP and extensions against what the packages need, and `pico show` lists and describes the installed, locked and platform packages. See [validate](/commands/validate), [check-platform-reqs](/commands/check-platform-reqs) and [show](/commands/show).
 - Install, update and reinstall apply the patches cweagans/composer-patches reads, and `pico patch` makes new ones. See [patch](/commands/patch).
 - `pico config` reads and changes settings, credentials, repositories, and `composer.json` properties in the same files as Composer. See [Configuration](/configuration).
-- Every Composer 2.11.2 command, alias, argument, and option is registered, and `pico list` and `pico help COMMAND` show them. The global options work as in Composer: `--working-dir`, `--no-interaction`, `--quiet`, `--verbose`, `--ansi` and `--no-ansi`, `--no-cache`, `--profile`, `--help`, and `--version`.
+- Every Composer 2.11.3 command, alias, argument, and option is registered, and `pico list` and `pico help COMMAND` show them. The global options work as in Composer: `--working-dir`, `--no-interaction`, `--quiet`, `--verbose`, `--ansi` and `--no-ansi`, `--no-cache`, `--profile`, `--help`, and `--version`.
 
 ## Not supported yet
 

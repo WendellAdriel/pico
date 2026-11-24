@@ -14,7 +14,7 @@ import (
 
 // The versions Pico reports for Composer's own platform packages: those of the pinned Composer.
 const (
-	ComposerVersion   = "2.11.2"
+	ComposerVersion   = "2.11.3"
 	PluginAPIVersion  = "2.11.0"
 	RuntimeAPIVersion = "2.2.2"
 )
