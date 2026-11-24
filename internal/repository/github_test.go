@@ -72,6 +72,20 @@ func serveSoloRepo(h *hostedServer) {
 	h.JSON("api.github.com", repo+"/contents/.github/FUNDING.yml", 200, apiContent("# nothing here\n"))
 }
 
+// serveZeroFundingRepo registers a repository whose FUNDING.yml decodes to "0", which ends the funding
+// lookup before the owner's FUNDING.yml, as Composer 2.11.3 does.
+func serveZeroFundingRepo(h *hostedServer) {
+	repo := "/repos/zero/app"
+	sha := strings.Repeat("9", 40)
+	h.JSON("api.github.com", repo, 200, `{"owner":{"login":"zero"},"name":"app","default_branch":"main"}`)
+	h.JSON("api.github.com", repo+"/tags?per_page=100", 200, `[]`)
+	h.JSON("api.github.com", repo+"/git/refs/heads?per_page=100", 200, `[{"ref":"refs/heads/main","object":{"sha":"`+sha+`"}}]`)
+	h.JSON("api.github.com", repo+"/contents/composer.json?ref="+sha, 200, apiContent(`{"name":"zero/app"}`))
+	h.JSON("api.github.com", repo+"/commits/"+sha, 200, `{"commit":{"committer":{"date":"2024-02-03T04:05:00Z"}}}`)
+	h.JSON("api.github.com", repo+"/contents/.github/FUNDING.yml", 200, apiContent("0"))
+	h.JSON("api.github.com", "/repos/zero/.github/contents/FUNDING.yml", 200, apiContent(githubFunding))
+}
+
 func TestGitHubDriverMatchesComposer(t *testing.T) {
 	git, err := exec.LookPath("git")
 	if err != nil {
@@ -85,6 +99,7 @@ func TestGitHubDriverMatchesComposer(t *testing.T) {
 	serveGitHubRepo(h, "api.github.com", "", "acme")
 	serveGitHubRepo(h, "ghe.example", "/api/v3", "corp")
 	serveSoloRepo(h)
+	serveZeroFundingRepo(h)
 	h.JSON("api.github.com", "/repos/acme/limited", 403, `{"message":"API rate limit exceeded"}`,
 		"X-RateLimit-Remaining", "0", "X-RateLimit-Limit", "60", "X-RateLimit-Reset", "1700000000")
 
@@ -111,6 +126,7 @@ func TestGitHubDriverMatchesComposer(t *testing.T) {
 		`{"type":"github","url":"https://github.com/acme/private"}`,
 		`{"type":"github","url":"https://github.com/acme/ghost"}`,
 		`{"type":"vcs","url":"https://github.com/solo/app"}`,
+		`{"type":"vcs","url":"https://github.com/zero/app"}`,
 		`{"type":"vcs","url":"git@other.example:acme/lib.git"}`,
 	}
 	environ := append(h.Environ(gitEnv()), "GIT_SSH_COMMAND="+fakeSSH(t, filepath.Join(base, "ssh")))

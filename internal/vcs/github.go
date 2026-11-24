@@ -241,13 +241,12 @@ func (d *GitHubDriver) fundingInfo(ctx context.Context) (*phpjson.Array, error) 
 			return nil, err
 		}
 		response, _ := data.(*phpjson.Array)
-		content := get(response, "content")
-		if !phpjson.Truthy(content) || get(response, "encoding") != "base64" {
+		decoded, ok := decodeContents(response)
+		if !ok || decoded == "" {
 			continue
 		}
-		if funding = base64Decode(phpjson.ToString(content)); phpjson.Truthy(funding) {
-			break
-		}
+		funding = decoded
+		break
 	}
 	if !phpjson.Truthy(funding) {
 		return nil, nil
@@ -399,11 +398,20 @@ func (d *GitHubDriver) FileContent(ctx context.Context, file, identifier string)
 			return nil, err
 		}
 	}
-	if !resource.Isset("content") || get(resource, "encoding") != "base64" {
+	content, ok := decodeContents(resource)
+	if !ok {
 		return nil, &RuntimeError{"Could not retrieve " + file + " for " + identifier}
 	}
-	content := base64Decode(phpjson.ToString(get(resource, "content")))
 	return &content, nil
+}
+
+// decodeContents is decodeContentsResponse: the file a contents API response holds, or false for one
+// that is not a base64-encoded file, such as a directory listing or a symlink GitHub did not resolve.
+func decodeContents(resource *phpjson.Array) (string, bool) {
+	if resource == nil || !resource.Isset("content") || get(resource, "encoding") != "base64" {
+		return "", false
+	}
+	return base64Decode(phpjson.ToString(get(resource, "content"))), true
 }
 
 func (d *GitHubDriver) decoded(ctx context.Context, rawURL string) (*phpjson.Array, error) {
