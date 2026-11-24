@@ -12,10 +12,10 @@ import (
 	"github.com/WendellAdriel/pico/internal/phpjson"
 )
 
-// Until Pico runs scripts, require and remove stop before the update and put composer.json and the
-// lock files back as they were.
+// A failing pre-update-cmd stops require and remove, which put composer.json and the lock files back
+// as they were and exit with the script's code.
 func TestRequireAndRemoveRestoreFilesWhenTheyStop(t *testing.T) {
-	scripts := map[string]any{"scripts": map[string]any{"post-update-cmd": "echo hi"}}
+	scripts := map[string]any{"scripts": map[string]any{"pre-update-cmd": "exit 3"}}
 	tests := []struct {
 		args    []string
 		message string
@@ -31,7 +31,7 @@ func TestRequireAndRemoveRestoreFilesWhenTheyStop(t *testing.T) {
 				before[name] = string(readTestFile(t, filepath.Join(dir, name)))
 			}
 			r := runApp(t, test.args, inDir(dir))
-			if r.code != 1 || !strings.Contains(oneLine(r.stderr), test.message) || !strings.Contains(oneLine(r.stderr), "post-update-cmd") {
+			if r.code != 3 || !strings.Contains(oneLine(r.stderr), test.message) || !strings.Contains(oneLine(r.stderr), "pre-update-cmd") {
 				t.Fatalf("code %d\n%s", r.code, r.stderr)
 			}
 			for name, contents := range before {

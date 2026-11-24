@@ -5,6 +5,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
@@ -286,6 +287,34 @@ func (in *Input) firstArgument() string {
 		return token
 	}
 	return ""
+}
+
+// String is ArgvInput::__toString: the tokens with values that are not plain words shell-escaped.
+func (in *Input) String() string {
+	tokens := make([]string, len(in.tokens))
+	for i, token := range in.tokens {
+		switch match := optionValue.FindStringSubmatch(token); {
+		case match != nil:
+			tokens[i] = match[1] + escapeToken(match[2])
+		case token != "" && token != "0" && token[0] != '-':
+			tokens[i] = escapeToken(token)
+		default:
+			tokens[i] = token
+		}
+	}
+	return strings.Join(tokens, " ")
+}
+
+var (
+	optionValue = lazyregexp.New(`^(-[^=]+=)((?s).+)`)
+	plainToken  = lazyregexp.New(`^[A-Za-z0-9_-]+$`)
+)
+
+func escapeToken(token string) string {
+	if plainToken.MatchString(token) {
+		return token
+	}
+	return escapeShellArg(token)
 }
 
 // hasParameterOption follows ArgvInput::hasParameterOption, which matches raw tokens by prefix.

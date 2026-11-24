@@ -6,9 +6,11 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/charmbracelet/x/ansi"
 
@@ -36,6 +38,12 @@ func withTerminals() runOption {
 }
 
 func runApp(t *testing.T, args []string, options ...runOption) result {
+	t.Helper()
+	return runAppContext(t, context.Background(), args, options...)
+}
+
+// runAppContext runs Pico under ctx, which a test cancels as a signal does.
+func runAppContext(t *testing.T, ctx context.Context, args []string, options ...runOption) result {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
 	vars := map[string]string{"COLUMNS": "80", "HOME": t.TempDir(), "COMPOSER_HOME": t.TempDir()}
@@ -79,7 +87,7 @@ func runApp(t *testing.T, args []string, options ...runOption) result {
 	for _, option := range options {
 		option(env, vars)
 	}
-	r.code = New("1.2.3", "2026-11-09 12:00:00").Run(context.Background(), env)
+	r.code = New("1.2.3", "2026-11-09 12:00:00").Run(ctx, env)
 	r.stdout, r.stderr = stdout.String(), stderr.String()
 	return r
 }
@@ -91,6 +99,20 @@ func TestVersionPrintsOneLineOnStdout(t *testing.T) {
 	}
 	if r := runApp(t, []string{"-q", "-V"}); r.stdout != "" || r.code != 0 {
 		t.Errorf("quiet version printed %q", r.stdout)
+	}
+}
+
+// A signal stops Pico quietly, as it stops Composer, with the code the signal gives.
+func TestASignalStopsTheCommandWithoutAnError(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the script uses sh")
+	}
+	dir := installProject(t, map[string]any{"scripts": map[string]any{"wait": "sleep 1"}}, "library")
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	r := runAppContext(t, ctx, []string{"run-script", "wait"}, inDir(dir))
+	if r.code != 130 || strings.Contains(r.stderr, "Error") || strings.Contains(r.stderr, "context") {
+		t.Errorf("code %d, stderr:\n%s", r.code, r.stderr)
 	}
 }
 

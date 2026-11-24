@@ -46,6 +46,16 @@ type Executor interface {
 	Execute(local LocalRepository, operations []Operation, devMode bool) error
 }
 
+// Events dispatches the root package's script events at the installer's lifecycle points.
+type Events interface {
+	// Script is dispatchScript, for pre-install-cmd and the other command events.
+	Script(name string, devMode bool) error
+	// Installer is dispatchInstallerEvent with the transaction from present to result.
+	Installer(name string, devMode, executeOperations bool, present, result []packages.Interface) error
+	// Package is dispatchPackageEvent for one of the run's operations, with the local repository as it is.
+	Package(name string, devMode bool, local LocalRepository, operations []Operation, operation Operation) error
+}
+
 // InstallerConfig is the part of Composer's config the installer reads.
 type InstallerConfig struct {
 	// Lock is config.lock: whether a lock file is used at all.
@@ -88,6 +98,13 @@ type Installer struct {
 	CheckSolution func(transaction *LockTransaction) error
 	// Operations is how many operations the install from the lock found, which Run sets.
 	Operations int
+	// Finish writes what the run keeps besides vendor/ before post-install-cmd or post-update-cmd, so
+	// their scripts see it and a failing script leaves it. Nil writes nothing.
+	Finish func() error
+	// Events dispatches script events; nil dispatches none. RunScripts is the installer's own switch,
+	// which a dry run turns off for every event except pre-operations-exec, as Composer does.
+	Events     Events
+	RunScripts bool
 
 	DevMode                           bool
 	Update                            bool
@@ -213,6 +230,12 @@ func (i *Installer) Run() (int, error) {
 	if i.DownloadOnly || i.Update && !i.Install {
 		i.DumpAutoloader = false
 	}
+	if i.DryRun {
+		i.RunScripts = false
+	}
+	if err := i.script(i.commandEvent("pre")); err != nil {
+		return 0, err
+	}
 
 	var code int
 	if i.Update {
@@ -262,7 +285,30 @@ func (i *Installer) Run() (int, error) {
 			return 0, err
 		}
 	}
-	return 0, i.outputFunding()
+	if err := i.outputFunding(); err != nil {
+		return 0, err
+	}
+	if i.Install && !i.DryRun && !i.DownloadOnly && i.Finish != nil {
+		if err := i.Finish(); err != nil {
+			return 0, err
+		}
+	}
+	return 0, i.script(i.commandEvent("post"))
+}
+
+// commandEvent is pre-install-cmd, post-update-cmd and the like for this run.
+func (i *Installer) commandEvent(when string) string {
+	if i.Update {
+		return when + "-update-cmd"
+	}
+	return when + "-install-cmd"
+}
+
+func (i *Installer) script(name string) error {
+	if !i.RunScripts || i.Events == nil {
+		return nil
+	}
+	return i.Events.Script(name, i.DevMode)
 }
 
 func (i *Installer) outputSuggestions(isFreshInstall bool) error {
@@ -660,6 +706,11 @@ func (i *Installer) doInstall(alreadySolved bool) (int, error) {
 	local, err := NewTransaction(present, result)
 	if err != nil {
 		return 0, err
+	}
+	if i.Events != nil {
+		if err := i.Events.Installer("pre-operations-exec", i.DevMode, i.ExecuteOperations, present, result); err != nil {
+			return 0, err
+		}
 	}
 	var installs, updates, uninstalls []string
 	for _, operation := range local.Operations() {

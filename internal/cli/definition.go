@@ -177,6 +177,10 @@ type Command struct {
 	Hidden      bool
 	Definition  Definition
 	Run         func(*Context) error
+	// ignoreValidation is Symfony's ignoreValidationErrors: input the definition rejects still runs.
+	ignoreValidation bool
+	// scriptClass is the class name a script command's script is, which may be a command class.
+	scriptClass string
 }
 
 func (c Command) synopsis(short bool) string {

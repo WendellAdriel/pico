@@ -72,6 +72,17 @@ func newRegistry(commands []*Command) *registry {
 	return r
 }
 
+// add registers a command after the built-in ones, as Application::add does.
+func (r *registry) add(c *Command) {
+	r.commands = append(r.commands, c)
+	for _, name := range append([]string{c.Name}, c.Aliases...) {
+		if _, taken := r.byName[name]; !taken {
+			r.byName[name] = c
+			r.order = append(r.order, name)
+		}
+	}
+}
+
 // find follows Symfony's Application::find: exact names and aliases, then unambiguous abbreviations.
 func (r *registry) find(name string, width int) (*Command, error) {
 	if c, ok := r.byName[name]; ok {

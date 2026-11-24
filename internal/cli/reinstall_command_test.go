@@ -41,8 +41,8 @@ func TestReinstallRestoresEditedFiles(t *testing.T) {
 	}
 }
 
-// Install scripts and an installed plugin stop reinstall before it changes vendor/.
-func TestReinstallRejectsScriptsAndPlugins(t *testing.T) {
+// An installed plugin stops reinstall before it changes vendor/.
+func TestReinstallRejectsPlugins(t *testing.T) {
 	tests := []struct {
 		name     string
 		manifest map[string]any
@@ -50,8 +50,6 @@ func TestReinstallRejectsScriptsAndPlugins(t *testing.T) {
 		args     []string
 		message  string
 	}{
-		{"scripts", map[string]any{"scripts": map[string]any{"post-install-cmd": "echo hi"}}, "library", nil, "This project defines post-install-cmd scripts"},
-		{"no scripts", map[string]any{"scripts": map[string]any{"post-install-cmd": "echo hi"}}, "library", []string{"--no-scripts"}, ""},
 		{"plugin", nil, "composer-plugin", nil, "This project installs the plugins acme/lib"},
 		{"no plugins", nil, "composer-plugin", []string{"--no-plugins"}, ""},
 	}

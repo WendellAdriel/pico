@@ -42,7 +42,8 @@ func CachedProbe(ctx context.Context, php, dir string, environ []string) (*Facts
 
 func probeKey(php string, environ []string) string {
 	h := sha256.New()
-	h.Write([]byte(php + "\x00"))
+	// The version changes when the probe reads more facts.
+	h.Write([]byte("2\x00" + php + "\x00"))
 	for _, name := range probeEnv {
 		value, ok := lookup(environ, name)
 		if ok {

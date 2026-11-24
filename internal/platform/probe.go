@@ -31,6 +31,9 @@ type Facts struct {
 	IntlUnicodeVersion    *string
 	ImagickVersion        *string
 	HHVMVersion           *string
+	// Ini holds the ini values @php scripts get from Composer: allow_url_fopen, disable_functions and
+	// memory_limit.
+	Ini map[string]string
 }
 
 type factsJSON struct {
@@ -45,6 +48,7 @@ type factsJSON struct {
 	IntlUnicodeVersion    *string            `json:"intlUnicodeVersion"`
 	ImagickVersion        *string            `json:"imagickVersion"`
 	HHVMVersion           *string            `json:"hhvmVersion"`
+	Ini                   map[string]string  `json:"ini"`
 }
 
 // ParseFacts reads facts as the probe prints them. Constants keep PHP's types.
@@ -67,7 +71,7 @@ func ParseFacts(data []byte) (*Facts, error) {
 		PHPVersionID: raw.PHPVersionID, Constants: constants, Extensions: raw.Extensions,
 		ExtensionVersions: raw.ExtensionVersions, ExtensionInfo: raw.ExtensionInfo, CurlVersion: raw.CurlVersion,
 		InetPton: raw.InetPton, ResourceBundleVersion: raw.ResourceBundleVersion, IntlUnicodeVersion: raw.IntlUnicodeVersion,
-		ImagickVersion: raw.ImagickVersion, HHVMVersion: raw.HHVMVersion,
+		ImagickVersion: raw.ImagickVersion, HHVMVersion: raw.HHVMVersion, Ini: raw.Ini,
 	}, nil
 }
 
@@ -117,6 +121,11 @@ $facts = array(
 	'intlUnicodeVersion' => null,
 	'imagickVersion' => null,
 	'hhvmVersion' => defined('HHVM_VERSION') ? HHVM_VERSION : null,
+	'ini' => (object) array(
+		'allow_url_fopen' => (string) ini_get('allow_url_fopen'),
+		'disable_functions' => (string) ini_get('disable_functions'),
+		'memory_limit' => (string) ini_get('memory_limit'),
+	),
 );
 if (function_exists('curl_version')) {
 	$curl = curl_version();
@@ -225,4 +234,23 @@ func hhvmVersion(ctx context.Context, environ []string) *string {
 	}
 	version := string(out)
 	return &version
+}
+
+// FindPHP is the PHP Composer's PhpExecutableFinder would pick for Pico: PHP_BINARY when it names an
+// executable, as a path or on PATH, otherwise php on PATH. It returns "" when there is none.
+func FindPHP(getenv func(string) (string, bool)) string {
+	if php, ok := getenv("PHP_BINARY"); ok && php != "" {
+		if info, err := os.Stat(php); err == nil && !info.IsDir() && info.Mode()&0o111 != 0 {
+			return php
+		}
+		if found, err := exec.LookPath(php); err == nil {
+			return found
+		}
+		return ""
+	}
+	php, err := exec.LookPath("php")
+	if err != nil {
+		return ""
+	}
+	return php
 }

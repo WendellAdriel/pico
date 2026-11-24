@@ -28,8 +28,8 @@ func TestDumpAutoloadReportsMissingPackages(t *testing.T) {
 	}
 }
 
-// Autoload scripts and installed plugins stop dump-autoload before it writes, until Pico can run them.
-func TestDumpAutoloadRejectsScriptsAndPlugins(t *testing.T) {
+// Installed plugins stop dump-autoload before it writes, until Pico can run them.
+func TestDumpAutoloadRejectsPlugins(t *testing.T) {
 	tests := []struct {
 		name     string
 		manifest map[string]any
@@ -37,8 +37,6 @@ func TestDumpAutoloadRejectsScriptsAndPlugins(t *testing.T) {
 		args     []string
 		message  string
 	}{
-		{"scripts", map[string]any{"scripts": map[string]any{"post-autoload-dump": "echo hi"}}, "library", nil, "This project defines post-autoload-dump scripts"},
-		{"no scripts", map[string]any{"scripts": map[string]any{"post-autoload-dump": "echo hi"}}, "library", []string{"--no-scripts"}, ""},
 		{"plugin", nil, "composer-plugin", nil, "This project installs the plugins acme/lib"},
 		{"no plugins", nil, "composer-plugin", []string{"--no-plugins"}, ""},
 	}

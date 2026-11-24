@@ -194,9 +194,7 @@ func (a *App) rootChecks(ctx context.Context, input *Input, out *ui.IO, env *Env
 		}()
 		a.sudoCleared = cleared
 	}
-	mayNeedPlugins := !input.hasParameterOption([]string{"--version", "-V"}, false) &&
-		(!found || command == "" || command == "list" || command == "help" || (command == "_complete" && !root))
-	if mayNeedPlugins && !a.NoPlugins {
+	if mayNeedPlugins(input, command, found, root) && !a.NoPlugins {
 		if root {
 			out.WriteError(rootWarning)
 			proceed := false
@@ -229,6 +227,23 @@ func (a *App) rootChecks(ctx context.Context, input *Input, out *ui.IO, env *Env
 		return true, nil
 	}
 	return out.Confirm(ctx, rootQuestion, true)
+}
+
+// mayNeedPlugins is doRunComposer's $mayNeedPluginCommand: the command may be one a plugin or a script adds.
+func mayNeedPlugins(input *Input, command string, found, root bool) bool {
+	return !input.hasParameterOption([]string{"--version", "-V"}, false) &&
+		(!found || command == "" || command == "list" || command == "help" || (command == "_complete" && !root))
+}
+
+// addScriptCommands adds the scripts as commands when the command may be one, or lists or runs them, as
+// doRunComposer's $mayNeedScriptCommand does. Proxy commands run another command, which does that itself.
+func (a *App) addScriptCommands(input *Input, out *ui.IO, env *Env, command string, found bool) error {
+	may := mayNeedPlugins(input, command, found, runtime.GOOS != "windows" && isRoot()) ||
+		command == "run-script" || (found && input.firstArgument() != command)
+	if !may || slices.Contains(proxyCommands, command) {
+		return nil
+	}
+	return a.registerScripts(out, readScriptManifest(env))
 }
 
 // clearSudoCredentials drops sudo's cached credentials, so nothing Pico runs can use sudo without a

@@ -65,6 +65,8 @@ type Options struct {
 	DryRun bool
 	// Cache, when set, reuses classes found in files with the same contents.
 	Cache *classmap.Cache
+	// Scripts dispatches pre-autoload-dump and post-autoload-dump with the dump's dev mode; nil runs none.
+	Scripts func(event string, devMode, optimize bool) error
 }
 
 type generator struct {
@@ -84,7 +86,6 @@ type generator struct {
 }
 
 // Dump is AutoloadGenerator::dump with the "composer" target folder. It returns the class map it built.
-// Scripts are not dispatched here.
 func Dump(io Writer, local *repository.InstalledFilesystem, root packages.Interface, paths repository.InstallPaths, opts Options) (*classmap.ClassMap, error) {
 	messages := &recorder{Writer: io}
 	g := &generator{io: messages, platformFilter: opts.PlatformFilter, cwd: opts.Cwd, facts: opts.Cache.Facts(), outputs: map[string][sha256.Size]byte{},
@@ -100,6 +101,19 @@ func Dump(io Writer, local *repository.InstalledFilesystem, root packages.Interf
 		g.devMode = *local.DevMode
 	}
 	optimize := opts.Optimize || opts.ClassMapAuthoritative
+	if opts.Scripts != nil {
+		if err := opts.Scripts("pre-autoload-dump", g.devMode, optimize); err != nil {
+			return nil, err
+		}
+	}
+	dumped := func(classMap *classmap.ClassMap) (*classmap.ClassMap, error) {
+		if opts.Scripts != nil {
+			if err := opts.Scripts("post-autoload-dump", g.devMode, optimize); err != nil {
+				return nil, err
+			}
+		}
+		return classMap, nil
+	}
 
 	if err := os.MkdirAll(opts.VendorDir, 0o777); err != nil { // #nosec G301 -- the umask applies.
 		return nil, err
@@ -139,7 +153,7 @@ func Dump(io Writer, local *repository.InstalledFilesystem, root packages.Interf
 		if err := opts.Cache.Save(); err != nil {
 			return nil, err
 		}
-		return replay(io, result), nil
+		return dumped(replay(io, result))
 	}
 	parsed := g.parseAutoloads(packageMap, !g.devMode, devNames)
 
@@ -275,7 +289,7 @@ func Dump(io Writer, local *repository.InstalledFilesystem, root packages.Interf
 			return nil, err
 		}
 	}
-	return classMap, nil
+	return dumped(classMap)
 }
 
 // buildPackageMap pairs the root package and each installed package with its install path.

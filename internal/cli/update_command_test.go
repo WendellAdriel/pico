@@ -28,10 +28,9 @@ func TestParseNameVersionPairs(t *testing.T) {
 	}
 }
 
-// Scripts and plugins stop an update before the lock changes, until Pico can run them (Phase 9 kickoff
-// decision 4). A plugin is found in the new solution, also when an install without a lock resolves one.
-func TestUpdateRejectsScriptsAndPlugins(t *testing.T) {
-	scripts := map[string]any{"scripts": map[string]any{"post-update-cmd": "echo hi"}}
+// Plugins stop an update before the lock changes, until Pico can run them (Phase 9 kickoff decision 4). A
+// plugin is found in the new solution, also when an install without a lock resolves one.
+func TestUpdateRejectsPlugins(t *testing.T) {
 	tests := []struct {
 		name     string
 		manifest map[string]any
@@ -39,8 +38,6 @@ func TestUpdateRejectsScriptsAndPlugins(t *testing.T) {
 		args     []string
 		message  string
 	}{
-		{"scripts", scripts, "library", []string{"update"}, "This project defines post-update-cmd scripts"},
-		{"no scripts", scripts, "library", []string{"update", "--no-scripts"}, ""},
 		{"plugin", nil, "composer-plugin", []string{"update"}, "This project installs the plugins acme/lib"},
 		{"plugin without a lock", nil, "composer-plugin", []string{"install"}, "This project installs the plugins acme/lib"},
 		{"no plugins", nil, "composer-plugin", []string{"update", "--no-plugins"}, ""},

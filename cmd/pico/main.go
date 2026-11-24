@@ -12,6 +12,7 @@ import (
 	"github.com/charmbracelet/x/term"
 
 	"github.com/WendellAdriel/pico/internal/cli"
+	"github.com/WendellAdriel/pico/internal/script"
 )
 
 // version and date are set at build time with -ldflags "-X main.version=... -X main.date=...".
@@ -38,8 +39,8 @@ func main() {
 }
 
 func run() int {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx, cancel := context.WithCancelCause(context.Background())
+	defer cancel(nil)
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
 	defer signal.Stop(signals)
@@ -51,7 +52,7 @@ func run() int {
 			if number, ok := sig.(syscall.Signal); ok {
 				received.Store(int64(number))
 			}
-			cancel()
+			cancel(script.SignalCause{Signal: sig})
 		case <-ctx.Done():
 		}
 	}()

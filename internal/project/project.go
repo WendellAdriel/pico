@@ -21,6 +21,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/platform"
 	"github.com/WendellAdriel/pico/internal/repository"
+	"github.com/WendellAdriel/pico/internal/script"
 	"github.com/WendellAdriel/pico/internal/store"
 	"github.com/WendellAdriel/pico/internal/transport"
 	"github.com/WendellAdriel/pico/internal/ui"
@@ -41,6 +42,8 @@ type Options struct {
 	PlatformFacts func() (*platform.Facts, error)
 	// DetachNotifications hands notify-on-install's POSTs to another process; nil sends them in this one.
 	DetachNotifications func([]install.Notification) bool
+	// ScriptRun is how the root package's scripts run.
+	ScriptRun ScriptOptions
 }
 
 // composer is the trimmed COMPOSER value, which decides whether a YAML manifest generates composer.json.
@@ -76,6 +79,11 @@ type Project struct {
 	resolved bool
 	// autoloadMemo is the cache the last autoload dump used.
 	autoloadMemo *classmap.Cache
+	// scripts and scriptHost are the event dispatcher and its PHP host, created when first needed.
+	scripts    *script.Dispatcher
+	scriptHost *script.Host
+	// heldLock is the project lock file while this run holds it.
+	heldLock string
 }
 
 // Load builds the project from its loaded configuration, reading the lock files without writing them.

@@ -343,10 +343,9 @@ func TestInstallReadsOptionsFromTheEnvironment(t *testing.T) {
 	}
 }
 
-// Scripts and plugins stop the install before anything changes, until Pico can run them (Phase 9 kickoff
-// decision 4). --no-scripts and --no-plugins, or a plugin allow-plugins disables, let it go on.
-func TestInstallRejectsScriptsAndPlugins(t *testing.T) {
-	scripts := map[string]any{"scripts": map[string]any{"post-install-cmd": "echo hi", "test": "phpunit"}}
+// Plugins stop the install before anything changes, until Pico can run them (Phase 9 kickoff decision 4).
+// --no-plugins, or a plugin allow-plugins disables, lets it go on.
+func TestInstallRejectsPlugins(t *testing.T) {
 	tests := []struct {
 		name     string
 		manifest map[string]any
@@ -354,9 +353,6 @@ func TestInstallRejectsScriptsAndPlugins(t *testing.T) {
 		args     []string
 		message  string
 	}{
-		{"scripts", scripts, "library", nil, "This project defines post-install-cmd scripts"},
-		{"no scripts", scripts, "library", []string{"--no-scripts"}, ""},
-		{"script the install never runs", map[string]any{"scripts": map[string]any{"test": "phpunit"}}, "library", nil, ""},
 		{"plugin", nil, "composer-plugin", nil, "This project installs the plugins acme/lib"},
 		{"no plugins", nil, "composer-plugin", []string{"--no-plugins"}, ""},
 		{"audit", nil, "library", []string{"--audit"}, "Pico cannot run security audits yet"},
@@ -704,4 +700,19 @@ func nonBlankLines(text string) string {
 		}
 	}
 	return strings.Join(lines, "\n")
+}
+
+func TestPostInstallScriptsSeeTheFinishedInstall(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the script uses sh")
+	}
+	// The script fails only when the index is there, and the index must stay after it fails.
+	dir := installProject(t, map[string]any{"scripts": map[string]any{"post-install-cmd": "test -f vendor/.pico/index.json && exit 4"}}, "library")
+	r := runApp(t, []string{"install"}, inDir(dir))
+	if r.code != 4 {
+		t.Fatalf("code %d, want 4 from the script\n%s", r.code, r.stderr)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "vendor", ".pico", "index.json")); err != nil {
+		t.Error(err)
+	}
 }

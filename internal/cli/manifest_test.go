@@ -19,7 +19,12 @@ import (
 // yamlProject turns an install project into one whose manifest is pico.yaml, without composer.json.
 func yamlProject(t *testing.T) string {
 	t.Helper()
-	dir := installProject(t, nil, "library")
+	return yamlProjectWith(t, nil)
+}
+
+func yamlProjectWith(t *testing.T, extra map[string]any) string {
+	t.Helper()
+	dir := installProject(t, extra, "library")
 	yaml, err := manifest.ToYAML(readTestFile(t, filepath.Join(dir, "composer.json")))
 	if err != nil {
 		t.Fatal(err)
@@ -63,6 +68,24 @@ func TestYAMLManifestGeneratesComposerJSON(t *testing.T) {
 	}
 	if r := runApp(t, []string{"install"}, inDir(dir)); r.code != 0 {
 		t.Fatalf("install without composer.json: code %d\n%s", r.code, r.stderr)
+	}
+}
+
+func TestPicoYAMLScriptsRunAsCommands(t *testing.T) {
+	dir := yamlProjectWith(t, map[string]any{
+		"scripts":              map[string]any{"greet": "echo hi > greeted.txt"},
+		"scripts-descriptions": map[string]any{"greet": "Writes a greeting"},
+		"scripts-aliases":      map[string]any{"greet": []string{"hello"}},
+	})
+	if r := runApp(t, []string{"hello"}, inDir(dir)); r.code != 0 {
+		t.Fatalf("hello: code %d\n%s", r.code, r.stderr)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "greeted.txt")); err != nil {
+		t.Errorf("the greet script did not run: %v", err)
+	}
+	r := runApp(t, []string{"run-script", "--list"}, inDir(dir))
+	if r.code != 0 || !regexp.MustCompile(`greet +Writes a greeting`).MatchString(r.stdout) {
+		t.Errorf("run-script --list: code %d\n%s%s", r.code, r.stdout, r.stderr)
 	}
 }
 

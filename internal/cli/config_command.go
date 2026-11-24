@@ -269,7 +269,12 @@ func (cmd *configCommand) openEditor() error {
 // escapeShellArg is PHP's escapeshellarg.
 func escapeShellArg(arg string) string {
 	if runtime.GOOS == "windows" {
-		return `"` + strings.NewReplacer(`"`, " ", "%", " ", "!", " ").Replace(arg) + `"`
+		escaped := strings.NewReplacer(`"`, " ", "%", " ", "!", " ").Replace(arg)
+		// An odd run of trailing backslashes gets one more, so the closing quote stays a quote.
+		if trailing := len(escaped) - len(strings.TrimRight(escaped, `\`)); trailing%2 == 1 {
+			escaped += `\`
+		}
+		return `"` + escaped + `"`
 	}
 	return "'" + strings.ReplaceAll(arg, "'", `'\''`) + "'"
 }

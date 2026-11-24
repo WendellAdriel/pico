@@ -50,6 +50,8 @@ type Manager struct {
 	Integrity map[string]Integrity
 	// DownloadOnly fetches every package and changes nothing in vendor/, as --download-only does.
 	DownloadOnly bool
+	// Events dispatches the package events around the operations; nil dispatches none.
+	Events resolve.Events
 	// Patches applies the project's patches; nil when it has none.
 	Patches Patcher
 	// KeepPatches leaves the patches already on installed packages alone, as --no-plugins does.
@@ -123,19 +125,66 @@ func (m *Manager) Execute(local resolve.LocalRepository, operations []resolve.Op
 	if err := m.downloadAll(local, operations); err != nil {
 		return err
 	}
-	for _, operation := range operations {
-		if err := m.execute(local, operation, devMode); err != nil {
-			// Composer writes after each operation, so the ones before a failed one stay recorded.
-			if m.unrecorded && !m.tx.pending() {
-				return errors.Join(err, m.write(local, devMode))
+	failed := func(err error) error {
+		// Composer writes after each operation, so the ones before a failed one stay recorded.
+		if m.unrecorded && !m.tx.pending() {
+			return errors.Join(err, m.write(local, devMode))
+		}
+		return err
+	}
+	// As executeBatch does, each operation starts right after its pre event and the post events follow the batch.
+	for _, batch := range executeBatches(operations) {
+		for _, operation := range batch {
+			if err := m.packageEvent("pre", local, operations, operation, devMode); err != nil {
+				return failed(err)
 			}
-			return err
+			if err := m.execute(local, operation, devMode); err != nil {
+				return failed(err)
+			}
+		}
+		for _, operation := range batch {
+			if err := m.packageEvent("post", local, operations, operation, devMode); err != nil {
+				return failed(err)
+			}
 		}
 	}
 	if err := m.write(local, devMode); err != nil {
 		return err
 	}
 	return m.repatch(local, operations, devMode)
+}
+
+// executeBatches splits the operations as executeBatch does: each plugin and installer package alone, so
+// its package events come before those of the packages after it.
+func executeBatches(operations []resolve.Operation) [][]resolve.Operation {
+	var batches [][]resolve.Operation
+	var batch []resolve.Operation
+	for _, operation := range operations {
+		if t := operation.Type(); t == "install" || t == "update" {
+			pkg, _ := targetOf(operation)
+			if kind := pkg.Data().PackageType(); kind == "composer-plugin" || kind == "composer-installer" {
+				if len(batch) > 0 {
+					batches = append(batches, batch)
+				}
+				batches = append(batches, []resolve.Operation{operation})
+				batch = nil
+				continue
+			}
+		}
+		batch = append(batch, operation)
+	}
+	if len(batch) > 0 {
+		batches = append(batches, batch)
+	}
+	return batches
+}
+
+// packageEvent dispatches pre-package-install and the like for an operation that changes files.
+func (m *Manager) packageEvent(when string, local resolve.LocalRepository, all []resolve.Operation, operation resolve.Operation, devMode bool) error {
+	if t := operation.Type(); m.Events != nil && (t == "install" || t == "update" || t == "uninstall") {
+		return m.Events.Package(when+"-package-"+t, devMode, local, all, operation)
+	}
+	return nil
 }
 
 // downloadJobs is how many packages are fetched and unpacked at once. The transport keeps HTTP requests to

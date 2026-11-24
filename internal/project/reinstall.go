@@ -6,7 +6,6 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/autoload"
 	"github.com/WendellAdriel/pico/internal/fsutil"
-	"github.com/WendellAdriel/pico/internal/install"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/repository"
 	"github.com/WendellAdriel/pico/internal/resolve"
@@ -28,9 +27,6 @@ type ReinstallOptions struct {
 func (p *Project) Reinstall(o ReinstallOptions) error {
 	selected, err := p.reinstallSelection(o)
 	if err != nil {
-		return err
-	}
-	if err := p.rejectUnsupported(o.InstallOptions, "reinstall"); err != nil {
 		return err
 	}
 	if !o.NoPlugins {
@@ -56,7 +52,7 @@ func (p *Project) Reinstall(o ReinstallOptions) error {
 		return err
 	}
 	defer func() { _ = unlockStore() }()
-	unlock, err := install.LockProject(p.Ctx, p.VendorDir)
+	unlock, err := p.lockProject()
 	if err != nil {
 		return err
 	}
@@ -80,6 +76,14 @@ func (p *Project) Reinstall(o ReinstallOptions) error {
 			return err
 		}
 	}
+	events, err := p.events()
+	if err != nil {
+		return err
+	}
+	m.Events = events
+	if err := events.Script("pre-install-cmd", devMode); err != nil {
+		return err
+	}
 	if err := m.Execute(p.Local, uninstalls, devMode); err != nil {
 		return err
 	}
@@ -91,17 +95,19 @@ func (p *Project) Reinstall(o ReinstallOptions) error {
 			return err
 		}
 	}
-	if !o.DumpAutoloader {
-		return nil
+	if o.DumpAutoloader {
+		lockHash := ""
+		if p.IsLocked() {
+			lockHash = p.Lock.Lock.ContentHash
+		}
+		// ReinstallCommand's generator runs no autoload scripts.
+		opts := p.autoloadOptions(o.InstallOptions, nil, lockHash)
+		opts.Cache = p.autoloadCache(installers.Store)
+		if _, err := autoload.Dump(p.IO, p.Local, p.Root, m, opts); err != nil {
+			return err
+		}
 	}
-	lockHash := ""
-	if p.IsLocked() {
-		lockHash = p.Lock.Lock.ContentHash
-	}
-	opts := p.autoloadOptions(o.InstallOptions, nil, lockHash)
-	opts.Cache = p.autoloadCache(installers.Store)
-	_, err = autoload.Dump(p.IO, p.Local, p.Root, m, opts)
-	return err
+	return events.Script("post-install-cmd", devMode)
 }
 
 // reinstallSelection picks the installed packages by type or by name pattern, with Composer's warnings.

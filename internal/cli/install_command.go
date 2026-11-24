@@ -119,11 +119,16 @@ func (c *Context) loadProjectFile(command, file string, frozen bool, facts func(
 	}
 	opts := project.Options{
 		Ctx: c.Ctx, IO: c.IO, Getenv: c.Env.Getenv, Environ: environOf(c.Env), Command: command, Frozen: frozen, PlatformFacts: facts,
+		ScriptRun: c.scriptOptions(),
 	}
 	if c.Env.DetachNotifications && c.Env.Executable != "" {
 		opts.DetachNotifications = detachNotifications(c.Env.Executable, opts.Environ, notifyJob{File: file, Cwd: getwd(c.Env), Command: command})
 	}
-	return project.Load(loaded, opts)
+	p, err := project.Load(loaded, opts)
+	if p != nil {
+		c.loaded = append(c.loaded, p)
+	}
+	return p, err
 }
 
 // environOf is the environment child processes start with.

@@ -16,12 +16,9 @@ type DumpOptions struct {
 	StrictAmbiguous bool
 }
 
-// RejectUnsupportedDump stops dump-autoload before any output when it would need autoload scripts or
-// an installed plugin, which Pico cannot run yet.
+// RejectUnsupportedDump stops dump-autoload before any output when it would need an installed plugin,
+// which Pico cannot run yet.
 func (p *Project) RejectUnsupportedDump(o InstallOptions) error {
-	if err := p.rejectUnsupported(o, "dump-autoload"); err != nil {
-		return err
-	}
 	if o.NoPlugins {
 		return nil
 	}
@@ -64,7 +61,7 @@ func (p *Project) DumpAutoload(o DumpOptions) (*classmap.ClassMap, error) {
 	}
 	defer func() { _ = unlockStore() }()
 	if !o.DryRun {
-		unlock, err := install.LockProject(p.Ctx, p.VendorDir)
+		unlock, err := p.lockProject()
 		if err != nil {
 			return nil, err
 		}
@@ -78,5 +75,10 @@ func (p *Project) DumpAutoload(o DumpOptions) (*classmap.ClassMap, error) {
 	opts := p.autoloadOptions(o.InstallOptions, o.DevMode, lockHash)
 	opts.DryRun, opts.StrictAmbiguous = o.DryRun, o.StrictAmbiguous
 	opts.Cache = p.autoloadCache(installers.Store)
+	events, err := p.events()
+	if err != nil {
+		return nil, err
+	}
+	opts.Scripts = events.autoloadScripts
 	return autoload.Dump(p.IO, p.Local, p.Root, installers.Manager, opts)
 }

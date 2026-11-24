@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -73,9 +72,11 @@ func (p *Project) Update(o InstallOptions, u UpdateOptions) (int, error) {
 }
 
 func (p *Project) run(command string, o InstallOptions, u *UpdateOptions) (int, error) {
-	if err := p.rejectUnsupported(o, command); err != nil {
-		return 1, err
+	events, err := p.events()
+	if err != nil {
+		return 0, err
 	}
+	events.d.RunScripts = !o.NoScripts && !p.ScriptRun.NoScripts
 	installers, err := p.CreateInstallers()
 	if err != nil {
 		return 0, err
@@ -88,7 +89,8 @@ func (p *Project) run(command string, o InstallOptions, u *UpdateOptions) (int, 
 	defer func() { _ = unlockStore() }()
 
 	var inputs string
-	if u == nil {
+	// A replay would skip the scripts, so an install with listeners always runs in full.
+	if u == nil && !events.listening(installEvents) {
 		if inputs, err = p.installInputs(o); err != nil {
 			return 0, err
 		}
@@ -109,6 +111,10 @@ func (p *Project) run(command string, o InstallOptions, u *UpdateOptions) (int, 
 	if err != nil {
 		return 0, err
 	}
+	// --no-scripts only leaves the events without listeners, as Composer's installer still dispatches them.
+	installer.Events, installer.RunScripts = events, true
+	installers.Manager.Events = events
+	installer.Finish = func() error { return p.publishInstall(installers) }
 	code, err := installer.Run()
 	if err != nil || code != 0 || o.DryRun || o.DownloadOnly {
 		return code, err
@@ -120,9 +126,6 @@ func (p *Project) run(command string, o InstallOptions, u *UpdateOptions) (int, 
 		p.warn(ui.Warning("<warning>Pico cannot audit packages yet, so this update was not audited. Run with --no-audit to hide this warning.</warning>",
 			"Update not audited", "Pico can't audit packages yet. Add --no-audit to hide this warning."))
 	}
-	if err := p.publishInstall(installers); err != nil {
-		return 0, err
-	}
 	// Without a record, the next install only runs in full.
 	_ = p.saveInstallRecord(installers, installer, inputs, rec)
 	return 0, nil
@@ -133,7 +136,7 @@ func (p *Project) replay(installers *Installers, inputs string) (bool, error) {
 	if inputs == "" || !fsutil.Exists(p.installRecordPath(installers)) {
 		return false, nil
 	}
-	unlock, err := install.LockProject(p.Ctx, p.VendorDir)
+	unlock, err := p.lockProject()
 	if err != nil {
 		return false, err
 	}
@@ -245,7 +248,7 @@ type lockedExecutor struct {
 
 func (e *lockedExecutor) Execute(local resolve.LocalRepository, operations []resolve.Operation, devMode bool) error {
 	if e.unlock == nil && !e.m.DownloadOnly {
-		unlock, err := install.LockProject(e.p.Ctx, e.p.VendorDir)
+		unlock, err := e.p.lockProject()
 		if err != nil {
 			return err
 		}
@@ -325,10 +328,10 @@ func StartPlatformProbe(ctx context.Context, environ []string, getenv func(strin
 // probePlatform probes the PHP on the PATH, through the cache next to the store. Without PHP, only
 // config.platform describes the platform.
 func probePlatform(ctx context.Context, environ []string, getenv func(string) (string, bool)) (*platform.Facts, error) {
-	php, lookErr := exec.LookPath("php")
-	if lookErr != nil {
+	php := platform.FindPHP(getenv)
+	if php == "" {
 		// No PHP is not an error: the platform is then what config.platform says.
-		return nil, nil //nolint:nilerr
+		return nil, nil
 	}
 	storeDir, err := store.DefaultDir(getenv)
 	if err != nil {
@@ -344,6 +347,9 @@ func (p *Project) dumpAutoload(m *install.Manager, locker *lock.Locker, o Instal
 	}
 	devMode := o.DevMode
 	opts := p.autoloadOptions(o, &devMode, lockHash)
+	if p.scripts != nil {
+		opts.Scripts = (&scriptEvents{d: p.scripts}).autoloadScripts
+	}
 	opts.Cache, p.autoloadMemo = cache, cache
 	opts.Cache.Begin()
 	opts.Cache.Adopt(parsed)
@@ -562,17 +568,6 @@ func (p *Project) writeIndex(fetched map[string]*store.Entry) error {
 	return fsutil.SafeFilePutContents(path, append(data, '\n'), 0o666)
 }
 
-// rejectUnsupported stops before any change when the project needs scripts or plugins, which Pico
-// does not run yet (Phase 9 kickoff decision 4).
-func (p *Project) rejectUnsupported(o InstallOptions, command string) error {
-	if !o.NoScripts {
-		if events := p.definedScripts(scriptEvents[command]); len(events) > 0 {
-			return errors.New("This project defines " + strings.Join(events, ", ") + " scripts, which Pico cannot run yet. Run with --no-scripts to " + command + " without them.")
-		}
-	}
-	return nil
-}
-
 // rejectPlugins stops before any change when the lock installs a plugin that Composer would load. A plugin
 // that allow-plugins disables is installed as a plain package, as Composer does.
 func (p *Project) rejectPlugins(locker *lock.Locker, devMode bool) error {
@@ -620,31 +615,4 @@ func pluginEnabled(allow any, name string) bool {
 		}
 	}
 	return name != "composer/package-versions-deprecated"
-}
-
-// scriptEvents are the script events each command dispatches.
-var scriptEvents = map[string][]string{
-	"install": {"pre-install-cmd", "post-install-cmd", "pre-autoload-dump", "post-autoload-dump",
-		"pre-package-install", "post-package-install", "pre-package-update", "post-package-update",
-		"pre-package-uninstall", "post-package-uninstall", "pre-operations-exec"},
-	"update": {"pre-update-cmd", "post-update-cmd", "pre-autoload-dump", "post-autoload-dump",
-		"pre-package-install", "post-package-install", "pre-package-update", "post-package-update",
-		"pre-package-uninstall", "post-package-uninstall", "pre-operations-exec"},
-	"dump-autoload": {"pre-autoload-dump", "post-autoload-dump"},
-	"reinstall": {"pre-install-cmd", "post-install-cmd", "pre-package-install", "post-package-install",
-		"pre-package-uninstall", "post-package-uninstall", "pre-operations-exec"},
-}
-
-func (p *Project) definedScripts(events []string) []string {
-	scripts, ok := phpjson.Path(p.Manifest, "scripts").(*phpjson.Array)
-	if !ok {
-		return nil
-	}
-	var defined []string
-	for _, event := range events {
-		if scripts.Isset(event) {
-			defined = append(defined, event)
-		}
-	}
-	return defined
 }

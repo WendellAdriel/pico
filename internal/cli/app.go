@@ -16,7 +16,9 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/WendellAdriel/pico/internal/project"
 	"github.com/WendellAdriel/pico/internal/release"
+	"github.com/WendellAdriel/pico/internal/script"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
@@ -59,6 +61,10 @@ type Context struct {
 	App     *App
 	Command *Command
 	Env     *Env
+	// project is the project a script command loaded, and loaded every project the command loaded, whose
+	// PHP hosts stop when it ends.
+	project *project.Project
+	loaded  []*project.Project
 }
 
 // App is Pico's command line application: Composer's commands and global options.
@@ -137,6 +143,7 @@ func New(version, date string) *App {
 	app.registry.byName["validate"].Run = runValidate
 	app.registry.byName["check-platform-reqs"].Run = runCheckPlatformReqs
 	app.registry.byName["show"].Run = runShow
+	app.registry.byName["run-script"].Run = runRunScript
 	return app
 }
 
@@ -258,7 +265,8 @@ func (a *App) Run(ctx context.Context, env *Env) int {
 		return a.finished(ctx, out, exit.Code)
 	}
 	// Ctrl-C in a prompt arrives as a key in raw mode, not as a signal, and ends Pico as SIGINT would.
-	if errors.Is(err, ui.ErrCanceled) {
+	// A signal ends it quietly, as PHP's default handler ends Composer.
+	if errors.Is(err, ui.ErrCanceled) || ctx.Err() != nil {
 		return a.finished(ctx, out, 130)
 	}
 	// Composer reports the error before the exception is rendered.
@@ -417,6 +425,17 @@ func (a *App) runComposer(ctx context.Context, input *Input, out *ui.IO, env *En
 	if err != nil || !proceed {
 		return 1, err
 	}
+	if err := a.addScriptCommands(input, out, env, command, found); err != nil {
+		return 1, err
+	}
+	// A script command exists only now, and reads the manifest like the built-in commands.
+	if !found {
+		if command, found = a.commandNameBeforeBinding(input); found && tracked == nil {
+			if tracked, err = syncManifest(ctx, env, command, found); err != nil {
+				return 1, err
+			}
+		}
+	}
 
 	started := time.Now()
 	code, err := a.doRun(ctx, input, out, env, running)
@@ -546,10 +565,10 @@ func (a *App) runCommand(ctx context.Context, command, helpTarget *Command, defa
 		Arguments: append(global, command.Definition.Arguments...),
 		Options:   command.Definition.withOptions(a.global.Options).Options,
 	}
-	if err := input.bind(definition); err != nil && command.Name != "help" {
+	if err := input.bind(definition); err != nil && command.Name != "help" && !command.ignoreValidation {
 		return 1, err
 	}
-	if err := input.validate(); err != nil {
+	if err := input.validate(); err != nil && !command.ignoreValidation {
 		return 1, err
 	}
 	if command.Run == nil {
@@ -559,10 +578,34 @@ func (a *App) runCommand(ctx context.Context, command, helpTarget *Command, defa
 	if helpTarget != nil {
 		c.Command = helpTarget
 	}
-	if err := command.Run(c); err != nil {
-		return 1, err
+	err := command.Run(c)
+	for _, p := range c.loaded {
+		_ = p.Close()
+	}
+	if err != nil {
+		return a.scriptFailure(out, env, err)
 	}
 	return 0, nil
+}
+
+// scriptFailure is how Composer's doRun ends on a script failure: a failed command's code without the
+// error shown again, and the code a PHP listener's exception carries.
+func (a *App) scriptFailure(out *ui.IO, env *Env, err error) (int, error) {
+	var failed *script.ExecutionError
+	if errors.As(err, &failed) {
+		if a.NoPlugins && isRoot() && !out.Interactive && !isDocker() && runtime.GOOS != "windows" {
+			if allowed, _ := env.Getenv("COMPOSER_ALLOW_SUPERUSER"); !phpTruthy(allowed) {
+				out.Notify(ui.Quiet, ui.Failure("<error>Plugins have been disabled automatically as you are running as root, this may be the cause of the script failure.</error>\n<error>See also https://getcomposer.org/root</error>",
+					"Plugins were off for this root run", "That may be why the script failed. See https://getcomposer.org/root."))
+			}
+		}
+		return failed.Code, &ExitError{Code: failed.Code}
+	}
+	var thrown *script.CallbackError
+	if errors.As(err, &thrown) {
+		return thrown.ExitCode(), &ExitError{Code: thrown.ExitCode(), Err: err}
+	}
+	return 1, err
 }
 
 func runList(c *Context) error {

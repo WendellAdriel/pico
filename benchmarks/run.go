@@ -24,7 +24,7 @@ type Tool struct {
 }
 
 // pico reports whether the tool is Pico, which keeps its packages in a store under the tool home and
-// runs no scripts or plugins yet.
+// runs no plugins yet.
 func (t Tool) pico() bool { return t.Name == "pico" }
 
 type Run struct {
@@ -97,9 +97,10 @@ func (s *Suite) Execute(ctx context.Context) ([]Result, error) {
 					NotRun: "workload scripts need an installed vendor directory; live runs use the no-scripts variant"})
 				continue
 			}
-			if s.Tool.pico() && variant.Name == "default" {
+			if s.Tool.pico() && variant.Name == "default" && s.hasPlugins(workload) {
+				// Scripts such as Symfony's auto-scripts run commands that the workload's plugins add.
 				results = append(results, Result{Workload: workload, Variant: variant.Name, Scenario: "all", Mode: s.Mode,
-					NotRun: "Pico cannot run scripts yet"})
+					NotRun: "the workload's scripts need its Composer plugins, which Pico cannot run yet"})
 				continue
 			}
 			scenarios := []scenario{s.coldInstall}
