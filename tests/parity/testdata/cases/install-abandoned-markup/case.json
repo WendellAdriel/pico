@@ -1,0 +1,19 @@
+{
+    "description": "An abandoned package's replacement prints as written, markup included.",
+    "fixture": "abandoned-markup",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update",
+            "--no-install"
+        ]
+    ],
+    "run": [
+        "install",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

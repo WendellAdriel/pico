@@ -73,21 +73,21 @@ func (s *show) writePackageInfo(pkg packages.Interface, versions []showVersion) 
 	}
 	fields := []infoField{
 		{"name", pkg.PrettyName(), false},
-		{"descrip.", deref(data.Description), data.Description == nil || *data.Description == ""},
-		{"keywords", strings.Join(phpStrings(data.Keywords), ", "), len(phpStrings(data.Keywords)) == 0},
+		{"descrip.", ui.Escape(deref(data.Description)), data.Description == nil || *data.Description == ""},
+		{"keywords", ui.Escape(strings.Join(phpStrings(data.Keywords), ", ")), len(phpStrings(data.Keywords)) == 0},
 		{"versions", versionList, false},
 	}
 	if installed && data.ReleaseDate != nil {
 		fields = append(fields, infoField{"released", data.ReleaseDate.Format("2006-01-02") + ", " + relativeTime(*data.ReleaseDate, time.Now()), false})
 	}
-	fields = append(fields, infoField{"type", data.PackageType(), false})
+	fields = append(fields, infoField{"type", ui.Escape(data.PackageType()), false})
 	for _, license := range phpStrings(data.License) {
-		fields = append(fields, infoField{"license", describeLicense(license), false})
+		fields = append(fields, infoField{"license", ui.Escape(describeLicense(license)), false})
 	}
 	fields = append(fields,
-		infoField{"homepage", deref(data.Homepage), data.Homepage == nil || *data.Homepage == ""},
-		infoField{"source", fmt.Sprintf("[%s] <comment>%s</comment> %s", deref(data.SourceType), deref(data.SourceURL), deref(data.SourceReference)), data.SourceType == nil},
-		infoField{"dist", fmt.Sprintf("[%s] <comment>%s</comment> %s", deref(data.DistType), deref(data.DistURL), deref(data.DistReference)), data.DistType == nil},
+		infoField{"homepage", ui.Escape(deref(data.Homepage)), data.Homepage == nil || *data.Homepage == ""},
+		infoField{"source", sourceLine(data.SourceType, data.SourceURL, data.SourceReference), data.SourceType == nil},
+		infoField{"dist", sourceLine(data.DistType, data.DistURL, data.DistReference), data.DistType == nil},
 	)
 	if installed {
 		path, ok, resolved := s.installPath(pkg)
@@ -100,14 +100,14 @@ func (s *show) writePackageInfo(pkg packages.Interface, versions []showVersion) 
 			fields = append(fields, infoField{"path", "", true})
 		}
 	}
-	fields = append(fields, infoField{"names", strings.Join(pkg.Names(true), ", "), false})
+	fields = append(fields, infoField{"names", ui.Escape(strings.Join(pkg.Names(true), ", ")), false})
 
 	var sections []infoSection
 	if data.Support != nil && data.Support.Len() > 0 {
 		support := infoSection{title: "support"}
 		for _, key := range data.Support.Keys() {
 			value, _ := data.Support.Get(key)
-			support.lines = append(support.lines, "<comment>"+key.String()+"</comment> : "+phpjson.ToString(value))
+			support.lines = append(support.lines, "<comment>"+ui.Escape(key.String())+"</comment> : "+ui.Escape(phpjson.ToString(value)))
 		}
 		sections = append(sections, support)
 	}
@@ -116,7 +116,7 @@ func (s *show) writePackageInfo(pkg packages.Interface, versions []showVersion) 
 		suggests := infoSection{title: "suggests"}
 		for _, key := range data.Suggests.Keys() {
 			reason, _ := data.Suggests.Get(key)
-			suggests.lines = append(suggests.lines, key.String()+" <comment>"+phpjson.ToString(reason)+"</comment>")
+			suggests.lines = append(suggests.lines, ui.Escape(key.String())+" <comment>"+ui.Escape(phpjson.ToString(reason))+"</comment>")
 		}
 		sections = append(sections, suggests)
 	}
@@ -129,7 +129,7 @@ func (s *show) writePackageInfo(pkg packages.Interface, versions []showVersion) 
 		suggestion := ""
 		replacement, replaced := data.ReplacementPackage()
 		if replaced {
-			suggestion = " The author suggests using the " + replacement + " package instead."
+			suggestion = " The author suggests using the " + ui.Escape(replacement) + " package instead."
 		}
 		notice := ui.Warning("<warning>Attention: This package is abandoned and no longer maintained."+suggestion+"</warning>",
 			ui.Escape(pkg.PrettyName()+" is abandoned"), "Its author no longer maintains it.")
@@ -230,12 +230,16 @@ func (s *show) versionList(pkg packages.Interface, versions []showVersion) (stri
 	if err != nil {
 		return "", err
 	}
+	formatted := make([]string, len(sorted))
+	for i, v := range sorted {
+		formatted[i] = ui.Escape(v)
+	}
 	for _, candidate := range installed {
 		if i := slices.Index(sorted, candidate.PrettyVersion()); i >= 0 {
-			sorted[i] = "<info>* " + candidate.PrettyVersion() + "</info>"
+			formatted[i] = "<info>* " + ui.Escape(candidate.PrettyVersion()) + "</info>"
 		}
 	}
-	return strings.Join(sorted, ", "), nil
+	return strings.Join(formatted, ", "), nil
 }
 
 // autoloadSection lists the autoload rules: the PSR prefixes and the classmap, and the include paths.
@@ -259,15 +263,15 @@ func autoloadSection(pkg packages.Interface) infoSection {
 				} else if phpjson.Truthy(path) {
 					text = phpjson.ToString(path)
 				}
-				section.lines = append(section.lines, psrPrefix(prefix)+" => "+text)
+				section.lines = append(section.lines, ui.Escape(psrPrefix(prefix)+" => "+text))
 			}
 		case "classmap":
 			list, _ := rules.(*phpjson.Array)
-			section.lines = append(section.lines, strings.Join(phpStrings(list), ", "))
+			section.lines = append(section.lines, ui.Escape(strings.Join(phpStrings(list), ", ")))
 		}
 	}
 	if include, ok := pkg.Data().IncludePaths.(*phpjson.Array); ok && include.Len() > 0 {
-		section.lines = append(section.lines, "<comment>include-path</comment>", strings.Join(phpStrings(include), ", "))
+		section.lines = append(section.lines, "<comment>include-path</comment>", ui.Escape(strings.Join(phpStrings(include), ", ")))
 	}
 	return section
 }
@@ -284,7 +288,7 @@ func psrPrefix(key phpjson.Key) string {
 func linkSection(pkg packages.Interface, linkType, title string) infoSection {
 	section := infoSection{title: title}
 	for _, link := range pkg.Links(linkType) {
-		section.lines = append(section.lines, link.Target+" <comment>"+link.PrettyConstraint+"</comment>")
+		section.lines = append(section.lines, ui.Escape(link.Target)+" <comment>"+ui.Escape(link.PrettyConstraint)+"</comment>")
 	}
 	return section
 }
@@ -434,6 +438,12 @@ func describeLicense(id string) string {
 		return fmt.Sprintf("%s (%s) (OSI approved) %s", spdx.Name, id, spdxURL(spdx))
 	}
 	return fmt.Sprintf("%s (%s) %s", spdx.Name, id, spdxURL(spdx))
+}
+
+// sourceLine is a source or dist line of show: the type, the URL highlighted and the reference, each
+// escaped.
+func sourceLine(kind, url, reference *string) string {
+	return ui.Escape("["+deref(kind)+"] ") + "<comment>" + ui.Escape(deref(url)) + "</comment> " + ui.Escape(deref(reference))
 }
 
 func spdxURL(license packages.SPDXLicense) string {

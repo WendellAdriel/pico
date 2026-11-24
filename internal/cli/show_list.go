@@ -204,7 +204,7 @@ func (s *show) printRows(rows []showRow, writeVersion, writeDescription bool, wi
 			} else if ui.MBStrWidth(description) > remaining {
 				description = ui.MBStrimWidth(description, remaining, "...")
 			}
-			line.WriteString(" " + description)
+			line.WriteString(" " + ui.Escape(description))
 		}
 		if row.hasPath {
 			if path, ok := row.path.(string); ok {

@@ -1,0 +1,18 @@
+{
+    "description": "Package metadata with console markup prints as written.",
+    "fixture": "abandoned-markup",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "run": [
+        "show",
+        "acme/old"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

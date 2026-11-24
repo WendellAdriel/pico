@@ -336,7 +336,7 @@ func (i *Installer) warnAbandoned() error {
 		replacement := "No replacement was suggested"
 		name, replaced := data.ReplacementPackage()
 		if replaced {
-			replacement = "Use " + name + " instead"
+			replacement = "Use " + ui.Escape(name) + " instead"
 		}
 		notice := ui.Warning(fmt.Sprintf("<warning>Package %s is abandoned, you should avoid using it. %s.</warning>", pkg.PrettyName(), replacement),
 			ui.Escape(pkg.PrettyName()+" is abandoned"), "Its author no longer maintains it.")

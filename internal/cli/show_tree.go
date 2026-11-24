@@ -207,9 +207,9 @@ func sortedRequires(pkg packages.Interface) []*packages.Link {
 func (s *show) displayPackageTree(tree *phpjson.Array) {
 	name, _ := tree.GetString("name")
 	ver, _ := tree.GetString("version")
-	line := "<info>" + phpjson.ToString(name) + "</info> " + phpjson.ToString(ver)
+	line := "<info>" + phpjson.ToString(name) + "</info> " + ui.Escape(phpjson.ToString(ver))
 	if description, _ := tree.GetString("description"); description != nil {
-		line += " " + strtok(phpjson.ToString(description))
+		line += " " + ui.Escape(strtok(phpjson.ToString(description)))
 	}
 	s.c.IO.Write(line)
 
@@ -220,7 +220,7 @@ func (s *show) displayPackageTree(tree *phpjson.Array) {
 			treeBar = "└"
 		}
 		requireName := phpjson.ToString(get(require, "name"))
-		s.writeTreeLine(treeBar + "──<fg=" + treeColors[1] + ">" + requireName + "</> " + phpjson.ToString(get(require, "version")))
+		s.writeTreeLine(treeBar + "──<fg=" + treeColors[1] + ">" + ui.Escape(requireName) + "</> " + ui.Escape(phpjson.ToString(get(require, "version"))))
 		treeBar = strings.ReplaceAll(treeBar, "└", " ")
 		s.displayTree(require, []string{phpjson.ToString(name), requireName}, treeBar, 2)
 	}
@@ -241,7 +241,7 @@ func (s *show) displayTree(pkg *phpjson.Array, inTree []string, previousTreeBar 
 			circular = "(circular dependency aborted here)"
 		}
 		color := treeColors[level%len(treeColors)]
-		s.writeTreeLine(strings.TrimRight(treeBar+"──<fg="+color+">"+requireName+"</> "+phpjson.ToString(get(require, "version"))+" "+circular, " \t\n\r\x00\x0B"))
+		s.writeTreeLine(strings.TrimRight(treeBar+"──<fg="+color+">"+ui.Escape(requireName)+"</> "+ui.Escape(phpjson.ToString(get(require, "version")))+" "+circular, " \t\n\r\x00\x0B"))
 		treeBar = strings.ReplaceAll(treeBar, "└", " ")
 		s.displayTree(require, append(slices.Clone(inTree), requireName), treeBar, level+1)
 	}

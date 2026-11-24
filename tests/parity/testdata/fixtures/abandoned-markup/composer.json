@@ -1,0 +1,43 @@
+{
+    "name": "acme/app",
+    "repositories": [
+        {
+            "packagist.org": false
+        },
+        {
+            "type": "package",
+            "package": [
+                {
+                    "name": "acme/old",
+                    "version": "1.0.0",
+                    "type": "metapackage",
+                    "abandoned": "<error>acme/new</error>",
+                    "description": "Old <error>thing</error>",
+                    "keywords": [
+                        "<info>key</info>",
+                        "plain"
+                    ],
+                    "homepage": "https://example.com/home",
+                    "support": {
+                        "issues": "https://example.com/<error>issues</error>"
+                    },
+                    "suggest": {
+                        "acme/extra": "For <info>extras</info>"
+                    },
+                    "require": {
+                        "acme/dep": ">=1.0 <2.0"
+                    }
+                },
+                {
+                    "name": "acme/dep",
+                    "version": "1.0.0",
+                    "type": "metapackage",
+                    "description": "Dep <warning>desc</warning>"
+                }
+            ]
+        }
+    ],
+    "require": {
+        "acme/old": "^1.0"
+    }
+}
