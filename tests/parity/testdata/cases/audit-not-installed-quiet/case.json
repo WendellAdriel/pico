@@ -1,0 +1,6 @@
+{
+    "description": "With -q, audit prints nothing when no packages are installed, and still exits 1.",
+    "fixture": "audit", "pico": true, "compare_output": true,
+    "run": ["audit", "-q"],
+    "expect": {"exit_code": 1}
+}

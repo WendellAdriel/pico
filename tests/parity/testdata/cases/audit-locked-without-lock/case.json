@@ -1,0 +1,15 @@
+{
+    "description": "--locked without a lock file fails.",
+    "fixture": "audit",
+    "pico": true,
+    "run": [
+        "audit",
+        "--locked"
+    ],
+    "expect": {
+        "exit_code": 1,
+        "oracle_output_contains": [
+            "Valid composer.json and composer.lock files are required"
+        ]
+    }
+}

@@ -1,0 +1,8 @@
+{
+    "description": "With dependency policies off, audit warns that it checks nothing.",
+    "fixture": "audit", "pico": true, "compare_output": true,
+    "setup": [["update"]],
+    "env": {"COMPOSER_POLICY": "0"},
+    "run": ["audit"],
+    "expect": {"exit_code": 0}
+}

@@ -1,0 +1,7 @@
+{
+    "description": "--direct audits only the packages the root requires.",
+    "fixture": "audit", "pico": true, "compare_output": true,
+    "setup": [["update"]],
+    "run": ["audit", "--direct", "--abandoned=ignore", "--format=json"],
+    "expect": {"exit_code": 1}
+}

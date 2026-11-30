@@ -1,0 +1,6 @@
+{
+    "description": "Without installed packages, audit asks for an install or --locked.",
+    "fixture": "audit", "pico": true, "compare_output": true,
+    "run": ["audit"],
+    "expect": {"exit_code": 1}
+}

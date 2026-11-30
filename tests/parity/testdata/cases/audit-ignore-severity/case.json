@@ -1,0 +1,7 @@
+{
+    "description": "--ignore-severity moves advisories of that severity to the ignored list, with the reason.",
+    "fixture": "audit", "pico": true, "compare_output": true,
+    "setup": [["update"]],
+    "run": ["audit", "--ignore-severity=high", "--ignore-severity=low", "--ignore-severity=medium", "--abandoned=fail"],
+    "expect": {"exit_code": 1}
+}

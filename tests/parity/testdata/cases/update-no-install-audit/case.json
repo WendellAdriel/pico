@@ -1,0 +1,23 @@
+{
+    "description": "update --no-install audits the locked packages in the requested format.",
+    "fixture": "audit",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "update",
+        "--no-install",
+        "--audit-format=plain"
+    ],
+    "expect": {
+        "exit_code": 0
+    },
+    "setup": [
+        [
+            "update",
+            "--no-audit"
+        ]
+    ],
+    "env": {
+        "COMPOSER_NO_AUDIT": "0"
+    }
+}

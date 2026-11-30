@@ -1,0 +1,7 @@
+{
+    "description": "The default table format lists each advisory, the abandoned packages and the filter list matches, and fails on advisories.",
+    "fixture": "audit", "pico": true, "compare_output": true,
+    "setup": [["update"]],
+    "run": ["audit"],
+    "expect": {"exit_code": 1}
+}

@@ -1,0 +1,7 @@
+{
+    "description": "The json format writes the advisories, abandoned packages, filter matches and cooldown as one document.",
+    "fixture": "audit", "pico": true, "compare_output": true,
+    "setup": [["update"]],
+    "run": ["audit", "--format=json"],
+    "expect": {"exit_code": 1}
+}

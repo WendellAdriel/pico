@@ -1,0 +1,7 @@
+{
+    "description": "The plain format writes each advisory field on a line of its own.",
+    "fixture": "audit", "pico": true, "compare_output": true,
+    "setup": [["update"]],
+    "run": ["audit", "--format=plain"],
+    "expect": {"exit_code": 1}
+}

@@ -1,0 +1,7 @@
+{
+    "description": "The summary format only counts the advisories and filter matches.",
+    "fixture": "audit", "pico": true, "compare_output": true,
+    "setup": [["update"]],
+    "run": ["audit", "--format=summary"],
+    "expect": {"exit_code": 1}
+}

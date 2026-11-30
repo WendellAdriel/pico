@@ -1,0 +1,20 @@
+{
+    "description": "An unknown format is refused.",
+    "fixture": "audit",
+    "pico": true,
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "run": [
+        "audit",
+        "--format=xml"
+    ],
+    "expect": {
+        "exit_code": 1,
+        "oracle_output_contains": [
+            "--format must be one of table, plain, json, summary."
+        ]
+    }
+}

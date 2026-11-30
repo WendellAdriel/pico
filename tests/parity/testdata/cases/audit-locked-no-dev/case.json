@@ -1,0 +1,7 @@
+{
+    "description": "--locked --no-dev audits the non-dev packages of the lock file.",
+    "fixture": "audit", "pico": true, "compare_output": true,
+    "setup": [["update", "--no-install"]],
+    "run": ["audit", "--locked", "--no-dev", "--format=plain"],
+    "expect": {"exit_code": 1}
+}
