@@ -86,7 +86,10 @@ func runRemove(c *Context) error {
 		if !io.Interactive {
 			return false, nil
 		}
-		return io.Confirm(c.Ctx, "Do you want to remove it from "+altType+" [<comment>yes</comment>]? ", true)
+		return io.Confirm(c.Ctx, ui.Question{
+			Composer: "Do you want to remove it from " + altType + " [<comment>yes</comment>]? ",
+			Title:    "Remove <pico-name>" + ui.Escape(name) + "</pico-name> from " + altType + "?",
+		}, true)
 	}
 	for _, name := range names {
 		if original, ok := required[linkType].get(name); ok {

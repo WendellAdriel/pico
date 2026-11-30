@@ -133,7 +133,7 @@ func TestProgramStatusWrites(t *testing.T) {
 		t.Fatal("status disabled on a terminal")
 	}
 	io.StartProgramStatus()
-	if ok, e := io.Confirm(context.Background(), "Continue?", false); e != nil || !ok {
+	if ok, e := io.Confirm(context.Background(), Question{Composer: "Continue?"}, false); e != nil || !ok {
 		t.Fatalf("Confirm: %v %v", ok, e)
 	}
 	io.WriteProgramStatus(StatusFromExitCode(1))

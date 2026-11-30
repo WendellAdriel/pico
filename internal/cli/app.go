@@ -530,7 +530,10 @@ func (a *App) doRun(ctx context.Context, input *Input, out *ui.IO, env *Env, run
 			out.Write(indentLines(ui.Box("Error", []string{fmt.Sprintf(`Command "%s" is not defined.`, name)}, a.width-2, out.ASCII), " "))
 		}
 		out.Write("")
-		run, confirmErr := out.Confirm(ctx, fmt.Sprintf(` <pico-accent>?</pico-accent> Run <pico-name>%s</pico-name> instead? <pico-muted>(y/N)</pico-muted> `, alternative), false)
+		run, confirmErr := out.Confirm(ctx, ui.Question{
+			Composer: fmt.Sprintf(` <pico-accent>?</pico-accent> Run <pico-name>%s</pico-name> instead? <pico-muted>(y/N)</pico-muted> `, ui.Escape(alternative)),
+			Title:    "Run <pico-name>" + ui.Escape(alternative) + "</pico-name> instead?",
+		}, false)
 		if confirmErr != nil {
 			return 1, confirmErr
 		}

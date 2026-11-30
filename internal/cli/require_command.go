@@ -192,7 +192,10 @@ func runRequire(c *Context) error {
 			if len(inconsistent) > 1 {
 				these = "these requirements"
 			}
-			move, err := io.Confirm(c.Ctx, "<info>Do you want to move "+these+"?</info> [<comment>no</comment>]? ", false)
+			move, err := io.Confirm(c.Ctx, ui.Question{
+				Composer: "<info>Do you want to move " + these + "?</info> [<comment>no</comment>]? ",
+				Title:    "Move " + these + " to " + requireKey + "?",
+			}, false)
 			if err != nil {
 				return err
 			}
@@ -201,7 +204,11 @@ func runRequire(c *Context) error {
 				if dev {
 					opposite = "without"
 				}
-				rerun, err := io.Confirm(c.Ctx, "<info>Do you want to re-run the command "+opposite+" --dev?</info> [<comment>yes</comment>]? ", true)
+				rerun, err := io.Confirm(c.Ctx, ui.Question{
+					Composer: "<info>Do you want to re-run the command " + opposite + " --dev?</info> [<comment>yes</comment>]? ",
+					Title:    "Run it again " + opposite + " --dev?",
+					Body:     "That keeps " + these + " in " + removeKey + ".",
+				}, true)
 				if err != nil || !rerun {
 					return err
 				}
@@ -365,7 +372,11 @@ func (r *requireRun) updateRequirementsAfterResolution(p *project.Project, json 
 			io.Notify(ui.Normal, ui.Warning("<warning>Version "+constraint+" looks like it may be a feature branch which is unlikely to keep working in the long run and may be in an unstable state</warning>",
 				ui.Escape(constraint+" looks like a feature branch"), "Feature branches change and disappear, so this constraint may stop working."))
 			if io.Interactive {
-				sure, err := io.Confirm(r.c.Ctx, "Are you sure you want to use this constraint (<comment>y</comment>) or would you rather abort (<comment>n</comment>) the whole operation [<comment>y,n</comment>]? ", true)
+				sure, err := io.Confirm(r.c.Ctx, ui.Question{
+					Composer: "Are you sure you want to use this constraint (<comment>y</comment>) or would you rather abort (<comment>n</comment>) the whole operation [<comment>y,n</comment>]? ",
+					Title:    "Use <pico-name>" + ui.Escape(constraint) + "</pico-name> for <pico-name>" + ui.Escape(name) + "</pico-name>?",
+					Choices:  []ui.Choice{{Key: "y", Label: "Yes, use it"}, {Key: "n", Label: "No, stop here", Note: "changes nothing"}},
+				}, true)
 				if err != nil {
 					return 0, err
 				}
@@ -487,7 +498,11 @@ func (r *requireRun) confirmDevKeywords(discovery *packageDiscovery, requirement
 	io.Notify(ui.Normal, ui.Warning("<warning>The package"+plural+" you required "+plural2+" recommended to be placed in require-dev (because "+plural3+
 		` tagged as "`+strings.Join(tags, `", "`)+`") but you did not use --dev.</warning>`,
 		"This looks like a dev tool", ui.Escape(`Its tags ("`+strings.Join(tags, `", "`)+`") suggest it belongs in require-dev.`)))
-	return io.Confirm(r.c.Ctx, "<info>Do you want to re-run the command with --dev?</> [<comment>yes</>]? ", true)
+	return io.Confirm(r.c.Ctx, ui.Question{
+		Composer: "<info>Do you want to re-run the command with --dev?</> [<comment>yes</>]? ",
+		Title:    "Run it again with --dev?",
+		Choices:  []ui.Choice{{Key: "y", Label: "Yes", Note: "puts it in require-dev"}, {Key: "n", Label: "No", Note: "keeps it in require"}},
+	}, true)
 }
 
 // mostCurrentVersion is PackageSorter::getMostCurrentVersion: the default branch, or the highest version.
@@ -681,7 +696,11 @@ func (d *packageDiscovery) findBestVersionAndName(name, preferredStability strin
 	if len(providers) > 0 {
 		constraint := "*"
 		if io.Interactive {
-			answer, err := io.Ask(d.c.Ctx, `Package "<info>`+name+`</info>" does not exist but is provided by `+strconv.Itoa(len(providers))+` packages. Which version constraint would you like to use? [<info>*</info>] `, "*")
+			answer, err := io.Ask(d.c.Ctx, ui.Question{
+				Composer: `Package "<info>` + name + `</info>" does not exist but is provided by ` + strconv.Itoa(len(providers)) + ` packages. Which version constraint would you like to use? [<info>*</info>] `,
+				Title:    "Which constraint for <pico-name>" + ui.Escape(name) + "</pico-name>?",
+				Body:     "No package has this name, but " + strconv.Itoa(len(providers)) + " packages provide it.",
+			}, "*")
 			if err != nil {
 				return "", "", err
 			}

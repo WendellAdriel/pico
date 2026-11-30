@@ -48,10 +48,11 @@ func (t *testIO) answer() string {
 	return a
 }
 
-func (t *testIO) Ask(context.Context, string, string) (string, error) { return t.answer(), nil }
-func (t *testIO) AskSecret(context.Context, string) (string, error)   { return t.answer(), nil }
-func (t *testIO) Confirm(context.Context, string, bool) (bool, error) { return true, nil }
-func (t *testIO) output() string                                      { return strings.Join(t.messages, "\n") }
+func (t *testIO) Ask(context.Context, ui.Question, string) (string, error)    { return t.answer(), nil }
+func (t *testIO) Choose(context.Context, ui.Question, string) (string, error) { return t.answer(), nil }
+func (t *testIO) AskSecret(context.Context, ui.Question) (string, error)      { return t.answer(), nil }
+func (t *testIO) Confirm(context.Context, ui.Question, bool) (bool, error)    { return true, nil }
+func (t *testIO) output() string                                              { return strings.Join(t.messages, "\n") }
 
 func testConfig(t *testing.T, settings map[string]any) *composerconfig.Config {
 	t.Helper()

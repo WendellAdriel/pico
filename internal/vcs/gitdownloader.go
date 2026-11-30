@@ -538,11 +538,20 @@ func (d *GitDownloader) askAboutChanges(ctx context.Context, pkg SourcePackage, 
 	}
 	ui.Report(d.env.IO, ui.Normal, ui.Warning(composer, ui.Escape(pkg.PrettyName+" has local changes"), body...))
 	operation, choices := "uninstall", "y,n,v,d,"
+	options := []ui.Choice{
+		{Key: "y", Label: "Discard them", Note: "and go on with the " + operation},
+		{Key: "n", Label: "Stop", Note: "and clean up by hand"},
+		{Key: "v", Label: "List the changed files"},
+		{Key: "d", Label: "Show the diff"},
+	}
 	if update {
 		operation, choices = "update", "y,n,v,d,s,"
+		options[0].Note = "and go on with the update"
+		options = append(options, ui.Choice{Key: "s", Label: "Stash them", Note: "and reapply them after the update"})
 	}
 	for {
-		answer, err := d.env.IO.Ask(ctx, "    <info>Discard changes ["+choices+"?]?</info> ", "?")
+		answer, err := d.env.IO.Choose(ctx, ui.Question{Composer: "    <info>Discard changes [" + choices + "?]?</info> ",
+			Title: "Discard the changes in <pico-name>" + ui.Escape(pkg.PrettyName) + "</pico-name>?", Choices: options, Initial: "n"}, "?")
 		if err != nil {
 			return err
 		}

@@ -187,11 +187,17 @@ func (o *quietIO) WriteErrorAt(v ui.Verbosity, message string) {
 	o.messages = append(o.messages, symfonyStyles.ReplaceAllString(message, "")+"\n")
 }
 
-func (o *quietIO) Ask(_ context.Context, _, fallback string) (string, error) { return fallback, nil }
+func (o *quietIO) Ask(_ context.Context, _ ui.Question, fallback string) (string, error) {
+	return fallback, nil
+}
 
-func (o *quietIO) AskSecret(context.Context, string) (string, error) { return "", nil }
+func (o *quietIO) Choose(_ context.Context, _ ui.Question, fallback string) (string, error) {
+	return fallback, nil
+}
 
-func (o *quietIO) Confirm(_ context.Context, _ string, fallback bool) (bool, error) {
+func (o *quietIO) AskSecret(context.Context, ui.Question) (string, error) { return "", nil }
+
+func (o *quietIO) Confirm(_ context.Context, _ ui.Question, fallback bool) (bool, error) {
 	return fallback, nil
 }
 

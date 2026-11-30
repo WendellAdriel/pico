@@ -53,14 +53,25 @@ func runScenario(scenario string) int {
 	}()
 	switch scenario {
 	case "confirm":
-		ok, err := o.Confirm(ctx, "Continue? ", false)
+		ok, err := o.Confirm(ctx, Question{Composer: "Continue? "}, false)
 		fmt.Printf("answer=%v err=%v\n", ok, err)
 	case "secret":
-		answer, err := o.AskSecret(ctx, "Token: ")
+		answer, err := o.AskSecret(ctx, Question{Composer: "Token: "})
 		fmt.Printf("length=%d err=%v\n", len(answer), err)
 	case "cancel":
-		_, err := o.Ask(ctx, "Name: ", "")
+		_, err := o.Ask(ctx, Question{Composer: "Name: "}, "")
 		fmt.Printf("canceled=%v\n", errors.Is(err, ErrCanceled))
+	case "select":
+		answer, err := o.Choose(ctx, Question{Composer: "Trust? [y,n,d,?] ", Title: "Trust acme/plugin?", Initial: "d", Choices: []Choice{
+			{Key: "y", Label: "Yes, allow it"}, {Key: "n", Label: "No, block it"}, {Key: "d", Label: "Not this time"},
+		}}, "?")
+		fmt.Printf("answer=%s err=%v\n", answer, err)
+	case "input":
+		answer, err := o.Ask(ctx, Question{Composer: "Constraint? ", Title: "Which constraint?"}, "*")
+		fmt.Printf("answer=%s err=%v\n", answer, err)
+	case "input-secret":
+		answer, err := o.AskSecret(ctx, Question{Composer: "Token: ", Title: "GitHub token"})
+		fmt.Printf("length=%d err=%v\n", len(answer), err)
 	case "progress":
 		p := o.StartProgress(ctx, "Downloading", 100)
 		for range 100 {
@@ -205,6 +216,50 @@ func TestPTYCtrlCCancelsAPrompt(t *testing.T) {
 	term.send("half\x03")
 	term.waitFor("canceled=true")
 	term.waitFor("restored=true")
+}
+
+func TestPTYSelectMovesWithArrowsAndKeys(t *testing.T) {
+	arrows := startScenario(t, "select", 80)
+	arrows.waitFor("enter choose")
+	arrows.send("\x1b[B\r")
+	arrows.waitFor("answer=y err=<nil>")
+	arrows.waitFor("restored=true")
+	if text := ansi.Strip(arrows.text()); !strings.Contains(text, "✓ Trust acme/plugin?  Yes, allow it") {
+		t.Errorf("the answered select should collapse to one line: %q", text)
+	}
+
+	key := startScenario(t, "select", 80)
+	key.waitFor("enter choose")
+	key.send("n")
+	key.waitFor("answer=n err=<nil>")
+	key.waitFor("restored=true")
+}
+
+func TestPTYInputTakesTextOrTheDefault(t *testing.T) {
+	typed := startScenario(t, "input", 80)
+	typed.waitFor("Which constraint?")
+	typed.send("^2.0\r")
+	typed.waitFor("answer=^2.0 err=<nil>")
+	typed.waitFor("restored=true")
+
+	empty := startScenario(t, "input", 80)
+	empty.waitFor("Which constraint?")
+	empty.send("\r")
+	empty.waitFor("answer=* err=<nil>")
+	if text := ansi.Strip(empty.text()); !strings.Contains(text, "✓ Which constraint?  *") {
+		t.Errorf("the answered input should show the default: %q", text)
+	}
+}
+
+func TestPTYPicoSecretIsNeverEchoed(t *testing.T) {
+	term := startScenario(t, "input-secret", 80)
+	term.waitFor("GitHub token")
+	term.send("s3cret\r")
+	term.waitFor("length=6 err=<nil>")
+	term.waitFor("restored=true")
+	if text := term.text(); strings.Contains(text, "s3cret") || !strings.Contains(ansi.Strip(text), "hidden") {
+		t.Fatalf("the secret reached the terminal: %q", text)
+	}
 }
 
 func TestPTYProgressFollowsTheTerminalWidth(t *testing.T) {

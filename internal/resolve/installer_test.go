@@ -431,11 +431,15 @@ func (f *fixtureIO) WriteErrorAt(v ui.Verbosity, message string) {
 
 func (f *fixtureIO) Interactive() bool { return false }
 
-func (f *fixtureIO) Ask(context.Context, string, string) (string, error) { return "", nil }
+func (f *fixtureIO) Ask(context.Context, ui.Question, string) (string, error) { return "", nil }
 
-func (f *fixtureIO) AskSecret(context.Context, string) (string, error) { return "", nil }
+func (f *fixtureIO) Choose(_ context.Context, _ ui.Question, fallback string) (string, error) {
+	return fallback, nil
+}
 
-func (f *fixtureIO) Confirm(_ context.Context, _ string, fallback bool) (bool, error) {
+func (f *fixtureIO) AskSecret(context.Context, ui.Question) (string, error) { return "", nil }
+
+func (f *fixtureIO) Confirm(_ context.Context, _ ui.Question, fallback bool) (bool, error) {
 	return fallback, nil
 }
 

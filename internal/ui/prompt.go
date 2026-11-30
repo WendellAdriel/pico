@@ -19,12 +19,23 @@ var ErrCanceled = errors.New("canceled")
 var yes = lazyregexp.New(`(?i)^y`)
 
 // Confirm asks a yes/no question. Without interaction it returns the default, as Composer does.
-func (o *IO) Confirm(ctx context.Context, question string, fallback bool) (bool, error) {
+func (o *IO) Confirm(ctx context.Context, q Question, fallback bool) (bool, error) {
 	if !o.Interactive {
 		return fallback, nil
 	}
-	defer o.blockedOn(question, KindPermission)()
-	answer, err := o.prompt(ctx, question, false)
+	defer o.blockedOn(q.Composer, KindPermission)()
+	if o.picoPrompt(q) {
+		if q.Choices == nil {
+			q.Choices = []Choice{{Key: "y", Label: "Yes"}, {Key: "n", Label: "No"}}
+		}
+		initial := q.Choices[len(q.Choices)-1].Key
+		if fallback {
+			initial = q.Choices[0].Key
+		}
+		answer, err := o.choose(ctx, q, initial)
+		return answer == q.Choices[0].Key, err
+	}
+	answer, err := o.prompt(ctx, q, false)
 	if err != nil {
 		return false, err
 	}
@@ -40,13 +51,39 @@ func confirmed(answer string, fallback bool) bool {
 	return answer == "" || yes.MatchString(answer)
 }
 
-// Ask asks for a line of text. An empty answer, or no interaction, gives the default.
-func (o *IO) Ask(ctx context.Context, question, fallback string) (string, error) {
+// Choose asks for one of the choices' keys. Composer's text takes any answer, which the caller validates
+// as Composer does. Without interaction it returns the default.
+func (o *IO) Choose(ctx context.Context, q Question, fallback string) (string, error) {
 	if !o.Interactive {
 		return fallback, nil
 	}
-	defer o.blockedOn(question, KindQuestion)()
-	answer, err := o.prompt(ctx, question, false)
+	defer o.blockedOn(q.Composer, KindQuestion)()
+	if o.picoPrompt(q) {
+		return o.choose(ctx, q, fallback)
+	}
+	answer, err := o.prompt(ctx, q, false)
+	if err != nil {
+		return "", err
+	}
+	if answer = strings.TrimSpace(answer); answer == "" {
+		return fallback, nil
+	}
+	return answer, nil
+}
+
+// Ask asks for a line of text. An empty answer, or no interaction, gives the default.
+func (o *IO) Ask(ctx context.Context, q Question, fallback string) (string, error) {
+	if !o.Interactive {
+		return fallback, nil
+	}
+	defer o.blockedOn(q.Composer, KindQuestion)()
+	var answer string
+	var err error
+	if o.picoPrompt(q) {
+		answer, err = o.input(ctx, q, fallback, false)
+	} else {
+		answer, err = o.prompt(ctx, q, false)
+	}
 	if err != nil {
 		return "", err
 	}
@@ -57,23 +94,73 @@ func (o *IO) Ask(ctx context.Context, question, fallback string) (string, error)
 }
 
 // AskSecret asks for text without echoing it. Without interaction it returns an empty string.
-func (o *IO) AskSecret(ctx context.Context, question string) (string, error) {
+func (o *IO) AskSecret(ctx context.Context, q Question) (string, error) {
 	if !o.Interactive {
 		return "", nil
 	}
-	defer o.blockedOn(question, KindAuth)()
-	return o.prompt(ctx, question, true)
+	defer o.blockedOn(q.Composer, KindAuth)()
+	if o.picoPrompt(q) {
+		return o.input(ctx, q, "", true)
+	}
+	return o.prompt(ctx, q, true)
 }
 
-func (o *IO) prompt(ctx context.Context, question string, secret bool) (string, error) {
-	// Warnings waiting for the view's next line belong before the question they lead to.
+func (o *IO) choose(ctx context.Context, q Question, fallback string) (string, error) {
+	final, err := o.runPrompt(ctx, newSelectModel(o, q, fallback))
+	if err != nil {
+		return "", err
+	}
+	m := final.(selectModel)
+	if m.canceled {
+		return "", ErrCanceled
+	}
+	return q.Choices[m.cursor].Key, nil
+}
+
+func (o *IO) input(ctx context.Context, q Question, fallback string, secret bool) (string, error) {
+	final, err := o.runPrompt(ctx, newInputModel(o, q, fallback, secret))
+	if err != nil {
+		return "", err
+	}
+	m := final.(inputModel)
+	if m.canceled {
+		return "", ErrCanceled
+	}
+	return m.input.Value(), nil
+}
+
+// prompt asks in Composer's text, after its lead line.
+func (o *IO) prompt(ctx context.Context, q Question, secret bool) (string, error) {
+	if q.Lead != "" {
+		o.flushView()
+		o.WriteError(q.Lead)
+	}
+	if !o.Terminal {
+		o.flushView()
+		return o.promptLine(q.Composer)
+	}
+	final, err := o.runPrompt(ctx, newPromptModel(Format(q.Composer, o.ErrDecorated), secret))
+	if err != nil {
+		return "", err
+	}
+	result := final.(promptModel)
+	if result.canceled {
+		return "", ErrCanceled
+	}
+	return result.input.Value(), nil
+}
+
+// flushView draws the warnings waiting for the view's next line, which belong before the question they
+// lead to.
+func (o *IO) flushView() {
 	if view, ok := o.View.(interface{ Flush() }); ok {
 		view.Flush()
 	}
-	if !o.Terminal {
-		return o.promptLine(question)
-	}
-	model := newPromptModel(Format(question, o.ErrDecorated), secret)
+}
+
+// runPrompt runs an inline prompt on stderr. It never takes the whole screen.
+func (o *IO) runPrompt(ctx context.Context, model tea.Model) (tea.Model, error) {
+	o.flushView()
 	program := tea.NewProgram(model,
 		tea.WithContext(ctx),
 		tea.WithInput(o.In),
@@ -83,15 +170,11 @@ func (o *IO) prompt(ctx context.Context, question string, secret bool) (string, 
 	final, err := program.Run()
 	if err != nil {
 		if errors.Is(err, tea.ErrInterrupted) || errors.Is(err, context.Canceled) {
-			return "", ErrCanceled
+			return nil, ErrCanceled
 		}
-		return "", err
+		return nil, err
 	}
-	result := final.(promptModel)
-	if result.canceled {
-		return "", ErrCanceled
-	}
-	return result.input.Value(), nil
+	return final, nil
 }
 
 // ErrAborted means input ended before an answer, as Symfony's "Aborted." error does.

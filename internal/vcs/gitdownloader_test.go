@@ -26,8 +26,11 @@ func (s *scriptedIO) Interactive() bool { return s.interactive }
 
 func (s *scriptedIO) WriteErrorAt(_ ui.Verbosity, message string) { s.out.WriteString(message + "\n") }
 
-func (s *scriptedIO) Ask(_ context.Context, question, fallback string) (string, error) {
-	s.out.WriteString(question + "\n")
+func (s *scriptedIO) Ask(_ context.Context, q ui.Question, fallback string) (string, error) {
+	if q.Lead != "" {
+		s.out.WriteString(q.Lead + "\n")
+	}
+	s.out.WriteString(q.Composer + "\n")
 	if len(s.answers) == 0 {
 		return fallback, nil
 	}
@@ -36,9 +39,13 @@ func (s *scriptedIO) Ask(_ context.Context, question, fallback string) (string, 
 	return answer, nil
 }
 
-func (s *scriptedIO) AskSecret(context.Context, string) (string, error) { return "", nil }
+func (s *scriptedIO) Choose(ctx context.Context, q ui.Question, fallback string) (string, error) {
+	return s.Ask(ctx, q, fallback)
+}
 
-func (s *scriptedIO) Confirm(_ context.Context, _ string, fallback bool) (bool, error) {
+func (s *scriptedIO) AskSecret(context.Context, ui.Question) (string, error) { return "", nil }
+
+func (s *scriptedIO) Confirm(_ context.Context, _ ui.Question, fallback bool) (bool, error) {
 	return fallback, nil
 }
 

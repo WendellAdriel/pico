@@ -88,8 +88,11 @@ func (a *App) useParentProject(ctx context.Context, input *Input, out *ui.IO, en
 			return "", nil
 		}
 		if useParent != true {
-			question := " <pico-accent>?</pico-accent> No composer.json here. Use the one in <pico-name>" + ui.Escape(dir) + "</pico-name>? <pico-muted>(Y/n)</pico-muted> "
-			use, err := out.Confirm(ctx, question, true)
+			use, err := out.Confirm(ctx, ui.Question{
+				Composer: " <pico-accent>?</pico-accent> No project here. Use the one in <pico-name>" + ui.Escape(dir) + "</pico-name>? <pico-muted>(Y/n)</pico-muted> ",
+				Title:    "Use the project in <pico-name>" + ui.Escape(dir) + "</pico-name>?",
+				Body:     "There's no pico.yaml or composer.json in this directory.",
+			}, true)
 			if err != nil || !use {
 				return "", err
 			}
@@ -200,7 +203,7 @@ func (a *App) rootChecks(ctx context.Context, input *Input, out *ui.IO, env *Env
 			proceed := false
 			if out.Interactive {
 				var err error
-				if proceed, err = out.Confirm(ctx, rootQuestion, true); err != nil {
+				if proceed, err = out.Confirm(ctx, ui.Question{Composer: rootQuestion, Title: "Continue as root?"}, true); err != nil {
 					return false, err
 				}
 			}
@@ -226,7 +229,7 @@ func (a *App) rootChecks(ctx context.Context, input *Input, out *ui.IO, env *Env
 	if !out.Interactive {
 		return true, nil
 	}
-	return out.Confirm(ctx, rootQuestion, true)
+	return out.Confirm(ctx, ui.Question{Composer: rootQuestion, Title: "Continue as root?"}, true)
 }
 
 // mayNeedPlugins is doRunComposer's $mayNeedPluginCommand: the command may be one a plugin or a script adds.

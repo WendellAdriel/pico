@@ -293,13 +293,13 @@ func (g *Git) RunCommands(ctx context.Context, commands [][]string, rawURL, cwd 
 			if hasParts && authParts != "" {
 				defaultUsername, _, _ = strings.Cut(authParts, ":")
 			}
-			g.env.IO.WriteErrorAt(ui.Normal, "    Authentication required (<info>"+host+"</info>):")
 			ui.Report(g.env.IO, ui.Verbose, ui.Warning("<warning>"+strings.TrimSpace(errorMsg)+"</warning>", "Git asked for credentials", ui.Escape(strings.TrimSpace(errorMsg))))
-			user, err := g.env.IO.Ask(ctx, "      Username: ", defaultUsername)
+			user, err := g.env.IO.Ask(ctx, ui.Question{Lead: "    Authentication required (<info>" + host + "</info>):", Composer: "      Username: ",
+				Title: "Git username for <pico-name>" + ui.Escape(host) + "</pico-name>", Body: "The repository needs a login."}, defaultUsername)
 			if err != nil {
 				return "", err
 			}
-			pass, err := g.env.IO.AskSecret(ctx, "      Password: ")
+			pass, err := g.env.IO.AskSecret(ctx, ui.Question{Composer: "      Password: ", Title: "Git password for <pico-name>" + ui.Escape(host) + "</pico-name>"})
 			if err != nil {
 				return "", err
 			}

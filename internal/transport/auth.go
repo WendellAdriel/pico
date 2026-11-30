@@ -23,9 +23,10 @@ import (
 type IO interface {
 	Interactive() bool
 	WriteErrorAt(v ui.Verbosity, message string)
-	Ask(ctx context.Context, question, fallback string) (string, error)
-	AskSecret(ctx context.Context, question string) (string, error)
-	Confirm(ctx context.Context, question string, fallback bool) (bool, error)
+	Ask(ctx context.Context, q ui.Question, fallback string) (string, error)
+	Choose(ctx context.Context, q ui.Question, fallback string) (string, error)
+	AskSecret(ctx context.Context, q ui.Question) (string, error)
+	Confirm(ctx context.Context, q ui.Question, fallback bool) (bool, error)
 }
 
 // TerminalIO adapts ui.IO to IO.
@@ -412,12 +413,12 @@ func (a *Auth) PromptIfNeeded(ctx context.Context, f Failure) (Retry, error) {
 		}
 		return Retry{}, &TransportError{Message: fmt.Sprintf("Invalid credentials (HTTP %d) for '%s', aborting.", f.StatusCode, Sanitize(f.URL)), StatusCode: f.StatusCode}
 	}
-	a.writeError(ui.Normal, "    Authentication required (<info>"+origin+"</info>):")
-	username, err := a.io.Ask(ctx, "      Username: ", "")
+	username, err := a.io.Ask(ctx, ui.Question{Lead: "    Authentication required (<info>" + origin + "</info>):", Composer: "      Username: ",
+		Title: "Username for <pico-name>" + ui.Escape(origin) + "</pico-name>", Body: "This repository needs a login."}, "")
 	if err != nil {
 		return Retry{}, err
 	}
-	pass, err := a.io.AskSecret(ctx, "      Password: ")
+	pass, err := a.io.AskSecret(ctx, ui.Question{Composer: "      Password: ", Title: "Password for <pico-name>" + ui.Escape(origin) + "</pico-name>"})
 	if err != nil {
 		return Retry{}, err
 	}
@@ -438,7 +439,8 @@ func (a *Auth) promptGitHub(ctx context.Context, f Failure) (Retry, error) {
 		if !a.interactive() {
 			return Retry{}, &TransportError{Message: "Could not authenticate against " + origin, StatusCode: 403}
 		}
-		if _, err := a.io.Ask(ctx, "After authorizing your token, confirm that you would like to retry the request", ""); err != nil {
+		if _, err := a.io.Ask(ctx, ui.Question{Composer: "After authorizing your token, confirm that you would like to retry the request",
+			Title: "Authorize the token, then press Enter to retry"}, ""); err != nil {
 			return Retry{}, err
 		}
 		return Retry{Retry: true, StoreAuth: false}, nil
@@ -623,7 +625,9 @@ func (a *Auth) StoreAuth(ctx context.Context, origin string, storeAuth any) erro
 	store := storeAuth == true
 	if storeAuth == "prompt" && a.io != nil {
 		for {
-			answer, err := a.io.Ask(ctx, "Do you want to store credentials for "+origin+" in "+source.Name()+" ? [Yn] ", "y")
+			answer, err := a.io.Choose(ctx, ui.Question{Composer: "Do you want to store credentials for " + origin + " in " + source.Name() + " ? [Yn] ",
+				Title: "Save the credentials for <pico-name>" + ui.Escape(origin) + "</pico-name>?", Body: "Pico writes them to " + ui.Escape(source.Name()) + ".",
+				Choices: []ui.Choice{{Key: "y", Label: "Yes, save them"}, {Key: "n", Label: "No, use them for this run"}}}, "y")
 			if err != nil {
 				return err
 			}

@@ -32,11 +32,12 @@ func (r *recorder) text() string { return strings.Join(r.lines, "\n") }
 type testIO struct{ *recorder }
 
 func (testIO) Interactive() bool { return false }
-func (testIO) Ask(context.Context, string, string) (string, error) {
+func (testIO) Ask(context.Context, ui.Question, string) (string, error) {
 	return "", nil
 }
-func (testIO) AskSecret(context.Context, string) (string, error) { return "", nil }
-func (testIO) Confirm(context.Context, string, bool) (bool, error) {
+func (testIO) Choose(context.Context, ui.Question, string) (string, error) { return "", nil }
+func (testIO) AskSecret(context.Context, ui.Question) (string, error)      { return "", nil }
+func (testIO) Confirm(context.Context, ui.Question, bool) (bool, error) {
 	return false, nil
 }
 

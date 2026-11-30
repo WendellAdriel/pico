@@ -233,10 +233,10 @@ func TestPTYParentProjectPromptChangesDirectory(t *testing.T) {
 		want   string
 	}{
 		{"\r", 0, "acme/app"},
-		{"n\r", 1, "composer.json not found"},
+		{"n", 1, "composer.json not found"},
 	} {
 		s := startPicoIn(t, sub, env, 80, "config", "name")
-		s.waitFor("(Y/n)")
+		s.waitFor("enter choose")
 		if _, err := s.ptmx.WriteString(c.answer); err != nil {
 			t.Fatal(err)
 		}

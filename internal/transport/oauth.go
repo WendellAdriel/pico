@@ -27,7 +27,9 @@ func (a *Auth) askLocalStore(ctx context.Context) (bool, error) {
 	if a.config.LocalAuthSource == nil {
 		return false, nil
 	}
-	return a.io.Confirm(ctx, "A local auth config source was found, do you want to store the token there?", true)
+	return a.io.Confirm(ctx, ui.Question{Composer: "A local auth config source was found, do you want to store the token there?",
+		Title: "Save the token in the project's auth.json?", Body: "No saves it in the global auth.json.",
+		Choices: []ui.Choice{{Key: "y", Label: "Yes, in the project"}, {Key: "n", Label: "No, globally"}}}, true)
 }
 
 func (a *Auth) writeLines(lines ...string) {
@@ -101,7 +103,7 @@ func (a *Auth) githubInteractive(ctx context.Context, origin, message string) (b
 	if err != nil {
 		return false, err
 	}
-	token, err := a.io.AskSecret(ctx, "Token (hidden): ")
+	token, err := a.io.AskSecret(ctx, ui.Question{Composer: "Token (hidden): ", Title: "GitHub token for <pico-name>" + ui.Escape(origin) + "</pico-name>"})
 	if err != nil {
 		return false, err
 	}
@@ -158,11 +160,11 @@ func (a *Auth) gitlabInteractive(ctx context.Context, scheme, origin, message st
 		return false, err
 	}
 	for range 5 {
-		username, err := a.io.Ask(ctx, "Username: ", "")
+		username, err := a.io.Ask(ctx, ui.Question{Composer: "Username: ", Title: "GitLab username for <pico-name>" + ui.Escape(origin) + "</pico-name>"}, "")
 		if err != nil {
 			return false, err
 		}
-		pass, err := a.io.AskSecret(ctx, "Password: ")
+		pass, err := a.io.AskSecret(ctx, ui.Question{Composer: "Password: ", Title: "GitLab password"})
 		if err != nil {
 			return false, err
 		}
@@ -273,7 +275,7 @@ func (a *Auth) bitbucketInteractive(ctx context.Context, origin, message string)
 		return false, err
 	}
 	manual := "pico config --global --auth bitbucket-oauth.bitbucket.org <consumer-key> <consumer-secret>"
-	key, err := a.io.AskSecret(ctx, "Consumer Key (hidden): ")
+	key, err := a.io.AskSecret(ctx, ui.Question{Composer: "Consumer Key (hidden): ", Title: "Bitbucket consumer key"})
 	if err != nil {
 		return false, err
 	}
@@ -281,7 +283,7 @@ func (a *Auth) bitbucketInteractive(ctx context.Context, origin, message string)
 		a.notify(ui.Normal, manualNotice(ui.Warning("<warning>No consumer key given, aborting.</warning>", "No consumer key saved", "The prompt got an empty answer."), manual))
 		return false, nil
 	}
-	secret, err := a.io.AskSecret(ctx, "Consumer Secret (hidden): ")
+	secret, err := a.io.AskSecret(ctx, ui.Question{Composer: "Consumer Secret (hidden): ", Title: "Bitbucket consumer secret"})
 	if err != nil {
 		return false, err
 	}
@@ -390,11 +392,11 @@ func (a *Auth) ForgejoInteractive(ctx context.Context, origin, message string) (
 	if err != nil {
 		return false, err
 	}
-	username, err := a.io.Ask(ctx, "Username: ", "")
+	username, err := a.io.Ask(ctx, ui.Question{Composer: "Username: ", Title: "Forgejo username for <pico-name>" + ui.Escape(origin) + "</pico-name>"}, "")
 	if err != nil {
 		return false, err
 	}
-	token, err := a.io.AskSecret(ctx, "Token (hidden): ")
+	token, err := a.io.AskSecret(ctx, ui.Question{Composer: "Token (hidden): ", Title: "Forgejo token"})
 	if err != nil {
 		return false, err
 	}

@@ -74,13 +74,13 @@ func TestCtrlCAndEscCancelAPrompt(t *testing.T) {
 func TestPromptsWithoutInteractionUseDefaults(t *testing.T) {
 	o := &IO{Interactive: false}
 	ctx := context.Background()
-	if ok, err := o.Confirm(ctx, "Run? ", true); err != nil || !ok {
+	if ok, err := o.Confirm(ctx, Question{Composer: "Run? "}, true); err != nil || !ok {
 		t.Errorf("confirm gave %v, %v", ok, err)
 	}
-	if answer, err := o.Ask(ctx, "Name? ", "pico"); err != nil || answer != "pico" {
+	if answer, err := o.Ask(ctx, Question{Composer: "Name? "}, "pico"); err != nil || answer != "pico" {
 		t.Errorf("ask gave %q, %v", answer, err)
 	}
-	if answer, err := o.AskSecret(ctx, "Token? "); err != nil || answer != "" {
+	if answer, err := o.AskSecret(ctx, Question{Composer: "Token? "}); err != nil || answer != "" {
 		t.Errorf("secret gave %q, %v", answer, err)
 	}
 }
@@ -104,11 +104,11 @@ func TestConfirmedFollowsSymfony(t *testing.T) {
 func TestPromptsWithoutATerminalReadALine(t *testing.T) {
 	var stderr strings.Builder
 	o := &IO{Interactive: true, In: strings.NewReader("y\nrest"), Err: &stderr}
-	ok, err := o.Confirm(context.Background(), "Run? ", false)
+	ok, err := o.Confirm(context.Background(), Question{Composer: "Run? "}, false)
 	if err != nil || !ok || stderr.String() != "Run? " {
 		t.Fatalf("confirm gave %v, %v, stderr %q", ok, err, stderr.String())
 	}
-	if _, err := (&IO{Interactive: true, In: strings.NewReader(""), Err: &stderr}).Ask(context.Background(), "Name? ", "x"); !errors.Is(err, ErrAborted) {
+	if _, err := (&IO{Interactive: true, In: strings.NewReader(""), Err: &stderr}).Ask(context.Background(), Question{Composer: "Name? "}, "x"); !errors.Is(err, ErrAborted) {
 		t.Errorf("EOF gave %v, want ErrAborted", err)
 	}
 }

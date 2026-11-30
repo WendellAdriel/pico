@@ -184,11 +184,13 @@ func (c *Context) selectScript() error {
 	for _, row := range rows {
 		width = max(width, len(row[0]))
 	}
-	c.IO.WriteError("Script to run: ")
+	lead := []string{"Script to run: "}
+	choices := make([]ui.Choice, 0, len(rows))
 	for _, row := range rows {
-		c.IO.WriteError(fmt.Sprintf("  [<info>%-*s</info>] %s", width, row[0], row[1]))
+		lead = append(lead, fmt.Sprintf("  [<info>%-*s</info>] %s", width, row[0], row[1]))
+		choices = append(choices, ui.Choice{Key: row[0], Label: ui.Escape(row[0]), Note: ui.Escape(row[1])})
 	}
-	answer, err := c.IO.Ask(c.Ctx, " > ", "")
+	answer, err := c.IO.Choose(c.Ctx, ui.Question{Lead: strings.Join(lead, "\n"), Composer: " > ", Title: "Which script should run?", Choices: choices}, "")
 	if err != nil {
 		return err
 	}
