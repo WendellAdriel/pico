@@ -91,6 +91,8 @@ func installOptions(c *Context, p *project.Project) (project.InstallOptions, err
 		StrictPsr:      in.OptionBool("strict-psr-autoloader") || get("strict-psr-autoloader"),
 		PlatformFilter: platformFilter(in),
 		NoPlugins:      c.App.NoPlugins, NoScripts: c.App.NoScripts,
+		NoBlocking: in.OptionBool("no-blocking") || in.OptionBool("no-security-blocking"),
+		NoCooldown: in.OptionBool("no-cooldown"),
 	}
 	if prefix, ok := in.Option("apcu-autoloader-prefix").(string); ok {
 		opts.ApcuPrefix = &prefix

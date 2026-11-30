@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
@@ -16,6 +17,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/platform"
+	"github.com/WendellAdriel/pico/internal/policy"
 	"github.com/WendellAdriel/pico/internal/project"
 	"github.com/WendellAdriel/pico/internal/repository"
 	"github.com/WendellAdriel/pico/internal/resolve"
@@ -635,6 +637,15 @@ func newPackageDiscovery(c *Context, p *project.Project) (*packageDiscovery, err
 		return nil, err
 	}
 	selector.PHPVersion = phpRelease
+	// getBlockingCooldownPolicy: the cooldown applies to the pick when the update would block on it.
+	in := c.Input
+	config, err := p.PolicyConfig(in.OptionBool("no-blocking") || in.OptionBool("no-security-blocking"), in.OptionBool("no-cooldown"))
+	if err != nil {
+		return nil, err
+	}
+	if config.Enabled && config.Cooldown.ShouldBlock(policy.ScopeUpdate) {
+		selector.Cooldown = &config.Cooldown
+	}
 	return &packageDiscovery{c: c, p: p, platformRepo: platformRepo, repos: repos, set: set, selector: selector, filter: platformFilter(c.Input)}, nil
 }
 
@@ -710,6 +721,29 @@ func (d *packageDiscovery) findBestVersionAndName(name, preferredStability strin
 			constraint = answer
 		}
 		return name, constraint, nil
+	}
+
+	// The diagnostics below ask what would match with a constraint relaxed, which the cooldown must not hide.
+	s = d.selector.WithoutCooldown()
+	if cooldown := d.selector.Cooldown; cooldown != nil {
+		candidate, err := s.FindBestCandidate(name, "", preferredStability, d.filter, 0, nil)
+		if err != nil {
+			return "", "", err
+		}
+		if candidate != nil {
+			wait, available := "", ""
+			if withheld := d.selector.FirstClearingWithheld(); withheld != nil {
+				available = cooldown.TimeUntilAvailable(withheld.ReleaseDate, time.Now(), false)
+				wait = " (version " + withheld.Package.PrettyVersion() + " becomes available in " + available + ")"
+			}
+			body := []string{"Every version Pico could pick was published too recently."}
+			if available != "" {
+				body = append(body, ui.Escape("The first one becomes available in "+available+"."))
+			}
+			return "", "", ui.Failure(fmt.Sprintf(`All versions of package %s are still in the cooldown period configured in "policy.cooldown"%s. `, name, wait)+resolve.CooldownRemedy,
+				ui.Escape("Every version of "+name+" is in the cooldown"), body...).
+				WithTry(ui.Escape("pico require "+name+" --no-cooldown") + " <pico-muted>for a one-off bypass</pico-muted>").Err()
+		}
 	}
 
 	minimumStability := d.p.Root.Data().MinimumStability

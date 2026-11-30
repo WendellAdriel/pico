@@ -122,3 +122,32 @@ func TestComposerRepositoryPartialPackagesMatchComposer(t *testing.T) {
 	}}
 	compareComposerRepo(t, server, "", runs)
 }
+
+func TestComposerRepositoryAdvisoriesAndFiltersMatchComposer(t *testing.T) {
+	server := newMetadataServer(t, map[string]route{
+		"/packages.json": {lastModified: lastModified, body: `{"packages":[],"metadata-url":"/p2/%package%.json","available-packages":["acme/a","acme/b","acme/c"],
+			"security-advisories":{"metadata":true,"api-url":"/api/security-advisories/"},
+			"filter":{"metadata":true,"summary-url":"/filter-summary.json","lists":{"malware":{"enabled":true},"custom":{"enabled":true},"advisories":{"enabled":true},"off":{"enabled":false}}}}`},
+		"/p2/acme/a.json": {lastModified: lastModified, body: `{"packages":{"acme/a":[{"name":"acme/a","version":"1.0.0"}]},
+			"security-advisories":[{"advisoryId":"PKSA-a1","affectedVersions":">=1.0,<1.1"},{"advisoryId":"PKSA-a2","affectedVersions":">=2.0"}],
+			"filter":{"malware":[{"constraint":"1.0.0","reason":"bad","url":"https://example.org/a"},{"constraint":"^2.0","reason":"later"}],"custom":[{"package":"acme/a","constraint":"*","id":"C-1","source":"S"}]}}`},
+		"/p2/acme/b.json": {lastModified: lastModified, body: `{"packages":{"acme/b":[{"name":"acme/b","version":"1.5.0"}]}}`},
+		"/api/security-advisories/": {body: `{"advisories":{"acme/b":[{"advisoryId":"PKSA-b1","packageName":"acme/b","affectedVersions":"<2","title":"T",
+			"sources":[{"name":"GitHub","remoteId":"GHSA-x"}],"reportedAt":"2024-01-01 00:00:00","cve":"CVE-1","link":"https://l","severity":"high"}],"other/x":[]}}`},
+		"/filter-summary.json": {lastModified: lastModified, body: `{"filter":{"malware":{"acme/a":"1.0.0","acme/b":"9.9"}}}`},
+	})
+	names := map[string]string{"acme/a": "1.0.0", "acme/b": "1.5.0", "acme/zzz": "*"}
+	order := []string{"acme/a", "acme/b", "acme/c", "acme/zzz"}
+	runs := [][]call{
+		{
+			{Op: "has"},
+			{Op: "advisories", Names: names, Order: order, Partial: true},
+			{Op: "advisories", Names: names, Order: order},
+			{Op: "filter", Names: names, Order: order, Lists: []string{"malware", "custom"}},
+		},
+		{
+			{Op: "filter", Names: names, Order: order, Lists: []string{"malware"}},
+		},
+	}
+	compareComposerRepo(t, server, "", runs)
+}

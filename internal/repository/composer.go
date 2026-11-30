@@ -13,6 +13,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/WendellAdriel/pico/internal/advisory"
+	"github.com/WendellAdriel/pico/internal/filterlist"
+
 	"github.com/WendellAdriel/pico/internal/cache"
 	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/fsutil"
@@ -44,7 +47,7 @@ type Downloader interface {
 // Composer is ComposerRepository: a repository served as packages.json, in the v1 layout (inline
 // packages, includes, provider hashes) or the v2 layout (per-package metadata-url files).
 //
-// Security advisories and filter lists, which the same root file can announce, come with Phase 11.
+// Security advisories and filter lists, which the same root file can announce, live in composer_policy.go.
 type Composer struct {
 	Array
 
@@ -90,6 +93,13 @@ type Composer struct {
 	degradedMode     bool
 	freshMetadata    map[string]bool
 	packagesNotFound map[string]bool
+
+	// advisories and filter are the root file's security-advisories and filter keys; userFilter is the
+	// repository config's filter key.
+	advisories         *advisoryConfig
+	advisoryAPIResults map[string][]*advisory.Advisory
+	filter             *filterlist.RepositoryInfo
+	userFilter         userFilter
 
 	// fetchMu guards the metadata files fetched ahead of their load, and every file name fetched so far.
 	fetchMu sync.Mutex
@@ -148,6 +158,11 @@ func NewComposer(ctx context.Context, repoConfig *phpjson.Array, io transport.IO
 		freshMetadata: map[string]bool{}, packagesNotFound: map[string]bool{},
 	}
 	r.owner, r.load = r, r.initialize
+	filter, err := parseUserFilter(get(repoConfig, "filter"))
+	if err != nil {
+		return nil, err
+	}
+	r.userFilter = filter
 	r.allowSSLDowngrade = get(repoConfig, "allow_ssl_downgrade") == true
 	r.requirePublishedTime = get(repoConfig, "require-published-time") != false
 	if m := packagistOrg.FindStringSubmatch(r.url); m != nil {
@@ -1335,6 +1350,9 @@ func (r *Composer) readRootData(data *phpjson.Array) error {
 		data.DeleteString("providers-url")
 		data.DeleteString("providers")
 		data.DeleteString("providers-includes")
+		if err := r.readPolicyRootData(data); err != nil {
+			return err
+		}
 	}
 	if r.allowSSLDowngrade {
 		r.url = strings.ReplaceAll(r.url, "https://", "http://")

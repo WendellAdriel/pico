@@ -39,6 +39,8 @@ const (
 	connectTimout = 10 * time.Second
 	// requestTimeout is max(default_socket_timeout, 300) seconds, as Composer sets CURLOPT_TIMEOUT.
 	requestTimeout = 300 * time.Second
+	// APITimeout is the http timeout Composer sets for the advisory and filter list APIs.
+	APITimeout = 10 * time.Second
 )
 
 // Options are the per-request settings Composer passes as transport options.
@@ -48,6 +50,8 @@ type Options struct {
 	Body    []byte
 	// MaxFileSize fails the request once the body grows past it; 0 means no limit.
 	MaxFileSize int64
+	// Timeout is the http timeout option, replacing the 300s request timeout when set.
+	Timeout time.Duration
 	// NoAuthRetry is retry-auth-failure set to false: a 401 or 403 fails without asking for credentials.
 	NoAuthRetry bool
 	SSL         SSLOptions
@@ -706,7 +710,11 @@ func (d *Downloader) send(ctx context.Context, a *attempt, opts Options, copyTo 
 	if err != nil {
 		return nil, nil, err
 	}
-	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
+	timeout := requestTimeout
+	if opts.Timeout > 0 {
+		timeout = opts.Timeout
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	stall := newStallWatch(d.settings.StallTimeout, cancel)
 	defer stall.stop()

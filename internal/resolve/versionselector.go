@@ -5,21 +5,54 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/platform"
+	"github.com/WendellAdriel/pico/internal/policy"
 	"github.com/WendellAdriel/pico/internal/repository"
 	"github.com/WendellAdriel/pico/internal/ui"
 	"github.com/WendellAdriel/pico/internal/version"
 )
 
-// VersionSelector is Composer's VersionSelector without the cooldown policy, which Pico does not have.
+// VersionSelector is Composer's VersionSelector.
 type VersionSelector struct {
 	set                 *RepositorySet
 	platformConstraints map[string][]version.Constraint
 	// PHPVersion is the running PHP's major.minor.release, for ext- packages versioned with PHP.
 	PHPVersion string
+	// Cooldown, when set, skips the versions still in its cooldown period. Now is the time it counts
+	// back from; zero means the current time.
+	Cooldown *policy.List
+	Now      time.Time
+	// withheld are the candidates the last FindBestCandidate call withheld for the cooldown.
+	withheld []Withheld
+}
+
+// Withheld is a candidate the cooldown withheld, with the date it was released.
+type Withheld struct {
+	Package     packages.Interface
+	ReleaseDate time.Time
+}
+
+// WithoutCooldown is a copy that ignores the cooldown, for diagnostics the cooldown must not hide.
+func (s *VersionSelector) WithoutCooldown() *VersionSelector {
+	copied := *s
+	copied.Cooldown, copied.withheld = nil, nil
+	return &copied
+}
+
+// FirstClearingWithheld is getFirstClearingWithheldCandidate: the withheld candidate that becomes
+// available first, or nil.
+func (s *VersionSelector) FirstClearingWithheld() *Withheld {
+	var first *Withheld
+	for i, w := range s.withheld {
+		if first == nil || w.ReleaseDate.Before(first.ReleaseDate) {
+			first = &s.withheld[i]
+		}
+	}
+	return first
 }
 
 // NewVersionSelector picks from set. A platform repository, when given, rules out candidates whose
@@ -70,6 +103,13 @@ func (s *VersionSelector) FindBestCandidate(name, targetVersion, preferredStabil
 		}
 		return version.CompareVersions(b.Version(), a.Version())
 	})
+
+	s.withheld = nil
+	if s.Cooldown != nil && s.Cooldown.HasCooldown() && s.Cooldown.Block {
+		if candidates, err = s.filterCooldown(candidates, io); err != nil {
+			return nil, err
+		}
+	}
 
 	var selected packages.Interface
 	if len(s.platformConstraints) > 0 && !filter.IgnoresAll() {
@@ -192,4 +232,70 @@ func transformVersion(v, prettyVersion, stability string) string {
 // PHPRelease formats a PHP_VERSION_ID as major.minor.release.
 func PHPRelease(versionID int64) string {
 	return strconv.FormatInt(versionID/10000, 10) + "." + strconv.FormatInt(versionID/100%100, 10) + "." + strconv.FormatInt(versionID%100, 10)
+}
+
+// filterCooldown is filterCooldownCandidates: it drops the candidates still in the cooldown, so the pick
+// is a version the solver accepts, warning about each package's newest withheld version.
+func (s *VersionSelector) filterCooldown(candidates []packages.Interface, io *ui.IO) ([]packages.Interface, error) {
+	now := s.Now
+	if now.IsZero() {
+		now = time.Now()
+	}
+	cooldown := s.Cooldown
+	seen, accepted := map[string]bool{}, map[string]bool{}
+	var result []packages.Interface
+	for _, pkg := range candidates {
+		// The aliased package decides, as in the pool filter.
+		target := pkg
+		if alias, ok := pkg.(*packages.Alias); ok {
+			target = alias.AliasOf()
+		}
+		if target.IsDev() || cooldown.CooldownIgnored(target.Name(), target.Version(), policy.OnBlock) {
+			result = append(result, pkg)
+			accepted[pkg.Name()] = true
+			continue
+		}
+		if err := assertPublishedTime(target, target.Repository()); err != nil {
+			return nil, err
+		}
+		data := target.Data()
+		date, source := data.PublishedDate, "published-time"
+		if date == nil {
+			date, source = data.ReleaseDate, "time"
+		}
+		if date == nil || !cooldown.WithinCooldown(*date, now) {
+			result = append(result, pkg)
+			accepted[pkg.Name()] = true
+			continue
+		}
+		s.withheld = append(s.withheld, Withheld{pkg, *date})
+		// Ranked below a usable candidate, such as an LTS backport, so withholding it changes nothing.
+		if accepted[pkg.Name()] {
+			continue
+		}
+		latest := !seen[pkg.Name()]
+		seen[pkg.Name()] = true
+		if io == nil {
+			continue
+		}
+		reason := &PolicyRemovalReason{Type: RemovedCooldown, PackageName: pkg.Name(), PrettyVersion: pkg.PrettyVersion(),
+			Cooldown: &CooldownRemoval{ReleaseDate: *date, AvailableIn: cooldown.TimeUntilAvailable(*date, now, false), Source: source}}
+		verbosity := ui.Normal
+		if !latest {
+			verbosity = ui.Verbose
+		}
+		io.Notify(verbosity, cooldownCandidateNotice(pkg, latest, reason))
+	}
+	return result, nil
+}
+
+// cooldownCandidateNotice says a version can't be picked yet.
+func cooldownCandidateNotice(pkg packages.Interface, latest bool, reason *PolicyRemovalReason) ui.Notice {
+	which := ""
+	if latest {
+		which = "'s latest version"
+	}
+	composer := "<warning>Cannot use " + pkg.PrettyName() + which + " " + pkg.PrettyVersion() + " as it " + reason.verb(false) + " " + reason.Description() + ".</>"
+	return ui.Warning(composer, ui.Escape(pkg.PrettyName()+" "+pkg.PrettyVersion()+" is too new"),
+		"It is "+reason.Description()+".")
 }

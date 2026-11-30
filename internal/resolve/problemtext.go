@@ -126,13 +126,17 @@ func (p *Problem) PrettyString(ctx ProblemContext) string {
 			return "\n    " + prefix + reason
 		}
 	}
+	if len(reasons) == 1 && reasons[0].reason == ReasonLockedFilterListRemoved {
+		prefix, reason := missingLockedPackageReason(ctx.Pool, reasons[0].pkg)
+		return "\n    " + prefix + reason
+	}
 	phpsort.Usort(reasons, func(a, b *Rule) int {
 		if priorityA, priorityB := rulePriority(a), rulePriority(b); priorityA != priorityB {
 			return priorityB - priorityA
 		}
 		return packages.CompareStrings(sortableString(ctx.Pool, a), sortableString(ctx.Pool, b))
 	})
-	return formatDeduplicatedRules(reasons, "    ", ctx)
+	return formatDeduplicatedRules(reasons, "    ", ctx) + policyExcludedConflictAlternatives(reasons, ctx)
 }
 
 func rulePriority(rule *Rule) int {
@@ -523,6 +527,9 @@ func missingPackageReason(ctx ProblemContext, name string, constraint version.Co
 		}
 		if lockedPackage != nil && !anyMatches(found, version.NewSingle(version.OpEQ, lockedPackage.Version())) {
 			return requiresPrefix(name, constraint, ", "), "found " + list + " but the package is fixed to " + lockedPackage.PrettyVersion() + " (lock file version) by a partial update and that version does not match. Make sure you list it as an argument for the update command."
+		}
+		if removals := pool.PolicyRemovedVersions(name, constraint); len(removals) > 0 {
+			return requiresPrefix(name, constraint, ", "), "found " + list + " but these were not loaded, " + policyRemovalReasons(removals, true, set)
 		}
 		if !slices.ContainsFunc(found, func(p packages.Interface) bool { return !isLockRepository(p) }) {
 			return requiresPrefix(name, constraint, ", "), "found " + list + " in the lock file but not in remote repositories, make sure you avoid updating this package to keep the one from the lock file."

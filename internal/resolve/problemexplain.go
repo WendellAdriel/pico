@@ -188,6 +188,13 @@ func missingExplain(ctx ProblemContext, name string, constraint version.Constrai
 				return "the lock file holds it at " + pkg.PrettyVersion() + ", and this update leaves it alone."
 			}
 		}
+		if removals := pool.PolicyRemovedVersions(name, constraint); len(removals) > 0 {
+			var descriptions []string
+			for _, removal := range removals {
+				descriptions = appendUnique(descriptions, removal.Reason.Description())
+			}
+			return "a dependency policy blocks " + list + ": " + strings.Join(descriptions, "; ") + "."
+		}
 		return list + " conflicts with another requirement."
 	}
 

@@ -79,6 +79,12 @@ type PoolOptions struct {
 	// IgnoredTypes and AllowedTypes filter loaded packages by type; a nil AllowedTypes allows all.
 	IgnoredTypes []string
 	AllowedTypes []string
+	// AdvisoryFilter, FilterListFilter and CooldownFilter drop the versions policies block; nil skips each.
+	AdvisoryFilter   *AdvisoryPoolFilter
+	FilterListFilter *FilterListPoolFilter
+	CooldownFilter   *CooldownPoolFilter
+	// VeryVerbose lists the versions the cooldown policy withheld.
+	VeryVerbose bool
 }
 
 type indexedAlias struct {
@@ -223,6 +229,10 @@ func (b *poolBuilder) buildPool(repositories []repository.Repository, request *R
 	}
 	pool := NewPool(pkgs, b.unacceptableFixedOrLocked)
 	writeError(b.options.IO, ui.Debug, "Built pool in "+phpjson.FormatFloatString(time.Since(start).Seconds())+"s")
+	pool, err := b.runPolicyFilters(pool, repositories, request)
+	if err != nil {
+		return nil, err
+	}
 	if b.options.Optimizer != nil {
 		pool = b.runOptimizer(request, pool)
 	}

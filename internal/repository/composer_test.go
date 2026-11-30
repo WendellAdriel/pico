@@ -13,6 +13,9 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/WendellAdriel/pico/internal/advisory"
+	"github.com/WendellAdriel/pico/internal/version"
+
 	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
@@ -104,6 +107,8 @@ type call struct {
 	Constraint *string           `json:"constraint,omitempty"`
 	Query      string            `json:"query,omitempty"`
 	Mode       int               `json:"mode,omitempty"`
+	Partial    bool              `json:"partial,omitempty"`
+	Lists      []string          `json:"lists,omitempty"`
 }
 
 const composerRepoScript = `
@@ -150,6 +155,35 @@ foreach ($input['runs'] as $run) {
 					break;
 				case 'providers':
 					$results[] = array_values($repo->getProviders($c['name']));
+					break;
+				case 'has':
+					$results[] = [$repo->hasSecurityAdvisories(), $repo->hasFilter(), $repo->getFilterLists()];
+					break;
+				case 'advisories':
+					$map = [];
+					foreach ($c['order'] as $name) {
+						$map[$name] = $parser->parseConstraints($c['names'][$name] ?? '*');
+					}
+					$res = [];
+					foreach ($repo->getSecurityAdvisories($map, $c['partial'] ?? false)['advisories'] as $name => $list) {
+						foreach ($list as $a) {
+							$res[$name][] = [$a->advisoryId, $a instanceof \Composer\Advisory\SecurityAdvisory, (string) $a->affectedVersions->getPrettyString()];
+						}
+					}
+					$results[] = $res;
+					break;
+				case 'filter':
+					$map = [];
+					foreach ($c['order'] as $name) {
+						$map[$name] = $parser->parseConstraints($c['names'][$name] ?? '*');
+					}
+					$res = [];
+					foreach ($repo->getFilter($map, $c['lists'])['filter'] as $list => $entries) {
+						foreach ($entries as $e) {
+							$res[$list][] = [$e->packageName, $e->constraint->getPrettyString(), $e->url, $e->reason, $e->id, $e->source];
+						}
+					}
+					$results[] = $res;
 					break;
 			}
 		} catch (\Exception $e) {
@@ -303,6 +337,47 @@ func goCall(t *testing.T, repo *Composer, c call) any {
 			return fail(err)
 		}
 		return providersJSON(providers)
+	case "has":
+		advisories, err := repo.HasSecurityAdvisories()
+		if err != nil {
+			return fail(err)
+		}
+		filter, err := repo.HasFilter()
+		if err != nil {
+			return fail(err)
+		}
+		lists, err := repo.FilterLists()
+		if err != nil {
+			return fail(err)
+		}
+		if lists == nil {
+			lists = []string{}
+		}
+		return []any{advisories, filter, lists}
+	case "advisories":
+		found, err := repo.SecurityAdvisories(wantedOf(t, c), c.Partial)
+		if err != nil {
+			return fail(err)
+		}
+		result := map[string][]any{}
+		for _, p := range found {
+			for _, a := range p.Advisories {
+				result[p.Name] = append(result[p.Name], []any{a.ID, a.Complete, a.Affected.PrettyString()})
+			}
+		}
+		return emptyAsList(result)
+	case "filter":
+		found, err := repo.Filter(wantedOf(t, c), c.Lists)
+		if err != nil {
+			return fail(err)
+		}
+		result := map[string][]any{}
+		for _, list := range found {
+			for _, e := range list.Entries {
+				result[list.Name] = append(result[list.Name], []any{e.PackageName, e.Constraint.PrettyString(), e.URL, e.Reason, e.ID, e.Source})
+			}
+		}
+		return emptyAsList(result)
 	}
 	t.Fatalf("unknown op %q", c.Op)
 	return nil
@@ -399,4 +474,29 @@ func TestPrefetchSkipsPackagesTheRepositoryLacks(t *testing.T) {
 			t.Errorf("fetched a package missing from available-packages: %s", request)
 		}
 	}
+}
+
+func wantedOf(t *testing.T, c call) *advisory.Wanted {
+	t.Helper()
+	wanted := advisory.NewWanted()
+	for _, name := range c.Order {
+		constraint := "*"
+		if s, ok := c.Names[name]; ok {
+			constraint = s
+		}
+		parsed, err := version.ParseConstraints(constraint)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wanted.Set(name, parsed)
+	}
+	return wanted
+}
+
+// emptyAsList encodes an empty map as PHP's json_encode does an empty array.
+func emptyAsList(m map[string][]any) any {
+	if len(m) == 0 {
+		return []any{}
+	}
+	return m
 }

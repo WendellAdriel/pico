@@ -144,6 +144,13 @@ func (g *ruleSetGenerator) addConflictRules() {
 
 func (g *ruleSetGenerator) addRulesForRequest(request *Request) error {
 	for _, pkg := range request.FixedPackages() {
+		// The package keeps the ID of an earlier pool, so the removal itself tells a locked package a
+		// filter list dropped; the solver reports it.
+		if request.IsLockedPackage(pkg) {
+			if removal := g.pool.PolicyRemovalReason(pkg.Name(), pkg.Version()); removal != nil && removal.Type == RemovedFilterList {
+				continue
+			}
+		}
 		if pkg.ID() == -1 {
 			if g.pool.IsUnacceptableFixedOrLockedPackage(pkg) {
 				continue

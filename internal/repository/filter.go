@@ -3,6 +3,8 @@ package repository
 import (
 	"regexp"
 
+	"github.com/WendellAdriel/pico/internal/advisory"
+	"github.com/WendellAdriel/pico/internal/filterlist"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/version"
@@ -11,7 +13,7 @@ import (
 // Filter is FilterRepository: a repository limited by its "only" or "exclude" name patterns, and
 // non-canonical when "canonical" is false so lower-priority repositories still offer its names.
 //
-// Security advisories and filter lists pass through it from Phase 11.
+// Security advisories and filter lists pass through it, limited to the names it allows.
 type Filter struct {
 	repo      Repository
 	only      *regexp.Regexp
@@ -163,3 +165,50 @@ func (r *Filter) Providers(name string) ([]Provider, error) {
 	}
 	return allowed, nil
 }
+
+// HasSecurityAdvisories asks the wrapped repository.
+func (r *Filter) HasSecurityAdvisories() (bool, error) {
+	provider, ok := r.repo.(advisory.Provider)
+	if !ok {
+		return false, nil
+	}
+	return provider.HasSecurityAdvisories()
+}
+
+// SecurityAdvisories asks the wrapped repository about the allowed names.
+func (r *Filter) SecurityAdvisories(wanted *advisory.Wanted, allowPartial bool) (advisory.ByPackage, error) {
+	provider, ok := r.repo.(advisory.Provider)
+	if !ok {
+		return nil, nil
+	}
+	return provider.SecurityAdvisories(wanted.Without(r.disallowed), allowPartial)
+}
+
+// HasFilter asks the wrapped repository.
+func (r *Filter) HasFilter() (bool, error) {
+	provider, ok := r.repo.(filterlist.Provider)
+	if !ok {
+		return false, nil
+	}
+	return provider.HasFilter()
+}
+
+// Filter asks the wrapped repository about the allowed names.
+func (r *Filter) Filter(wanted *advisory.Wanted, lists []string) (filterlist.ByList, error) {
+	provider, ok := r.repo.(filterlist.Provider)
+	if !ok {
+		return nil, nil
+	}
+	return provider.Filter(wanted.Without(r.disallowed), lists)
+}
+
+// FilterLists asks the wrapped repository.
+func (r *Filter) FilterLists() ([]string, error) {
+	provider, ok := r.repo.(filterlist.Provider)
+	if !ok {
+		return nil, nil
+	}
+	return provider.FilterLists()
+}
+
+func (r *Filter) disallowed(name string) bool { return !r.allowed(name) }

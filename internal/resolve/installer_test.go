@@ -19,6 +19,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/platform"
+	"github.com/WendellAdriel/pico/internal/policy"
 	"github.com/WendellAdriel/pico/internal/repository"
 	"github.com/WendellAdriel/pico/internal/testphp"
 	"github.com/WendellAdriel/pico/internal/transport"
@@ -26,47 +27,6 @@ import (
 )
 
 const installerFixtures = "tests/Composer/Test/Fixtures/installer"
-
-// unsupportedInstallerFixtures need the security advisory, filter list or cooldown policies of Phase 11.
-var unsupportedInstallerFixtures = map[string]string{
-	"install-policy-custom-list-block-scope-install.test":                         reasonFilter,
-	"install-policy-malware-block-direct-dependency.test":                         reasonFilter,
-	"install-policy-malware-block-scope-install.test":                             reasonFilter,
-	"install-policy-malware-block-transitive-dependency.test":                     reasonFilter,
-	"partial-update-policy-malware-block-locked-package.test":                     reasonFilter,
-	"partial-update-security-advisory-matching-locked-dep-with-dependencies.test": reasonAdvisories,
-	"update-abandoned-package-required-but-blocked-via-audit-config.test":         reasonAbandoned,
-	"update-filter-entry-not-matching-only-exclude.test":                          reasonFilter,
-	"update-mirrors-policy-malware-block-locked-package.test":                     reasonFilter,
-	"update-mirrors-policy-malware-block-scope-install-locked-package.test":       reasonFilter,
-	"update-policy-advisory-hidden-by-conflict.test":                              reasonAdvisories,
-	"update-policy-advisory-matching-direct-dependency.test":                      reasonAdvisories,
-	"update-policy-advisory-matching-indirect-dependency.test":                    reasonAdvisories,
-	"update-policy-cooldown-advisory-blocked-older-versions.test":                 reasonCooldown,
-	"update-policy-cooldown-composer-repo-without-published-time.test":            reasonCooldown,
-	"update-policy-cooldown-problem-output.test":                                  reasonCooldown,
-	"update-policy-cooldown-time-fallback.test":                                   reasonCooldown,
-	"update-policy-cooldown-withholds-new-version.test":                           reasonCooldown,
-	"update-policy-filter-entry-list-ignore-not-on-block.test":                    reasonFilter,
-	"update-policy-filter-entry-matching-direct-dependency.test":                  reasonFilter,
-	"update-policy-filter-entry-multiple-lists.test":                              reasonFilter,
-	"update-policy-hidden-by-conflict-ignores-replacers.test":                     reasonAdvisories,
-	"update-policy-hidden-by-conflict-transitive.test":                            reasonCooldown,
-	"update-policy-malware-entry-ignore-source-not-matching.test":                 reasonFilter,
-	"update-policy-malware-entry-matching-direct-dependency.test":                 reasonFilter,
-	"update-security-advisory-branch-alias-matching.test":                         reasonAdvisories,
-	"update-security-advisory-matching-direct-dependency-non-packagist.test":      reasonAdvisories,
-	"update-security-advisory-matching-direct-dependency.test":                    reasonAdvisories,
-	"update-security-advisory-matching-indirect-dependency.test":                  reasonAdvisories,
-	"update-security-advisory-partial-advisory-blocking-direct-dependency.test":   reasonAdvisories,
-}
-
-const (
-	reasonAdvisories = "needs the security advisory pool filter (Phase 11)"
-	reasonFilter     = "needs the filter list pool filter (Phase 11)"
-	reasonCooldown   = "needs the cooldown pool filter (Phase 11)"
-	reasonAbandoned  = "needs the audit block-abandoned pool filter (Phase 11)"
-)
 
 var installerSections = map[string]bool{
 	"TEST": true, "CONDITION": false, "COMPOSER": true, "LOCK": false, "INSTALLED": false, "RUN": true,
@@ -89,9 +49,6 @@ func TestInstallerFixtures(t *testing.T) {
 
 	for _, f := range fixtures {
 		t.Run(f.name, func(t *testing.T) {
-			if reason, ok := unsupportedInstallerFixtures[f.name]; ok {
-				t.Skip(reason)
-			}
 			t.Run("optimized", func(t *testing.T) { runInstallerFixture(t, tree, facts, f, true) })
 			t.Run("raw", func(t *testing.T) { runInstallerFixture(t, tree, facts, f, false) })
 		})
@@ -190,6 +147,10 @@ func runInstallerFixture(t *testing.T, tree string, facts *platform.Facts, f fix
 	io := &fixtureIO{IO: &ui.IO{Err: &errOut, Out: &errOut, Verbosity: ui.Normal}}
 	env := func(name string) (string, bool) { return os.LookupEnv(name) }
 	config := composerconfig.New(env, false, t.TempDir())
+	// FactoryMock::createConfig gives each run its own home, so the cache directories are writable.
+	if err := config.Merge(phpjson.Pair("config", phpjson.Pair("home", t.TempDir())), composerconfig.SourceDefault); err != nil {
+		t.Fatal(err)
+	}
 	manager := repository.NewManager(t.Context(), io, config, fileDownloader{}, os.Environ())
 	var repos []repository.Repository
 	if configs, ok := get(composer, "repositories").(*phpjson.Array); ok {
@@ -338,10 +299,15 @@ func resolveConfig(t *testing.T, config *composerconfig.Config) InstallerConfig 
 		return v
 	}
 	platformOverrides, _ := value("platform").(*phpjson.Array)
+	policyConfig, err := policy.FromConfig(config, func(name string) (string, bool) { return os.LookupEnv(name) })
+	if err != nil {
+		t.Fatal(err)
+	}
 	return InstallerConfig{
 		Lock:                     phpjson.Truthy(value("lock")),
 		Platform:                 platformOverrides,
 		AllowMissingRequirements: phpjson.Truthy(value("allow-missing-requirements")),
+		Policy:                   policyConfig,
 	}
 }
 

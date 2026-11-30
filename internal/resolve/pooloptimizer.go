@@ -125,7 +125,9 @@ func (o *PoolOptimizer) applyRemovals(pool *Pool) *Pool {
 		}
 		removed[pkg.Name()].set(pkg.Version(), pkg.PrettyVersion())
 	}
-	return newPool(kept, pool.UnacceptableFixedOrLockedPackages(), removed, o.removedVersionsByPackage)
+	optimized := newPool(kept, pool.UnacceptableFixedOrLockedPackages(), removed, o.removedVersionsByPackage)
+	optimized.policyRemoved = pool.policyRemoved
+	return optimized
 }
 
 func (o *PoolOptimizer) optimizeByIdenticalDependencies(pool *Pool) {

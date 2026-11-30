@@ -1,6 +1,7 @@
 package resolve
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -8,12 +9,14 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/filterlist"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
 	"github.com/WendellAdriel/pico/internal/lock"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/phpsort"
 	"github.com/WendellAdriel/pico/internal/platform"
+	policyconfig "github.com/WendellAdriel/pico/internal/policy"
 	"github.com/WendellAdriel/pico/internal/repository"
 	"github.com/WendellAdriel/pico/internal/ui"
 	"github.com/WendellAdriel/pico/internal/version"
@@ -63,6 +66,8 @@ type InstallerConfig struct {
 	// Platform is config.platform, the overrides of the platform packages.
 	Platform                 *phpjson.Array
 	AllowMissingRequirements bool
+	// Policy is the dependency policy config, which decides the advisory, filter list and cooldown filters.
+	Policy policyconfig.Config
 }
 
 // Installer ports the resolution half of Composer's Installer: update solves the root requirements
@@ -127,6 +132,9 @@ type Installer struct {
 	AllowedTypes                      []string
 	TemporaryConstraints              []Requirement
 	AdditionalFixedRepository         repository.Repository
+	// PolicyDownloader fetches filter lists from URL sources; PolicyContext bounds those requests.
+	PolicyDownloader filterlist.Downloader
+	PolicyContext    context.Context
 
 	fixedRootPackage packages.Interface
 	lockTransaction  *LockTransaction
@@ -479,6 +487,8 @@ func (i *Installer) doUpdate() (int, error) {
 	pool, err := set.CreatePool(request, PoolOptions{
 		IO: i.IO, PrePoolCreate: i.PrePoolCreate, Optimizer: i.createPoolOptimizer(policy),
 		IgnoredTypes: i.IgnoredTypes, AllowedTypes: i.AllowedTypes,
+		AdvisoryFilter: i.createAdvisoryPoolFilter(), FilterListFilter: i.createFilterListPoolFilter(policyconfig.ScopeUpdate),
+		CooldownFilter: i.createCooldownPoolFilter(), VeryVerbose: i.isVeryVerbose(),
 	})
 	if err != nil {
 		return 0, err
@@ -826,7 +836,10 @@ func (i *Installer) verifyLock(lockedRepo *repository.Lock) (int, error) {
 			}
 		}
 	}
-	pool, err := set.CreatePool(request, PoolOptions{IO: i.IO, PrePoolCreate: i.PrePoolCreate, IgnoredTypes: i.IgnoredTypes, AllowedTypes: i.AllowedTypes})
+	pool, err := set.CreatePool(request, PoolOptions{
+		IO: i.IO, PrePoolCreate: i.PrePoolCreate, IgnoredTypes: i.IgnoredTypes, AllowedTypes: i.AllowedTypes,
+		FilterListFilter: i.createFilterListPoolFilter(policyconfig.ScopeInstall), VeryVerbose: i.isVeryVerbose(),
+	})
 	if err != nil {
 		return 0, err
 	}
@@ -1105,6 +1118,36 @@ func (i *Installer) requirePackagesForUpdate(request *Request, lockedRepo *repos
 		}
 	}
 	return nil
+}
+
+func (i *Installer) createAdvisoryPoolFilter() *AdvisoryPoolFilter {
+	config := i.Config.Policy
+	if !config.Enabled || !config.Advisories.ShouldBlock(policyconfig.ScopeUpdate) || i.UpdateMirrors {
+		return nil
+	}
+	return &AdvisoryPoolFilter{Config: config, IO: i.IO}
+}
+
+func (i *Installer) createFilterListPoolFilter(scope string) *FilterListPoolFilter {
+	config := i.Config.Policy
+	if !config.Enabled {
+		return nil
+	}
+	hasUpdateLists := len(config.ActiveBlockFilterLists(policyconfig.ScopeUpdate)) > 0
+	hasInstallLists := len(config.ActiveBlockFilterLists(policyconfig.ScopeInstall)) > 0
+	// An update installs the locked packages it keeps, so the install scope lists need the filter too.
+	if scope == policyconfig.ScopeInstall && !hasInstallLists || scope == policyconfig.ScopeUpdate && !hasUpdateLists && !hasInstallLists {
+		return nil
+	}
+	return &FilterListPoolFilter{Config: config, BlockScope: scope, Repositories: i.Repositories, Downloader: i.PolicyDownloader, Context: i.PolicyContext, IO: i.IO}
+}
+
+func (i *Installer) createCooldownPoolFilter() *CooldownPoolFilter {
+	config := i.Config.Policy
+	if !config.Enabled || !config.Cooldown.ShouldBlock(policyconfig.ScopeUpdate) || i.UpdateMirrors {
+		return nil
+	}
+	return &CooldownPoolFilter{Config: config.Cooldown}
 }
 
 func (i *Installer) createPoolOptimizer(policy Policy) *PoolOptimizer {

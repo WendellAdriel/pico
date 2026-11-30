@@ -18,6 +18,8 @@ type Pool struct {
 	// removedVersions are the versions the pool optimizer dropped, by name, for problem reports.
 	removedVersions          map[string]*versionMap
 	removedVersionsByPackage map[packages.Interface]*versionMap
+	// policyRemoved are the versions the advisory, filter list and cooldown policies dropped.
+	policyRemoved *policyRemovals
 }
 
 // NewPool numbers the packages and indexes them by every name they have, provided ones included.

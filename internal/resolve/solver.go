@@ -75,6 +75,8 @@ func (s *Solver) Solve(request *Request, filter platform.Filter) (transaction *L
 		return nil, err
 	}
 	s.checkForRootRequireProblems(request, filter)
+	// The rule generator skips locked packages a filter list dropped; this reports them.
+	s.checkForFilterListRemovedLockedPackages(request)
 	s.decisions = newDecisions(s.pool)
 	s.watchGraph = newWatchGraph()
 	s.learnedWhy = map[*Rule]int{}
@@ -514,4 +516,19 @@ func (s *Solver) minimizationCandidate() (int, int, bool) {
 		s.branches[lastIndex].literals[lastOffset] = 0
 	}
 	return lastLiteral, lastLevel, found
+}
+
+// checkForFilterListRemovedLockedPackages reports the locked packages a filter list dropped from the pool.
+func (s *Solver) checkForFilterListRemovedLockedPackages(request *Request) {
+	for _, pkg := range request.LockedPackages() {
+		reason := s.pool.PolicyRemovalReason(pkg.Name(), pkg.Version())
+		if reason == nil || reason.Type != RemovedFilterList {
+			continue
+		}
+		rule := newGenericRule(nil, ReasonLockedFilterListRemoved)
+		rule.pkg = pkg
+		problem := newProblem()
+		problem.addRule(rule)
+		s.problems = append(s.problems, problem)
+	}
 }

@@ -14,12 +14,14 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/autoload"
 	"github.com/WendellAdriel/pico/internal/classmap"
+	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/install"
 	"github.com/WendellAdriel/pico/internal/lock"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/platform"
+	"github.com/WendellAdriel/pico/internal/policy"
 	"github.com/WendellAdriel/pico/internal/resolve"
 	"github.com/WendellAdriel/pico/internal/store"
 	"github.com/WendellAdriel/pico/internal/ui"
@@ -40,6 +42,8 @@ type InstallOptions struct {
 	ApcuPrefix               *string
 	PlatformFilter           platform.Filter
 	NoPlugins, NoScripts     bool
+	// NoBlocking turns off every policy's blocking, NoCooldown the cooldown policy's alone.
+	NoBlocking, NoCooldown bool
 }
 
 // UpdateOptions are the update command's switches that install does not have.
@@ -150,7 +154,7 @@ func (p *Project) newInstaller(executor *lockedExecutor, o InstallOptions, u *Up
 	if err != nil {
 		return nil, err
 	}
-	config, err := p.installerConfig()
+	config, err := p.installerConfig(o)
 	if err != nil {
 		return nil, err
 	}
@@ -183,6 +187,7 @@ func (p *Project) newInstaller(executor *lockedExecutor, o InstallOptions, u *Up
 
 	i := resolve.NewInstaller(p.IO, config, p.Root, p.Repos.Repositories(), locker, p.Local, executor)
 	i.Verbosity = p.IO.Verbosity
+	i.PolicyDownloader, i.PolicyContext = p.HTTP, p.Ctx
 	i.Environment = resolve.Environment{}
 	if i.PlatformFacts, err = p.platformFacts(); err != nil {
 		return nil, err
@@ -277,7 +282,8 @@ func (e *lockedExecutor) release() {
 	}
 }
 
-func (p *Project) installerConfig() (resolve.InstallerConfig, error) {
+func (p *Project) installerConfig(o InstallOptions) (resolve.InstallerConfig, error) {
+	config := p.Config
 	var values [3]any
 	for i, key := range []string{"lock", "platform", "allow-missing-requirements"} {
 		value, err := p.Config.Get(key, 0)
@@ -287,7 +293,15 @@ func (p *Project) installerConfig() (resolve.InstallerConfig, error) {
 		values[i] = value
 	}
 	overrides, _ := values[1].(*phpjson.Array)
-	return resolve.InstallerConfig{Lock: phpjson.Truthy(values[0]), Platform: overrides, AllowMissingRequirements: phpjson.Truthy(values[2])}, nil
+	env := composerconfig.Env(p.Getenv)
+	if env == nil {
+		env = func(string) (string, bool) { return "", false }
+	}
+	policyConfig, err := policy.ForCommand(config, env, o.NoBlocking, o.NoCooldown)
+	if err != nil {
+		return resolve.InstallerConfig{}, err
+	}
+	return resolve.InstallerConfig{Lock: phpjson.Truthy(values[0]), Platform: overrides, AllowMissingRequirements: phpjson.Truthy(values[2]), Policy: policyConfig}, nil
 }
 
 // lockIntegrity is pico.lock's integrity value for each package that has one.
