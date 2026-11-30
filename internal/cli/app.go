@@ -155,6 +155,7 @@ func New(version, date string) *App {
 	app.registry.byName["show"].Run = runShow
 	app.registry.byName["run-script"].Run = runRunScript
 	app.registry.byName["audit"].Run = runAudit
+	app.registry.byName["policy"].Run = initialized(runPolicy)
 	return app
 }
 

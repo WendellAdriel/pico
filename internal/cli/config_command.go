@@ -57,7 +57,8 @@ func (cmd *configCommand) home() string {
 	return phpjson.ToString(home)
 }
 
-func (cmd *configCommand) initialize() error {
+// initializeConfigFile is BaseConfigCommand::initialize: the composer.json or config.json to change.
+func (cmd *configCommand) initializeConfigFile() error {
 	in, env := cmd.c.Input, cmd.c.Env
 	file, hasFile := in.Option("file").(string)
 	if cmd.global() && hasFile {
@@ -93,7 +94,15 @@ func (cmd *configCommand) initialize() error {
 	if !cmd.configFile.Exists() {
 		return ui.Failure(fmt.Sprintf(`File "%s" cannot be found in the current directory`, configPath), ui.Escape(strings.TrimPrefix(configPath, "./")+" not found"), "Pico looked in the current folder.").Err()
 	}
+	return nil
+}
 
+// initialize is ConfigCommand::initialize: the config file, then auth.json or pico.auth.yaml.
+func (cmd *configCommand) initialize() error {
+	if err := cmd.initializeConfigFile(); err != nil {
+		return err
+	}
+	configPath := cmd.configFile.Path
 	authPath := cmd.home() + "/auth.json"
 	if !cmd.global() {
 		authPath = filepath.Dir(configPath) + "/auth.json"
