@@ -45,10 +45,18 @@ func (p *Project) Scripts() (*script.Dispatcher, error) {
 		env.Set("COMPOSER_BINARY", p.ScriptRun.Pico)
 	}
 	storeDir, _ := store.DefaultDir(p.Getenv)
-	host := &script.Host{RuntimeDir: script.RuntimeDir(storeDir, store.FormatVersion), Stdin: p.ScriptRun.Stdin, Stdout: p.ScriptRun.Stdout, Stderr: p.ScriptRun.Stderr}
+	host := p.Host
+	if host == nil {
+		host = &script.Host{}
+	}
+	if host.RuntimeDir == "" {
+		// What PHP prints itself goes through the IO, which the command's own output shares.
+		host.RuntimeDir, host.Stdin = script.RuntimeDir(storeDir, store.FormatVersion), p.ScriptRun.Stdin
+		host.Stdout, host.Stderr = ioWriter(p.IO.WriteRaw), ioWriter(p.IO.WriteErrorRaw)
+	}
 	d := &script.Dispatcher{
 		Ctx: p.Ctx, IO: p.IO, Scripts: p.Root.Data().Scripts, Binaries: phpStrings(p.Root.Data().Binaries),
-		Dir: p.Dir, BinDir: absolute(p.Dir, binDir), Env: env, Pico: p.ScriptRun.Pico, PHP: php,
+		Dir: p.Dir, BinDir: absolute(p.Dir, binDir), HostDir: p.HostDir, Env: env, Pico: p.ScriptRun.Pico, PHP: php,
 		PHPIni:  p.phpIni,
 		Timeout: int(phpjson.ToInt(timeout)), Interactive: p.ScriptRun.Interactive, Terminal: p.ScriptRun.Terminal,
 		Stdin: p.ScriptRun.Stdin, Stdout: p.ScriptRun.Stdout, Stderr: p.ScriptRun.Stderr,
@@ -125,4 +133,12 @@ func absolute(dir, path string) string {
 		return path
 	}
 	return filepath.Join(dir, path)
+}
+
+// ioWriter writes through one of the IO's raw writers.
+type ioWriter func(string)
+
+func (w ioWriter) Write(data []byte) (int, error) {
+	w(string(data))
+	return len(data), nil
 }

@@ -41,8 +41,8 @@ func TestReinstallRestoresEditedFiles(t *testing.T) {
 	}
 }
 
-// An installed plugin stops reinstall before it changes vendor/.
-func TestReinstallRejectsPlugins(t *testing.T) {
+// An installed plugin allow-plugins doesn't list stops a noninteractive reinstall before it changes vendor/.
+func TestReinstallBlocksUntrustedPlugins(t *testing.T) {
 	tests := []struct {
 		name     string
 		manifest map[string]any
@@ -50,7 +50,7 @@ func TestReinstallRejectsPlugins(t *testing.T) {
 		args     []string
 		message  string
 	}{
-		{"plugin", nil, "composer-plugin", nil, "This project installs the plugins acme/lib"},
+		{"plugin", nil, "composer-plugin", nil, "acme/lib contains a Composer plugin which is blocked by your allow-plugins config"},
 		{"no plugins", nil, "composer-plugin", []string{"--no-plugins"}, ""},
 	}
 	for _, test := range tests {

@@ -38,6 +38,24 @@ type Event struct {
 	Operation string
 	// CommandClass is the command class a script command runs, whatever its name ends with.
 	CommandClass string
+	// OnEnd receives what plugin listeners left in the event object, such as a changed URL; nil when
+	// the event's setters change nothing Go uses.
+	OnEnd func(result json.RawMessage) error
+
+	// id is the host's event object, shared by every PHP listener of the dispatch.
+	id int
+	// stopped is set when a PHP listener stopped the event; copies of the event share it.
+	stopped *bool
+}
+
+// PoolAlias is an alias at place At in a pre-pool-create pool, over the package at place Of, or -1 when that
+// package is not in the pool.
+type PoolAlias struct {
+	At            int    `json:"at"`
+	Of            int    `json:"of"`
+	Version       string `json:"version"`
+	PrettyVersion string `json:"prettyVersion"`
+	RootAlias     bool   `json:"rootAlias,omitempty"`
 }
 
 // EventData describes a PackageEvent or an InstallerEvent for the PHP host. Packages are JSON in
@@ -53,6 +71,56 @@ type EventData struct {
 	// Local is the installed repository at the time of the event.
 	Local             []json.RawMessage `json:"local,omitempty"`
 	ExecuteOperations bool              `json:"executeOperations"`
+	// Shared are a package or installer event's packages, which the host encodes into the fields above.
+	Shared *EventPackages `json:"-"`
+
+	// Command and Input are a command or pre-command-run event's command name and input.
+	Command string `json:"command,omitempty"`
+	Input   any    `json:"input,omitempty"`
+	// Packages, Unacceptable and the rest are pre-pool-create's arguments. Packages is EncodePool's form.
+	Packages     json.RawMessage   `json:"packages,omitempty"`
+	Unacceptable []json.RawMessage `json:"unacceptable,omitempty"`
+	// RootAt and RootAliasAt are the places in Packages of the root package and of its branch alias.
+	RootAt      *int `json:"rootAt,omitempty"`
+	RootAliasAt *int `json:"rootAliasAt,omitempty"`
+	// Aliases are the other aliases in Packages and then Unacceptable, which the host builds over the
+	// package they alias.
+	Aliases        []PoolAlias       `json:"aliases,omitempty"`
+	Requires       map[string]string `json:"requires,omitempty"`
+	Stabilities    map[string]int    `json:"stabilities,omitempty"`
+	StabilityFlags any               `json:"stabilityFlags,omitempty"`
+	RootAliases    any               `json:"rootAliases,omitempty"`
+	RootReferences any               `json:"rootReferences,omitempty"`
+	// URL, Type and the context are a file download event's; Type is package or metadata.
+	URL        string          `json:"url,omitempty"`
+	Type       string          `json:"type,omitempty"`
+	Package    json.RawMessage `json:"package,omitempty"`
+	Repository string          `json:"repository,omitempty"`
+	FileName   *string         `json:"fileName,omitempty"`
+	Checksum   *string         `json:"checksum,omitempty"`
+	// TransportOptions are a metadata download's options, and Response the metadata response.
+	TransportOptions json.RawMessage `json:"transportOptions,omitempty"`
+	Response         *EventResponse  `json:"response,omitempty"`
+}
+
+// EventResponse is the HTTP response post-file-download hands plugins for metadata.
+type EventResponse struct {
+	URL     string   `json:"url"`
+	Status  int      `json:"status"`
+	Headers []string `json:"headers"`
+	Body    string   `json:"body"`
+}
+
+// PluginDispatcher runs the plugin listeners of a dispatch in the bridge host.
+type PluginDispatcher interface {
+	// Listening reports whether a plugin listens to the event.
+	Listening(name string) bool
+	// Begin creates the event object, or takes the one PHP dispatched, and lists its plugin listeners.
+	Begin(d *Dispatcher, e *Event) (int, []PluginListener, error)
+	// Call runs one listener and reports its exit code and whether it stopped the event.
+	Call(d *Dispatcher, e *Event, id, index int) (int, bool, error)
+	// End drops the event object and returns what its setters changed.
+	End(d *Dispatcher, id int) (json.RawMessage, error)
 }
 
 // PHPRunner runs listeners that are PHP code, static Class::method callbacks and command classes, in the
@@ -82,7 +150,9 @@ type Dispatcher struct {
 	Binaries []string
 	// Dir is the working directory and BinDir the bin-dir setting, both absolute.
 	Dir, BinDir string
-	Env         *Environment
+	// HostDir is the bridge host's working directory when it is not Dir.
+	HostDir string
+	Env     *Environment
 	// Pico is the running executable, which @composer and "composer ..." commands run.
 	Pico string
 	// PHP is the PHP binary for @php and PHP_BINARY, "" when there is none, and PHPIni its
@@ -100,6 +170,8 @@ type Dispatcher struct {
 	RunScripts bool
 	// PHPCode runs PHP callbacks; nil reports that Pico cannot run them.
 	PHPCode PHPRunner
+	// Plugins runs plugin listeners once plugins are loaded; nil before.
+	Plugins PluginDispatcher
 	// Retry is the command line that runs the command again without scripts, which a failure card shows.
 	Retry string
 
@@ -119,12 +191,16 @@ func (d *Dispatcher) SkipFromEnvironment() {
 
 // HasListeners is hasEventListeners for a script event.
 func (d *Dispatcher) HasListeners(name string) bool {
-	return len(d.scriptListeners(name, true)) > 0
+	return len(d.scriptListeners(name, true)) > 0 || d.pluginsListen(name)
 }
 
-// Listens reports whether a script listens to the event, without HasListeners' message about skipped ones.
+// Listens reports whether a script or plugin listens to the event, without HasListeners' message about skipped ones.
 func (d *Dispatcher) Listens(name string) bool {
-	return len(d.scriptListeners(name, false)) > 0
+	return len(d.scriptListeners(name, false)) > 0 || d.pluginsListen(name)
+}
+
+func (d *Dispatcher) pluginsListen(name string) bool {
+	return d.Plugins != nil && d.Plugins.Listening(name)
 }
 
 // Defined reports whether the root package defines scripts for the event, whatever runs them.
@@ -170,9 +246,10 @@ func (d *Dispatcher) scriptListeners(name string, report bool) []string {
 	return listeners
 }
 
-// Dispatch is doDispatch: it runs every listener of the event and returns the highest exit code of the
-// PHP callbacks. A failing command stops the dispatch with an ExecutionError.
-func (d *Dispatcher) Dispatch(e *Event) (int, error) {
+// Dispatch is doDispatch: it runs every listener of the event, plugin listeners merged with the scripts
+// as getListeners orders them, and returns the highest exit code. A failing command stops the dispatch
+// with an ExecutionError, and a listener that stops propagation ends it.
+func (d *Dispatcher) Dispatch(e *Event) (code int, err error) {
 	if d.Env.Get("COMPOSER_DEBUG_EVENTS") != "" && phpjson.Truthy(d.Env.Get("COMPOSER_DEBUG_EVENTS")) {
 		details := ""
 		if e.Operation != "" {
@@ -180,22 +257,79 @@ func (d *Dispatcher) Dispatch(e *Event) (int, error) {
 		}
 		d.IO.WriteError("Dispatching <info>" + e.Name + "</info>" + details + " event")
 	}
-	listeners := d.scriptListeners(e.Name, true)
+	scripts := d.scriptListeners(e.Name, true)
 	if slices.Contains(d.stack, e.Name) {
 		return 0, fmt.Errorf("Circular call to script handler '%s' detected", e.Name)
 	}
 	d.stack = append(d.stack, e.Name)
 	defer func() { d.stack = d.stack[:len(d.stack)-1] }()
 
+	var plugins []PluginListener
+	if d.Plugins != nil && (e.id != 0 || d.Plugins.Listening(e.Name)) {
+		if e.id, plugins, err = d.Plugins.Begin(d, e); err != nil {
+			return 0, err
+		}
+		defer func() {
+			result, endErr := d.Plugins.End(d, e.id)
+			if err == nil && endErr == nil && e.OnEnd != nil {
+				endErr = e.OnEnd(result)
+			}
+			if err == nil {
+				err = endErr
+			}
+		}()
+	}
+
+	e.stopped = new(bool)
 	highest := 0
-	for _, callable := range listeners {
-		code, err := d.runListener(e, callable)
+	for _, listener := range mergeListeners(plugins, len(scripts)) {
+		var code int
+		var stopped bool
+		if listener.plugin >= 0 {
+			if label := plugins[listener.plugin].Label; label != nil {
+				d.IO.WriteErrorAt(ui.Verbose, "> "+e.Name+withArgs(e.Args)+": "+*label)
+			}
+			code, stopped, err = d.Plugins.Call(d, e, e.id, listener.plugin)
+		} else {
+			code, err = d.runListener(e, scripts[listener.script])
+			stopped = *e.stopped
+		}
 		if err != nil {
 			return 0, err
 		}
 		highest = max(highest, code)
+		if stopped {
+			break
+		}
 	}
 	return highest, nil
+}
+
+// listener is a plugin listener's index, or -1 and a script's index.
+type listener struct{ plugin, script int }
+
+// mergeListeners orders plugin listeners, already by priority, with the scripts, which run at priority 0
+// after the plugin listeners of that priority.
+func mergeListeners(plugins []PluginListener, scripts int) []listener {
+	merged := make([]listener, 0, len(plugins)+scripts)
+	i := 0
+	for ; i < len(plugins) && plugins[i].Priority >= 0; i++ {
+		merged = append(merged, listener{plugin: i})
+	}
+	for s := range scripts {
+		merged = append(merged, listener{plugin: -1, script: s})
+	}
+	for ; i < len(plugins); i++ {
+		merged = append(merged, listener{plugin: i})
+	}
+	return merged
+}
+
+func withArgs(args []string) string {
+	if len(args) == 0 {
+		return ""
+	}
+	return " (" + strings.Join(args, ", ") + ")"
 }
 
 func (d *Dispatcher) runListener(e *Event, callable string) (int, error) {

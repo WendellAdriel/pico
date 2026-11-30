@@ -7,10 +7,12 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/charmbracelet/x/ansi"
 
@@ -131,6 +133,21 @@ func TestErrorsShowABoxAndTheRunningCommandUsage(t *testing.T) {
 	}
 	if r := runApp(t, []string{"-q", "--nope"}); r.stderr != want {
 		t.Errorf("quiet hid the error: %q", r.stderr)
+	}
+}
+
+// The box wraps the text Pico prints, so a Composer command renamed to Pico keeps the frame aligned.
+func TestErrorBoxesWrapTheRewordedText(t *testing.T) {
+	var stderr bytes.Buffer
+	out := &ui.IO{Err: &stderr, Verbosity: ui.Normal, Wording: PicoWording}
+	a := &App{width: 60}
+	a.renderError(out, errors.New(`You can run "composer config --no-plugins allow-plugins.acme/plugin [true|false]" to enable it`), nil)
+	var widths []int
+	for _, line := range strings.Split(strings.Trim(stderr.String(), "\n"), "\n") {
+		widths = append(widths, utf8.RuneCountInString(line))
+	}
+	if !strings.Contains(stderr.String(), "pico config") || slices.Min(widths) != slices.Max(widths) {
+		t.Errorf("box lines differ in width %v:\n%s", widths, stderr.String())
 	}
 }
 

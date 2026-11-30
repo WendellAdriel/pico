@@ -331,6 +331,12 @@ func TestFetchImportsIntoTheStoreOnce(t *testing.T) {
 	if err != nil || again.Integrity != entry.Integrity || hits.Load() != 1 || !fetched.FromStore {
 		t.Fatalf("second fetch: %v, hits %d, fetched %+v", err, hits.Load(), fetched)
 	}
+	// A store hit announces nothing, so it ends its turn at once and the next download need not wait.
+	ended := false
+	ctx := WithTurn(context.Background(), nil, func() { ended = true })
+	if _, _, err := f.d.Fetch(ctx, s, d, entry.Integrity); err != nil || !ended {
+		t.Fatalf("a store hit kept its turn: %v", err)
+	}
 	if _, _, err := f.d.Fetch(context.Background(), s, d, "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="); err == nil {
 		t.Fatal("a lock integrity mismatch was accepted")
 	}

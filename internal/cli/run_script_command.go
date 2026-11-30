@@ -38,6 +38,11 @@ func isScriptEvent(name string) bool {
 // scriptProject is requireComposer for the commands that run scripts, loaded once.
 func (c *Context) scriptProject() (*project.Project, error) {
 	if c.project != nil {
+		// BaseCommand::initialize dispatches pre-command-run once the command is known.
+		if c.preloadedProject && !c.initialized {
+			c.initialized = true
+			return c.project, c.inputEvent(c.project, "pre-command-run", "preCommandRun")
+		}
 		return c.project, nil
 	}
 	p, err := c.loadProject(c.Command.Name, false, nil)

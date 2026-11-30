@@ -28,8 +28,10 @@ type Options struct {
 	PHP    string
 	Script string
 	Args   []string
-	Dir    string
-	Env    []string
+	// Ini are name=value settings passed with -d.
+	Ini []string
+	Dir string
+	Env []string
 	// Environ replaces the process environment that Env adds to, when it is not nil.
 	Environ  []string
 	Stdin    io.Reader
@@ -92,7 +94,11 @@ func Start(ctx context.Context, opts Options) (*Bridge, error) {
 
 	// PHP reports fatal errors on stdout by default, where they would mix with plugin output.
 	// The host outlives the start context, so Close and kill end it, not ctx.
-	cmd := exec.Command(opts.PHP, append([]string{"-d", "display_errors=stderr", opts.Script}, opts.Args...)...) //nolint:noctx,gosec // PHP and the host script come from Pico's configuration.
+	args := []string{"-d", "display_errors=stderr"}
+	for _, setting := range opts.Ini {
+		args = append(args, "-d", setting)
+	}
+	cmd := exec.Command(opts.PHP, append(append(args, opts.Script), opts.Args...)...) //nolint:noctx,gosec // PHP and the host script come from Pico's configuration.
 	cmd.Dir = opts.Dir
 	environ := opts.Environ
 	if environ == nil {
@@ -224,14 +230,26 @@ func (s *Session) answer(ctx context.Context, call message) error {
 	return s.send(message{ID: call.ID, Type: "result", Result: encoded})
 }
 
+// send writes a message frame. Params and Result come encoded and are copied in as they are: marshaling
+// them again would re-check every byte, which costs tens of milliseconds for a large pool.
 func (s *Session) send(msg message) error {
-	data, err := json.Marshal(msg)
+	params, result := msg.Params, msg.Result
+	msg.Params, msg.Result = nil, nil
+	head, err := json.Marshal(msg)
 	if err != nil {
 		return err
 	}
-	frame := make([]byte, 4, 4+len(data))
-	binary.BigEndian.PutUint32(frame, uint32(len(data))) // #nosec G115 -- encoded messages stay far below 4 GiB.
-	_, err = s.conn.Write(append(frame, data...))
+	frame := make([]byte, 4, 4+len(head)+len(params)+len(result)+20)
+	frame = append(frame, head[:len(head)-1]...)
+	if len(params) > 0 {
+		frame = append(append(frame, `,"params":`...), params...)
+	}
+	if len(result) > 0 {
+		frame = append(append(frame, `,"result":`...), result...)
+	}
+	frame = append(frame, '}')
+	binary.BigEndian.PutUint32(frame, uint32(len(frame)-4)) // #nosec G115 -- encoded messages stay far below 4 GiB.
+	_, err = s.conn.Write(frame)
 	return err
 }
 

@@ -28,11 +28,12 @@ func runRemove(c *Context) error {
 		names[i] = strings.ToLower(names[i])
 	}
 	facts := project.StartPlatformProbe(c.Ctx, environOf(c.Env), c.Env.Getenv)
+	// Composer creates the project, and loads its plugins, before remove edits composer.json.
+	p, err := c.loadProject("remove", false, facts)
+	if err != nil {
+		return err
+	}
 	if in.OptionBool("unused") {
-		p, err := c.loadProject("remove", false, facts)
-		if err != nil {
-			return err
-		}
 		unused, err := unusedPackages(p)
 		if err != nil {
 			return err
@@ -131,8 +132,11 @@ func runRemove(c *Context) error {
 		return nil
 	}
 
-	p, err := c.loadProject("remove", false, facts)
+	p, err = c.reloadProject("remove", facts)
 	if err != nil {
+		return err
+	}
+	if err := c.commandEvent(p); err != nil {
 		return err
 	}
 	if dryRun {

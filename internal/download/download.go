@@ -30,7 +30,8 @@ type Output interface {
 	WriteErrorAt(v ui.Verbosity, message string)
 }
 
-// Dist is what a dist download needs from a package.
+// Dist is what a dist download needs from a package. PrettyVersion is the full pretty version, with a
+// dev package's reference, as Composer prints it.
 type Dist struct {
 	Name          string
 	PrettyVersion string
@@ -42,6 +43,8 @@ type Dist struct {
 	Shasum    string
 	// Options are the package's transport options.
 	Options transport.Options
+	// Package is the package the dist belongs to, for the download events.
+	Package any
 }
 
 // Downloader is FileDownloader::download.
@@ -56,6 +59,11 @@ type Downloader struct {
 	Sleep func(time.Duration)
 	// Inspect, when set, sees chosen files of each zip dist as it is unpacked into the store.
 	Inspect store.Inspector
+	// PreFileDownload dispatches pre-file-download for a dist about to be fetched from url. Nil dispatches
+	// nothing.
+	PreFileDownload func(dist Dist, url string) (FileDownload, error)
+	// PostFileDownload dispatches post-file-download once a dist is downloaded and verified.
+	PostFileDownload func(dist Dist, fileName, url string) error
 
 	// sizes is FileDownloader::$downloadMetadata: the size of each package downloaded from the network.
 	sizes sync.Map
@@ -118,15 +126,16 @@ func (d *Downloader) Download(ctx context.Context, dist Dist, fileName string) (
 	}
 	canonical := origin(d.processURL(dist, dist.URL))
 	retries := 3
+	defer turnTaken(ctx)()
 	for {
+		err := d.attempt(ctx, dist, &urls[0], canonical, fileName, &retries)
 		url := urls[0]
-		err := d.attempt(ctx, dist, url, canonical, fileName, &retries)
 		if err == nil {
 			return url.cacheKey, nil
 		}
-		var verification *verificationError
-		if errors.As(err, &verification) {
-			return "", verification.err
+		var final *finalError
+		if errors.As(err, &final) {
+			return "", final.err
 		}
 		_ = os.Remove(fileName)
 		var te *transport.TransportError
@@ -161,17 +170,47 @@ func (d *Downloader) Download(ctx context.Context, dist Dist, fileName string) (
 	}
 }
 
-// verificationError is a failure after a complete download, which Composer never retries.
-type verificationError struct{ err error }
+// finalError is a failure Composer never retries: a plugin download event failed, or the complete file
+// failed its checks.
+type finalError struct{ err error }
 
-func (e *verificationError) Error() string { return e.err.Error() }
+func (e *finalError) Error() string { return e.err.Error() }
 
-func (d *Downloader) attempt(ctx context.Context, dist Dist, url candidate, canonical, fileName string, retries *int) error {
+// FileDownload is what pre-file-download listeners left: the URL to fetch, a custom cache key, and the
+// package's transport options. CacheKey and Options are nil when the listeners set none.
+type FileDownload struct {
+	URL      string
+	CacheKey *string
+	Options  *transport.Options
+}
+
+func (d *Downloader) attempt(ctx context.Context, dist Dist, at *candidate, canonical, fileName string, retries *int) error {
+	announced := turnTaken(ctx)
+	if d.PreFileDownload != nil {
+		event, err := d.PreFileDownload(dist, at.processed)
+		if err != nil {
+			announced()
+			return &finalError{err}
+		}
+		switch {
+		case event.CacheKey != nil:
+			at.cacheKey = CacheKey(dist.Name, *event.CacheKey, dist.Type)
+		case event.URL != at.processed:
+			at.cacheKey = CacheKey(dist.Name, event.URL, dist.Type)
+		}
+		at.processed = event.URL
+		if event.Options != nil {
+			dist.Options = *event.Options
+		}
+	}
+	url := *at
 	if d.Cache != nil && (dist.Shasum == "" || d.cacheSHA1(url.cacheKey) == dist.Shasum) && d.Cache.CopyTo(url.cacheKey, fileName) {
 		d.Out.WriteErrorAt(ui.VeryVerbose, "  - Loading <info>"+dist.Name+"</info> (<comment>"+dist.PrettyVersion+"</comment>) from cache")
+		announced()
 	} else {
 		d.emit(ui.Event{Kind: ui.EventDownloading, Text: "  - Downloading <info>" + dist.Name + "</info> (<comment>" + dist.PrettyVersion + "</comment>)",
 			Row: ui.PackageRow{Action: ui.ActionInstall, Name: dist.Name, To: dist.PrettyVersion}})
+		announced()
 		opts := dist.Options
 		// Repository headers may carry credentials, so a mirror on another origin never gets them.
 		if canonical == "" || origin(url.processed) != canonical {
@@ -195,15 +234,20 @@ func (d *Downloader) attempt(ctx context.Context, dist Dist, url candidate, cano
 		}
 	}
 	if _, err := os.Stat(fileName); err != nil {
-		return &verificationError{fmt.Errorf("%s could not be saved to %s, make sure the directory is writable and you have internet connectivity", transport.Sanitize(url.base), fileName)}
+		return &finalError{fmt.Errorf("%s could not be saved to %s, make sure the directory is writable and you have internet connectivity", transport.Sanitize(url.base), fileName)}
 	}
 	if dist.Shasum != "" {
 		sum, err := fileSHA1(fileName)
 		if err != nil {
-			return &verificationError{err}
+			return &finalError{err}
 		}
 		if sum != dist.Shasum {
-			return &verificationError{fmt.Errorf("The checksum verification of the file failed (downloaded from %s)", transport.Sanitize(url.base))}
+			return &finalError{fmt.Errorf("The checksum verification of the file failed (downloaded from %s)", transport.Sanitize(url.base))}
+		}
+	}
+	if d.PostFileDownload != nil {
+		if err := d.PostFileDownload(dist, fileName, url.processed); err != nil {
+			return &finalError{err}
 		}
 	}
 	return nil

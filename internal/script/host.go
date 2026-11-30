@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"path/filepath"
+	"strings"
 
 	"github.com/WendellAdriel/pico/internal/composerruntime"
 	"github.com/WendellAdriel/pico/internal/php"
@@ -26,6 +27,25 @@ type Host struct {
 	event      *Event
 	// answering is the session of the PHP call Pico is answering, through which nested calls must go.
 	answering *php.Session
+
+	// failed is a Go error raised while PHP waited on Go, such as an untrusted plugin, which replaces the
+	// exception that crosses back. depth counts the plugin calls in progress.
+	pluginOptions *PluginOptions
+	listening     []string
+	failed        error
+	depth         int
+	// fileSteps performs the file work of the installer RunInstaller runs.
+	fileSteps FileSteps
+	// Outside performs the file work of an installer a plugin calls apart from the operations.
+	Outside FileSteps
+	// NestedInstall runs the installs plugins start, and installing is the install BeginInstall began.
+	NestedInstall NestedInstall
+	installing    *InstallerSettings
+	// runtime is the unpacked Composer, and booted the dispatcher whose project the host's Composer is.
+	runtime string
+	booted  *Dispatcher
+	// refs numbers the packages the PHP process has loaded.
+	refs packageRefs
 }
 
 // scriptExecutionException is the class a script failure crosses the bridge as, so PHP sees what Composer throws.
@@ -78,16 +98,19 @@ func (h *Host) Run(d *Dispatcher, e *Event, callable string) (int, error) {
 
 	var result struct {
 		Code    int             `json:"code"`
+		Stopped bool            `json:"stopped"`
 		Env     json.RawMessage `json:"env"`
 		Timeout int             `json:"timeout"`
 	}
-	event, err := eventData(e)
+	event, err := h.eventData(e)
 	if err != nil {
 		return 0, err
 	}
-	err = h.call(d.context(), "scripts.run", map[string]any{
-		"event": event, "callable": callable, "env": envMap(d.Env), "timeout": d.Timeout,
-	}, &result)
+	params := map[string]any{"event": event, "callable": callable, "env": envMap(d.Env), "timeout": d.Timeout}
+	if e.id != 0 {
+		params["eventId"] = e.id
+	}
+	err = h.call(d.context(), "scripts.run", params, &result)
 	var remote *php.RemoteError
 	if errors.As(err, &remote) && remote.Class == scriptExecutionException {
 		// A script the callback dispatched failed and already said so.
@@ -104,6 +127,9 @@ func (h *Host) Run(d *Dispatcher, e *Event, callable string) (int, error) {
 		d.Env.Replace(env)
 	}
 	d.Timeout = result.Timeout
+	if result.Stopped && e.stopped != nil {
+		*e.stopped = true
+	}
 	return result.Code, nil
 }
 
@@ -114,12 +140,14 @@ func (h *Host) call(ctx context.Context, method string, params, result any) erro
 	return h.bridge.Call(ctx, method, params, result)
 }
 
-// Close stops the host.
+// Close stops the host. Closing a stopped host does nothing.
 func (h *Host) Close() error {
 	if h.bridge == nil {
 		return nil
 	}
-	return h.bridge.Close()
+	bridge := h.bridge
+	h.bridge, h.pluginOptions = nil, nil
+	return bridge.Close()
 }
 
 // CommandClass implements CommandClasses with the class loaded by the root package's autoloader.
@@ -146,23 +174,67 @@ func (h *Host) start(d *Dispatcher) error {
 	if err != nil {
 		return err
 	}
+	environ, ini := withoutXdebug(d.Env)
 	bridge, err := php.Start(d.context(), php.Options{
-		PHP: d.PHP, Script: paths.Host, Dir: d.Dir, Environ: d.Env.List(),
+		PHP: d.PHP, Script: paths.Host, Dir: d.hostDir(), Environ: environ, Ini: ini,
 		Stdin: h.Stdin, Stdout: h.Stdout, Stderr: h.Stderr,
 		Handlers: map[string]php.Handler{
-			"scripts.started":  h.started,
-			"scripts.dispatch": h.dispatch,
-			"io.writeError":    h.writeError,
+			"scripts.started":          h.started,
+			"scripts.dispatch":         h.dispatch,
+			"io.writeError":            h.writeError,
+			"plugins.allowed":          h.allowed,
+			"download.download":        h.fileStep("download"),
+			"download.prepare":         h.fileStep("prepare"),
+			"download.install":         h.fileStep("install"),
+			"download.update":          h.fileStep("update"),
+			"download.remove":          h.fileStep("remove"),
+			"download.cleanup":         h.fileStep("cleanup"),
+			"download.installBinaries": h.fileStep("installBinaries"),
+			"download.removeBinaries":  h.fileStep("removeBinaries"),
+			"installer.run":            h.runInstall,
 		},
 	})
 	if err != nil {
 		return err
 	}
-	h.bridge = bridge
-	return bridge.Call(d.context(), "composer.boot", map[string]any{
-		"runtime": paths.Composer, "project": d.Dir, "argv": []string{"composer"}, "scripts": true,
+	h.bridge, h.runtime, h.refs = bridge, paths.Composer, packageRefs{}
+	if err := h.boot(d); err != nil {
+		return err
+	}
+	if h.installing != nil {
+		return h.BeginInstall(d, *h.installing)
+	}
+	return nil
+}
+
+// withoutXdebug turns Xdebug off in the host, as Composer restarts without it unless COMPOSER_ALLOW_XDEBUG
+// is set. XDEBUG_MODE overrides the setting, so it is replaced, and host.php restores it for child processes.
+func withoutXdebug(env *Environment) (environ, ini []string) {
+	environ = env.List()
+	allow, _ := env.Lookup("COMPOSER_ALLOW_XDEBUG")
+	if first, _, _ := strings.Cut(allow, "|"); first != "" && first != "0" {
+		return environ, nil
+	}
+	if mode, set := env.Lookup("XDEBUG_MODE"); set {
+		environ = append(environ, "XDEBUG_MODE=off", "PICO_XDEBUG_MODE="+mode)
+	}
+	return environ, []string{"xdebug.mode=off"}
+}
+
+// boot creates the host's Composer for the dispatcher's project, as Factory::createComposer does.
+func (h *Host) boot(d *Dispatcher) error {
+	h.booted = d
+	return h.bridge.Call(d.context(), "composer.boot", map[string]any{
+		"runtime": h.runtime, "project": d.Dir, "cwd": d.hostDir(), "argv": []string{"composer"}, "scripts": true,
 		"verbosity": int(d.IO.Verbosity), "decorated": d.IO.OutDecorated, "interactive": d.Interactive,
 	}, nil)
+}
+
+func (d *Dispatcher) hostDir() string {
+	if d.HostDir != "" {
+		return d.HostDir
+	}
+	return d.Dir
 }
 
 // started prints the callback's line once Composer's checks let it run.
@@ -191,6 +263,7 @@ func (h *Host) dispatch(_ context.Context, s *php.Session, params json.RawMessag
 		Dev        bool
 		Args       []string
 		AliasInput *string
+		EventID    int
 	}
 	if err := json.Unmarshal(params, &call); err != nil {
 		return nil, err
@@ -198,7 +271,7 @@ func (h *Host) dispatch(_ context.Context, s *php.Session, params json.RawMessag
 	d, e, answering := h.dispatcher, h.event, h.answering
 	h.answering = s
 	defer func() { h.dispatcher, h.event, h.answering = d, e, answering }()
-	code, err := d.Dispatch(&Event{Name: call.Name, DevMode: call.Dev, Args: call.Args, AliasInput: call.AliasInput})
+	code, err := d.Dispatch(&Event{Name: call.Name, DevMode: call.Dev, Args: call.Args, AliasInput: call.AliasInput, id: call.EventID})
 	var failed *ExecutionError
 	if errors.As(err, &failed) {
 		return nil, &php.RemoteError{Class: scriptExecutionException, Message: failed.Error(), Code: failed.Code}
@@ -229,7 +302,7 @@ func (d *Dispatcher) context() context.Context {
 	return d.Ctx
 }
 
-func eventData(e *Event) (map[string]any, error) {
+func (h *Host) eventData(e *Event) (map[string]any, error) {
 	data := map[string]any{"name": e.Name, "dev": e.DevMode, "args": nonNil(e.Args)}
 	if e.AliasInput != nil {
 		data["aliasInput"] = *e.AliasInput
@@ -241,7 +314,7 @@ func eventData(e *Event) (map[string]any, error) {
 		data["commandClass"] = e.CommandClass
 	}
 	if e.Originating != nil {
-		originating, err := eventData(e.Originating)
+		originating, err := h.eventData(e.Originating)
 		if err != nil {
 			return nil, err
 		}
@@ -252,7 +325,11 @@ func eventData(e *Event) (map[string]any, error) {
 		if err != nil {
 			return nil, err
 		}
+		h.refs.encode(described)
 		data["data"] = described
+	}
+	if fresh := h.refs.take(); len(fresh) > 0 {
+		data["refs"] = fresh
 	}
 	return data, nil
 }

@@ -54,6 +54,10 @@ type Manager struct {
 	Events resolve.Events
 	// Patches applies the project's patches; nil when it has none.
 	Patches Patcher
+	// Plugins activates plugin packages as PluginInstaller does; nil installs them as plain packages.
+	Plugins PluginInstaller
+	// Custom runs the packages whose type an installer from a plugin supports; nil when no plugin added one.
+	Custom CustomInstaller
 	// KeepPatches leaves the patches already on installed packages alone, as --no-plugins does.
 	KeepPatches bool
 	// Detach hands notify-on-install's POSTs to another process and reports whether it took them. Nil
@@ -83,6 +87,16 @@ type Manager struct {
 func (m *Manager) InstallPath(pkg packages.Interface) (string, error) {
 	if pkg.Data().PackageType() == "metapackage" {
 		return "", nil
+	}
+	if custom, err := m.custom(pkg); err != nil || custom {
+		if err != nil {
+			return "", err
+		}
+		path, err := m.Custom.InstallPath(pkg)
+		if err != nil {
+			return "", err
+		}
+		return m.absolute(path), nil
 	}
 	path := m.VendorDir + "/" + pkg.PrettyName()
 	if target := pkg.Data().CleanTargetDir(); target != nil && *target != "" {
@@ -154,6 +168,20 @@ func (m *Manager) Execute(local resolve.LocalRepository, operations []resolve.Op
 	return m.repatch(local, operations, devMode)
 }
 
+// Uninstall removes one installed package apart from the operations, as an installer's uninstall does when
+// a plugin calls it. No package events run.
+func (m *Manager) Uninstall(local resolve.LocalRepository, pkg packages.Interface, devMode bool) (err error) {
+	if err := m.prepare(); err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, m.tx.close()) }()
+	if m.patches, err = loadPatchState(m.VendorDir); err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, m.patches.save()) }()
+	return m.execute(local, resolve.UninstallOperation{Package: pkg}, devMode)
+}
+
 // executeBatches splits the operations as executeBatch does: each plugin and installer package alone, so
 // its package events come before those of the packages after it.
 func executeBatches(operations []resolve.Operation) [][]resolve.Operation {
@@ -194,14 +222,41 @@ var downloadJobs = max(12, 2*runtime.GOMAXPROCS(0))
 // downloadAll fetches every operation's package before any changes, as Composer queues all downloads
 // first. Downloads run in parallel, and the first failure in operation order is returned.
 func (m *Manager) downloadAll(local resolve.LocalRepository, operations []resolve.Operation) error {
+	// A plugin's installer answers install paths in the plugin host, which takes one call at a time, so
+	// they are cached here before the downloads run in parallel.
+	for _, operation := range operations {
+		if operation.Type() != "install" && operation.Type() != "update" {
+			continue
+		}
+		target, _ := targetOf(operation)
+		if _, err := m.InstallPath(target); err != nil {
+			return err
+		}
+	}
+	operations = m.fetchStored(operations)
 	errs := make([]error, len(operations))
 	slots := make(chan struct{}, downloadJobs)
 	var wg sync.WaitGroup
+	// Each download announces itself after the one before it, as Composer's loop does.
+	var previous <-chan struct{}
 	for i, operation := range operations {
+		announced := make(chan struct{})
+		done := sync.OnceFunc(func() { close(announced) })
+		wait := previous
+		ctx := download.WithTurn(m.context(), wait, done)
+		previous = announced
 		wg.Go(func() {
+			defer done()
+			// Waiting before taking a slot keeps a slot from going to a download that cannot announce yet.
+			if wait != nil {
+				select {
+				case <-wait:
+				case <-ctx.Done():
+				}
+			}
 			slots <- struct{}{}
 			defer func() { <-slots }()
-			errs[i] = m.download(local, operation)
+			errs[i] = m.download(ctx, local, operation)
 		})
 	}
 	wg.Wait()
@@ -264,13 +319,26 @@ func targetOf(operation resolve.Operation) (target, initial packages.Interface) 
 }
 
 // download is the download half of downloadAndExecuteBatch for one install or update.
-func (m *Manager) download(local resolve.LocalRepository, operation resolve.Operation) error {
+func (m *Manager) download(ctx context.Context, local resolve.LocalRepository, operation resolve.Operation) error {
+	pkg, sources, err := m.sourcesOf(operation)
+	if pkg == nil || err != nil {
+		return err
+	}
+	return download.WithFallback(sources, pkg.PrettyName(), m.IO, func(source string) error {
+		pkg.Data().InstallationSource = &source
+		return m.fetch(ctx, pkg)
+	})
+}
+
+// sourcesOf is the package an operation downloads and the sources to try in order, or a nil package
+// when it downloads nothing.
+func (m *Manager) sourcesOf(operation resolve.Operation) (packages.Interface, []string, error) {
 	if operation.Type() != "install" && operation.Type() != "update" {
-		return nil
+		return nil, nil, nil
 	}
 	pkg, initial := targetOf(operation)
 	if pkg.Data().PackageType() == "metapackage" {
-		return nil
+		return nil, nil, nil
 	}
 	var previous *download.Previous
 	if initial != nil {
@@ -279,16 +347,43 @@ func (m *Manager) download(local resolve.LocalRepository, operation resolve.Oper
 	data := pkg.Data()
 	candidate := download.Candidate{Name: pkg.Name(), Version: pkg.Version(), SourceType: stringOf(data.SourceType), DistType: stringOf(data.DistType), Dev: pkg.IsDev()}
 	sources, err := download.InstallSources(candidate, previous, m.PreferredInstall)
-	if err != nil {
-		return err
-	}
-	return download.WithFallback(sources, pkg.PrettyName(), m.IO, func(source string) error {
-		data.InstallationSource = &source
-		return m.fetch(pkg)
-	})
+	return pkg, sources, err
 }
 
-func (m *Manager) fetch(pkg packages.Interface) error {
+// fetchStored takes the archives the store already holds, in parallel, and returns the operations left
+// to download. A store hit announces nothing, so it needn't wait for the downloads before it.
+func (m *Manager) fetchStored(operations []resolve.Operation) []resolve.Operation {
+	stored := make([]bool, len(operations))
+	slots := make(chan struct{}, downloadJobs)
+	ctx := download.StoreOnly(m.context())
+	var wg sync.WaitGroup
+	for i, operation := range operations {
+		pkg, sources, err := m.sourcesOf(operation)
+		if pkg == nil || err != nil || sources[0] != "dist" || m.Store == nil || m.Dists == nil {
+			continue
+		}
+		dist := "dist"
+		pkg.Data().InstallationSource = &dist
+		if kind := kindOf(pkg); kind == "path" || kind == "git" || kind == "source" {
+			continue
+		}
+		wg.Go(func() {
+			slots <- struct{}{}
+			defer func() { <-slots }()
+			stored[i] = m.fetch(ctx, pkg) == nil
+		})
+	}
+	wg.Wait()
+	var rest []resolve.Operation
+	for i, operation := range operations {
+		if !stored[i] {
+			rest = append(rest, operation)
+		}
+	}
+	return rest
+}
+
+func (m *Manager) fetch(ctx context.Context, pkg packages.Interface) error {
 	path, _ := m.InstallPath(pkg)
 	switch kindOf(pkg) {
 	case "path":
@@ -300,14 +395,14 @@ func (m *Manager) fetch(pkg packages.Interface) error {
 		// Git commands share mirrors in the VCS cache, so they run one at a time.
 		m.gitMu.Lock()
 		defer m.gitMu.Unlock()
-		return m.Git.Download(m.context(), sourceOf(pkg))
+		return m.Git.Download(ctx, sourceOf(pkg))
 	case "source":
 		return fmt.Errorf("Unknown downloader type: %s. Available types: git, path, zip, tar, gzip, xz, phar, rar.", stringOf(pkg.Data().SourceType))
 	}
 	if m.Store == nil || m.Dists == nil {
 		return errors.New("dist installs are not configured")
 	}
-	entry, fetched, err := m.Dists.Fetch(m.context(), m.Store, distOf(pkg), m.integrityOf(pkg))
+	entry, fetched, err := m.Dists.Fetch(ctx, m.Store, distOf(pkg), m.integrityOf(pkg))
 	if err != nil {
 		return err
 	}
@@ -339,12 +434,144 @@ func kindOf(pkg packages.Interface) string {
 	return stringOf(data.DistType)
 }
 
+// PluginInstaller is the plugin side of PluginInstaller: Pico places the files, the host runs the plugin.
+type PluginInstaller interface {
+	// Prepare fails early for a plugin the user does not allow, as PluginInstaller::prepare does.
+	Prepare(pkg packages.Interface) error
+	// Activate registers a plugin package once it is installed.
+	Activate(local resolve.LocalRepository, pkg packages.Interface) error
+	// Deactivate deactivates the version an update replaces.
+	Deactivate(pkg packages.Interface) error
+	// Uninstall tells a plugin it is being removed.
+	Uninstall(pkg packages.Interface) error
+}
+
+// CustomInstaller is an installer a plugin added, as InstallationManager::addInstaller registers it.
+type CustomInstaller interface {
+	// Handles reports whether a plugin's installer supports the package's type.
+	Handles(pkg packages.Interface) (bool, error)
+	// InstallPath is the installer's getInstallPath.
+	InstallPath(pkg packages.Interface) (string, error)
+	// Run runs an operation through the installer. Its file work calls back to steps.
+	Run(local resolve.LocalRepository, operation resolve.Operation, steps CustomSteps) error
+}
+
+// CustomSteps are DownloadManager's file steps, which Pico performs for a plugin's installer.
+type CustomSteps interface {
+	Install(pkg packages.Interface, path string) error
+	Update(initial, target packages.Interface, path string) error
+	Remove(pkg packages.Interface, path string) error
+	InstallBinaries(pkg packages.Interface, path string) error
+	RemoveBinaries(pkg packages.Interface) error
+}
+
+// custom reports whether a plugin's installer handles pkg. PluginInstaller and MetapackageInstaller keep
+// their types, so a plugin can only take over the types LibraryInstaller would install.
+func (m *Manager) custom(pkg packages.Interface) (bool, error) {
+	if m.Custom == nil || isPluginPackage(pkg) || pkg.Data().PackageType() == "metapackage" {
+		return false, nil
+	}
+	return m.Custom.Handles(pkg)
+}
+
+// customOperation reports whether a plugin's installer runs an operation. An update whose initial
+// package a plugin's installer placed goes through it too, as InstallationManager lets it remove that.
+func (m *Manager) customOperation(operation resolve.Operation) (bool, error) {
+	target, initial := targetOf(operation)
+	for _, pkg := range []packages.Interface{target, initial} {
+		if pkg == nil {
+			continue
+		}
+		if custom, err := m.custom(pkg); err != nil || custom {
+			return custom, err
+		}
+	}
+	return false, nil
+}
+
+// runCustom runs an operation through a plugin's installer and records it in the installed repository,
+// as the installer does in Composer's own repository.
+func (m *Manager) runCustom(local resolve.LocalRepository, operation resolve.Operation) error {
+	if err := m.Custom.Run(local, operation, customSteps{m}); err != nil {
+		return err
+	}
+	switch op := operation.(type) {
+	case resolve.InstallOperation:
+		m.markForNotification(op.Package)
+		return addIfMissing(local, op.Package)
+	case resolve.UpdateOperation:
+		if op.Initial.Data().PackageType() == op.Target.Data().PackageType() {
+			m.markForNotification(op.Target)
+		}
+		if err := local.RemovePackage(op.Initial); err != nil {
+			return err
+		}
+		return addIfMissing(local, op.Target)
+	case resolve.UninstallOperation:
+		return local.RemovePackage(op.Package)
+	}
+	return nil
+}
+
+// customSteps places files where a plugin's installer asks, with Pico's downloads and store.
+type customSteps struct{ m *Manager }
+
+func (s customSteps) Install(pkg packages.Interface, path string) error {
+	return s.m.installCode(pkg, s.m.absolute(path), true)
+}
+
+func (s customSteps) Update(initial, target packages.Interface, path string) error {
+	return s.m.updateCode(resolve.UpdateOperation{Initial: initial, Target: target})
+}
+
+func (s customSteps) Remove(pkg packages.Interface, path string) error {
+	return s.m.removeCode(pkg, s.m.absolute(path), true)
+}
+
+func (s customSteps) InstallBinaries(pkg packages.Interface, path string) error {
+	return s.m.Binaries.Install(pkg, s.m.absolute(path), true)
+}
+
+func (s customSteps) RemoveBinaries(pkg packages.Interface) error {
+	return s.m.Binaries.Remove(pkg)
+}
+
+func (m *Manager) absolute(path string) string {
+	path = strings.TrimRight(filepath.ToSlash(path), "/")
+	if filepath.IsAbs(path) {
+		return path
+	}
+	return filepath.ToSlash(filepath.Join(m.Cwd, path))
+}
+
+// isPluginPackage reports whether PluginInstaller installs pkg.
+func isPluginPackage(pkg packages.Interface) bool {
+	kind := pkg.Data().PackageType()
+	return kind == "composer-plugin" || kind == "composer-installer"
+}
+
 func (m *Manager) execute(local resolve.LocalRepository, operation resolve.Operation, devMode bool) error {
 	// An update or removal moves files aside, and a failure restores them, so what ran before is recorded first.
 	if t := operation.Type(); m.unrecorded && (t == "update" || t == "uninstall") {
 		if err := m.write(local, devMode); err != nil {
 			return err
 		}
+	}
+	if t := operation.Type(); m.Plugins != nil && (t == "install" || t == "update") {
+		if pkg, _ := targetOf(operation); isPluginPackage(pkg) {
+			if err := m.Plugins.Prepare(pkg); err != nil {
+				return m.failed(operation, err)
+			}
+		}
+	}
+	if custom, err := m.customOperation(operation); err != nil || custom {
+		if err == nil {
+			err = m.runCustom(local, operation)
+		}
+		if err != nil {
+			return m.failed(operation, err)
+		}
+		return m.write(local, devMode)
 	}
 	var err error
 	switch op := operation.(type) {
@@ -356,23 +583,41 @@ func (m *Manager) execute(local resolve.LocalRepository, operation resolve.Opera
 		return local.RemovePackage(op.Package)
 	case resolve.InstallOperation:
 		err = m.install(local, op.Package)
+		if err == nil && m.Plugins != nil && isPluginPackage(op.Package) {
+			err = m.activate(local, op.Package)
+		}
 		m.markForNotification(op.Package)
 	case resolve.UpdateOperation:
+		if m.Plugins != nil && isPluginPackage(op.Initial) && op.Initial.Data().PackageType() != op.Target.Data().PackageType() {
+			if err = m.Plugins.Uninstall(op.Initial); err != nil {
+				break
+			}
+		}
 		err = m.update(local, op)
+		if err == nil && m.Plugins != nil && isPluginPackage(op.Target) {
+			if op.Initial.Data().PackageType() == op.Target.Data().PackageType() {
+				err = m.Plugins.Deactivate(op.Initial)
+			}
+			if err == nil {
+				err = m.activate(local, op.Target)
+			}
+		}
 		// Composer marks an update only when the package type stays the same.
 		if op.Initial.Data().PackageType() == op.Target.Data().PackageType() {
 			m.markForNotification(op.Target)
 		}
 	case resolve.UninstallOperation:
+		if m.Plugins != nil && isPluginPackage(op.Package) {
+			if err = m.Plugins.Uninstall(op.Package); err != nil {
+				break
+			}
+		}
 		err = m.uninstall(local, op.Package)
 	default:
 		return nil
 	}
 	if err != nil {
-		pkg, _ := targetOf(operation)
-		label := strings.ToUpper(operation.Type()[:1]) + operation.Type()[1:]
-		m.IO.Notify(ui.Normal, ui.Failure("    <error>"+label+" of "+pkg.PrettyName()+" failed</error>", ui.Escape(label+" of "+pkg.PrettyName()+" failed")))
-		return err
+		return m.failed(operation, err)
 	}
 	m.recordPatches(operation)
 	// installed.json must record an operation before what it moved aside is deleted. One that only added
@@ -382,6 +627,26 @@ func (m *Manager) execute(local resolve.LocalRepository, operation resolve.Opera
 		return nil
 	}
 	return m.write(local, devMode)
+}
+
+// failed reports a failed operation as executeBatch does.
+func (m *Manager) failed(operation resolve.Operation, err error) error {
+	pkg, _ := targetOf(operation)
+	label := strings.ToUpper(operation.Type()[:1]) + operation.Type()[1:]
+	m.IO.Notify(ui.Normal, ui.Failure("    <error>"+label+" of "+pkg.PrettyName()+" failed</error>", ui.Escape(label+" of "+pkg.PrettyName()+" failed")))
+	return err
+}
+
+// activate registers a plugin Pico just placed. A plugin that fails to start is removed again, as
+// PluginInstaller::rollbackInstall does.
+func (m *Manager) activate(local resolve.LocalRepository, pkg packages.Interface) error {
+	err := m.Plugins.Activate(local, pkg)
+	if err == nil {
+		return nil
+	}
+	m.IO.Notify(ui.Normal, ui.Failure("Plugin initialization failed ("+err.Error()+"), uninstalling plugin",
+		ui.Escape(pkg.PrettyName()+" failed to start"), "Pico removes it again."))
+	return errors.Join(err, m.uninstall(local, pkg))
 }
 
 func (m *Manager) install(local resolve.LocalRepository, pkg packages.Interface) error {
@@ -688,9 +953,9 @@ func readable(path string) bool {
 func distOf(pkg packages.Interface) download.Dist {
 	data := pkg.Data()
 	return download.Dist{
-		Name: pkg.Name(), PrettyVersion: pkg.PrettyVersion(), Type: stringOf(data.DistType), URL: stringOf(data.DistURL),
+		Name: pkg.Name(), PrettyVersion: resolve.FullPrettyVersion(pkg, true, resolve.DisplaySourceRefIfDev), Type: stringOf(data.DistType), URL: stringOf(data.DistURL),
 		URLs: data.DistURLs(), Reference: stringOf(data.DistReference), Shasum: stringOf(data.DistSha1Checksum),
-		Options: transport.OptionsFrom(data.TransportOptions),
+		Options: transport.OptionsFrom(data.TransportOptions), Package: pkg,
 	}
 }
 

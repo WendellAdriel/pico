@@ -7,6 +7,7 @@ namespace Pico\Bridge;
 use Composer\Command\BaseCommand;
 use Composer\Composer;
 use Composer\Console\Application;
+use Composer\IO\IOInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\ArgvInput;
 
@@ -19,10 +20,15 @@ final class BridgeApplication extends Application
     /** @var list<string> */
     private $defaultCommands;
 
-    public function __construct(Composer $picoComposer)
+    /** @var bool */
+    private $withoutProject = false;
+
+    public function __construct(Composer $picoComposer, IOInterface $io)
     {
         $this->picoComposer = $picoComposer;
         parent::__construct();
+        // Plugin commands write through the Application's IO, which Composer's run would set.
+        $this->io = $io;
         $this->setAutoExit(false);
         $this->defaultCommands = array_keys($this->all());
     }
@@ -48,11 +54,50 @@ final class BridgeApplication extends Application
     /** @return list<string> commands that plugins registered on this Application directly */
     public function commandsAddedByPlugins(): array
     {
-        return array_values(array_diff(array_keys($this->all()), $this->defaultCommands));
+        $names = [];
+        foreach ($this->all() as $name => $command) {
+            // all() also lists each command under its aliases.
+            if ($name === $command->getName() && !in_array($name, $this->defaultCommands, true)) {
+                $names[] = $name;
+            }
+        }
+
+        return $names;
     }
 
-    public function getComposer(bool $required = true, ?bool $disablePlugins = null, ?bool $disableScripts = null): Composer
+    /**
+     * Runs $command as Composer does outside any project: its initialize dispatches pre-command-run on the
+     * global Composer, and requiring the project's Composer after that fails.
+     */
+    public function runWithoutProject(Command $command, callable $run): int
     {
-        return $this->picoComposer;
+        $dispatcher = $this->picoComposer->getEventDispatcher();
+        if (!$dispatcher instanceof ScriptRunner) {
+            return $run();
+        }
+        $dispatcher->afterPreCommandRun(function () use ($command): void {
+            if ($command instanceof BaseCommand) {
+                $command->resetComposer();
+            }
+            $this->withoutProject = true;
+        });
+        try {
+            return $run();
+        } finally {
+            $dispatcher->afterPreCommandRun(null);
+            $this->withoutProject = false;
+        }
+    }
+
+    public function getComposer(bool $required = true, ?bool $disablePlugins = null, ?bool $disableScripts = null): ?Composer
+    {
+        if (!$this->withoutProject) {
+            return $this->picoComposer;
+        }
+        if ($required) {
+            throw new MissingProject('Composer could not find a composer.json file');
+        }
+
+        return null;
     }
 }

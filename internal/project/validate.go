@@ -4,7 +4,6 @@ import (
 	"os"
 
 	"github.com/WendellAdriel/pico/internal/fsutil"
-	"github.com/WendellAdriel/pico/internal/install"
 	"github.com/WendellAdriel/pico/internal/lock"
 )
 
@@ -64,7 +63,7 @@ func (p *Project) DependencyManifests() ([]Dependency, error) {
 	if err != nil {
 		return nil, err
 	}
-	paths := &install.Manager{VendorDir: p.VendorDir}
+	paths := p.installPaths()
 	var deps []Dependency
 	for _, pkg := range installed {
 		path, err := paths.InstallPath(pkg)

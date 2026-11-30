@@ -6,6 +6,7 @@ import (
 	"go/token"
 	"io/fs"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -43,7 +44,7 @@ func TestEveryTaggedMessageHasPicoWording(t *testing.T) {
 }
 
 // bareTaggedLiterals lists the string literals that start a message with <warning> or <error> outside
-// a Composer or Text field.
+// a Composer, Text or Lead field.
 func bareTaggedLiterals(fset *token.FileSet, file *ast.File) []string {
 	var found []string
 	var stack []ast.Node
@@ -65,7 +66,7 @@ func bareTaggedLiterals(fset *token.FileSet, file *ast.File) []string {
 		if err != nil || !strings.HasPrefix(value, "<warning>") && !strings.HasPrefix(value, "<error>") {
 			return true
 		}
-		if !insideField(stack, "Composer", "Text") && !insideNoticeCall(stack) {
+		if !insideField(stack, "Composer", "Text", "Lead") && !insideNoticeCall(stack) {
 			found = append(found, fset.Position(literal.Pos()).String())
 		}
 		return true
@@ -80,7 +81,7 @@ func insideField(stack []ast.Node, names ...string) bool {
 			continue
 		}
 		key, ok := field.Key.(*ast.Ident)
-		if ok && (key.Name == names[0] || key.Name == names[1]) {
+		if ok && slices.Contains(names, key.Name) {
 			return true
 		}
 	}
@@ -88,7 +89,7 @@ func insideField(stack []ast.Node, names ...string) bool {
 }
 
 // insideNoticeCall reports a literal given to ui.Warning, ui.Failure or ui.Note, to a helper whose name
-// ends in Notice, assigned to a Composer or Text field, or kept in a variable or constant named composer….
+// ends in Notice, assigned to a Composer, Text or Lead field, or kept in a variable or constant named composer….
 func insideNoticeCall(stack []ast.Node) bool {
 	for i := len(stack) - 1; i >= 0; i-- {
 		switch node := stack[i].(type) {
@@ -98,7 +99,7 @@ func insideNoticeCall(stack []ast.Node) bool {
 			}
 		case *ast.AssignStmt:
 			for _, lhs := range node.Lhs {
-				if field, ok := lhs.(*ast.SelectorExpr); ok && (field.Sel.Name == "Composer" || field.Sel.Name == "Text") {
+				if field, ok := lhs.(*ast.SelectorExpr); ok && (field.Sel.Name == "Composer" || field.Sel.Name == "Text" || field.Sel.Name == "Lead") {
 					return true
 				}
 				if name, ok := lhs.(*ast.Ident); ok && strings.HasPrefix(name.Name, "composer") {

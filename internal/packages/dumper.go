@@ -50,10 +50,10 @@ func Dump(pkg Interface) *phpjson.Array {
 		for _, link := range links {
 			section.SetString(link.Target, link.PrettyConstraint)
 		}
-		data.SetString(kind.Section, ksort(section))
+		data.SetString(kind.Section, KSort(section))
 	}
 	if p.Suggests.Len() > 0 {
-		data.SetString("suggest", ksort(p.Suggests))
+		data.SetString("suggest", KSort(p.Suggests))
 	}
 	if p.ReleaseDate != nil {
 		data.SetString("time", FormatDate(*p.ReleaseDate))

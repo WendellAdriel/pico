@@ -18,6 +18,9 @@ func runDumpAutoload(c *Context) error {
 	if err != nil {
 		return err
 	}
+	if err := c.commandEvent(p); err != nil {
+		return err
+	}
 	get := func(key string) bool { return phpjson.Truthy(configValue(p, key)) }
 	opts := project.DumpOptions{
 		InstallOptions: project.InstallOptions{
@@ -34,9 +37,6 @@ func runDumpAutoload(c *Context) error {
 		opts.ApcuPrefix = &prefix
 	}
 	opts.Apcu = opts.ApcuPrefix != nil || in.OptionBool("apcu") || get("apcu-autoloader")
-	if err := p.RejectUnsupportedDump(opts.InstallOptions); err != nil {
-		return err
-	}
 
 	missing, err := p.MissingInstalls()
 	if err != nil {

@@ -65,6 +65,15 @@ type Context struct {
 	// PHP hosts stop when it ends.
 	project *project.Project
 	loaded  []*project.Project
+	// host is the bridge host the command's projects share, and initialized records that
+	// pre-command-run ran.
+	host        *script.Host
+	initialized bool
+	// pluginProject is the last project whose plugins were loaded.
+	pluginProject *project.Project
+	// preloadedProject is set when project came from the load for plugin commands, which leaves the
+	// pre-command-run event to the command.
+	preloadedProject bool
 }
 
 // App is Pico's command line application: Composer's commands and global options.
@@ -82,6 +91,8 @@ type App struct {
 
 	// NoPlugins and NoScripts record --no-plugins and --no-scripts for the commands that load them.
 	NoPlugins bool
+	// preloaded holds the project loaded for plugin commands, which the command that runs takes over.
+	preloaded *Context
 	NoScripts bool
 }
 
@@ -113,8 +124,7 @@ func (e *NotImplementedError) Error() string {
 
 func (e *NotImplementedError) Card() ui.Card {
 	return ui.Card{Tone: ui.ToneError, Title: "Pico can't run " + ui.Escape(e.Command) + " yet", Body: []string{
-		"Pico adds Composer's commands a few at a time, and this one isn't ready.",
-		"Composer can run it in the meantime.",
+		"Pico adds commands a few at a time, and this one isn't ready yet.",
 	}}
 }
 
@@ -132,8 +142,8 @@ func New(version, date string) *App {
 	app.registry = newRegistry(commands)
 	app.registry.byName["help"].Run = runHelp
 	app.registry.byName["list"].Run = runList
-	app.registry.byName["config"].Run = runConfig
-	app.registry.byName["init"].Run = runInit
+	app.registry.byName["config"].Run = initialized(runConfig)
+	app.registry.byName["init"].Run = initialized(runInit)
 	app.registry.byName["install"].Run = drawn("install", runInstall)
 	app.registry.byName["update"].Run = drawn("update", runUpdate)
 	app.registry.byName["remove"].Run = drawn("remove", runRemove)
@@ -426,6 +436,9 @@ func (a *App) runComposer(ctx context.Context, input *Input, out *ui.IO, env *En
 	if err != nil || !proceed {
 		return 1, err
 	}
+	if err := a.addPluginCommands(ctx, input, out, env, command, found); err != nil {
+		return 1, err
+	}
 	if err := a.addScriptCommands(input, out, env, command, found); err != nil {
 		return 1, err
 	}
@@ -579,10 +592,20 @@ func (a *App) runCommand(ctx context.Context, command, helpTarget *Command, defa
 		return 1, &NotImplementedError{Command: command.Name}
 	}
 	c := &Context{Ctx: ctx, IO: out, Input: input, App: a, Command: command, Env: env}
+	if pre := a.preloaded; pre != nil {
+		a.preloaded = nil
+		c.host, c.loaded, c.project, c.pluginProject, c.preloadedProject = pre.host, pre.loaded, pre.pluginProject, pre.pluginProject, true
+		if c.host != nil {
+			c.host.NestedInstall = c.nestedInstall
+		}
+	}
 	if helpTarget != nil {
 		c.Command = helpTarget
 	}
-	err := command.Run(c)
+	err := c.initializeOutsideProject()
+	if err == nil {
+		err = command.Run(c)
+	}
 	for _, p := range c.loaded {
 		_ = p.Close()
 	}
@@ -646,6 +669,10 @@ func (a *App) helpRequested(input *Input) bool {
 // renderError prints the error in a framed box on stderr, then the running command's usage.
 func (a *App) renderError(out *ui.IO, err error, running *Command) {
 	message := strings.TrimSpace(strings.ReplaceAll(err.Error(), "\r\n", "\n"))
+	// The box wraps the text Pico prints, so the wording changes come first.
+	if out.Wording != nil {
+		message = out.Wording(message)
+	}
 	lines := []string{""}
 	if message != "" {
 		lines = strings.Split(message, "\n")

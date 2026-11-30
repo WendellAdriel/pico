@@ -28,9 +28,10 @@ func TestParseNameVersionPairs(t *testing.T) {
 	}
 }
 
-// Plugins stop an update before the lock changes, until Pico can run them (Phase 9 kickoff decision 4). A
-// plugin is found in the new solution, also when an install without a lock resolves one.
-func TestUpdateRejectsPlugins(t *testing.T) {
+// A plugin allow-plugins doesn't list stops a noninteractive update when it is about to be installed, as
+// PluginInstaller::prepare does, also when an install without a lock resolves one. --no-plugins, --no-install
+// and a rule that disables the plugin let the update go on.
+func TestUpdateBlocksUntrustedPlugins(t *testing.T) {
 	tests := []struct {
 		name     string
 		manifest map[string]any
@@ -38,8 +39,8 @@ func TestUpdateRejectsPlugins(t *testing.T) {
 		args     []string
 		message  string
 	}{
-		{"plugin", nil, "composer-plugin", []string{"update"}, "This project installs the plugins acme/lib"},
-		{"plugin without a lock", nil, "composer-plugin", []string{"install"}, "This project installs the plugins acme/lib"},
+		{"plugin", nil, "composer-plugin", []string{"update"}, "acme/lib contains a Composer plugin which is blocked by your allow-plugins config"},
+		{"plugin without a lock", nil, "composer-plugin", []string{"install"}, "acme/lib contains a Composer plugin which is blocked by your allow-plugins config"},
 		{"no plugins", nil, "composer-plugin", []string{"update", "--no-plugins"}, ""},
 		{"plugin not installed", nil, "composer-plugin", []string{"update", "--no-install"}, ""},
 		{"disabled plugin", map[string]any{"config": map[string]any{"allow-plugins": map[string]any{"acme/*": false}}}, "composer-plugin", []string{"update"}, ""},
@@ -52,7 +53,6 @@ func TestUpdateRejectsPlugins(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			before, _ := os.ReadFile(filepath.Join(dir, "composer.lock"))
 			r := runApp(t, test.args, inDir(dir))
 			if test.message == "" {
 				if r.code != 0 {
@@ -62,14 +62,6 @@ func TestUpdateRejectsPlugins(t *testing.T) {
 			}
 			if r.code != 1 || !strings.Contains(oneLine(r.stderr), test.message) {
 				t.Fatalf("code %d\n%s", r.code, r.stderr)
-			}
-			for _, path := range []string{"vendor", "pico.lock"} {
-				if _, err := os.Stat(filepath.Join(dir, path)); err == nil {
-					t.Errorf("%s was written", path)
-				}
-			}
-			if after, _ := os.ReadFile(filepath.Join(dir, "composer.lock")); string(after) != string(before) {
-				t.Error("composer.lock changed")
 			}
 		})
 	}

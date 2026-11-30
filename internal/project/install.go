@@ -5,7 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -22,7 +22,9 @@ import (
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/platform"
 	"github.com/WendellAdriel/pico/internal/policy"
+	"github.com/WendellAdriel/pico/internal/repository"
 	"github.com/WendellAdriel/pico/internal/resolve"
+	"github.com/WendellAdriel/pico/internal/script"
 	"github.com/WendellAdriel/pico/internal/store"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
@@ -48,6 +50,19 @@ type InstallOptions struct {
 	// fail the run, as install --audit does.
 	Audit, ErrorOnAudit bool
 	AuditFormat         string
+	// Plugin holds the settings of an install a plugin started, or is nil.
+	Plugin *PluginInstall
+}
+
+// runScripts is the installer's own switch, which only a plugin's install turns off.
+func (o InstallOptions) runScripts() bool { return o.Plugin == nil || o.Plugin.RunScripts }
+
+// config is the Config the installer reads: the project's, or the one a plugin gave its install.
+func (o InstallOptions) config(p *Project) *composerconfig.Config {
+	if o.Plugin != nil && o.Plugin.Config != nil {
+		return o.Plugin.Config
+	}
+	return p.Config
 }
 
 // UpdateOptions are the update command's switches that install does not have.
@@ -96,8 +111,9 @@ func (p *Project) run(command string, o InstallOptions, u *UpdateOptions) (int, 
 	defer func() { _ = unlockStore() }()
 
 	var inputs string
-	// A replay would skip the scripts and the audit, so such installs always run in full.
-	if u == nil && !events.listening(installEvents) && !o.Audit {
+	// A replay would skip the scripts and the audit, and knows nothing of a plugin's settings, so such
+	// installs always run in full.
+	if u == nil && !events.listening(installEvents) && !o.Audit && o.Plugin == nil {
 		if inputs, err = p.installInputs(o); err != nil {
 			return 0, err
 		}
@@ -119,14 +135,29 @@ func (p *Project) run(command string, o InstallOptions, u *UpdateOptions) (int, 
 		return 0, err
 	}
 	// --no-scripts only leaves the events without listeners, as Composer's installer still dispatches them.
-	installer.Events, installer.RunScripts = events, true
-	installers.Manager.Events = events
-	installer.Finish = func() error { return p.publishInstall(installers) }
+	installer.Events, installer.RunScripts = events, o.runScripts()
+	if installer.RunScripts {
+		installers.Manager.Events = events
+	}
+	if !o.NoPlugins {
+		installers.Manager.Plugins = p.pluginInstallerFor(o.Plugin != nil && o.Plugin.PluginsDisabled)
+	}
+	installer.Finish = func() error { return p.publishInstall(installers, installer.WriteLock) }
+	if !o.NoPlugins && p.scriptHost != nil {
+		if err := p.scriptHost.BeginInstall(p.scripts, p.installerSettings(o, u)); err != nil {
+			return 0, err
+		}
+		p.scriptHost.Outside = p.outsideSteps(executor, o.DevMode)
+		defer func() {
+			p.scriptHost.Outside = nil
+			_ = p.scriptHost.EndInstall(p.scripts)
+		}()
+	}
 	code, err := installer.Run()
 	if err != nil || code != 0 || o.DryRun || o.DownloadOnly {
 		return code, err
 	}
-	if u != nil && !u.Install {
+	if u != nil && !u.Install || o.Plugin != nil {
 		return 0, nil
 	}
 	// Without a record, the next install only runs in full.
@@ -172,11 +203,6 @@ func (p *Project) newInstaller(executor *lockedExecutor, o InstallOptions, u *Up
 			return nil, err
 		}
 	}
-	if !o.NoPlugins && u == nil && p.Lock.Source != lock.NeedsUpdate {
-		if err := p.rejectPlugins(locker, o.DevMode); err != nil {
-			return nil, err
-		}
-	}
 	m.DownloadOnly = o.DownloadOnly
 	if o.PreferSource {
 		m.PreferredInstall = "source"
@@ -203,17 +229,13 @@ func (p *Project) newInstaller(executor *lockedExecutor, o InstallOptions, u *Up
 		i.PreferStable, i.PreferLowest, i.MinimalUpdate = u.PreferStable, u.PreferLowest, u.MinimalChanges
 		i.TemporaryConstraints = u.TemporaryConstraints
 	}
+	if plugin := o.Plugin; plugin != nil {
+		i.WriteLock, i.ExecuteOperations = plugin.WriteLock, plugin.ExecuteOperations
+		i.IgnoredTypes, i.AllowedTypes = plugin.IgnoredTypes, plugin.AllowedTypes
+		i.TemporaryConstraints, i.AdditionalFixedRepository = plugin.TemporaryConstraints, plugin.AdditionalFixedRepository
+	}
 	// A lock this run resolves is checked before it is written.
-	i.CheckSolution = func(transaction *resolve.LockTransaction) error {
-		if !o.NoPlugins && i.Install {
-			installed := transaction.NewLockPackages(false, false)
-			if o.DevMode {
-				installed = append(installed, transaction.NewLockPackages(true, false)...)
-			}
-			if err := p.rejectPluginPackages(installed); err != nil {
-				return err
-			}
-		}
+	i.CheckSolution = func(*resolve.LockTransaction) error {
 		p.resolved = true
 		return nil
 	}
@@ -225,6 +247,9 @@ func (p *Project) newInstaller(executor *lockedExecutor, o InstallOptions, u *Up
 	cache := func() *classmap.Cache { return p.autoloadCache(m.Store) }
 	if o.DumpAutoloader {
 		cache = p.openAutoloadCache(m.Store, parsed)
+	}
+	if !o.NoPlugins {
+		i.PrePoolCreate = p.prePoolCreate
 	}
 	i.DumpAutoload = func() (bool, error) { return p.dumpAutoload(m, locker, o, parsed, cache()) }
 	i.EnsureBinaries = func() error { return p.ensureBinaries(m) }
@@ -238,7 +263,10 @@ func (p *Project) newInstaller(executor *lockedExecutor, o InstallOptions, u *Up
 			return result.Status, p.writeAudit(result, o.AuditFormat)
 		}
 	}
-	if notify, err := p.Config.Get("notify-on-install", 0); err != nil {
+	if p.scriptHost != nil && !o.NoPlugins {
+		i.Switches = func() (resolve.Switches, error) { return p.scriptHost.InstallSwitches(p.scripts) }
+	}
+	if notify, err := o.config(p).Get("notify-on-install", 0); err != nil {
 		return nil, err
 	} else if phpjson.Truthy(notify) {
 		i.NotifyInstalls = m.NotifyInstalls
@@ -248,6 +276,30 @@ func (p *Project) newInstaller(executor *lockedExecutor, o InstallOptions, u *Up
 		}
 	}
 	return i, nil
+}
+
+// outsideSteps performs the file work of an installer a plugin calls apart from the operations, as
+// composer-patches 1.x removes a package to patch it again. Pico supports removals only.
+func (p *Project) outsideSteps(e *lockedExecutor, devMode bool) script.FileSteps {
+	return func(step script.FileStep) error {
+		switch step.Step {
+		case "download", "prepare", "cleanup", "removeBinaries":
+			// Removing the package removes its binaries too.
+			return nil
+		case "remove":
+		default:
+			return fmt.Errorf("a plugin asked Pico to %s files outside an install, which Pico cannot do", step.Step)
+		}
+		installed, err := repository.CanonicalPackages(p.Local)
+		if err != nil {
+			return err
+		}
+		pkg, err := findDumped(step.Package, installed, "which is not installed")
+		if err != nil {
+			return err
+		}
+		return e.Uninstall(pkg, devMode)
+	}
 }
 
 // lockedExecutor takes the project lock when operations start and holds it until the install ends, so
@@ -285,6 +337,18 @@ func (e *lockedExecutor) Execute(local resolve.LocalRepository, operations []res
 	return e.m.Execute(local, operations, devMode)
 }
 
+// Uninstall removes one installed package under the project lock.
+func (e *lockedExecutor) Uninstall(pkg packages.Interface, devMode bool) error {
+	if e.unlock == nil {
+		unlock, err := e.p.lockProject()
+		if err != nil {
+			return err
+		}
+		e.unlock = unlock
+	}
+	return e.m.Uninstall(e.p.Local, pkg, devMode)
+}
+
 func (e *lockedExecutor) release() {
 	if e.unlock != nil {
 		_ = e.unlock()
@@ -292,10 +356,10 @@ func (e *lockedExecutor) release() {
 }
 
 func (p *Project) installerConfig(o InstallOptions) (resolve.InstallerConfig, error) {
-	config := p.Config
+	config := o.config(p)
 	var values [3]any
 	for i, key := range []string{"lock", "platform", "allow-missing-requirements"} {
-		value, err := p.Config.Get(key, 0)
+		value, err := config.Get(key, 0)
 		if err != nil {
 			return resolve.InstallerConfig{}, err
 		}
@@ -306,11 +370,26 @@ func (p *Project) installerConfig(o InstallOptions) (resolve.InstallerConfig, er
 	if env == nil {
 		env = func(string) (string, bool) { return "", false }
 	}
-	policyConfig, err := policy.ForCommand(config, env, o.NoBlocking, o.NoCooldown)
+	forCommand := policy.ForCommand
+	if o.Plugin != nil {
+		forCommand = policy.ForInstaller
+	}
+	policyConfig, err := forCommand(config, env, o.NoBlocking, o.NoCooldown)
 	if err != nil {
 		return resolve.InstallerConfig{}, err
 	}
 	return resolve.InstallerConfig{Lock: phpjson.Truthy(values[0]), Platform: overrides, AllowMissingRequirements: phpjson.Truthy(values[2]), Policy: policyConfig}, nil
+}
+
+// noBlocking reports --no-blocking or a variable that turns blocking off, as createPolicyConfig reads them.
+// installerConfig has already reported a variable it cannot read.
+func (p *Project) noBlocking(o InstallOptions) bool {
+	env := composerconfig.Env(p.Getenv)
+	if o.NoBlocking || env == nil {
+		return o.NoBlocking
+	}
+	block, _ := policy.BlockingOffInEnv(env)
+	return block
 }
 
 // lockIntegrity is pico.lock's integrity value for each package that has one.
@@ -370,7 +449,7 @@ func (p *Project) dumpAutoload(m *install.Manager, locker *lock.Locker, o Instal
 	}
 	devMode := o.DevMode
 	opts := p.autoloadOptions(o, &devMode, lockHash)
-	if p.scripts != nil {
+	if p.scripts != nil && o.runScripts() {
 		opts.Scripts = (&scriptEvents{d: p.scripts}).autoloadScripts
 	}
 	opts.Cache, p.autoloadMemo = cache, cache
@@ -467,7 +546,7 @@ func lockedContentHash(locker *lock.Locker) (string, error) {
 // devMode follows installed.json.
 func (p *Project) autoloadOptions(o InstallOptions, devMode *bool, lockHash string) autoload.Options {
 	get := func(key string) any {
-		value, _ := p.Config.Get(key, 0)
+		value, _ := o.config(p).Get(key, 0)
 		return value
 	}
 	opts := autoload.Options{
@@ -505,8 +584,8 @@ func (p *Project) ensureBinaries(m *install.Manager) error {
 // publishInstall writes pico.lock when this run imported composer.lock or learned integrity values, and
 // composer.lock when it rebuilt one. It then leases the store entries the project now uses. A frozen
 // install leaves the lock files as they are. With the lock setting off there is no lock to write or index.
-func (p *Project) publishInstall(installers *Installers) error {
-	if !p.lockEnabled() {
+func (p *Project) publishInstall(installers *Installers, writeLock bool) error {
+	if !p.lockEnabled() || !writeLock {
 		return p.lease(installers)
 	}
 	filled := !p.Frozen && p.fillIntegrity(installers.Manager.Entries)
@@ -589,39 +668,6 @@ func (p *Project) writeIndex(fetched map[string]*store.Entry) error {
 		return err
 	}
 	return fsutil.SafeFilePutContents(path, append(data, '\n'), 0o666)
-}
-
-// rejectPlugins stops before any change when the lock installs a plugin that Composer would load. A plugin
-// that allow-plugins disables is installed as a plain package, as Composer does.
-func (p *Project) rejectPlugins(locker *lock.Locker, devMode bool) error {
-	locked, err := locker.LockedRepository(devMode)
-	if err != nil {
-		return err
-	}
-	pkgs, err := locked.Packages()
-	if err != nil {
-		return err
-	}
-	return p.rejectPluginPackages(pkgs)
-}
-
-// rejectPluginPackages fails when any of pkgs is a plugin Composer would load.
-func (p *Project) rejectPluginPackages(pkgs []packages.Interface) error {
-	allow, err := p.Config.Get("allow-plugins", 0)
-	if err != nil {
-		return err
-	}
-	var plugins []string
-	for _, pkg := range pkgs {
-		kind := pkg.Data().PackageType()
-		if (kind == "composer-plugin" || kind == "composer-installer") && pluginEnabled(allow, pkg.Name()) && !nativePlugin(pkg) && !slices.Contains(plugins, pkg.PrettyName()) {
-			plugins = append(plugins, pkg.PrettyName())
-		}
-	}
-	if len(plugins) == 0 {
-		return nil
-	}
-	return errors.New("This project installs the plugins " + strings.Join(plugins, ", ") + ", which Pico cannot run yet. Run with --no-plugins to install them as plain packages.")
 }
 
 // pluginEnabled is isPluginAllowed without the prompt: a plugin no rule disables would run or be asked about.

@@ -183,7 +183,7 @@ func summary(r report) string {
 	for _, key := range keys {
 		fmt.Fprintf(&page, "- %s: %s\n", key, r.Machine[key])
 	}
-	page.WriteString("\nTimes are medians in milliseconds, with min and max. Tree RSS is the median, in MB, of each run's peak summed memory across the tool and its child processes; largest process is the biggest single process. Rows marked Pico-owned are script-free runs on a workload without Composer plugins, so their wall time is Pico-owned time.\n\n")
+	page.WriteString("\nTimes are medians in milliseconds, with min and max. Tree RSS is the median, in MB, of each run's peak summed memory across the tool and its child processes; largest process is the biggest single process. Rows marked Pico-owned run no scripts and no Composer plugins, so their wall time is Pico-owned time.\n\n")
 	page.WriteString("| Workload | Variant | Scenario | Pico-owned | Wall (min-max) | User+sys CPU | Tree RSS | Largest process | Mirror bytes |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n")
 	for _, result := range r.Results {
 		switch {

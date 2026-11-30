@@ -15,6 +15,9 @@ final class TestMethods
         $channel->register('test.echo', static function ($params) {
             return $params;
         });
+        $channel->register('test.settings', static function (array $params): array {
+            return ['ini' => ini_get($params['ini']), 'env' => getenv($params['env']), 'carried' => getenv('PICO_XDEBUG_MODE')];
+        });
         $channel->register('test.vendorDir', static function (): string {
             return 'vendor';
         });

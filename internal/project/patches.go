@@ -19,17 +19,17 @@ import (
 const patchesPlugin = "cweagans/composer-patches"
 
 // nativePlugin reports whether Pico does a plugin's work itself, so the plugin need not run: version 2 of
-// composer-patches. Its 1.x releases read another configuration and stay unsupported.
+// composer-patches. Its 1.x releases read another configuration and run as plugins.
 func nativePlugin(pkg packages.Interface) bool {
 	return pkg.Name() == patchesPlugin && !strings.HasPrefix(pkg.Version(), "1.")
 }
 
-// patchesEnabled reports whether the project uses patches: it installs composer-patches, its root package
-// defines patches, or the patches file exists.
+// patchesEnabled reports whether Pico patches the project: it installs composer-patches 2, its root package
+// defines patches, or the patches file exists. composer-patches 1.x applies its own patches.
 func (p *Project) patchesEnabled(installed []packages.Interface) bool {
 	for _, pkg := range installed {
 		if pkg.Name() == patchesPlugin {
-			return true
+			return nativePlugin(pkg)
 		}
 	}
 	extra, _ := phpjson.Path(p.Manifest, "extra").(*phpjson.Array)

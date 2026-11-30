@@ -343,9 +343,9 @@ func TestInstallReadsOptionsFromTheEnvironment(t *testing.T) {
 	}
 }
 
-// Plugins stop the install before anything changes, until Pico can run them (Phase 9 kickoff decision 4).
+// A plugin allow-plugins doesn't list stops a noninteractive install when it is about to be installed.
 // --no-plugins, or a plugin allow-plugins disables, lets it go on.
-func TestInstallRejectsPlugins(t *testing.T) {
+func TestInstallBlocksUntrustedPlugins(t *testing.T) {
 	tests := []struct {
 		name     string
 		manifest map[string]any
@@ -353,7 +353,7 @@ func TestInstallRejectsPlugins(t *testing.T) {
 		args     []string
 		message  string
 	}{
-		{"plugin", nil, "composer-plugin", nil, "This project installs the plugins acme/lib"},
+		{"plugin", nil, "composer-plugin", nil, "acme/lib contains a Composer plugin which is blocked by your allow-plugins config"},
 		{"no plugins", nil, "composer-plugin", []string{"--no-plugins"}, ""},
 		{"disabled plugin", map[string]any{"config": map[string]any{"allow-plugins": map[string]any{"acme/*": false}}}, "composer-plugin", nil, ""},
 	}
@@ -370,12 +370,42 @@ func TestInstallRejectsPlugins(t *testing.T) {
 			if r.code != 1 || !strings.Contains(oneLine(r.stderr), test.message) {
 				t.Fatalf("code %d\n%s", r.code, r.stderr)
 			}
-			for _, path := range []string{"vendor", "pico.lock"} {
-				if _, err := os.Stat(filepath.Join(dir, path)); err == nil {
-					t.Errorf("%s was written", path)
-				}
-			}
 		})
+	}
+}
+
+// A plugin change Pico cannot sync to Go fails the command and names the plugin, so no setter is a silent
+// no-op (Phase 11 kickoff decision 2).
+func TestInstallRejectsUnsupportedPluginChanges(t *testing.T) {
+	dir := installProject(t, map[string]any{"config": map[string]any{"allow-plugins": map[string]any{"acme/lib": true}}}, "composer-plugin")
+	var archive bytes.Buffer
+	w := zip.NewWriter(&archive)
+	f, err := w.Create("src/Thing.php")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = f.Write([]byte(`<?php
+namespace Acme\Lib;
+class Thing implements \Composer\Plugin\PluginInterface {
+    public function activate(\Composer\Composer $composer, \Composer\IO\IOInterface $io) {
+        $composer->setDownloadManager(new \Composer\Downloader\DownloadManager($io));
+    }
+    public function deactivate(\Composer\Composer $composer, \Composer\IO\IOInterface $io) {}
+    public function uninstall(\Composer\Composer $composer, \Composer\IO\IOInterface $io) {}
+}
+`))
+	// A second entry keeps the archive from collapsing into src/.
+	if _, err = w.Create("README"); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(dir, "dist", "lib.zip"), archive.Bytes())
+
+	r := runApp(t, []string{"install"}, inDir(dir))
+	if r.code != 1 || !strings.Contains(oneLine(r.stderr), "The acme/lib plugin replaced the download manager. Pico cannot apply this change.") {
+		t.Fatalf("code %d\n%s", r.code, r.stderr)
 	}
 }
 

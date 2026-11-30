@@ -23,8 +23,7 @@ type Tool struct {
 	Argv    []string `json:"-"`
 }
 
-// pico reports whether the tool is Pico, which keeps its packages in a store under the tool home and
-// runs no plugins yet.
+// pico reports whether the tool is Pico, which keeps its packages in a store under the tool home.
 func (t Tool) pico() bool { return t.Name == "pico" }
 
 type Run struct {
@@ -47,7 +46,7 @@ type Result struct {
 	// DiskBytes is set for the disk scenario: physical bytes used by all projects plus the tool's cache or store.
 	DiskBytes int64  `json:"disk_bytes,omitempty"`
 	NotRun    string `json:"not_run,omitempty"`
-	// PicoOwned marks script-free runs on a workload without Composer plugins, where wall time is Pico-owned time.
+	// PicoOwned marks runs without scripts or Composer plugins, where wall time is Pico-owned time.
 	PicoOwned bool `json:"pico_owned,omitempty"`
 }
 
@@ -76,6 +75,9 @@ type Variant struct {
 
 var Variants = []Variant{{Name: "default"}, {Name: "no-scripts", Args: []string{"--no-scripts"}}}
 
+// noPlugins is the variant a workload with plugins also runs, so the plugins' share of a run shows.
+var noPlugins = Variant{Name: "no-plugins", Args: []string{"--no-scripts", "--no-plugins"}}
+
 // deadProxy refuses connections, so any request that bypasses the mirror fails the run.
 const deadProxy = "http://127.0.0.1:9"
 
@@ -90,31 +92,23 @@ func (s *Suite) Execute(ctx context.Context) ([]Result, error) {
 
 	var results []Result
 	for _, workload := range Workloads {
-		for _, variant := range Variants {
+		variants := Variants
+		if s.hasPlugins(workload) {
+			variants = append(slices.Clone(Variants), noPlugins)
+		}
+		for _, variant := range variants {
 			if s.Mode == "live" && variant.Name == "default" {
 				// Workload scripts need vendor/, and a live install needs GitHub API dist downloads.
 				results = append(results, Result{Workload: workload, Variant: variant.Name, Scenario: "all", Mode: s.Mode,
 					NotRun: "workload scripts need an installed vendor directory; live runs use the no-scripts variant"})
 				continue
 			}
-			if s.Tool.pico() && variant.Name == "default" && s.hasPlugins(workload) {
-				// Scripts such as Symfony's auto-scripts run commands that the workload's plugins add.
-				results = append(results, Result{Workload: workload, Variant: variant.Name, Scenario: "all", Mode: s.Mode,
-					NotRun: "the workload's scripts need its Composer plugins, which Pico cannot run yet"})
-				continue
-			}
 			scenarios := []scenario{s.coldInstall}
 			if s.Mode == "mirror" {
 				scenarios = []scenario{s.noopInstall, s.warmInstall, s.coldInstall}
 			}
-			if s.Tool.pico() {
-				// Pico cannot run plugins yet. Rows of a workload with plugins never count as Pico-owned.
-				if s.hasPlugins(workload) {
-					variant.Args = append(slices.Clone(variant.Args), "--no-plugins")
-				}
-				if s.Mode == "mirror" {
-					scenarios = append(scenarios, s.offlineFrozenInstall)
-				}
+			if s.Tool.pico() && s.Mode == "mirror" {
+				scenarios = append(scenarios, s.offlineFrozenInstall)
 			}
 			scenarios = append(scenarios, s.resolution)
 			if s.Mode == "mirror" {
@@ -459,9 +453,6 @@ func (s *Suite) disk(ctx context.Context, workload string) (Result, error) {
 	}
 	paths := []string{filepath.Join(home, "cache"), filepath.Join(home, "store")}
 	args := []string{"install", "--no-scripts"}
-	if s.Tool.pico() && s.hasPlugins(workload) {
-		args = append(args, "--no-plugins")
-	}
 	for i := range 10 {
 		dir, err := s.project(workload, fmt.Sprintf("%s-disk-%d", workload, i))
 		if err != nil {
@@ -482,7 +473,7 @@ func (s *Suite) disk(ctx context.Context, workload string) (Result, error) {
 
 func (s *Suite) result(workload string, variant Variant, scenario string, runs []Run) Result {
 	return Result{Workload: workload, Variant: variant.Name, Scenario: scenario, Mode: s.Mode, Runs: runs,
-		PicoOwned: variant.Name == "no-scripts" && !s.hasPlugins(workload)}
+		PicoOwned: variant.Name == "no-plugins" || variant.Name == "no-scripts" && !s.hasPlugins(workload)}
 }
 
 // hasPlugins reports whether the workload's lock installs any Composer plugin.

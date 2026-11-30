@@ -2,6 +2,7 @@ package platform
 
 import (
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -23,6 +24,8 @@ type Filter struct {
 	kind       filterKind
 	ignore     *regexp.Regexp
 	upperBound *regexp.Regexp
+	// requirements are the names IgnoreList got.
+	requirements []string
 }
 
 // IgnoreNothing checks every platform requirement.
@@ -41,8 +44,12 @@ func IgnoreList(requirements []string) Filter {
 			all = append(all, requirement)
 		}
 	}
-	return Filter{kind: ignoreList, ignore: namesPattern(all), upperBound: namesPattern(upperBound)}
+	return Filter{kind: ignoreList, ignore: namesPattern(all), upperBound: namesPattern(upperBound),
+		requirements: slices.Clone(requirements)}
 }
+
+// Requirements are the names an IgnoreList filter was made from.
+func (f Filter) Requirements() []string { return slices.Clone(f.requirements) }
 
 // String names the filter's rules, so caches can key on it.
 func (f Filter) String() string {

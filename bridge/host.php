@@ -13,6 +13,12 @@ require __DIR__.'/ComposerHost.php';
 
 // Composer classes exist only after composer.boot loads the PHAR, so these load on first use.
 spl_autoload_register(static function (string $class): void {
+    // Pico's runtime leaves Composer's install engine out; plugins get the Installer that hands installs to Go.
+    if ($class === 'Composer\\Installer') {
+        require __DIR__.'/Installer.php';
+
+        return;
+    }
     $file = __DIR__.'/'.substr($class, strlen('Pico\\Bridge\\')).'.php';
     if (strpos($class, 'Pico\\Bridge\\') === 0 && is_file($file)) {
         require $file;
@@ -24,6 +30,15 @@ $token = getenv('PICO_BRIDGE_TOKEN');
 if ($address === false || $token === false) {
     fwrite(STDERR, "host.php must be started by Pico\n");
     exit(2);
+}
+
+// Pico turned Xdebug off for the host alone, so the processes it starts get the user's XDEBUG_MODE back.
+$xdebugMode = getenv('PICO_XDEBUG_MODE');
+if ($xdebugMode !== false) {
+    putenv('XDEBUG_MODE='.$xdebugMode);
+    $_SERVER['XDEBUG_MODE'] = $_ENV['XDEBUG_MODE'] = $xdebugMode;
+    putenv('PICO_XDEBUG_MODE');
+    unset($_SERVER['PICO_XDEBUG_MODE'], $_ENV['PICO_XDEBUG_MODE']);
 }
 
 $channel = Channel::connect($address, $token);

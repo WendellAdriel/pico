@@ -4,21 +4,31 @@ declare(strict_types=1);
 
 namespace Pico\Bridge;
 
+use Closure;
+use Composer\Autoload\ClassLoader;
 use Composer\Composer;
 use Composer\EventDispatcher\Event;
 use Composer\EventDispatcher\EventDispatcher;
+use Composer\Installer\InstallerEvent;
+use Composer\Installer\PackageEvent;
 use Composer\IO\IOInterface;
+use Composer\Plugin\PluginEvents;
 use Composer\Script\Event as ScriptEvent;
 use Composer\Util\Platform;
+use RuntimeException;
 
 /**
- * Runs one PHP script listener with Composer's own dispatcher code, for the dispatch Pico runs in Go.
- * Its messages go back to Pico, and events the listener dispatches itself are dispatched by Pico.
+ * Composer's event dispatcher for a dispatch that Go runs. Go merges the plugin listeners this class
+ * reports with the root package's scripts and calls each one back, so listener order and
+ * stopPropagation follow Composer while Go runs the scripts. Events dispatched in PHP go to Go too.
  */
 final class ScriptRunner extends EventDispatcher
 {
     /** @var Channel */
     private $channel;
+
+    /** @var (callable(): void)|null */
+    private $afterPreCommandRun;
 
     /** @var IOInterface */
     private $messages;
@@ -29,11 +39,149 @@ final class ScriptRunner extends EventDispatcher
     /** @var string|null */
     private $commandClass;
 
+    /** @var int */
+    private $nextEvent = 0;
+
+    /** @var array<int, array{event: Event, listeners: list<callable>, autoloaders: array<mixed>}> */
+    private $events = [];
+
     public function __construct(Composer $composer, IOInterface $io, Channel $channel)
     {
         parent::__construct($composer, $io);
         $this->channel = $channel;
         $this->messages = new ForwardingIO($channel);
+    }
+
+    /** Keeps an event object for the dispatch Go runs, so every listener sees the same object. */
+    public function registerEvent(Event $event): int
+    {
+        $id = ++$this->nextEvent;
+        $this->events[$id] = ['event' => $event, 'listeners' => [], 'autoloaders' => []];
+
+        return $id;
+    }
+
+    public function event(int $id): Event
+    {
+        if (!isset($this->events[$id])) {
+            throw new RuntimeException("Unknown event {$id}");
+        }
+
+        return $this->events[$id]['event'];
+    }
+
+    /**
+     * The plugin listeners of a registered event in Composer's order: higher priority first, and
+     * within a priority in the order they were added.
+     *
+     * @return list<array{priority: int, label: string|null}>
+     */
+    public function beginEvent(int $id): array
+    {
+        $event = $this->event($id);
+        $byPriority = $this->listeners[$event->getName()] ?? [];
+        krsort($byPriority);
+        $listeners = [];
+        $described = [];
+        foreach ($byPriority as $priority => $list) {
+            foreach ($list as $listener) {
+                $listeners[] = $listener;
+                $label = null;
+                if (is_array($listener) && (is_string($listener[0]) || is_object($listener[0])) && is_string($listener[1])) {
+                    $label = (is_object($listener[0]) ? get_class($listener[0]) : $listener[0]).'->'.$listener[1];
+                }
+                $described[] = ['priority' => (int) $priority, 'label' => $label];
+            }
+        }
+        $this->events[$id]['listeners'] = $listeners;
+        $this->events[$id]['autoloaders'] = spl_autoload_functions();
+
+        return $described;
+    }
+
+    /**
+     * Calls one plugin listener as doDispatch does and returns its exit code and whether it stopped
+     * the event.
+     *
+     * @return array{code: int, stopped: bool}
+     */
+    public function callListener(int $id, int $index): array
+    {
+        $event = $this->event($id);
+        $callable = $this->events[$id]['listeners'][$index] ?? null;
+        if ($callable === null) {
+            throw new RuntimeException("Event {$id} has no listener {$index}");
+        }
+        $makeAutoloader = Closure::bind(function (Event $event, $callable): void {
+            $this->makeAutoloader($event, $callable);
+        }, $this, EventDispatcher::class);
+        $makeAutoloader($event, $callable);
+        if (!is_callable($callable)) {
+            $className = is_object($callable[0]) ? get_class($callable[0]) : $callable[0];
+
+            throw new RuntimeException('Subscriber '.$className.'::'.$callable[1].' for event '.$event->getName().' is not callable, make sure the function is defined and public');
+        }
+        $code = 0;
+        $run = static function () use ($callable, $event, &$code): void {
+            $code = false === $callable($event) ? 1 : 0;
+        };
+        $manager = $this->composer instanceof Composer ? $this->composer->getPluginManager() : null;
+        if ($manager instanceof PicoPluginManager) {
+            $plugin = is_array($callable) && is_object($callable[0]) ? $manager->sourceOf($callable[0]) : 'a listener of '.$event->getName();
+            $manager->recording($plugin, $run);
+        } else {
+            $run();
+        }
+
+        return ['code' => $code, 'stopped' => $event->isPropagationStopped()];
+    }
+
+    /** Ends a dispatch: autoloaders that listeners prepended move behind Composer's, as doDispatch does. */
+    public function endEvent(int $id): Event
+    {
+        $event = $this->event($id);
+        $before = $this->events[$id]['autoloaders'];
+        unset($this->events[$id]);
+        if ($before === []) {
+            return $event;
+        }
+        $identify = Closure::bind(function ($callback): string {
+            return $this->getCallbackIdentifier($callback);
+        }, $this, EventDispatcher::class);
+        $known = [];
+        foreach ($before as $key => $callback) {
+            $known[$identify($callback)] = $key;
+        }
+        foreach (spl_autoload_functions() as $callback) {
+            if (($known[$identify($callback)] ?? null) === 0) {
+                break;
+            }
+            if ($callback instanceof ClassLoader) {
+                $callback->unregister();
+                $callback->register(false);
+            } else {
+                spl_autoload_unregister($callback);
+                spl_autoload_register($callback);
+            }
+        }
+
+        return $event;
+    }
+
+    /** @return list<string> the events that have plugin listeners */
+    public function listenedEvents(): array
+    {
+        $names = [];
+        foreach ($this->listeners as $name => $byPriority) {
+            foreach ($byPriority as $list) {
+                if ($list !== []) {
+                    $names[] = (string) $name;
+                    break;
+                }
+            }
+        }
+
+        return $names;
     }
 
     /** A command class runs whatever its name ends with when a script command names it. */
@@ -86,29 +234,47 @@ final class ScriptRunner extends EventDispatcher
     public function dispatch(?string $eventName, ?Event $event = null): int
     {
         if ($event === null) {
-            return parent::dispatch($eventName, null);
+            if ($eventName === null) {
+                throw new \InvalidArgumentException('If no $event is passed in to '.__METHOD__.' you have to pass in an $eventName, got null.');
+            }
+            $event = new Event($eventName);
         }
-        $devMode = $event instanceof ScriptEvent ? $event->isDevMode() : true;
+        $code = $this->dispatchToPico($event);
+        if ($event->getName() === PluginEvents::PRE_COMMAND_RUN && $this->afterPreCommandRun !== null) {
+            $then = $this->afterPreCommandRun;
+            $this->afterPreCommandRun = null;
+            $then();
+        }
 
-        return $this->dispatchToPico($event->getName(), $devMode, $event->getArguments(), $event->getFlags());
+        return $code;
+    }
+
+    /** Calls $then once the next pre-command-run dispatch ends, or forgets the callback when null. */
+    public function afterPreCommandRun(?callable $then): void
+    {
+        $this->afterPreCommandRun = $then;
     }
 
     public function dispatchScript(string $eventName, bool $devMode = false, array $additionalArgs = [], array $flags = []): int
     {
-        return $this->dispatchToPico($eventName, $devMode, $additionalArgs, $flags);
+        return $this->dispatchToPico(new ScriptEvent($eventName, $this->composer, $this->io, $devMode, $additionalArgs, $flags));
     }
 
-    /**
-     * @param array<int, mixed> $args
-     * @param array<string, mixed> $flags
-     */
-    private function dispatchToPico(string $eventName, bool $devMode, array $args, array $flags): int
+    private function dispatchToPico(Event $event): int
     {
-        return (int) $this->channel->call('scripts.dispatch', [
-            'name' => $eventName,
-            'dev' => $devMode,
-            'args' => array_values(array_map('strval', $args)),
-            'aliasInput' => $flags['script-alias-input'] ?? null,
-        ]);
+        $devMode = $event instanceof ScriptEvent || $event instanceof PackageEvent || $event instanceof InstallerEvent ? $event->isDevMode() : true;
+        $flags = $event->getFlags();
+        $id = $this->registerEvent($event);
+        try {
+            return (int) $this->channel->call('scripts.dispatch', [
+                'name' => $event->getName(),
+                'dev' => $devMode,
+                'args' => array_values(array_map('strval', $event->getArguments())),
+                'aliasInput' => $flags['script-alias-input'] ?? null,
+                'eventId' => $id,
+            ]);
+        } finally {
+            unset($this->events[$id]);
+        }
     }
 }

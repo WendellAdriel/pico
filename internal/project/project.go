@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"runtime"
+	"sync"
 
 	"github.com/WendellAdriel/pico/internal/binary"
 	"github.com/WendellAdriel/pico/internal/cache"
@@ -44,6 +45,15 @@ type Options struct {
 	DetachNotifications func([]install.Notification) bool
 	// ScriptRun is how the root package's scripts run.
 	ScriptRun ScriptOptions
+	// GlobalProject loads the COMPOSER_HOME project, whose plugins load too; nil leaves them out.
+	GlobalProject func() (*composerconfig.Project, error)
+	// Global is set when this project is the COMPOSER_HOME project.
+	Global bool
+	// HostDir is the bridge host's working directory when it is not the project's: the user's directory
+	// for the global project loaded outside any project, as Composer never changes into COMPOSER_HOME.
+	HostDir string
+	// Host is the command's bridge host, shared by the projects a command loads; nil gives each its own.
+	Host *script.Host
 }
 
 // composer is the trimmed COMPOSER value, which decides whether a YAML manifest generates composer.json.
@@ -84,6 +94,22 @@ type Project struct {
 	scriptHost *script.Host
 	// heldLock is the project lock file while this run holds it.
 	heldLock string
+
+	// pluginRun is how this command loads plugins, set by LoadPlugins.
+	pluginRun *PluginOptions
+	// pluginCommands are the commands the loaded plugins provide.
+	pluginCommands []script.PluginCommand
+	// custom runs the package types plugins' installers support.
+	custom *customInstaller
+	// pluginInstallers are the classes of installers plugins added.
+	pluginInstallers []string
+	// installersChanged counts changes to pluginInstallers.
+	installersChanged int
+	// localRules and globalRules are the parsed allow-plugins rules, once read.
+	localRules, globalRules             *allowRules
+	localRulesParsed, globalRulesParsed bool
+	// downloadEvents serializes the download events of parallel downloads.
+	downloadEvents sync.Mutex
 }
 
 // Load builds the project from its loaded configuration, reading the lock files without writing them.
@@ -222,6 +248,10 @@ func (p *Project) CreateInstallers() (*Installers, error) {
 		Workers:          runtime.NumCPU(),
 		Mode:             mode,
 		Git:              vcs.NewGitDownloader(p.Ctx, p.Repos.VCSEnv()),
+	}
+	if p.pluginRun != nil && !p.pluginRun.Disabled {
+		m.Dists.PreFileDownload, m.Dists.PostFileDownload = p.preFileDownload, p.postFileDownload
+		m.Custom = p.customInstallerFor()
 	}
 	return &Installers{Manager: m, Store: s}, nil
 }

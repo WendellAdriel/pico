@@ -97,6 +97,11 @@ func runShow(c *Context) error {
 	if done || err != nil {
 		return err
 	}
+	if p != nil {
+		if err := c.commandEvent(p); err != nil {
+			return err
+		}
+	}
 	filter, hasFilter := in.Argument("package").(string)
 	if single == nil && hasFilter && !strings.Contains(filter, "*") {
 		var constraint version.Constraint

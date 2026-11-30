@@ -315,7 +315,7 @@ func (i *Installer) Run() (int, error) {
 	if err := i.outputFunding(); err != nil {
 		return 0, err
 	}
-	if i.Install && !i.DryRun && !i.DownloadOnly && i.Finish != nil {
+	if i.Install && i.ExecuteOperations && !i.DryRun && !i.DownloadOnly && i.Finish != nil {
 		if err := i.Finish(); err != nil {
 			return 0, err
 		}

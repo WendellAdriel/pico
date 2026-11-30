@@ -16,6 +16,9 @@ func runReinstall(c *Context) error {
 	if err != nil {
 		return err
 	}
+	if err := c.commandEvent(p); err != nil {
+		return err
+	}
 	preferSource, preferDist, err := preferredInstall(p.Config, in)
 	if err != nil {
 		return err

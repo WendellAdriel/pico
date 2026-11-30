@@ -4,7 +4,6 @@ import (
 	"github.com/WendellAdriel/pico/internal/autoload"
 	"github.com/WendellAdriel/pico/internal/classmap"
 	"github.com/WendellAdriel/pico/internal/fsutil"
-	"github.com/WendellAdriel/pico/internal/install"
 	"github.com/WendellAdriel/pico/internal/repository"
 )
 
@@ -16,26 +15,13 @@ type DumpOptions struct {
 	StrictAmbiguous bool
 }
 
-// RejectUnsupportedDump stops dump-autoload before any output when it would need an installed plugin,
-// which Pico cannot run yet.
-func (p *Project) RejectUnsupportedDump(o InstallOptions) error {
-	if o.NoPlugins {
-		return nil
-	}
-	installed, err := p.Local.Packages()
-	if err != nil {
-		return err
-	}
-	return p.rejectPluginPackages(installed)
-}
-
 // MissingInstalls reports whether an installed package's folder is gone from vendor/.
 func (p *Project) MissingInstalls() (bool, error) {
 	installed, err := repository.CanonicalPackages(p.Local)
 	if err != nil {
 		return false, err
 	}
-	paths := &install.Manager{VendorDir: p.VendorDir}
+	paths := p.installPaths()
 	for _, pkg := range installed {
 		path, err := paths.InstallPath(pkg)
 		if err != nil {

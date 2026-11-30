@@ -10,9 +10,9 @@ import (
 	"github.com/WendellAdriel/pico/internal/phpjson"
 )
 
-// ksort returns a copy of a with its keys in the order PHP 8's ksort gives them, for keys PHP orders
+// KSort returns a copy of a with its keys in the order PHP 8's ksort gives them, for keys PHP orders
 // consistently; mixing strings like " 2" and "1e3" makes PHP's order depend on its sort algorithm.
-func ksort(a *phpjson.Array) *phpjson.Array {
+func KSort(a *phpjson.Array) *phpjson.Array {
 	keys := slices.Clone(a.Keys())
 	slices.SortStableFunc(keys, func(x, y phpjson.Key) int { return compareKeys(x, y) })
 	sorted := phpjson.NewArray()

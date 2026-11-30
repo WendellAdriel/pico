@@ -3,7 +3,6 @@ package project
 import (
 	"errors"
 
-	"github.com/WendellAdriel/pico/internal/install"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/repository"
 )
@@ -72,6 +71,6 @@ func (p *Project) RootRequires() []string {
 
 // InstallPath is InstallationManager::getInstallPath, or false for a metapackage, which has none.
 func (p *Project) InstallPath(pkg packages.Interface) (string, bool) {
-	path, _ := (&install.Manager{VendorDir: p.VendorDir}).InstallPath(pkg)
+	path, _ := p.installPaths().InstallPath(pkg)
 	return path, path != ""
 }

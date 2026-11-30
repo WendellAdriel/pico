@@ -345,9 +345,7 @@ func (c *Context) tryProject() (*composerconfig.Project, error) {
 	if err != nil {
 		return nil, err
 	}
-	project, globalErr := factory.LoadProject(phpjson.ToString(home)+"/composer.json", phpjson.ToString(home), true)
-	if globalErr != nil {
-		c.IO.WriteErrorAt(ui.Debug, "Failed to initialize the global project: "+globalErr.Error())
-	}
+	// A failed global load is reported once, by globalPluginProject, as createGlobalComposer does.
+	project, _ := factory.LoadProject(phpjson.ToString(home)+"/composer.json", phpjson.ToString(home), true)
 	return project, nil
 }

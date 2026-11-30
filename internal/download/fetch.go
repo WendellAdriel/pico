@@ -22,10 +22,21 @@ type Fetched struct {
 	FromStore  bool
 }
 
+// ErrNotStored is Fetch's error under StoreOnly when the store doesn't hold the package.
+var ErrNotStored = errors.New("the package is not in the store")
+
+type storeOnlyKey struct{}
+
+// StoreOnly makes Fetch return what the store holds and ErrNotStored instead of downloading.
+func StoreOnly(ctx context.Context) context.Context {
+	return context.WithValue(ctx, storeOnlyKey{}, true)
+}
+
 // Fetch makes sure the store holds the dist's package tree and returns it. expected is the lock's
 // integrity value, or "" when the lock has none yet. One process at a time works on a given download.
 // The caller holds the store's shared lock, so prune can't remove files before their index arrives.
 func (d *Downloader) Fetch(ctx context.Context, s *store.Store, dist Dist, expected string) (*store.Entry, Fetched, error) {
+	storeOnly, _ := ctx.Value(storeOnlyKey{}).(bool)
 	key := d.StoreKey(dist)
 	unlock, err := s.LockKey(ctx, key)
 	if err != nil {
@@ -37,10 +48,15 @@ func (d *Downloader) Fetch(ctx context.Context, s *store.Store, dist Dist, expec
 		return nil, Fetched{}, err
 	} else if ok && (expected == "" || store.IntegrityOf(record.Index) == expected) {
 		if entry, found, err := s.Entry(record.Index); err != nil || found {
+			// A store hit announces nothing: once its turn comes it ends it, so later downloads don't wait.
+			turnTaken(ctx)()
 			return entry, Fetched{Provenance: record.Provenance, FromStore: found}, err
 		}
 	}
 
+	if storeOnly {
+		return nil, Fetched{}, ErrNotStored
+	}
 	staging, err := s.TempDir()
 	if err != nil {
 		return nil, Fetched{}, err

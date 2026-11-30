@@ -156,7 +156,7 @@ func (m *Manager) repatch(local resolve.LocalRepository, operations []resolve.Op
 			m.patches.set(pkg.Name(), "")
 			continue
 		}
-		if err := m.fetch(pkg); err != nil {
+		if err := m.fetch(m.context(), pkg); err != nil {
 			return err
 		}
 		if digest == "" {

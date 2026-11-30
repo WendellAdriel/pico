@@ -94,7 +94,11 @@ func runValidate(c *Context) error {
 			exitCode = max(exitCode, validationResult(io, dep.Name, result, checkPublish, false, nil, false, strict))
 		}
 	}
-	if exitCode != 0 {
+	eventCode, err := c.commandEventCode(p)
+	if err != nil {
+		return err
+	}
+	if exitCode = max(exitCode, eventCode); exitCode != 0 {
 		return &ExitError{Code: exitCode}
 	}
 	return nil

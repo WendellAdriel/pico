@@ -3,11 +3,13 @@ package cli
 import (
 	"errors"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/audit"
 	"github.com/WendellAdriel/pico/internal/composerconfig"
+	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/lock"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/platform"
@@ -51,6 +53,9 @@ func runInstall(c *Context) error {
 		return &ExitError{Code: lockFileInvalid, Err: err}
 	}
 	if err != nil {
+		return err
+	}
+	if err := c.commandEvent(p); err != nil {
 		return err
 	}
 	opts, err := installOptions(c, p)
@@ -128,13 +133,28 @@ func (c *Context) loadProject(command string, frozen bool, facts func() (*platfo
 
 // loadProjectFile is Factory::create for the project whose composer.json is file.
 func (c *Context) loadProjectFile(command, file string, frozen bool, facts func() (*platform.Facts, error)) (*project.Project, error) {
-	loaded, err := c.App.factory(c.IO, c.Env).LoadProject(file, getwd(c.Env), true)
+	p, err := c.openProject(command, file, frozen, facts)
+	if err != nil {
+		return p, err
+	}
+	return p, c.startPlugins(p)
+}
+
+// openProject is loadProjectFile without loading the plugins.
+func (c *Context) openProject(command, file string, frozen bool, facts func() (*platform.Facts, error)) (*project.Project, error) {
+	return c.openProjectIn(command, file, getwd(c.Env), frozen, facts)
+}
+
+// openProjectIn opens the project as if Pico ran in cwd. A project in COMPOSER_HOME is the global one, as
+// Factory::createComposer decides.
+func (c *Context) openProjectIn(command, file, cwd string, frozen bool, facts func() (*platform.Facts, error)) (*project.Project, error) {
+	loaded, err := c.App.factory(c.IO, c.Env).LoadProject(file, cwd, true)
 	if err != nil {
 		return nil, err
 	}
 	opts := project.Options{
 		Ctx: c.Ctx, IO: c.IO, Getenv: c.Env.Getenv, Environ: environOf(c.Env), Command: command, Frozen: frozen, PlatformFacts: facts,
-		ScriptRun: c.scriptOptions(),
+		ScriptRun: c.scriptOptions(), Host: c.pluginHost(), GlobalProject: c.globalProject,
 	}
 	if c.Env.DetachNotifications && c.Env.Executable != "" {
 		opts.DetachNotifications = detachNotifications(c.Env.Executable, opts.Environ, notifyJob{File: file, Cwd: getwd(c.Env), Command: command})
@@ -142,8 +162,56 @@ func (c *Context) loadProjectFile(command, file string, frozen bool, facts func(
 	p, err := project.Load(loaded, opts)
 	if p != nil {
 		c.loaded = append(c.loaded, p)
+		if home, homeErr := c.composerHome(); homeErr == nil {
+			dir, dirOK := fsutil.Realpath(filepath.Dir(file))
+			real, homeOK := fsutil.Realpath(home)
+			p.Global = dirOK && homeOK && dir == real
+		}
 	}
 	return p, err
+}
+
+// globalPluginProject loads the COMPOSER_HOME project and its plugins when there is no local project, as
+// Factory::createGlobal does. It is nil when it fails to load, a missing composer.json included, which
+// only shows in debug output.
+func (c *Context) globalPluginProject(command string) *project.Project {
+	home, err := c.composerHome()
+	if err != nil {
+		return nil
+	}
+	p, err := c.openProjectIn(command, home+"/composer.json", home, false, nil)
+	if err == nil {
+		p.HostDir = getwd(c.Env)
+		err = c.startPlugins(p)
+	}
+	if err != nil {
+		c.IO.WriteErrorAt(ui.Debug, "Failed to initialize global composer: "+err.Error())
+		return nil
+	}
+	return p
+}
+
+// composerHome is the home setting, where the global project lives.
+func (c *Context) composerHome() (string, error) {
+	config, err := c.App.factory(c.IO, c.Env).CreateConfig(getwd(c.Env))
+	if err != nil {
+		return "", err
+	}
+	home, err := config.Get("home", 0)
+	return phpjson.ToString(home), err
+}
+
+// globalProject is the COMPOSER_HOME project whose plugins load with every project, nil without one.
+func (c *Context) globalProject() (*composerconfig.Project, error) {
+	home, err := c.composerHome()
+	if err != nil {
+		return nil, err
+	}
+	file := home + "/composer.json"
+	if !fsutil.Exists(file) {
+		return nil, nil
+	}
+	return c.App.factory(c.IO, c.Env).LoadProject(file, home, false)
 }
 
 // environOf is the environment child processes start with.

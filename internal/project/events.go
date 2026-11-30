@@ -46,7 +46,8 @@ func (s *scriptEvents) Script(name string, devMode bool) error {
 
 func (s *scriptEvents) Installer(name string, devMode, executeOperations bool, present, result []packages.Interface) error {
 	_, err := s.d.Dispatch(&script.Event{Name: name, DevMode: devMode, Data: func() (*script.EventData, error) {
-		return &script.EventData{Kind: "installer", Present: dumpAll(present), Result: dumpAll(result), ExecuteOperations: executeOperations}, nil
+		return &script.EventData{Kind: "installer", ExecuteOperations: executeOperations,
+			Shared: &script.EventPackages{Present: present, Result: result}}, nil
 	}})
 	return err
 }
@@ -57,12 +58,8 @@ func (s *scriptEvents) Package(name string, devMode bool, local resolve.LocalRep
 		if err != nil {
 			return nil, err
 		}
-		data := &script.EventData{Kind: "package", Operation: dumpOperation(operation), Local: dumpAll(installed), ExecuteOperations: true}
-		for _, other := range operations {
-			if dumped := dumpOperation(other); dumped != nil {
-				data.Operations = append(data.Operations, dumped)
-			}
-		}
+		data := &script.EventData{Kind: "package", ExecuteOperations: true,
+			Shared: &script.EventPackages{Local: installed, Operation: operation, Operations: operations}}
 		return data, nil
 	}})
 	return err
@@ -76,23 +73,6 @@ func (s *scriptEvents) autoloadScripts(event string, devMode, optimize bool) err
 	}
 	_, err := s.d.Dispatch(&script.Event{Name: event, DevMode: devMode, Optimize: &optimize})
 	return err
-}
-
-// dumpOperation is an operation as the host rebuilds it. Alias operations have no form there and are left out.
-func dumpOperation(operation resolve.Operation) json.RawMessage {
-	var value map[string]json.RawMessage
-	switch op := operation.(type) {
-	case resolve.InstallOperation:
-		value = map[string]json.RawMessage{"kind": json.RawMessage(`"install"`), "package": dumpPackage(op.Package)}
-	case resolve.UpdateOperation:
-		value = map[string]json.RawMessage{"kind": json.RawMessage(`"update"`), "initial": dumpPackage(op.Initial), "target": dumpPackage(op.Target)}
-	case resolve.UninstallOperation:
-		value = map[string]json.RawMessage{"kind": json.RawMessage(`"uninstall"`), "package": dumpPackage(op.Package)}
-	default:
-		return nil
-	}
-	data, _ := json.Marshal(value)
-	return data
 }
 
 func dumpAll(list []packages.Interface) []json.RawMessage {

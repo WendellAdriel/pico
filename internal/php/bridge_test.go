@@ -43,6 +43,29 @@ func startHostWith(t *testing.T, dir string, handlers map[string]Handler) (*Brid
 	return b, &stdout, &stderr
 }
 
+func TestHostGetsIniSettingsAndRestoresXdebugMode(t *testing.T) {
+	script, err := filepath.Abs(filepath.Join("..", "..", "bridge", "host.php"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stderr safeBuffer
+	b, err := Start(context.Background(), Options{
+		PHP: testPHP(t), Script: script, Dir: t.TempDir(), Stderr: &stderr, Ini: []string{"memory_limit=123M"},
+		Env: []string{"XDEBUG_MODE=off", "PICO_XDEBUG_MODE=debug"},
+	})
+	if err != nil {
+		t.Fatalf("%v\n%s", err, stderr.String())
+	}
+	t.Cleanup(func() { _ = b.Close() })
+	var got map[string]any
+	if err := b.Call(context.Background(), "test.settings", map[string]any{"ini": "memory_limit", "env": "XDEBUG_MODE"}, &got); err != nil {
+		t.Fatal(err)
+	}
+	if got["ini"] != "123M" || got["env"] != "debug" || got["carried"] != false {
+		t.Fatalf("got %v, want memory_limit 123M, XDEBUG_MODE debug and no PICO_XDEBUG_MODE", got)
+	}
+}
+
 func TestCallReturnsTheHostResult(t *testing.T) {
 	b, _, _ := startHost(t, nil)
 	var got map[string]any

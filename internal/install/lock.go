@@ -24,10 +24,31 @@ func LockProject(ctx context.Context, vendorDir string) (store.Unlock, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o777); err != nil {
 		return nil, err
 	}
-	if heldByParent(path) {
+	if heldByParent(path) || heldByCaller(ctx, path) {
 		return func() error { return nil }, nil
 	}
 	return store.LockExclusive(ctx, path)
+}
+
+type heldLockKey struct{}
+
+// WithHeldLock marks the project lock at path as held by the run that starts a nested install in this
+// process, so the nested install does not wait on it.
+func WithHeldLock(ctx context.Context, path string) context.Context {
+	if path == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, heldLockKey{}, path)
+}
+
+func heldByCaller(ctx context.Context, path string) bool {
+	held, _ := ctx.Value(heldLockKey{}).(string)
+	if held == "" {
+		return false
+	}
+	a, errA := os.Stat(held)
+	b, errB := os.Stat(path)
+	return errA == nil && errB == nil && os.SameFile(a, b)
 }
 
 func heldByParent(path string) bool {

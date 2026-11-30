@@ -11,7 +11,7 @@ import (
 // Composer's own files, variables, package names, repository types, and links keep their names in Pico's text.
 var (
 	keptComposerWords = lazyregexp.New(`https?://\S+|\bcomposer\.(?:json|lock)\b|\bCOMPOSER_[A-Z_]+|\$COMPOSER_[A-Z_]+|` +
-		`\bcomposer[-/][A-Za-z0-9]|[./]composer\b|Composer\\|\\Composer\b|\bthis composer package\b|\bsymfony composer\b|\b[a-z]+ composer https?:`)
+		`\bcomposer[-/][A-Za-z0-9]|[./]composer\b|Composer\\|\\Composer\b|\bComposer plugins?\b|\bsymfony composer\b|\b[a-z]+ composer https?:`)
 	pharCall     = lazyregexp.New(`\bphp composer\.phar\b`)
 	pharFile     = lazyregexp.New(`\bcomposer\.phar\b`)
 	composerCall = lazyregexp.New(`\bcomposer ([a-z][a-z-]*)\b`)
@@ -42,6 +42,7 @@ func PicoWording(text string) string {
 		return "\x00" + strconv.Itoa(len(kept)) + "\x00"
 	})
 	// A command line names the pico executable. Everywhere else the product is Pico.
+	text = strings.ReplaceAll(text, "this composer package", "this package")
 	text = pharCall.ReplaceAllString(text, "pico")
 	// A command line in backticks can abbreviate the command, as `composer suggest` does.
 	text = strings.ReplaceAll(text, "`composer ", "`pico ")
@@ -54,6 +55,7 @@ func PicoWording(text string) string {
 	text = pharFile.ReplaceAllString(text, "Pico")
 	text = composerWord.ReplaceAllString(text, "Pico")
 	text = strings.ReplaceAll(text, "edit pico config settings", "edit Pico config settings")
+	text = strings.ReplaceAll(text, "Failed to initialize global Pico:", "Failed to load the global project:")
 	for i, match := range kept {
 		text = strings.Replace(text, "\x00"+strconv.Itoa(i+1)+"\x00", match, 1)
 	}

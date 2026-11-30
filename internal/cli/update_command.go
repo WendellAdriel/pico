@@ -39,8 +39,10 @@ func runUpdate(c *Context) error {
 
 	facts := project.StartPlatformProbe(c.Ctx, environOf(c.Env), c.Env.Getenv)
 	p, err := c.loadProject("update", false, facts)
-
 	if err != nil {
+		return err
+	}
+	if err := c.commandEvent(p); err != nil {
 		return err
 	}
 	if bump, given := in.options["bump-after-update"]; given && bump != false || phpjson.Truthy(configValue(p, "bump-after-update")) {

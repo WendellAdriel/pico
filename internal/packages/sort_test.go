@@ -58,7 +58,7 @@ echo json_encode(array('nat' => $nat, 'ksort' => json_encode($keys), 'values' =>
 			t.Errorf("strnatcasecmp(%q, %q) = %d, want %d", pair[0], pair[1], got, out.Nat[i])
 		}
 	}
-	if got := phpjson.MustEncode(ksort(keys), 0); got != out.Ksort {
+	if got := phpjson.MustEncode(KSort(keys), 0); got != out.Ksort {
 		t.Errorf("ksort\n got %s\nwant %s", got, out.Ksort)
 	}
 	if got := phpjson.MustEncode(sortValues(values), 0); got != out.Values {

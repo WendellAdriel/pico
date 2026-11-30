@@ -28,6 +28,8 @@ type Manager struct {
 	types   map[string]Constructor
 	headers []*Composer
 	scanned bool
+	// FileEvents dispatches the metadata download events of the composer repositories, once plugins load.
+	FileEvents FileEvents
 }
 
 // NewManager returns a manager with Composer's repository types registered. Path and artifact
@@ -35,7 +37,11 @@ type Manager struct {
 func NewManager(ctx context.Context, io transport.IO, config *composerconfig.Config, dl Downloader, environ []string) *Manager {
 	m := &Manager{ctx: ctx, io: io, config: config, dl: dl, environ: environ, types: map[string]Constructor{}}
 	m.SetType("composer", func(m *Manager, c *phpjson.Array) (Repository, error) {
-		return NewComposer(m.ctx, c, m.io, m.config, m.dl)
+		repo, err := NewComposer(m.ctx, c, m.io, m.config, m.dl)
+		if repo != nil {
+			repo.events = func() FileEvents { return m.FileEvents }
+		}
+		return repo, err
 	})
 	m.SetType("package", func(_ *Manager, c *phpjson.Array) (Repository, error) { return NewPackage(c), nil })
 	m.SetType("pear", func(*Manager, *phpjson.Array) (Repository, error) { return nil, ErrPearRemoved })

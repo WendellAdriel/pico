@@ -151,6 +151,13 @@ func (c *Config) Raw() *phpjson.Array {
 	return out
 }
 
+// WithSettings is a copy of c that holds settings instead of its own, as a Config a plugin built holds.
+func (c *Config) WithSettings(settings *phpjson.Array) *Config {
+	copied := *c
+	copied.values = settings
+	return &copied
+}
+
 // All returns the repositories and every setting as Get resolves it.
 func (c *Config) All(flags int) (*phpjson.Array, error) {
 	out := phpjson.NewArray()

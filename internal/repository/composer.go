@@ -44,6 +44,14 @@ type Downloader interface {
 	OutputWarnings(url string, data any) bool
 }
 
+// FileEvents dispatches pre-file-download and post-file-download for metadata, as ComposerRepository
+// does with its event dispatcher.
+type FileEvents interface {
+	// PreFileDownload returns the URL to fetch and the transport options, nil when unchanged.
+	PreFileDownload(repo *Composer, url string) (string, *phpjson.Array, error)
+	PostFileDownload(repo *Composer, url string, checksum *string, resp *transport.Response) error
+}
+
 // Composer is ComposerRepository: a repository served as packages.json, in the v1 layout (inline
 // packages, includes, provider hashes) or the v2 layout (per-package metadata-url files).
 //
@@ -59,8 +67,10 @@ type Composer struct {
 	baseURL    string
 	io         transport.IO
 	dl         Downloader
-	cache      *cache.Cache
-	loader     packages.Loader
+	// events gives the file events once plugins load; nil or a nil result dispatches none.
+	events func() FileEvents
+	cache  *cache.Cache
+	loader packages.Loader
 
 	allowSSLDowngrade    bool
 	requirePublishedTime bool
@@ -1628,7 +1638,13 @@ func (r *Composer) fetchFile(filename, cacheKey, hash string, storeLastModified 
 		filename = filename[:pos] + "%24" + filename[pos+1:]
 	}
 	for retries := 3; retries > 0; retries-- {
-		resp, err := r.dl.Get(r.ctx, filename, r.options)
+		// A plugin's URL carries over to the retries, as Composer reassigns $filename.
+		var opts transport.Options
+		var err error
+		if filename, opts, err = r.preFileDownload(filename, r.options); err != nil {
+			return nil, err
+		}
+		resp, err := r.dl.Get(r.ctx, filename, opts)
 		if err == nil && hash != "" {
 			sum := sha256.Sum256(resp.Body)
 			if hex.EncodeToString(sum[:]) != hash {
@@ -1643,6 +1659,13 @@ func (r *Composer) fetchFile(filename, cacheKey, hash string, storeLastModified 
 				}
 				return nil, &SecurityError{Message: "The contents of " + transport.Sanitize(filename) + " do not match its signature. This could indicate a man-in-the-middle attack or e.g. antivirus software corrupting files. Try running composer again and report this if you think it is a mistake."}
 			}
+		}
+		var checksum *string
+		if hash != "" {
+			checksum = &hash
+		}
+		if err == nil {
+			err = r.postFileDownload(filename, checksum, resp)
 		}
 		var data any
 		if err == nil {
@@ -1712,9 +1735,16 @@ func (r *Composer) fetchFileIfLastModified(filename, cacheKey, lastModified stri
 	if filename == "" {
 		return false, nil, errors.New("$filename should not be an empty string")
 	}
-	resp, err := r.dl.Get(r.ctx, filename, r.options.WithHeader("If-Modified-Since: "+lastModified))
+	filename, opts, err := r.preFileDownload(filename, r.options)
+	if err != nil {
+		return false, nil, err
+	}
+	resp, err := r.dl.Get(r.ctx, filename, opts.WithHeader("If-Modified-Since: "+lastModified))
 	if err == nil && len(resp.Body) == 0 && resp.StatusCode == 304 {
 		return true, nil, nil
+	}
+	if err == nil {
+		err = r.postFileDownload(filename, nil, resp)
 	}
 	var data any
 	if err == nil {
@@ -1760,7 +1790,10 @@ func (r *Composer) asyncFetchFile(filename, cacheKey, lastModified string) (fetc
 	if fresh && lastModified != "" {
 		return fetchResult{fresh: true}, nil
 	}
-	opts := r.options
+	filename, opts, err := r.preFileDownload(filename, r.options)
+	if err != nil {
+		return fetchResult{}, err
+	}
 	if lastModified != "" {
 		opts = opts.WithHeader("If-Modified-Since: " + lastModified)
 	}
@@ -1813,4 +1846,42 @@ func (r *Composer) acceptMetadata(filename, cacheKey string, resp *transport.Res
 	}
 	r.remember(r.freshMetadata, filename)
 	return fetchResult{data: data}, nil
+}
+
+// preFileDownload lets plugins change a metadata URL and its transport options before the request.
+func (r *Composer) preFileDownload(filename string, opts transport.Options) (string, transport.Options, error) {
+	events := r.fileEvents()
+	if events == nil {
+		return filename, opts, nil
+	}
+	url, options, err := events.PreFileDownload(r, filename)
+	if err != nil || options == nil {
+		return url, opts, err
+	}
+	return url, transport.OptionsFrom(options), nil
+}
+
+// postFileDownload shows plugins a metadata response before Pico decodes it.
+func (r *Composer) postFileDownload(filename string, checksum *string, resp *transport.Response) error {
+	events := r.fileEvents()
+	if events == nil {
+		return nil
+	}
+	return events.PostFileDownload(r, filename, checksum, resp)
+}
+
+func (r *Composer) fileEvents() FileEvents {
+	if r.events == nil {
+		return nil
+	}
+	return r.events()
+}
+
+// RawOptions are the repository's transport options as configured.
+func (r *Composer) RawOptions() *phpjson.Array { return r.rawOptions }
+
+// URL is the url of the repository's configuration, which the host finds its own copy by.
+func (r *Composer) URL() string {
+	url, _ := get(r.repoConfig, "url").(string)
+	return url
 }

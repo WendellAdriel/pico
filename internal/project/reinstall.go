@@ -29,15 +29,6 @@ func (p *Project) Reinstall(o ReinstallOptions) error {
 	if err != nil {
 		return err
 	}
-	if !o.NoPlugins {
-		installed, err := p.Local.Packages()
-		if err != nil {
-			return err
-		}
-		if err := p.rejectPluginPackages(installed); err != nil {
-			return err
-		}
-	}
 	uninstalls, installs, err := p.reinstallOperations(selected)
 	if err != nil {
 		return err
@@ -81,6 +72,9 @@ func (p *Project) Reinstall(o ReinstallOptions) error {
 		return err
 	}
 	m.Events = events
+	if !o.NoPlugins {
+		m.Plugins = p.pluginInstallerFor(false)
+	}
 	if err := events.Script("pre-install-cmd", devMode); err != nil {
 		return err
 	}

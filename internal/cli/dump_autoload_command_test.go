@@ -28,8 +28,9 @@ func TestDumpAutoloadReportsMissingPackages(t *testing.T) {
 	}
 }
 
-// Installed plugins stop dump-autoload before it writes, until Pico can run them.
-func TestDumpAutoloadRejectsPlugins(t *testing.T) {
+// An installed plugin allow-plugins doesn't list stops a noninteractive dump-autoload before it writes, as
+// loading the plugins does in Composer.
+func TestDumpAutoloadBlocksUntrustedPlugins(t *testing.T) {
 	tests := []struct {
 		name     string
 		manifest map[string]any
@@ -37,7 +38,7 @@ func TestDumpAutoloadRejectsPlugins(t *testing.T) {
 		args     []string
 		message  string
 	}{
-		{"plugin", nil, "composer-plugin", nil, "This project installs the plugins acme/lib"},
+		{"plugin", nil, "composer-plugin", nil, "acme/lib contains a Composer plugin which is blocked by your allow-plugins config"},
 		{"no plugins", nil, "composer-plugin", []string{"--no-plugins"}, ""},
 	}
 	for _, test := range tests {

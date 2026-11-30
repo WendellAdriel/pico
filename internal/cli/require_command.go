@@ -268,7 +268,10 @@ func runRequire(c *Context) error {
 // update is RequireCommand::doUpdate.
 func (r *requireRun) update(requirements []requirement, requireKey, removeKey string, args []string) (*project.Project, int, error) {
 	c, in, io := r.c, r.c.Input, r.c.IO
-	p, err := c.loadProject("require", false, r.facts)
+	p, err := c.reloadProject("require", r.facts)
+	if err == nil {
+		err = c.commandEvent(p)
+	}
 	if err != nil {
 		r.revert()
 		return nil, 0, err
@@ -752,7 +755,7 @@ func (d *packageDiscovery) findBestVersionAndName(name, preferredStability strin
 			return "", "", err
 		}
 		if candidate != nil {
-			return "", "", ui.Failure("Package "+name+" has requirements incompatible with your PHP version, PHP extensions and Composer version"+d.platformDetails(candidate), ui.Escape(name+" doesn't fit this platform"), append([]string{"Pico found it, but no version works with this PHP, its extensions and Composer:"}, bulletLines(d.platformDetails(candidate))...)...).WithTry("<pico-muted>pass</pico-muted> --ignore-platform-reqs <pico-muted>to skip the check</pico-muted>").Err()
+			return "", "", ui.Failure("Package "+name+" has requirements incompatible with your PHP version, PHP extensions and Composer version"+d.platformDetails(candidate), ui.Escape(name+" doesn't fit this platform"), append([]string{"Pico found it, but no version works with this PHP, its extensions and the plugin and runtime APIs:"}, bulletLines(d.platformDetails(candidate))...)...).WithTry("<pico-muted>pass</pico-muted> --ignore-platform-reqs <pico-muted>to skip the check</pico-muted>").Err()
 		}
 	}
 	if candidate, err := s.FindBestCandidate(name, "", preferredStability, d.filter, resolve.AllowUnacceptableStabilities, nil); err != nil {
@@ -781,7 +784,7 @@ func (d *packageDiscovery) findBestVersionAndName(name, preferredStability strin
 			} else if stable == nil {
 				additional = "\n\nAdditionally, the package was only found with a stability of \"" + candidate.Stability() + "\" while your minimum stability is \"" + minimumStability + "\"."
 			}
-			return "", "", ui.Failure("Could not find package "+name+" in any version matching your PHP version, PHP extensions and Composer version"+d.platformDetails(candidate)+additional, ui.Escape(name+" doesn't fit this platform"), append([]string{"No version works with this PHP, its extensions and Composer:"}, bulletLines(d.platformDetails(candidate)+additional)...)...).WithTry("<pico-muted>pass</pico-muted> --ignore-platform-reqs <pico-muted>to skip the check</pico-muted>").Err()
+			return "", "", ui.Failure("Could not find package "+name+" in any version matching your PHP version, PHP extensions and Composer version"+d.platformDetails(candidate)+additional, ui.Escape(name+" doesn't fit this platform"), append([]string{"No version works with this PHP, its extensions and the plugin and runtime APIs:"}, bulletLines(d.platformDetails(candidate)+additional)...)...).WithTry("<pico-muted>pass</pico-muted> --ignore-platform-reqs <pico-muted>to skip the check</pico-muted>").Err()
 		}
 	}
 
