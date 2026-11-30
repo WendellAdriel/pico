@@ -74,8 +74,8 @@
     {
         "name": "extra",
         "phase": 11,
-        "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 11."
+        "status": "done",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). `branch-alias` aliases the root package as Composer does (plugins-pool-root-alias). Plugins read it from the root package (patches-v1-update), and Pico applies `patches` itself (patches-install, patches-update)."
     },
     {
         "name": "funding",

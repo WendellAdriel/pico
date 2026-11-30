@@ -8,8 +8,8 @@
     {
         "name": "allow-plugins",
         "phase": 11,
-        "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 11."
+        "status": "done",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Decides which plugins run, with Composer's prompt and messages, and writes answers to composer.json or the global config.json (plugins-blocked, plugins-disabled, TestInstallBlocksUntrustedPlugins)."
     },
     {
         "name": "apcu-autoloader",
@@ -32,8 +32,8 @@
     {
         "name": "audit",
         "phase": 11,
-        "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 11."
+        "status": "done",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). The policies block during resolution and drive the audits (TestInstallerFixtures, audit-* cases)."
     },
     {
         "name": "autoloader-suffix",
@@ -287,8 +287,8 @@
     {
         "name": "policy",
         "phase": 11,
-        "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 11."
+        "status": "done",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). The policies block during resolution and drive the audits (TestInstallerFixtures, audit-* cases)."
     },
     {
         "name": "preferred-install",

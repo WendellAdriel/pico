@@ -18,7 +18,21 @@
     {
         "name": "audit",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "audit-table",
+            "audit-plain",
+            "audit-json",
+            "audit-summary",
+            "audit-locked-no-dev",
+            "audit-direct",
+            "audit-ignore-severity",
+            "audit-not-installed",
+            "audit-locked-without-lock",
+            "audit-bad-format",
+            "audit-policy-disabled"
+        ],
+        "notes": "Piped or with `--no-ansi`, stdout matches Composer's, Symfony tables included. In a color terminal, the table and summary formats show Pico's layout."
     },
     {
         "name": "browse",
@@ -80,7 +94,7 @@
         "name": "dump-autoload",
         "phase": 9,
         "status": "done",
-        "notes": "Writes the same autoloader as Composer for the installed packages (each listed case), warns and exits 1 when an installed package is missing (TestDumpAutoloadReportsMissingPackages), and reuses an unchanged dump through the autoload cache. Runs pre-autoload-dump and post-autoload-dump with the optimize flag (scripts-dump-autoload). Installed plugins stop it before it writes (TestDumpAutoloadRejectsPlugins).",
+        "notes": "Writes the same autoloader as Composer for the installed packages (each listed case), warns and exits 1 when an installed package is missing (TestDumpAutoloadReportsMissingPackages), and reuses an unchanged dump through the autoload cache. Runs pre-autoload-dump and post-autoload-dump with the optimize flag (scripts-dump-autoload). Loads the installed plugins and dispatches the command event; an untrusted plugin stops it (TestDumpAutoloadBlocksUntrustedPlugins).",
         "cases": [
             "dump-autoload",
             "dump-autoload-optimize",
@@ -114,7 +128,7 @@
         "name": "help",
         "phase": 2,
         "status": "done",
-        "notes": "Machine formats and --raw match Composer after Pico's wording in TestCLIMatchesComposer. The terminal layout is Pico's own."
+        "notes": "Machine formats and --raw match Composer after Pico's wording in TestCLIMatchesComposer, for plugin commands too, from the project or the global project, inside or outside a project (TestPluginCommandsDescribeLikeComposer). The terminal layout is Pico's own."
     },
     {
         "name": "init",
@@ -125,7 +139,7 @@
     {
         "name": "install",
         "phase": 9,
-        "status": "partial",
+        "status": "done",
         "cases": [
             "install-without-lock",
             "locked-install",
@@ -146,9 +160,13 @@
             "scripts-no-scripts",
             "scripts-skip-env",
             "scripts-fail-pre",
-            "scripts-fail-post"
+            "scripts-fail-post",
+            "plugins-install",
+            "plugins-blocked",
+            "plugins-disabled",
+            "patches-v1-repatch"
         ],
-        "notes": "Installs from the lock file with Composer's results. Each listed case except install-without-lock runs Composer and Pico in two copies of a project and compares exit codes and the whole tree (TestCommandsMatchComposer). Imports composer.lock into pico.lock, fills in integrity, installs from pico.lock alone and rebuilds a missing composer.lock (TestInstallImportsTheLockAndFillsIntegrity, TestInstallFromPicoLockAlone, TestRebuiltComposerLockMatchesComposer). Runs the root package's scripts at Composer's lifecycle points, package events included (scripts-install, scripts-install-no-dev, scripts-dry-run, scripts-fail-pre, scripts-fail-post). Rejects enabled plugins until Pico can run them, except cweagans/composer-patches 2, whose patches Pico applies itself with the plugin's results (patches-install, patches-warm-install, patches-no-plugins). An edited patch is applied again without a reinstall, a patch that fails leaves nothing half patched, and patched packages never share files with the store (TestInstallFollowsPatchChanges, TestFailedPatchLeavesNothingInstalled, TestPatchesStayOutOfTheStore). Without a lock file it resolves and locks as update does (install-without-lock). Plugins come in phase 11, so the command stays partial until then."
+        "notes": "Installs from the lock file with Composer's results. Each listed case except install-without-lock runs Composer and Pico in two copies of a project and compares exit codes and the whole tree (TestCommandsMatchComposer). Imports composer.lock into pico.lock, fills in integrity, installs from pico.lock alone and rebuilds a missing composer.lock (TestInstallImportsTheLockAndFillsIntegrity, TestInstallFromPicoLockAlone, TestRebuiltComposerLockMatchesComposer). Runs the root package's scripts at Composer's lifecycle points, package events included (scripts-install, scripts-install-no-dev, scripts-dry-run, scripts-fail-pre, scripts-fail-post). Runs trusted plugins in the bridge host with Composer's event order, and applies cweagans/composer-patches 2's patches itself with the plugin's results (patches-install, patches-warm-install, patches-no-plugins). An edited patch is applied again without a reinstall, a patch that fails leaves nothing half patched, and patched packages never share files with the store (TestInstallFollowsPatchChanges, TestFailedPatchLeavesNothingInstalled, TestPatchesStayOutOfTheStore). Without a lock file it resolves and locks as update does (install-without-lock). Runs composer-patches 1.x as a plugin, which patches packages itself and removes a package it must patch again (patches-v1-repatch)."
     },
     {
         "name": "licenses",
@@ -159,7 +177,7 @@
         "name": "list",
         "phase": 2,
         "status": "done",
-        "notes": "Machine formats and --raw match Composer after Pico's wording in TestCLIMatchesComposer. The terminal layout is Pico's own."
+        "notes": "Machine formats and --raw match Composer after Pico's wording in TestCLIMatchesComposer, for plugin commands too, from the project or the global project, inside or outside a project (TestPluginCommandsDescribeLikeComposer). The terminal layout is Pico's own."
     },
     {
         "name": "outdated",
@@ -169,7 +187,14 @@
     {
         "name": "policy",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "policy-add-source",
+            "policy-add-source-present",
+            "policy-add-source-builtin",
+            "policy-add-source-http",
+            "policy-add-source-reserved"
+        ]
     },
     {
         "name": "prohibits",
@@ -180,7 +205,7 @@
         "name": "reinstall",
         "phase": 9,
         "status": "done",
-        "notes": "Uninstalls the packages chosen by name pattern or --type, installs them again in dependency order and dumps the autoloader as Composer does (each listed case). A file edited in vendor/ comes back in every store mode (TestReinstallRestoresEditedFiles). Applies a package's patches again, as composer-patches does (patches-reinstall). Runs pre-install-cmd, the package events and post-install-cmd as Composer does (scripts-reinstall). Installed plugins other than composer-patches 2 stop it before it changes vendor/ (TestReinstallRejectsPlugins).",
+        "notes": "Uninstalls the packages chosen by name pattern or --type, installs them again in dependency order and dumps the autoloader as Composer does (each listed case). A file edited in vendor/ comes back in every store mode (TestReinstallRestoresEditedFiles). Applies a package's patches again, as composer-patches does (patches-reinstall). Runs pre-install-cmd, the package events and post-install-cmd as Composer does (scripts-reinstall). Loads the installed plugins and dispatches the command event; an untrusted plugin stops it (TestReinstallBlocksUntrustedPlugins).",
         "cases": [
             "reinstall",
             "reinstall-pattern",
@@ -200,7 +225,7 @@
         "name": "remove",
         "phase": 9,
         "status": "done",
-        "notes": "Edits composer.json, updates and installs with Composer's results, removes allow-plugins entries, and restores composer.json when the update fails (each listed case, TestRemoveDropsItsAllowPluginsEntries, TestRequireAndRemoveRestoreFilesWhenTheyStop). Runs scripts as update does (scripts-remove). Plugins stop it as they stop update.",
+        "notes": "Edits composer.json, updates and installs with Composer's results, removes allow-plugins entries, and restores composer.json when the update fails (each listed case, TestRemoveDropsItsAllowPluginsEntries, TestRequireAndRemoveRestoreFilesWhenTheyStop). Runs scripts as update does (scripts-remove). Deactivates the loaded plugins before it loads the project again, as Composer does (plugins-remove). Removes a package composer-patches 1.x patched (patches-v1-remove).",
         "cases": [
             "remove-package",
             "remove-dev",
@@ -215,7 +240,9 @@
             "remove-unused-none",
             "remove-without-lock",
             "remove-missing-packages",
-            "scripts-remove"
+            "scripts-remove",
+            "plugins-remove",
+            "patches-v1-remove"
         ]
     },
     {
@@ -227,7 +254,7 @@
         "name": "require",
         "phase": 9,
         "status": "partial",
-        "notes": "Edits composer.json, updates and installs with Composer's results, picks the recommended constraint, and restores the files when the update fails (each listed case). Asking whether a dev-tagged package belongs in require-dev works as in Composer. The interactive package search is rejected with an error until Pico has the package picker, and a misspelled name lists Composer's suggestions without offering to pick one. Runs scripts as update does, and a failing pre-update-cmd restores the files (TestRequireAndRemoveRestoreFilesWhenTheyStop). Plugins stop it as they stop update.",
+        "notes": "Edits composer.json, updates and installs with Composer's results, picks the recommended constraint, and restores the files when the update fails (each listed case). Asking whether a dev-tagged package belongs in require-dev works as in Composer. The interactive package search is rejected with an error until Pico has the package picker, and a misspelled name lists Composer's suggestions without offering to pick one. Runs scripts as update does, and a failing pre-update-cmd restores the files (TestRequireAndRemoveRestoreFilesWhenTheyStop). Deactivates the loaded plugins before it loads the project again, as Composer does (plugins-require). A plugin can silence the package suggestions, as symfony/flex does (plugins-suggest-quiet).",
         "cases": [
             "require-package",
             "require-constraint",
@@ -244,7 +271,11 @@
             "require-itself",
             "require-sort-packages",
             "require-update-no-dev",
-            "require-separate-alias"
+            "require-separate-alias",
+            "plugins-require",
+            "plugins-download-options",
+            "plugins-suggest-quiet",
+            "plugins-pool-dev-alias"
         ]
     },
     {
@@ -344,9 +375,35 @@
             "update-prefer-lowest",
             "patches-update",
             "scripts-update",
-            "scripts-update-changes"
+            "scripts-update-changes",
+            "plugins-update",
+            "plugins-mutations",
+            "plugins-mutations-stability",
+            "plugins-pool-edit",
+            "plugins-pool-root-alias",
+            "plugins-pool-rejected",
+            "plugins-no-plugins",
+            "plugins-installer-update",
+            "plugins-installer-dev-update",
+            "patches-v1-update",
+            "plugins-nested-clone",
+            "plugins-nested-create",
+            "plugins-nested-constraint",
+            "plugins-nested-ignored-types",
+            "plugins-nested-allowed-types",
+            "plugins-nested-fixed-repository",
+            "plugins-nested-no-execute",
+            "plugins-nested-no-lock",
+            "plugins-nested-audit-policy",
+            "plugins-nested-config",
+            "plugins-nested-disabled-plugins",
+            "plugins-nested-plugin",
+            "plugins-nested-cooldown",
+            "plugins-nested-no-cooldown",
+            "plugins-nested-clone-no-blocking",
+            "plugins-nested-create-env-no-blocking"
         ],
-        "notes": "Updates with Composer's results: each listed case runs Composer and Pico in two copies of a project and compares exit codes and the whole tree (TestCommandsMatchComposer). A new project gets pico.lock only, as decision 0002 sets (TestUpdateOfANewProjectWritesPicoLockOnly). Runs the root package's scripts at Composer's lifecycle points (scripts-update, scripts-update-changes). Rejects enabled plugins in the new solution until Pico can run them, except cweagans/composer-patches 2, whose patches it applies itself (patches-update), rejects --interactive and bump-after-update, and warns that it skipped the audit. Plugins come in phase 11, so the command stays partial until then."
+        "notes": "Updates with Composer's results: each listed case runs Composer and Pico in two copies of a project and compares exit codes and the whole tree (TestCommandsMatchComposer). A new project gets pico.lock only, as decision 0002 sets (TestUpdateOfANewProjectWritesPicoLockOnly). Runs the root package's scripts at Composer's lifecycle points (scripts-update, scripts-update-changes). Runs trusted plugins in the bridge host with Composer's event order, and applies cweagans/composer-patches 2's patches itself (patches-update), rejects --interactive and bump-after-update, and audits as Composer does. An install a plugin starts runs as a new install of the project with the plugin's settings (plugins-nested-*), and composer-patches 1.x runs as a plugin (patches-v1-update)."
     },
     {
         "name": "validate",

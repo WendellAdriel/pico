@@ -42,37 +42,62 @@
     {
         "name": "audit --abandoned",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "audit-ignore-severity",
+            "audit-direct"
+        ]
     },
     {
         "name": "audit --direct",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "audit-direct"
+        ]
     },
     {
         "name": "audit --format",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "audit-table",
+            "audit-plain",
+            "audit-json",
+            "audit-summary",
+            "audit-bad-format"
+        ]
     },
     {
         "name": "audit --ignore-severity",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "audit-ignore-severity"
+        ]
     },
     {
         "name": "audit --ignore-unreachable",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "notes": "Ignores unreachable sources for the audit, as Composer does (TestComposerRepositoryAdvisoriesAndFiltersMatchComposer)."
     },
     {
         "name": "audit --locked",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "audit-locked-no-dev",
+            "audit-locked-without-lock"
+        ]
     },
     {
         "name": "audit --no-dev",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "audit-locked-no-dev"
+        ]
     },
     {
         "name": "browse --homepage",
@@ -538,14 +563,20 @@
     {
         "name": "install --audit",
         "phase": 11,
-        "status": "missing",
-        "notes": "Rejected with an error until Pico runs audits (TestInstallRejectsPlugins)."
+        "status": "done",
+        "cases": [
+            "install-audit",
+            "install-audit-json"
+        ],
+        "notes": "Audits the installed packages after the install and exits with 5 when the audit fails."
     },
     {
         "name": "install --audit-format",
         "phase": 11,
-        "status": "missing",
-        "notes": "Only matters with --audit."
+        "status": "done",
+        "cases": [
+            "install-audit-json"
+        ]
     },
     {
         "name": "install --classmap-authoritative",
@@ -612,8 +643,8 @@
     {
         "name": "install --no-blocking",
         "phase": 11,
-        "status": "missing",
-        "notes": "Accepted. Pico applies no block lists yet, so it changes nothing until the policy work."
+        "status": "done",
+        "notes": "Turns off every dependency policy's blocking for the run."
     },
     {
         "name": "install --no-dev",
@@ -639,8 +670,8 @@
     {
         "name": "install --no-security-blocking",
         "phase": 11,
-        "status": "missing",
-        "notes": "Accepted. Pico applies no block lists yet, so it changes nothing until the policy work."
+        "status": "done",
+        "notes": "Deprecated alias of --no-blocking. Turns off every dependency policy's blocking for the run."
     },
     {
         "name": "install --no-suggest",
@@ -795,12 +826,14 @@
     {
         "name": "policy --file",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "notes": "Shares config's file handling (BaseConfigCommand)."
     },
     {
         "name": "policy --global",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "notes": "Shares config's file handling (BaseConfigCommand)."
     },
     {
         "name": "prohibits --locked",
@@ -921,8 +954,7 @@
     {
         "name": "remove --audit-format",
         "phase": 11,
-        "status": "missing",
-        "notes": "Only matters once Pico audits. Until then the update warns that it skipped the audit."
+        "status": "done"
     },
     {
         "name": "remove --classmap-authoritative",
@@ -980,19 +1012,19 @@
         "name": "remove --no-audit",
         "phase": 9,
         "status": "done",
-        "notes": "Pico cannot audit yet, so it only silences the warning that the audit was skipped, as for update."
+        "notes": "Skips the audit after the update (TestUpdateAudits)."
     },
     {
         "name": "remove --no-blocking",
         "phase": 11,
-        "status": "missing",
-        "notes": "Accepted. Pico applies no block lists yet, so it changes nothing until the phase 11 policy work."
+        "status": "done",
+        "notes": "Turns off every dependency policy's blocking for the run."
     },
     {
         "name": "remove --no-cooldown",
         "phase": 11,
-        "status": "missing",
-        "notes": "Accepted. Pico applies no cooldown yet, so it changes nothing until the phase 11 policy work."
+        "status": "done",
+        "notes": "Turns off the cooldown policy's blocking for the run; other policies still block."
     },
     {
         "name": "remove --no-install",
@@ -1012,8 +1044,8 @@
     {
         "name": "remove --no-security-blocking",
         "phase": 11,
-        "status": "missing",
-        "notes": "Accepted. Pico applies no block lists yet, so it changes nothing until the phase 11 policy work."
+        "status": "done",
+        "notes": "Deprecated alias of --no-blocking. Turns off every dependency policy's blocking for the run."
     },
     {
         "name": "remove --no-update",
@@ -1122,8 +1154,7 @@
     {
         "name": "require --audit-format",
         "phase": 11,
-        "status": "missing",
-        "notes": "Only matters once Pico audits. Until then the update warns that it skipped the audit."
+        "status": "done"
     },
     {
         "name": "require --classmap-authoritative",
@@ -1191,19 +1222,22 @@
         "name": "require --no-audit",
         "phase": 9,
         "status": "done",
-        "notes": "Pico cannot audit yet, so it only silences the warning that the audit was skipped, as for update."
+        "notes": "Skips the audit after the update (TestUpdateAudits)."
     },
     {
         "name": "require --no-blocking",
         "phase": 11,
-        "status": "missing",
-        "notes": "Accepted. Pico applies no block lists yet, so it changes nothing until the phase 11 policy work."
+        "status": "done",
+        "notes": "Turns off every dependency policy's blocking for the run."
     },
     {
         "name": "require --no-cooldown",
         "phase": 11,
-        "status": "missing",
-        "notes": "Accepted. Pico applies no cooldown yet, so it changes nothing until the phase 11 policy work."
+        "status": "done",
+        "cases": [
+            "require-no-cooldown"
+        ],
+        "notes": "Turns off the cooldown policy's blocking for the run; other policies still block."
     },
     {
         "name": "require --no-install",
@@ -1223,8 +1257,8 @@
     {
         "name": "require --no-security-blocking",
         "phase": 11,
-        "status": "missing",
-        "notes": "Accepted. Pico applies no block lists yet, so it changes nothing until the phase 11 policy work."
+        "status": "done",
+        "notes": "Deprecated alias of --no-blocking. Turns off every dependency policy's blocking for the run."
     },
     {
         "name": "require --no-suggest",
@@ -1677,8 +1711,10 @@
     {
         "name": "update --audit-format",
         "phase": 11,
-        "status": "missing",
-        "notes": "Only matters once Pico audits. Until then update warns that it skipped the audit (TestUpdateWarnsThatItDidNotAudit)."
+        "status": "done",
+        "cases": [
+            "update-no-install-audit"
+        ]
     },
     {
         "name": "update --bump-after-update",
@@ -1758,7 +1794,7 @@
         "name": "update --no-audit",
         "phase": 9,
         "status": "done",
-        "notes": "Pico cannot audit yet, so it only silences the warning that the audit was skipped (TestUpdateWarnsThatItDidNotAudit)."
+        "notes": "Skips the audit after the update (TestUpdateAudits)."
     },
     {
         "name": "update --no-autoloader",
@@ -1769,14 +1805,17 @@
     {
         "name": "update --no-blocking",
         "phase": 11,
-        "status": "missing",
-        "notes": "Accepted. Pico applies no block lists yet, so it changes nothing until the phase 11 policy work."
+        "status": "done",
+        "cases": [
+            "update-no-blocking"
+        ],
+        "notes": "Turns off every dependency policy's blocking for the run."
     },
     {
         "name": "update --no-cooldown",
         "phase": 11,
-        "status": "missing",
-        "notes": "Accepted. Pico applies no cooldown yet, so it changes nothing until the phase 11 policy work."
+        "status": "done",
+        "notes": "Turns off the cooldown policy's blocking for the run; other policies still block."
     },
     {
         "name": "update --no-dev",
@@ -1805,8 +1844,11 @@
     {
         "name": "update --no-security-blocking",
         "phase": 11,
-        "status": "missing",
-        "notes": "Accepted. Pico applies no block lists yet, so it changes nothing until the phase 11 policy work."
+        "status": "done",
+        "cases": [
+            "update-no-security-blocking-env"
+        ],
+        "notes": "Deprecated alias of --no-blocking. Turns off every dependency policy's blocking for the run."
     },
     {
         "name": "update --no-suggest",

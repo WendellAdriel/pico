@@ -24,8 +24,12 @@
     {
         "name": "--no-plugins",
         "phase": 2,
-        "status": "partial",
-        "notes": "Parsed and recorded. Plugins arrive in phase 10."
+        "status": "done",
+        "notes": "Leaves local and global plugins inactive; root scripts still run.",
+        "cases": [
+            "plugins-no-plugins",
+            "patches-no-plugins"
+        ]
     },
     {
         "name": "--no-scripts",

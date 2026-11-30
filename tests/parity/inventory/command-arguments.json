@@ -98,22 +98,38 @@
     {
         "name": "policy <action>",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "policy-add-source",
+            "policy-add-source-present"
+        ]
     },
     {
         "name": "policy <arg1>",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "policy-add-source",
+            "policy-add-source-present"
+        ]
     },
     {
         "name": "policy <arg2>",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "policy-add-source",
+            "policy-add-source-present"
+        ]
     },
     {
         "name": "policy <name>",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "policy-add-source",
+            "policy-add-source-present"
+        ]
     },
     {
         "name": "prohibits <package>",

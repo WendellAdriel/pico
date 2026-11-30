@@ -31,9 +31,9 @@
     },
     {
         "name": "COMPOSER_ALLOW_XDEBUG",
-        "phase": 16,
-        "status": "missing",
-        "notes": "Controls Composer's own PHP process. Its meaning for Pico is not decided yet."
+        "phase": 11,
+        "status": "done",
+        "notes": "Pico's plugin and script host turns Xdebug off unless this is set, as Composer restarts without it. Processes the host starts keep the user's Xdebug settings."
     },
     {
         "name": "COMPOSER_AUDIT_ABANDONED",
@@ -119,11 +119,12 @@
     {
         "name": "COMPOSER_DEBUG_EVENTS",
         "phase": 10,
-        "status": "partial",
+        "status": "done",
         "cases": [
-            "scripts-debug-events"
+            "scripts-debug-events",
+            "plugins-debug-events"
         ],
-        "notes": "Reports each script event Pico dispatches. Composer also reports its plugin events, such as init and pre-command-run, which Pico dispatches in phase 11."
+        "notes": "Reports each event Pico dispatches, plugin events such as init and pre-command-run included."
     },
     {
         "name": "COMPOSER_DEFAULT_AUTHOR",
@@ -250,12 +251,13 @@
         "name": "COMPOSER_NO_AUDIT",
         "phase": 9,
         "status": "done",
-        "notes": "Sets --no-audit (TestUpdateWarnsThatItDidNotAudit)."
+        "notes": "Sets --no-audit (TestUpdateAudits)."
     },
     {
         "name": "COMPOSER_NO_BLOCKING",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "notes": "Turns off every policy's blocking, as --no-blocking does."
     },
     {
         "name": "COMPOSER_NO_DEV",
@@ -271,7 +273,11 @@
     {
         "name": "COMPOSER_NO_SECURITY_BLOCKING",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "update-no-security-blocking-env"
+        ],
+        "notes": "Turns off every policy's blocking, as --no-blocking does."
     },
     {
         "name": "COMPOSER_POLICY",
@@ -282,27 +288,32 @@
     {
         "name": "COMPOSER_POLICY_ABANDONED_BLOCK",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFromConfigMatchesComposer)."
     },
     {
         "name": "COMPOSER_POLICY_ADVISORIES_BLOCK",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFromConfigMatchesComposer)."
     },
     {
         "name": "COMPOSER_POLICY_COOLDOWN_BLOCK",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFromConfigMatchesComposer)."
     },
     {
         "name": "COMPOSER_POLICY_COOLDOWN_PERIOD",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFromConfigMatchesComposer)."
     },
     {
         "name": "COMPOSER_POLICY_MALWARE_BLOCK",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as Composer reads it (TestFromConfigMatchesComposer)."
     },
     {
         "name": "COMPOSER_POOL_OPTIMIZER",

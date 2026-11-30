@@ -2,12 +2,25 @@
     {
         "name": "command",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "plugins-install",
+            "plugins-update",
+            "plugins-require",
+            "plugins-remove"
+        ],
+        "notes": "Dispatched by install, update, require, remove, dump-autoload, reinstall, show and validate. Changes plugins make to the input apply to the command, and a listener that returns false makes validate fail."
     },
     {
         "name": "init",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "plugins-install",
+            "plugins-require",
+            "plugins-remove"
+        ],
+        "notes": "Dispatched once the installed plugins load, and again when require and remove load the project a second time. Global plugins dispatch it inside and outside a project (TestPluginCommandsDescribeLikeComposer)."
     },
     {
         "name": "post-archive-cmd",
@@ -33,7 +46,13 @@
     {
         "name": "post-file-download",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "plugins-require",
+            "plugins-metadata-download",
+            "plugins-metadata-rewrite"
+        ],
+        "notes": "Dispatched once a package dist is on disk and verified, from the cache or the network, and for each metadata response, which plugins can read."
     },
     {
         "name": "post-install-cmd",
@@ -51,9 +70,11 @@
         "cases": [
             "scripts-install",
             "scripts-update-changes",
-            "scripts-remove"
+            "scripts-remove",
+            "plugins-install",
+            "plugins-update"
         ],
-        "notes": "Dispatched to root scripts, with the event's operations and installed repository. Plugin listeners come in phase 11."
+        "notes": "Dispatched to root scripts and plugin listeners in Composer's priority order, with the event's operations and installed repository."
     },
     {
         "name": "post-package-uninstall",
@@ -62,9 +83,11 @@
         "cases": [
             "scripts-install",
             "scripts-update-changes",
-            "scripts-remove"
+            "scripts-remove",
+            "plugins-install",
+            "plugins-update"
         ],
-        "notes": "Dispatched to root scripts, with the event's operations and installed repository. Plugin listeners come in phase 11."
+        "notes": "Dispatched to root scripts and plugin listeners in Composer's priority order, with the event's operations and installed repository."
     },
     {
         "name": "post-package-update",
@@ -73,9 +96,11 @@
         "cases": [
             "scripts-install",
             "scripts-update-changes",
-            "scripts-remove"
+            "scripts-remove",
+            "plugins-install",
+            "plugins-update"
         ],
-        "notes": "Dispatched to root scripts, with the event's operations and installed repository. Plugin listeners come in phase 11."
+        "notes": "Dispatched to root scripts and plugin listeners in Composer's priority order, with the event's operations and installed repository."
     },
     {
         "name": "post-root-package-install",
@@ -84,9 +109,11 @@
         "cases": [
             "scripts-install",
             "scripts-update-changes",
-            "scripts-remove"
+            "scripts-remove",
+            "plugins-install",
+            "plugins-update"
         ],
-        "notes": "Dispatched to root scripts, with the event's operations and installed repository. Plugin listeners come in phase 11."
+        "notes": "Dispatched to root scripts and plugin listeners in Composer's priority order, with the event's operations and installed repository."
     },
     {
         "name": "post-status-cmd",
@@ -121,12 +148,24 @@
     {
         "name": "pre-command-run",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "plugins-install",
+            "plugins-require",
+            "plugins-remove"
+        ],
+        "notes": "Dispatched once per command when the project first loads, or the global project outside any project (TestPluginCommandsDescribeLikeComposer). Changes plugins make to the input apply to the command."
     },
     {
         "name": "pre-file-download",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "plugins-require",
+            "plugins-metadata-download",
+            "plugins-metadata-rewrite"
+        ],
+        "notes": "Dispatched for each package dist download attempt and each repository metadata request. A changed URL or custom cache key changes what Pico downloads and caches; metadata requests also take the plugin's transport options."
     },
     {
         "name": "pre-install-cmd",
@@ -144,9 +183,11 @@
         "cases": [
             "scripts-install",
             "scripts-update-changes",
-            "scripts-remove"
+            "scripts-remove",
+            "plugins-install",
+            "plugins-update"
         ],
-        "notes": "Dispatched to root scripts, with the event's operations and installed repository. Plugin listeners come in phase 11."
+        "notes": "Dispatched to root scripts and plugin listeners in Composer's priority order, with the event's operations and installed repository."
     },
     {
         "name": "pre-package-install",
@@ -155,9 +196,11 @@
         "cases": [
             "scripts-install",
             "scripts-update-changes",
-            "scripts-remove"
+            "scripts-remove",
+            "plugins-install",
+            "plugins-update"
         ],
-        "notes": "Dispatched to root scripts, with the event's operations and installed repository. Plugin listeners come in phase 11."
+        "notes": "Dispatched to root scripts and plugin listeners in Composer's priority order, with the event's operations and installed repository."
     },
     {
         "name": "pre-package-uninstall",
@@ -166,9 +209,11 @@
         "cases": [
             "scripts-install",
             "scripts-update-changes",
-            "scripts-remove"
+            "scripts-remove",
+            "plugins-install",
+            "plugins-update"
         ],
-        "notes": "Dispatched to root scripts, with the event's operations and installed repository. Plugin listeners come in phase 11."
+        "notes": "Dispatched to root scripts and plugin listeners in Composer's priority order, with the event's operations and installed repository."
     },
     {
         "name": "pre-package-update",
@@ -177,14 +222,25 @@
         "cases": [
             "scripts-install",
             "scripts-update-changes",
-            "scripts-remove"
+            "scripts-remove",
+            "plugins-install",
+            "plugins-update"
         ],
-        "notes": "Dispatched to root scripts, with the event's operations and installed repository. Plugin listeners come in phase 11."
+        "notes": "Dispatched to root scripts and plugin listeners in Composer's priority order, with the event's operations and installed repository."
     },
     {
         "name": "pre-pool-create",
         "phase": 11,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "plugins-update",
+            "plugins-require",
+            "plugins-pool-edit",
+            "plugins-pool-root-alias",
+            "plugins-pool-dev-alias",
+            "plugins-pool-rejected"
+        ],
+        "notes": "Plugins see the same pool packages as Composer, the root package, development branches and their aliases included, and the locked packages the minimum stability rejects. They may filter, edit or replace both lists."
     },
     {
         "name": "pre-status-cmd",
