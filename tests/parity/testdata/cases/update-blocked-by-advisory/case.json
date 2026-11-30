@@ -1,0 +1,22 @@
+{
+    "description": "An update can't pick versions affected by security advisories, and explains why.",
+    "fixture": "audit-blocking",
+    "pico": true,
+    "run": [
+        "update",
+        "--no-audit"
+    ],
+    "expect": {
+        "exit_code": 2,
+        "oracle_output_contains": [
+            "affected by security advisories"
+        ]
+    },
+    "setup": [
+        [
+            "update",
+            "--no-blocking",
+            "--no-audit"
+        ]
+    ]
+}

@@ -37,6 +37,9 @@ func TestComposerCases(t *testing.T) {
 					t.Fatalf("setup %v exited %d:\n%s", args, result.ExitCode, result.Stderr)
 				}
 			}
+			for name, value := range c.Env {
+				oracle.Env = append(slices.Clone(oracle.Env), name+"="+value)
+			}
 			result := mustRun(t, oracle, project, c.Run)
 			for _, problem := range c.Expect.Check(result, project, true) {
 				t.Error(problem)

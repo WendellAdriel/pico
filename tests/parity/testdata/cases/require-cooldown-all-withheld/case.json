@@ -1,0 +1,7 @@
+{
+    "description": "require fails when the cooldown withholds every version of the package.",
+    "fixture": "cooldown", "pico": true,
+    "setup": [["update"]],
+    "run": ["require", "acme/new", "--no-audit"],
+    "expect": {"exit_code": 1, "oracle_output_contains": ["Cannot use acme/new's latest version 1.0.0 as it is still in the cooldown period configured in \"policy.cooldown\""]}
+}

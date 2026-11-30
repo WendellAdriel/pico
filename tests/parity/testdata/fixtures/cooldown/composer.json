@@ -1,0 +1,16 @@
+{
+    "name": "acme/app",
+    "repositories": [
+        {"packagist.org": false},
+        {
+            "type": "package",
+            "package": [
+                {"name": "acme/fresh", "version": "1.0.0", "type": "metapackage", "time": "2020-01-01T00:00:00+00:00"},
+                {"name": "acme/fresh", "version": "1.1.0", "type": "metapackage", "time": "2099-01-01T00:00:00+00:00"},
+                {"name": "acme/new", "version": "1.0.0", "type": "metapackage", "time": "2099-01-01T00:00:00+00:00"}
+            ]
+        }
+    ],
+    "require": {},
+    "config": {"policy": {"cooldown": {"period": "7 days"}}}
+}

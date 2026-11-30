@@ -2,6 +2,7 @@ package parity
 
 import (
 	"archive/zip"
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -62,7 +63,10 @@ func LoadCases(root string) ([]Case, error) {
 			return nil, err
 		}
 		c := Case{ID: entry.Name(), Dir: dir}
-		if err := json.Unmarshal(data, &c); err != nil {
+		// An unknown key is a check the harness would skip without a word.
+		decoder := json.NewDecoder(bytes.NewReader(data))
+		decoder.DisallowUnknownFields()
+		if err := decoder.Decode(&c); err != nil {
 			return nil, fmt.Errorf("case %s: %w", c.ID, err)
 		}
 		if c.Fixture != "" {

@@ -1,0 +1,24 @@
+{
+    "description": "--no-blocking lets an update pick versions with advisories.",
+    "fixture": "audit-blocking",
+    "pico": true,
+    "run": [
+        "update",
+        "--no-blocking",
+        "--no-audit"
+    ],
+    "expect": {
+        "exit_code": 0,
+        "locked": {
+            "acme/lib": "1.0.0",
+            "acme/dep": "1.0.3"
+        }
+    },
+    "setup": [
+        [
+            "update",
+            "--no-blocking",
+            "--no-audit"
+        ]
+    ]
+}

@@ -1,0 +1,26 @@
+{
+    "description": "COMPOSER_NO_SECURITY_BLOCKING lets an update pick versions with advisories.",
+    "fixture": "audit-blocking",
+    "pico": true,
+    "env": {
+        "COMPOSER_NO_SECURITY_BLOCKING": "1"
+    },
+    "run": [
+        "update",
+        "--no-audit"
+    ],
+    "expect": {
+        "exit_code": 0,
+        "locked": {
+            "acme/lib": "1.0.0",
+            "acme/dep": "1.0.3"
+        }
+    },
+    "setup": [
+        [
+            "update",
+            "--no-blocking",
+            "--no-audit"
+        ]
+    ]
+}

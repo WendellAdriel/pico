@@ -1,0 +1,7 @@
+{
+    "description": "require --no-cooldown picks the newest version.",
+    "fixture": "cooldown", "pico": true,
+    "setup": [["update"]],
+    "run": ["require", "acme/fresh", "--no-cooldown", "--no-audit"],
+    "expect": {"exit_code": 0, "locked": {"acme/fresh": "1.1.0"}}
+}

@@ -1,0 +1,125 @@
+{
+    "name": "acme/app",
+    "repositories": [
+        {
+            "packagist.org": false
+        },
+        {
+            "type": "package",
+            "package": [
+                {
+                    "name": "acme/lib",
+                    "version": "1.0.0",
+                    "type": "metapackage",
+                    "require": {
+                        "acme/dep": "^1.0"
+                    }
+                },
+                {
+                    "name": "acme/dep",
+                    "version": "1.0.3",
+                    "type": "metapackage",
+                    "homepage": "https://example.org/dep",
+                    "abandoned": "acme/newdep"
+                },
+                {
+                    "name": "acme/old",
+                    "version": "2.0.0",
+                    "type": "metapackage",
+                    "abandoned": true,
+                    "support": {
+                        "source": "https://example.org/old/src"
+                    }
+                },
+                {
+                    "name": "acme/evil",
+                    "version": "0.1.0",
+                    "type": "metapackage"
+                },
+                {
+                    "name": "acme/tool",
+                    "version": "3.1.0",
+                    "type": "metapackage"
+                }
+            ],
+            "security-advisories": {
+                "acme/lib": [
+                    {
+                        "advisoryId": "PKSA-aaaa-bbbb-cccc",
+                        "affectedVersions": ">=1.0,<1.1",
+                        "title": "Header smuggling through a crafted chunk extension that the request parser forwards to the upstream proxy without checking it first",
+                        "sources": [
+                            {
+                                "name": "GitHub",
+                                "remoteId": "GHSA-1111-2222-3333"
+                            }
+                        ],
+                        "reportedAt": "2024-03-01 10:20:30",
+                        "cve": "CVE-2024-0001",
+                        "link": "https://example.org/advisories/lib-1",
+                        "severity": "high"
+                    },
+                    {
+                        "advisoryId": "OTHER-7",
+                        "affectedVersions": "<2.0",
+                        "title": "Unescaped <info>markup</info> in errors",
+                        "sources": [
+                            {
+                                "name": "Other",
+                                "remoteId": "OTHER-7"
+                            }
+                        ],
+                        "reportedAt": "2023-12-31 23:59:59",
+                        "cve": null,
+                        "link": null,
+                        "severity": null
+                    }
+                ],
+                "acme/dep": [
+                    {
+                        "advisoryId": "PKSA-dddd-eeee-ffff",
+                        "affectedVersions": "^1.0",
+                        "title": "Low severity issue",
+                        "sources": [
+                            {
+                                "name": "FriendsOfPHP/security-advisories",
+                                "remoteId": "acme/dep/2024-01.yaml"
+                            }
+                        ],
+                        "reportedAt": "2024-01-02 03:04:05",
+                        "cve": "CVE-2024-0002",
+                        "link": "https://example.org/advisories/dep",
+                        "severity": "low"
+                    }
+                ],
+                "acme/tool": [
+                    {
+                        "advisoryId": "PKSA-tool-tool-tool",
+                        "affectedVersions": ">=3.0",
+                        "title": "Dev tool issue",
+                        "sources": [],
+                        "reportedAt": "2024-05-05 05:05:05",
+                        "cve": null,
+                        "link": "https://example.org/tool",
+                        "severity": "medium"
+                    }
+                ]
+            },
+            "filter": {
+                "malware": [
+                    {
+                        "package": "acme/evil",
+                        "constraint": "*",
+                        "reason": "Steals credentials from build servers during install and sends them to a remote host",
+                        "url": "https://example.org/evil",
+                        "source": "Example",
+                        "id": "MAL-1"
+                    }
+                ]
+            }
+        }
+    ],
+    "require": {
+        "acme/lib": "^1.0"
+    }
+}
