@@ -51,7 +51,7 @@ func (s *show) writeList(pattern *regexp.Regexp) error {
 		row.data.SetString("name", row.name)
 		row.data.SetString("direct-dependency", slices.Contains(rootRequires, pkg.Name()))
 		if s.format != "json" || !nameOnly {
-			homepage, source := showHomepage(pkg), showSourceURL(pkg)
+			homepage, source := packages.Homepage(pkg), packages.ViewSourceURL(pkg)
 			row.data.SetString("homepage", phpString(homepage))
 			row.data.SetString("source", phpString(source))
 			// The link is the source, then the homepage, as PHP's ?? picks the first that is not null.
@@ -243,26 +243,6 @@ func (s *show) drawRows(rows []showRow, width, nameLength, versionLength int) {
 		}
 		io.Write(strings.TrimRight(line, " "))
 	}
-}
-
-// showHomepage is a complete package's homepage, or nil.
-func showHomepage(pkg packages.Interface) *string {
-	if !isComplete(pkg) {
-		return nil
-	}
-	return pkg.Data().Homepage
-}
-
-// showSourceURL is PackageInfo::getViewSourceUrl: the support source of a complete package when set, or
-// else the source URL.
-func showSourceURL(pkg packages.Interface) *string {
-	if isComplete(pkg) && pkg.Data().Support != nil {
-		if source, ok := pkg.Data().Support.GetString("source"); ok && source != nil && source != "" {
-			url := phpjson.ToString(source)
-			return &url
-		}
-	}
-	return pkg.Data().SourceURL
 }
 
 // phpString is a string pointer as a PHP value: the string, or null.

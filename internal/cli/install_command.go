@@ -3,8 +3,10 @@ package cli
 import (
 	"errors"
 	"os"
+	"slices"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/audit"
 	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/lock"
 	"github.com/WendellAdriel/pico/internal/phpjson"
@@ -35,9 +37,6 @@ func runInstall(c *Context) error {
 			"install takes no package names", "install sets up what composer.json and composer.lock already list. To add a package, require it.").
 			WithTry(ui.Escape("pico require "+joined)))
 		return &ExitError{Code: 1}
-	}
-	if in.OptionBool("audit") {
-		return ui.Failure("Pico cannot run security audits yet. Run the install without --audit.", "Pico can't audit packages yet", "Run install without --audit.").Err()
 	}
 	if in.OptionBool("no-install") {
 		io.Notify(ui.Normal, ui.Failure(`<error>Invalid option "--no-install". Use "pico update --no-install" instead if you are trying to update the composer.lock file.</error>`,
@@ -93,6 +92,20 @@ func installOptions(c *Context, p *project.Project) (project.InstallOptions, err
 		NoPlugins:      c.App.NoPlugins, NoScripts: c.App.NoScripts,
 		NoBlocking: in.OptionBool("no-blocking") || in.OptionBool("no-security-blocking"),
 		NoCooldown: in.OptionBool("no-cooldown"),
+	}
+	// createAuditConfig: install audits only with --audit, the other commands unless --no-audit.
+	if in.hasOption("audit") {
+		opts.Audit = in.OptionBool("audit")
+		opts.ErrorOnAudit = opts.Audit
+	} else {
+		opts.Audit = !in.OptionBool("no-audit")
+	}
+	opts.AuditFormat = audit.FormatSummary
+	if in.hasOption("audit-format") {
+		opts.AuditFormat = in.OptionString("audit-format")
+		if !slices.Contains(audit.Formats, opts.AuditFormat) {
+			return project.InstallOptions{}, consoleErrorf("%s", audit.FormatError("audit-format").Error())
+		}
 	}
 	if prefix, ok := in.Option("apcu-autoloader-prefix").(string); ok {
 		opts.ApcuPrefix = &prefix

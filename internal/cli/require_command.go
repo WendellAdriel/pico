@@ -308,7 +308,6 @@ func (r *requireRun) update(requirements []requirement, requireKey, removeKey st
 		Install: !in.OptionBool("no-install"), AllowTransitive: transitive,
 		PreferStable: in.OptionBool("prefer-stable"), PreferLowest: in.OptionBool("prefer-lowest"),
 		MinimalChanges: in.OptionBool("minimal-changes") || phpjson.Truthy(configValue(p, "update-with-minimal-changes")),
-		Audit:          !in.OptionBool("no-audit"),
 	}
 	// A new or empty composer.json, or a project without a lock, cannot be updated partially.
 	if !r.firstRequire && p.IsLocked() {

@@ -141,7 +141,7 @@ func (v *CommandView) Event(e Event) {
 	case EventResolving:
 		v.status("Resolving dependencies")
 		return
-	case EventDownloading, EventPatchesResolving:
+	case EventDownloading, EventPatchesResolving, EventAuditSkipped:
 		return
 	case EventFetched:
 		if e.FromStore {

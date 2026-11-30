@@ -34,6 +34,8 @@ const (
 	EventSolverProblems
 	// EventScript runs a script: Text is Composer's "> " line, ScriptEvent the event and Script what runs.
 	EventScript
+	// EventAuditSkipped means there was nothing to audit. A View draws nothing, as for a clean audit.
+	EventAuditSkipped
 )
 
 // Row actions for package events.

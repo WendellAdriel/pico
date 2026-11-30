@@ -164,7 +164,6 @@ func runRemove(c *Context) error {
 	update := project.UpdateOptions{
 		Install: !in.OptionBool("no-install"), AllowTransitive: transitive,
 		MinimalChanges: in.OptionBool("minimal-changes") || phpjson.Truthy(configValue(p, "update-with-minimal-changes")),
-		Audit:          !in.OptionBool("no-audit"),
 	}
 	// Without a lock the update cannot be partial.
 	if p.IsLocked() {

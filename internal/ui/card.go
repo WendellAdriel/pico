@@ -49,9 +49,15 @@ var toneStyles = map[Tone]toneStyle{
 type Card struct {
 	Tone  Tone
 	Title string
-	Body  []string
-	Try   []string
+	// Body lines are wrapped to fit. A Divider line draws a rule across the card.
+	Body []string
+	Try  []string
+	// Wide makes the card as wide as the terminal allows, so cards drawn together line up.
+	Wide bool
 }
+
+// Divider is a Body line that separates the lines around it with a rule.
+const Divider = "\x00divider"
 
 // Render draws the card at Pico's indent, at most width columns wide (80 when unknown).
 func (c Card) Render(width int, ascii, decorated bool) string {
@@ -67,6 +73,10 @@ func (c Card) Render(width int, ascii, decorated bool) string {
 	room := max(width-len(Indent)-4, 20)
 	var lines []string
 	for _, line := range c.Body {
+		if line == Divider {
+			lines = append(lines, Divider)
+			continue
+		}
 		lines = append(lines, wrapBullet(Format(line, decorated), room)...)
 	}
 	if len(c.Try) > 0 {
@@ -85,7 +95,11 @@ func (c Card) Render(width int, ascii, decorated bool) string {
 		}
 	}
 	title := tag(style.title, icon+" "+c.Title)
-	return Indent + strings.Join(frame(title, lines, ascii, func(s string) string { return tag(style.border, s) }), "\n"+Indent)
+	inner := 0
+	if c.Wide {
+		inner = room
+	}
+	return Indent + strings.Join(frameWidth(title, lines, inner, ascii, func(s string) string { return tag(style.border, s) }), "\n"+Indent)
 }
 
 // wrapBullet wraps a line, and continues a "• " item under its text.
@@ -108,26 +122,27 @@ func wrapRendered(text string, width int) []string {
 	return strings.Split(ansi.Wrap(text, width, ""), "\n")
 }
 
-// frame draws rendered lines in a rounded border with the rendered title in its top edge. The inside is
-// as wide as the widest line or the title; border styles the border characters.
-func frame(title string, lines []string, ascii bool, border func(string) string) []string {
-	return frameWidth(title, lines, 0, ascii, border)
-}
-
-// frameWidth is frame with an inside at least inner columns wide.
+// frameWidth draws rendered lines in a rounded border with the rendered title in its top edge. The inside
+// is at least inner columns wide, and as wide as the widest line or the title; border styles the border.
 func frameWidth(title string, lines []string, inner int, ascii bool, border func(string) string) []string {
 	corners := [4]string{"╭", "╮", "╰", "╯"}
-	horizontal, vertical := "─", "│"
+	horizontal, vertical, tees := "─", "│", [2]string{"├", "┤"}
 	if ascii {
-		corners, horizontal, vertical = [4]string{"+", "+", "+", "+"}, "-", "|"
+		corners, horizontal, vertical, tees = [4]string{"+", "+", "+", "+"}, "-", "|", [2]string{"+", "+"}
 	}
 	titleWidth := ansi.StringWidth(title)
 	inner = max(inner, titleWidth+3)
 	for _, line := range lines {
-		inner = max(inner, ansi.StringWidth(line))
+		if line != Divider {
+			inner = max(inner, ansi.StringWidth(line))
+		}
 	}
 	out := []string{border(corners[0]+horizontal+" ") + title + border(" "+strings.Repeat(horizontal, inner-titleWidth-1)+corners[1])}
 	for _, line := range lines {
+		if line == Divider {
+			out = append(out, border(tees[0]+strings.Repeat(horizontal, inner+2)+tees[1]))
+			continue
+		}
 		out = append(out, border(vertical)+" "+line+strings.Repeat(" ", inner-ansi.StringWidth(line))+" "+border(vertical))
 	}
 	return append(out, border(corners[2]+strings.Repeat(horizontal, inner+2)+corners[3]))

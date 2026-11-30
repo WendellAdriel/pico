@@ -18,6 +18,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/platform"
 	policyconfig "github.com/WendellAdriel/pico/internal/policy"
 	"github.com/WendellAdriel/pico/internal/repository"
+	"github.com/WendellAdriel/pico/internal/transport"
 	"github.com/WendellAdriel/pico/internal/ui"
 	"github.com/WendellAdriel/pico/internal/version"
 )
@@ -29,6 +30,7 @@ const (
 	ErrorDependencyResolutionFailed = 2
 	ErrorNoLockFileForPartialUpdate = 3
 	ErrorLockFileInvalid            = 4
+	ErrorAuditFailed                = 5
 	ErrorPsrAutoloadViolation       = 6
 )
 
@@ -106,6 +108,13 @@ type Installer struct {
 	// Finish writes what the run keeps besides vendor/ before post-install-cmd or post-update-cmd, so
 	// their scripts see it and a failing script leaves it. Nil writes nothing.
 	Finish func() error
+	// Audit audits the packages the run leaves, as target names them ("installed" or "locked"), and
+	// returns the auditor's status. Nil skips the audit.
+	Audit func(pkgs []packages.Interface, target string) (int, error)
+	// Switches, when set, reports which outputs plugins left on while the run went.
+	Switches func() (Switches, error)
+	// ErrorOnAudit makes a failed audit exit with ErrorAuditFailed.
+	ErrorOnAudit bool
 	// Events dispatches script events; nil dispatches none. RunScripts is the installer's own switch,
 	// which a dry run turns off for every event except pre-operations-exec, as Composer does.
 	Events     Events
@@ -265,8 +274,18 @@ func (i *Installer) Run() (int, error) {
 	}
 
 	if i.Update {
-		if err := i.outputSuggestions(isFreshInstall); err != nil {
-			return 0, err
+		suggest := true
+		if i.Switches != nil {
+			switches, err := i.Switches()
+			if err != nil {
+				return 0, err
+			}
+			suggest = switches.Suggest
+		}
+		if suggest {
+			if err := i.outputSuggestions(isFreshInstall); err != nil {
+				return 0, err
+			}
 		}
 	}
 	if err := i.warnAbandoned(); err != nil {
@@ -301,7 +320,63 @@ func (i *Installer) Run() (int, error) {
 			return 0, err
 		}
 	}
-	return 0, i.script(i.commandEvent("post"))
+	if err := i.script(i.commandEvent("post")); err != nil {
+		return 0, err
+	}
+	return i.audit()
+}
+
+// audit is the end of Installer::run: an update that installs nothing audits the lock, aliases
+// included, as a branch alias can match advisories the dev branch cannot. Others audit vendor/.
+func (i *Installer) audit() (int, error) {
+	if i.Audit == nil {
+		return 0, nil
+	}
+	if i.Switches != nil {
+		if switches, err := i.Switches(); err != nil || !switches.Audit {
+			return 0, err
+		}
+	}
+	target := "installed"
+	var pkgs []packages.Interface
+	var err error
+	if i.Update && !i.Install {
+		target = "locked"
+		var repo *repository.Lock
+		if repo, err = i.Locker.LockedRepository(true); err == nil {
+			pkgs, err = repo.Packages()
+		}
+	} else {
+		pkgs, err = i.Local.Packages()
+	}
+	if err != nil {
+		return 0, err
+	}
+	if len(pkgs) == 0 {
+		i.emit(ui.Event{Kind: ui.EventAuditSkipped, Text: "No " + target + " packages - skipping audit."})
+		return 0, nil
+	}
+	status, err := i.Audit(pkgs, target)
+	if transportErr, ok := errors.AsType[*transport.TransportError](err); ok {
+		i.notify(ui.Normal, failedAuditNotice(target, i.isVerbose(), transportErr))
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	if status > 0 && i.ErrorOnAudit {
+		return ErrorAuditFailed, nil
+	}
+	return 0, nil
+}
+
+// failedAuditNotice reports an audit that could not reach a repository; the run still succeeds.
+func failedAuditNotice(target string, verbose bool, err *transport.TransportError) ui.Notice {
+	composer := "<error>Failed to audit " + target + " packages.</error>"
+	if verbose {
+		composer += "\n<error>[Composer\\Downloader\\TransportException] " + ui.Escape(err.Error()) + "</error>"
+	}
+	return ui.Failure(composer, "Couldn't audit the "+target+" packages", ui.Escape(err.Error()))
 }
 
 // commandEvent is pre-install-cmd, post-update-cmd and the like for this run.
@@ -317,6 +392,13 @@ func (i *Installer) script(name string) error {
 		return nil
 	}
 	return i.Events.Script(name, i.DevMode)
+}
+
+// Switches are the outputs of a run that plugins can turn off: symfony/flex silences the package
+// suggestions, and php-http/discovery the audit.
+type Switches struct {
+	Audit   bool `json:"audit"`
+	Suggest bool `json:"suggest"`
 }
 
 func (i *Installer) outputSuggestions(isFreshInstall bool) error {

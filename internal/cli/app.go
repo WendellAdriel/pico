@@ -144,6 +144,7 @@ func New(version, date string) *App {
 	app.registry.byName["check-platform-reqs"].Run = runCheckPlatformReqs
 	app.registry.byName["show"].Run = runShow
 	app.registry.byName["run-script"].Run = runRunScript
+	app.registry.byName["audit"].Run = runAudit
 	return app
 }
 

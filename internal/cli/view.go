@@ -31,5 +31,5 @@ func noProgress(c *Context) bool {
 // drawsReports tells a report command, such as validate, to print Pico's layout: stdout shows colors
 // and the run is neither quiet nor -vvv. Otherwise it prints Composer's lines.
 func drawsReports(io *ui.IO) bool {
-	return io.OutDecorated && io.Verbosity > ui.Quiet && io.Verbosity < ui.Debug
+	return io.DrawsReports()
 }

@@ -101,6 +101,12 @@ func detailLine(card Card, ascii bool) string {
 
 // DrawsCards reports whether stderr gets Pico's cards: it shows colors and the run is not -vvv, which
 // keeps Composer's lines for debugging.
+// DrawsReports tells a report, such as validate's or an audit, to print Pico's layout: stdout shows
+// colors and the run is neither quiet nor -vvv. Otherwise it prints Composer's lines.
+func (o *IO) DrawsReports() bool {
+	return o.OutDecorated && o.Verbosity > Quiet && o.Verbosity < Debug
+}
+
 func (o *IO) DrawsCards() bool {
 	return o.ErrDecorated && o.Verbosity < Debug
 }

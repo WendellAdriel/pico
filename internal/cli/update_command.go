@@ -133,7 +133,6 @@ func runUpdate(c *Context) error {
 		PreferStable: in.OptionBool("prefer-stable"), PreferLowest: in.OptionBool("prefer-lowest"),
 		MinimalChanges:       in.OptionBool("minimal-changes") || phpjson.Truthy(configValue(p, "update-with-minimal-changes")),
 		TemporaryConstraints: temporary,
-		Audit:                !in.OptionBool("no-audit"),
 	})
 	if err != nil {
 		return err

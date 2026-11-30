@@ -44,6 +44,10 @@ type InstallOptions struct {
 	NoPlugins, NoScripts     bool
 	// NoBlocking turns off every policy's blocking, NoCooldown the cooldown policy's alone.
 	NoBlocking, NoCooldown bool
+	// Audit audits the packages the run leaves, in AuditFormat. ErrorOnAudit makes a failed audit
+	// fail the run, as install --audit does.
+	Audit, ErrorOnAudit bool
+	AuditFormat         string
 }
 
 // UpdateOptions are the update command's switches that install does not have.
@@ -59,7 +63,6 @@ type UpdateOptions struct {
 	PreferLowest         bool
 	MinimalChanges       bool
 	TemporaryConstraints []resolve.Requirement
-	Audit                bool
 }
 
 // Install runs Installer::run from the lock, then publishes what this run learned: pico.lock after an
@@ -93,8 +96,8 @@ func (p *Project) run(command string, o InstallOptions, u *UpdateOptions) (int, 
 	defer func() { _ = unlockStore() }()
 
 	var inputs string
-	// A replay would skip the scripts, so an install with listeners always runs in full.
-	if u == nil && !events.listening(installEvents) {
+	// A replay would skip the scripts and the audit, so such installs always run in full.
+	if u == nil && !events.listening(installEvents) && !o.Audit {
 		if inputs, err = p.installInputs(o); err != nil {
 			return 0, err
 		}
@@ -125,10 +128,6 @@ func (p *Project) run(command string, o InstallOptions, u *UpdateOptions) (int, 
 	}
 	if u != nil && !u.Install {
 		return 0, nil
-	}
-	if u != nil && u.Audit {
-		p.warn(ui.Warning("<warning>Pico cannot audit packages yet, so this update was not audited. Run with --no-audit to hide this warning.</warning>",
-			"Update not audited", "Pico can't audit packages yet. Add --no-audit to hide this warning."))
 	}
 	// Without a record, the next install only runs in full.
 	_ = p.saveInstallRecord(installers, installer, inputs, rec)
@@ -229,6 +228,16 @@ func (p *Project) newInstaller(executor *lockedExecutor, o InstallOptions, u *Up
 	}
 	i.DumpAutoload = func() (bool, error) { return p.dumpAutoload(m, locker, o, parsed, cache()) }
 	i.EnsureBinaries = func() error { return p.ensureBinaries(m) }
+	if o.Audit {
+		i.ErrorOnAudit = o.ErrorOnAudit
+		i.Audit = func(pkgs []packages.Interface, _ string) (int, error) {
+			result, err := p.Audit(pkgs, config.Policy, o.AuditFormat)
+			if err != nil {
+				return 0, err
+			}
+			return result.Status, p.writeAudit(result, o.AuditFormat)
+		}
+	}
 	if notify, err := p.Config.Get("notify-on-install", 0); err != nil {
 		return nil, err
 	} else if phpjson.Truthy(notify) {

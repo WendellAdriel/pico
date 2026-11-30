@@ -75,10 +75,10 @@ func TestUpdateRejectsPlugins(t *testing.T) {
 	}
 }
 
-// Pico cannot audit yet, so an update says it skipped the audit unless --no-audit or COMPOSER_NO_AUDIT
-// asks for none (Phase 9 update decision).
-func TestUpdateWarnsThatItDidNotAudit(t *testing.T) {
-	const warning = "Pico cannot audit packages yet"
+// An update audits what it leaves, the lock with --no-install, unless --no-audit or COMPOSER_NO_AUDIT
+// asks for none.
+func TestUpdateAudits(t *testing.T) {
+	const found = "No security vulnerability advisories found."
 	tests := []struct {
 		name string
 		args []string
@@ -88,7 +88,7 @@ func TestUpdateWarnsThatItDidNotAudit(t *testing.T) {
 		{"default", nil, nil, true},
 		{"no audit", []string{"--no-audit"}, nil, false},
 		{"environment", nil, map[string]string{"COMPOSER_NO_AUDIT": "1"}, false},
-		{"no install", []string{"--no-install"}, nil, false},
+		{"no install", []string{"--no-install"}, nil, true},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -101,8 +101,8 @@ func TestUpdateWarnsThatItDidNotAudit(t *testing.T) {
 			if r.code != 0 {
 				t.Fatalf("code %d\n%s", r.code, r.stderr)
 			}
-			if got := strings.Contains(oneLine(r.stderr), warning); got != test.want {
-				t.Errorf("warned %v, want %v\n%s", got, test.want, r.stderr)
+			if got := strings.Contains(r.stdout, found); got != test.want {
+				t.Errorf("audited %v, want %v\n%s", got, test.want, r.stdout)
 			}
 		})
 	}

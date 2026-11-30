@@ -355,7 +355,6 @@ func TestInstallRejectsPlugins(t *testing.T) {
 	}{
 		{"plugin", nil, "composer-plugin", nil, "This project installs the plugins acme/lib"},
 		{"no plugins", nil, "composer-plugin", []string{"--no-plugins"}, ""},
-		{"audit", nil, "library", []string{"--audit"}, "Pico cannot run security audits yet"},
 		{"disabled plugin", map[string]any{"config": map[string]any{"allow-plugins": map[string]any{"acme/*": false}}}, "composer-plugin", nil, ""},
 	}
 	for _, test := range tests {
