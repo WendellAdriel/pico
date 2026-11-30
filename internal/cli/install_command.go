@@ -36,13 +36,13 @@ func runInstall(c *Context) error {
 	if args := inputList(in.Argument("packages")); len(args) > 0 {
 		joined := strings.Join(args, " ")
 		io.Notify(ui.Normal, ui.Failure("<error>Invalid argument "+joined+`. Use "pico require `+joined+`" instead to add packages to your composer.json.</error>`,
-			"install takes no package names", "install sets up what composer.json and composer.lock already list. To add a package, require it.").
+			"install takes no package names", "install sets up what "+ui.Escape(ui.ManifestName())+" and "+ui.Escape(ui.LockName())+" already list. To add a package, require it.").
 			WithTry(ui.Escape("pico require "+joined)))
 		return &ExitError{Code: 1}
 	}
 	if in.OptionBool("no-install") {
 		io.Notify(ui.Normal, ui.Failure(`<error>Invalid option "--no-install". Use "pico update --no-install" instead if you are trying to update the composer.lock file.</error>`,
-			"install has no --no-install option", "To update composer.lock without touching vendor/, run update with it.").WithTry("pico update --no-install"))
+			"install has no --no-install option", "To update "+ui.Escape(ui.LockName())+" without touching vendor/, run update with it.").WithTry("pico update --no-install"))
 		return &ExitError{Code: 1}
 	}
 

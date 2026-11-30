@@ -230,10 +230,10 @@ func (i *Installer) Run() (int, error) {
 		fallback := "Updating dependencies to latest instead of installing from lock file. See https://getcomposer.org/install for more information."
 		if !i.WriteLock {
 			i.notify(ui.Normal, ui.Note("<warning>Lockfile creation is disabled in config. "+fallback+"</warning>",
-				"Lock files are off", "The lock setting is false, so Pico resolves the newest versions that fit composer.json."))
+				"Lock files are off", "The lock setting is false, so Pico resolves the newest versions that fit "+ui.Escape(ui.ManifestName())+"."))
 		} else {
 			i.notify(ui.Normal, ui.Note("<warning>No composer.lock file present. "+fallback+"</warning>",
-				"No composer.lock yet", "Pico resolves the newest versions that fit composer.json and writes the lock file."))
+				"No "+ui.Escape(ui.LockName())+" yet", "Pico resolves the newest versions that fit "+ui.Escape(ui.ManifestName())+" and writes the lock file."))
 		}
 		i.Update = true
 	}
@@ -533,7 +533,7 @@ func (i *Installer) doUpdate() (int, error) {
 			what = "lock file information"
 		}
 		i.notify(ui.Quiet, ui.Failure("<error>Cannot update "+what+" without a lock file present. Run `composer update` to generate a lock file.</error>",
-			"There's no composer.lock to update", "Updating some packages, or the lock's metadata, needs a lock file first.").WithTry("pico update"))
+			"There's no "+ui.Escape(ui.LockName())+" to update", "Updating some packages, or the lock's metadata, needs a lock file first.").WithTry("pico update"))
 		return ErrorNoLockFileForPartialUpdate, nil
 	}
 
@@ -605,7 +605,7 @@ func (i *Installer) doUpdate() (int, error) {
 			}
 			if fresh {
 				i.notify(ui.Normal, ui.Warning("<warning>The --minimal-changes option should be used with package arguments or after modifying composer.json requirements, otherwise it will likely not yield any dependency changes.</warning>",
-					"--minimal-changes has nothing to do", "composer.json hasn't changed and no packages were named, so the lock stays as it is."))
+					"--minimal-changes has nothing to do", ui.Escape(ui.ManifestName())+" hasn't changed and no packages were named, so the lock stays as it is."))
 			}
 		}
 	}
@@ -766,7 +766,7 @@ func (i *Installer) doInstall(alreadySolved bool) (int, error) {
 		}
 		if hash, _ := data.GetString("content-hash"); hash == ConflictedContentHash {
 			i.notify(ui.Quiet, ui.Failure("<error>"+ConflictedContentHash+"</error>",
-				"composer.lock has a merge conflict", "Version control marked its content-hash as conflicted.").WithTry("pico update --lock"))
+				ui.Escape(ui.LockName())+" has a merge conflict", "Version control marked its content-hash as conflicted.").WithTry("pico update --lock"))
 			return ErrorLockFileInvalid, nil
 		}
 	}
@@ -876,7 +876,7 @@ func (i *Installer) verifyLock(lockedRepo *repository.Lock) (int, error) {
 	}
 	if !fresh {
 		i.notify(ui.Quiet, ui.Warning("<warning>Warning: The lock file is not up to date with the latest changes in composer.json. You may be getting outdated dependencies. It is recommended that you run `composer update` or `composer update <package name>`.</warning>",
-			"composer.lock is out of date", "composer.json changed after the lock was written, so this install may use old versions.").
+			ui.Escape(ui.LockName())+" is out of date", ui.Escape(ui.ManifestName())+" changed after the lock was written, so this install may use old versions.").
 			WithTry("pico update", ui.Escape("pico update <package>")))
 	}
 	missing, err := i.Locker.MissingRequirementInfo(i.Root, i.DevMode)
@@ -937,7 +937,7 @@ func (i *Installer) verifyLock(lockedRepo *repository.Lock) (int, error) {
 	}
 	if len(transaction.Operations()) > 0 {
 		i.notify(ui.Quiet, ui.Failure("<error>Your lock file cannot be installed on this system without changes. Please run composer update.</error>",
-			"composer.lock doesn't fit this system", "Installing it would need different versions than the lock lists.").WithTry("pico update"))
+			ui.Escape(ui.LockName())+" doesn't fit this system", "Installing it would need different versions than the lock lists.").WithTry("pico update"))
 		return ErrorLockFileInvalid, nil
 	}
 	return 0, nil

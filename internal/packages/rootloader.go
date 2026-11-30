@@ -55,7 +55,7 @@ func (r RootLoader) Load(config *phpjson.Array) (Interface, error) {
 		if !config.Isset("version") {
 			if r.Warn != nil && name != "__root__" && get(config, "type") != "project" {
 				r.Warn(ui.Warning(fmt.Sprintf("<warning>Composer could not detect the root package (%s) version, defaulting to '1.0.0'. See https://getcomposer.org/root-version</warning>", name),
-					ui.Escape(name+" has no version"), "Pico uses 1.0.0. Set a version in composer.json or COMPOSER_ROOT_VERSION to choose one."))
+					ui.Escape(name+" has no version"), "Pico uses 1.0.0. Set a version in "+ui.Escape(ui.ManifestName())+" or COMPOSER_ROOT_VERSION to choose one."))
 			}
 			config.SetString("version", "1.0.0")
 			autoVersioned = true

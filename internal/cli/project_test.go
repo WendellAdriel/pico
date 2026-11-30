@@ -6,6 +6,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/WendellAdriel/pico/internal/ui"
 )
 
 // inProject runs Pico in sub, a directory without composer.json below a project in a fresh home. The
@@ -55,7 +57,7 @@ func TestParentComposerJSONNeedsConsentWithoutInteraction(t *testing.T) {
 	if filepath.Base(*cwd) != "sub" {
 		t.Errorf("changed directory to %s", *cwd)
 	}
-	want := "No composer.json here. Found one in " + project + ": run interactively, or set use-parent-dir to true."
+	want := "No project here. Found one in " + project + ": run interactively, or set use-parent-dir to true."
 	if !strings.Contains(r.stderr, want) {
 		t.Errorf("stderr %q", r.stderr)
 	}
@@ -64,7 +66,7 @@ func TestParentComposerJSONNeedsConsentWithoutInteraction(t *testing.T) {
 func TestParentComposerJSONIsUsedWhenConfigured(t *testing.T) {
 	option, cwd := inProject(t, `{"config": {"use-parent-dir": true}}`)
 	r := runApp(t, []string{"validate"}, option)
-	if !strings.Contains(r.stderr, "Using the composer.json in ") {
+	if !strings.Contains(r.stderr, "Using the project in ") {
 		t.Errorf("stderr %q", r.stderr)
 	}
 	// The command ran in the project, then Pico went back to where it started.
@@ -86,7 +88,7 @@ func TestParentComposerJSONIsIgnoredWhenDisabledOrNotNeeded(t *testing.T) {
 	} {
 		option, _ := inProject(t, tc.config)
 		r := runApp(t, tc.args, option)
-		if strings.Contains(r.stderr, "No composer.json here") {
+		if strings.Contains(r.stderr, "No project here") {
 			t.Errorf("%v: stderr %q", tc.args, r.stderr)
 		}
 	}
@@ -147,5 +149,50 @@ func TestAllowedSuperuserSkipsRootChecks(t *testing.T) {
 	r := runApp(t, []string{"list", "--raw"}, withEnv("COMPOSER_ALLOW_SUPERUSER", "1"))
 	if r.code != 0 || strings.Contains(r.stderr, "root") || len(*ran) != 0 {
 		t.Errorf("code %d, stderr %q, ran %q", r.code, r.stderr, *ran)
+	}
+}
+
+func TestProjectFilesNameWhatTheProjectUses(t *testing.T) {
+	cases := []struct {
+		name     string
+		composer string
+		files    []string
+		want     ui.ProjectFiles
+	}{
+		{"no project", "", nil, ui.ProjectFiles{Manifest: "pico.yaml", Lock: "pico.lock"}},
+		{"composer.json alone", "", []string{"composer.json"}, ui.ProjectFiles{Manifest: "composer.json", Lock: "pico.lock"}},
+		{"composer.json with composer.lock", "", []string{"composer.json", "composer.lock"}, ui.ProjectFiles{Manifest: "composer.json", Lock: "composer.lock"}},
+		{"pico.yaml alone", "", []string{"pico.yaml"}, ui.ProjectFiles{Manifest: "pico.yaml", Lock: "pico.lock"}},
+		{"composer-lock on without composer.lock", "", []string{"pico.yaml", "pico.config.yaml:on"}, ui.ProjectFiles{Manifest: "pico.yaml", Lock: "composer.lock"}},
+		{"composer-lock off with composer.lock", "", []string{"pico.yaml", "composer.json", "composer.lock", "pico.config.yaml:off"}, ui.ProjectFiles{Manifest: "pico.yaml", Lock: "pico.lock"}},
+		{"COMPOSER=x.json", "x.json", []string{"x.json"}, ui.ProjectFiles{Manifest: "x.json", Lock: "pico.lock"}},
+		{"COMPOSER=x.json with x.lock", "x.json", []string{"x.json", "x.lock"}, ui.ProjectFiles{Manifest: "x.json", Lock: "x.lock"}},
+		{"COMPOSER=sub/x.json with sub/x.lock", "sub/x.json", []string{"sub/x.json", "sub/x.lock"}, ui.ProjectFiles{Manifest: "x.json", Lock: "x.lock"}},
+		{"COMPOSER=x.yaml", "x.yaml", []string{"x.yaml"}, ui.ProjectFiles{Manifest: "x.yaml", Lock: "pico.lock"}},
+		{"COMPOSER=x.yaml without a project", "x.yaml", nil, ui.ProjectFiles{Manifest: "x.yaml", Lock: "pico.lock"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+			for _, file := range c.files {
+				name, setting, _ := strings.Cut(file, ":")
+				content := "{}"
+				if setting != "" {
+					content = "composer-lock: " + map[string]string{"on": "true", "off": "false"}[setting] + "\n"
+				}
+				if err := os.MkdirAll(filepath.Dir(name), 0o700); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(name, []byte(content), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			env := &Env{Getenv: func(key string) (string, bool) {
+				return c.composer, key == "COMPOSER" && c.composer != ""
+			}, Getwd: os.Getwd, Stat: os.Stat}
+			if got := projectFiles(env); got != c.want {
+				t.Errorf("got %+v, want %+v", got, c.want)
+			}
+		})
 	}
 }

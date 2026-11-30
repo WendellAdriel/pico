@@ -72,8 +72,8 @@ func (p *Project) trustPlugin(r script.TrustRequest) (bool, error) {
 		if !p.pluginRun.Interactive {
 			const message = `Your composer.lock was generated before the allow-plugins security feature was introduced and your composer.json does not define allow-plugins. Run "composer update --lock" locally and commit the updated composer.lock, then add an explicit allow-plugins section to composer.json. See https://getcomposer.org/allow-plugins`
 			return false, ui.Failure(message, "This lock predates allow-plugins",
-				"composer.json lists no allowed plugins, and the lock was written before allow-plugins existed.",
-				"Add an allow-plugins section to composer.json, then run pico update --lock.").Err()
+				ui.Escape(ui.ManifestName())+" lists no allowed plugins, and the lock was written before allow-plugins existed.",
+				"Add an allow-plugins section to "+ui.Escape(ui.ManifestName())+", then run pico update --lock.").Err()
 		}
 		*rules = &allowRules{}
 	}

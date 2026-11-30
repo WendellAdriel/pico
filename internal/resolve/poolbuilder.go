@@ -492,7 +492,7 @@ func (b *poolBuilder) warnRootRequires(rootRequires []string) {
 			b.updateAllowWarned[rootRequire] = true
 			b.warn("Dependency "+rootRequire+" is also a root requirement. Package has not been listed as an update argument, so keeping locked at old version. Use --with-all-dependencies (-W) to include root dependencies.",
 				rootRequire+" stays at its locked version",
-				"composer.json requires it too, and it isn't in the list to update. Add -W to update it with the rest.")
+				ui.ManifestName()+" requires it too, and it isn't in the list to update. Add -W to update it with the rest.")
 		}
 	}
 }
@@ -569,10 +569,10 @@ patterns:
 				pattern+" only matches platform packages", "PHP and its extensions come from your system, so Pico can't update them.")
 		case strings.Contains(pattern, "*"):
 			b.warn(`Pattern "`+pattern+`" listed for update does not match any locked packages.`,
-				pattern+" matches no locked package", "Nothing in composer.lock has a matching name, so there's nothing to update for it.")
+				pattern+" matches no locked package", "Nothing in "+ui.LockName()+" has a matching name, so there's nothing to update for it.")
 		default:
 			b.warn(`Package "`+pattern+`" listed for update is not locked.`,
-				pattern+" isn't in composer.lock", "There's nothing to update for it.")
+				pattern+" isn't in "+ui.LockName(), "There's nothing to update for it.")
 		}
 	}
 	return nil

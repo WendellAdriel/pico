@@ -433,6 +433,7 @@ func (a *App) runComposer(ctx context.Context, input *Input, out *ui.IO, env *En
 			}
 		}
 	}
+	ui.SetProjectFiles(projectFiles(env))
 	proceed, err := a.rootChecks(ctx, input, out, env, command, found)
 	if err != nil || !proceed {
 		return 1, err

@@ -123,7 +123,7 @@ func runRemove(c *Context) error {
 			}
 		} else {
 			io.Notify(ui.Normal, ui.Warning("<warning>"+name+" is not required in your composer.json and has not been removed</warning>",
-				ui.Escape(name+" isn't in composer.json"), "Nothing was removed for it."))
+				ui.Escape(name+" isn't in "+ui.ManifestName()), "Nothing was removed for it."))
 		}
 	}
 	shown := shownManifest(c.Env, file)
@@ -220,7 +220,7 @@ func (c *Context) composerFile() (file, path string, err error) {
 // unusedPackages lists the locked production packages that no root requirement reaches.
 func unusedPackages(p *project.Project) ([]string, error) {
 	if !p.IsLocked() {
-		return nil, ui.Failure("A valid composer.lock file is required to run this command with --unused", "--unused needs composer.lock", "Pico reads the installed packages from it.").WithTry("pico install").Err()
+		return nil, ui.Failure("A valid composer.lock file is required to run this command with --unused", "--unused needs "+ui.Escape(ui.LockName()), "Pico reads the installed packages from it.").WithTry("pico install").Err()
 	}
 	locked, err := p.LockedPackages(false)
 	if err != nil {

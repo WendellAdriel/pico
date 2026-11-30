@@ -66,6 +66,8 @@ func runRequire(c *Context) error {
 				"Can't create "+ui.Escape(file), "Check that you can write to this folder."))
 			return &ExitError{Code: 1}
 		}
+		// The names were set before this file existed, when there was no project to name.
+		ui.SetProjectFiles(projectFiles(c.Env))
 	}
 	if !fsutil.IsReadable(path) {
 		io.Notify(ui.Normal, ui.Failure("<error>"+file+" is not readable.</error>",
@@ -159,7 +161,7 @@ func runRequire(c *Context) error {
 	for _, req := range requirements {
 		if strings.ToLower(req.name) == p.Root.Name() {
 			io.Notify(ui.Normal, ui.Failure(fmt.Sprintf("<error>Root package '%s' cannot require itself in its composer.json</error>", req.name),
-				ui.Escape(req.name+" can't require itself"), "That's this project's own name in composer.json."))
+				ui.Escape(req.name+" can't require itself"), "That's this project's own name in "+ui.Escape(ui.ManifestName())+"."))
 			return &ExitError{Code: 1}
 		}
 		if req.constraint == "self.version" {

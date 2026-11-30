@@ -408,7 +408,7 @@ func TestCommonErrorsInPicoWords(t *testing.T) {
 		{[]string{"frobnicate"}, "Pico has no frobnicate command", `Command "frobnicate" is not defined.`},
 		{[]string{"install", "--frozen"}, "The lock files are out of date", "cannot be used for a frozen install"},
 		{[]string{"install"}, "composer.json isn't valid JSON", "does not contain valid JSON"},
-		{[]string{"install"}, "No composer.json here", "could not find a composer.json file"},
+		{[]string{"install"}, "No pico.yaml here", "could not find a composer.json file"},
 	}
 	dirs := []string{"", "", "", noLock, badJSON, t.TempDir()}
 	for i, c := range cases {

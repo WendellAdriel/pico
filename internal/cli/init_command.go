@@ -325,7 +325,7 @@ func newProject(c *Context, cwd string, files, shown manifest.Files) error {
 	decoded, _ := phpjson.Decode(composerJSON, false)
 	if problems := jsonschema.Validate(decoded, jsonschema.Lax); len(problems) > 0 {
 		details := ui.Escape(shown.JSON + " does not match the expected JSON schema:\n - " + strings.Join(problems, "\n - "))
-		ui.Report(c.IO, ui.Normal, ui.Failure("<error>Schema validation error, aborting</error>\n"+details, "The options make an invalid composer.json", escapeAll(problems)...))
+		ui.Report(c.IO, ui.Normal, ui.Failure("<error>Schema validation error, aborting</error>\n"+details, "The options make an invalid "+ui.Escape(ui.ManifestName()), escapeAll(problems)...))
 		return &ExitError{Code: 1}
 	}
 	yaml, err := manifest.ToYAML(composerJSON)

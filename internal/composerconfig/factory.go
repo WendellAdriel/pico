@@ -343,12 +343,12 @@ func (f *Factory) LoadProject(file, cwd string, fullLoad bool) (*Project, error)
 		notice := ui.Failure("", ui.Escape("Can't find "+file))
 		if file == "./composer.json" || file == "composer.json" {
 			message = "Pico could not find a composer.json file in " + cwd
-			notice = ui.Failure("", "No composer.json here", ui.Escape("Pico looked in "+cwd+"."))
+			notice = ui.Failure("", "No "+ui.Escape(ui.ManifestName())+" here", ui.Escape("Pico looked in "+cwd+"."))
 		}
 		instructions := ""
 		if fullLoad {
 			instructions = "To initialize a project, please create a composer.json file. See https://getcomposer.org/basic-usage"
-			notice = notice.WithTry("<pico-name>pico require vendor/package</pico-name> <pico-muted>starts a project</pico-muted>")
+			notice = notice.WithTry("<pico-name>pico init</pico-name> <pico-muted>starts a project</pico-muted>")
 		}
 		notice.Composer = message + newline + instructions
 		return nil, notice.Err()

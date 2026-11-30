@@ -25,7 +25,7 @@ func runAudit(c *Context) error {
 	pkgs, err := p.AuditPackages(in.OptionBool("locked"), noDev)
 	if errors.Is(err, project.ErrAuditNeedsLock) {
 		return consoleErrorf("%s", err.Error()).titled("audit --locked needs a lock file",
-			"Run <pico-name>pico update</pico-name> to create composer.lock, or audit the installed packages without --locked.")
+			"Run <pico-name>pico update</pico-name> to create "+ui.Escape(ui.LockName())+", or audit the installed packages without --locked.")
 	}
 	if err != nil {
 		return err

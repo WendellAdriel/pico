@@ -347,7 +347,7 @@ func (cmd *configCommand) setProperty(key string, values []string) error {
 	_, isUnique := uniqueProperties[key]
 	_, isMulti := multiProperties[key]
 	if cmd.global() && (isUnique || isMulti || strings.HasPrefix(key, "extra.")) {
-		return ui.Failure("The "+key+" property can not be set in the global config.json file. Use `pico global config` to apply changes to the global composer.json", ui.Escape(key+" can't go in the global config"), "It belongs in a composer.json.").Err()
+		return ui.Failure("The "+key+" property can not be set in the global config.json file. Use `pico global config` to apply changes to the global composer.json", ui.Escape(key+" can't go in the global config"), "It belongs in a project's "+ui.Escape(ui.ManifestName())+".").Err()
 	}
 	if unset && (isUnique || isMulti) {
 		return cmd.configSource.RemoveProperty(key)

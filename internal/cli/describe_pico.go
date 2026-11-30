@@ -128,7 +128,7 @@ func (d describer) applicationPico(options describeOptions) error {
 		var lines []string
 		for _, command := range g.commands {
 			aliases := strings.Join(command.Aliases, ", ")
-			description := ansi.Truncate(ui.Format(strings.TrimSpace(lineBreaks.ReplaceAllString(command.Description, " ")), false), descWidth, "…")
+			description := ansi.Truncate(ui.Format(projectFileText(strings.TrimSpace(lineBreaks.ReplaceAllString(command.Description, " ")), p.decorated), false), descWidth, "…")
 			if stacked {
 				name := "<pico-name>" + command.Name + "</pico-name>"
 				if aliases != "" {
@@ -153,6 +153,27 @@ func (d describer) applicationPico(options describeOptions) error {
 
 // commandPico prints one command's help: description, then panels for usage, arguments, options,
 // global options, and the long help text.
+// otherFiles are Composer's phrases about a file other than the project's own: one the user passes, the
+// project create-project makes, the global project's, or the one pico init --force converts.
+var otherFiles = []string{
+	"Converts composer.json into pico.yaml", "a different composer.json or config.json", "path to composer.json file",
+	"custom repository in the composer.json", "package(s) to composer.json after installing",
+	"with a composer.json file it installs", "composer.json or the environmental variable",
+}
+
+// projectFileText names the project's own files in Composer's text, on a color terminal only (decision 0014).
+func projectFileText(text string, decorated bool) string {
+	if !decorated {
+		return text
+	}
+	for _, phrase := range otherFiles {
+		if strings.Contains(text, phrase) {
+			return text
+		}
+	}
+	return ui.NameProjectFiles(text)
+}
+
 func (d describer) commandPico(command *Command) {
 	p := d.newPage()
 	inner := d.panelWidth() - 4
@@ -160,7 +181,7 @@ func (d describer) commandPico(command *Command) {
 	p.add(ui.Header(d.program(), command.Name, ""))
 	if command.Description != "" {
 		p.add("")
-		for _, line := range wrap(ui.Format(command.Description, p.decorated), d.panelWidth()-2) {
+		for _, line := range wrap(ui.Format(projectFileText(command.Description, p.decorated), p.decorated), d.panelWidth()-2) {
 			p.lines = append(p.lines, "  "+line)
 		}
 	}
@@ -199,7 +220,7 @@ func (d describer) commandPico(command *Command) {
 	if help := command.processedHelp(d.self, d.app.path); help != "" && help != command.Description {
 		var lines []string
 		for line := range strings.SplitSeq(strings.TrimRight(help, "\n"), "\n") {
-			lines = append(lines, wrap(ui.Format(line, p.decorated), inner)...)
+			lines = append(lines, wrap(ui.Format(projectFileText(line, p.decorated), p.decorated), inner)...)
 		}
 		d.panel(p, "Details", lines)
 	}
@@ -227,7 +248,7 @@ func rowLines(rows []row, width int, decorated bool) []string {
 	var lines []string
 	for _, r := range rows {
 		label := ui.Format(r.label, decorated)
-		text := wrap(ui.Format(strings.TrimSpace(lineBreaks.ReplaceAllString(r.text, " ")), decorated), max(width-column, 20))
+		text := wrap(ui.Format(projectFileText(strings.TrimSpace(lineBreaks.ReplaceAllString(r.text, " ")), decorated), decorated), max(width-column, 20))
 		if r.width > labelWidth {
 			lines = append(lines, label)
 			label = indent

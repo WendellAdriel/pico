@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/composerconfig"
+	"github.com/WendellAdriel/pico/internal/config"
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/gitutil"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
@@ -84,7 +85,7 @@ func (a *App) useParentProject(ctx context.Context, input *Input, out *ui.IO, en
 			continue
 		}
 		if useParent != true && !out.Interactive {
-			out.WriteError(" <pico-warning>!</pico-warning> No composer.json here. Found one in <pico-name>" + ui.Escape(dir) + "</pico-name>: run interactively, or set use-parent-dir to true.")
+			out.WriteError(" <pico-warning>!</pico-warning> No project here. Found one in <pico-name>" + ui.Escape(dir) + "</pico-name>: run interactively, or set use-parent-dir to true.")
 			return "", nil
 		}
 		if useParent != true {
@@ -98,7 +99,7 @@ func (a *App) useParentProject(ctx context.Context, input *Input, out *ui.IO, en
 			}
 			out.WriteError(` <pico-muted>Tip: run "pico config --global use-parent-dir true" to always use the parent directory.</pico-muted>`)
 		} else {
-			out.WriteError(" <pico-accent>›</pico-accent> Using the composer.json in <pico-name>" + ui.Escape(dir) + "</pico-name>")
+			out.WriteError(" <pico-accent>›</pico-accent> Using the project in <pico-name>" + ui.Escape(dir) + "</pico-name>")
 		}
 		if err := env.Chdir(dir); err != nil {
 			return "", err
@@ -152,6 +153,35 @@ func inDirectory(cwd, path string) string {
 		return path
 	}
 	return filepath.Join(cwd, path)
+}
+
+// projectFiles names the manifest and lock the project in the working directory uses. Without a project,
+// they are what pico init would write.
+func projectFiles(env *Env) ui.ProjectFiles {
+	exists := func(path string) bool {
+		_, err := env.Stat(path)
+		return err == nil
+	}
+	composer := composerValue(env)
+	files := manifestname.Select(composer, exists)
+	if !exists(files.JSON) && (files.YAML == "" || !exists(files.YAML)) {
+		names := manifestname.ForInit(composer)
+		return ui.ProjectFiles{Manifest: filepath.Base(names.YAML), Lock: "pico.lock"}
+	}
+	manifest := filepath.Base(files.JSON)
+	if files.YAML != "" && exists(files.YAML) {
+		manifest = filepath.Base(files.YAML)
+	}
+	composerLock := lock.ProjectPaths(files.JSON, composer).ComposerLock
+	settings, _ := config.Load(filepath.Dir(inDirectory(getwd(env), files.JSON)))
+	writesComposerLock := exists(composerLock)
+	if settings.ComposerLock != nil {
+		writesComposerLock = *settings.ComposerLock
+	}
+	if writesComposerLock {
+		return ui.ProjectFiles{Manifest: manifest, Lock: filepath.Base(composerLock)}
+	}
+	return ui.ProjectFiles{Manifest: manifest, Lock: "pico.lock"}
 }
 
 func getwd(env *Env) string {

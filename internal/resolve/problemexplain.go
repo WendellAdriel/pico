@@ -81,7 +81,7 @@ func (r *Rule) explain(ctx ProblemContext, facts *tryFacts) string {
 	pool := ctx.Pool
 	switch r.reason {
 	case ReasonRootRequire:
-		wanted := "composer.json requires " + r.packageName + " " + r.constraint.PrettyString()
+		wanted := ui.ManifestName() + " requires " + r.packageName + " " + r.constraint.PrettyString()
 		pkgs := pool.WhatProvides(r.packageName, r.constraint)
 		if len(pkgs) == 0 {
 			return wanted + ", but " + missingExplain(ctx, r.packageName, r.constraint, facts)
@@ -180,7 +180,7 @@ func missingExplain(ctx ProblemContext, name string, constraint version.Constrai
 			if !facts.require.has(name) {
 				facts.require.set(name, constraint.PrettyString())
 			}
-			return list + " doesn't fit composer.json's " + rootConstraint.PrettyString() + "."
+			return list + " doesn't fit " + ui.ManifestName() + "'s " + rootConstraint.PrettyString() + "."
 		}
 		for _, pkg := range ctx.Request.LockedPackages() {
 			if pkg.Name() == name && !anyMatches(found, version.NewSingle(version.OpEQ, pkg.Version())) {

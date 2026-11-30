@@ -1,9 +1,12 @@
 package cli
 
 import (
+	"os"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/charmbracelet/x/ansi"
 )
 
 func TestXMLFollowsLibxmlFormatting(t *testing.T) {
@@ -89,5 +92,32 @@ func TestNarrowListPutsDescriptionsUnderNames(t *testing.T) {
 	r := runApp(t, []string{"list"}, withEnv("COLUMNS", "50"))
 	if !strings.Contains(r.stdout, "│ install, i ") || !strings.Contains(r.stdout, "│   Installs the project dependencies") {
 		t.Errorf("narrow list:\n%s", r.stdout)
+	}
+}
+
+// In a pico.yaml project, help on a terminal names pico.yaml where Composer means the project's own file,
+// keeps composer.json where it means another file, and piped help keeps Composer's text.
+func TestHelpNamesTheProjectsOwnFiles(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.WriteFile("pico.yaml", []byte("name: acme/app\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	terminal := func(command string) string {
+		t.Helper()
+		return ansi.Strip(runApp(t, []string{"help", command}, withTerminals(), withEnv("TERM", "xterm-256color")).stdout)
+	}
+	for command, want := range map[string]string{
+		"update":         "according to pico.yaml",
+		"init":           "Converts composer.json into pico.yaml again",
+		"config":         "a different composer.json or config.json",
+		"validate":       "path to composer.json file",
+		"create-project": "with a composer.json file it installs",
+	} {
+		if got := strings.Join(strings.Fields(strings.ReplaceAll(terminal(command), "│", " ")), " "); !strings.Contains(got, want) {
+			t.Errorf("help %s on a terminal lacks %q:\n%s", command, want, got)
+		}
+	}
+	if piped := runApp(t, []string{"help", "update"}).stdout; !strings.Contains(piped, "according to composer.json") {
+		t.Errorf("piped help changed Composer's text:\n%s", piped)
 	}
 }

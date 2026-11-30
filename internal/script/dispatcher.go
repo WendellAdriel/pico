@@ -495,7 +495,7 @@ func (d *Dispatcher) reference(e *Event, callable string, additional []string) (
 	}
 	if !d.HasListeners(name) {
 		d.IO.Notify(ui.Quiet, ui.Warning("<warning>You made a reference to a non-existent script "+callable+"</warning>",
-			"No script named "+ui.Escape(name), ui.Escape(callable)+" refers to a script that composer.json doesn't define."))
+			"No script named "+ui.Escape(name), ui.Escape(callable)+" refers to a script that "+ui.Escape(ui.ManifestName())+" doesn't define."))
 	}
 	code, err := d.Dispatch(&Event{Name: name, DevMode: e.DevMode, Args: args, AliasInput: flagInput, Optimize: e.Optimize, Originating: e})
 	var failed *ExecutionError

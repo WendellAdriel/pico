@@ -42,8 +42,13 @@ func runValidate(c *Context) error {
 		}
 	}
 	if !fsutil.Exists(file) {
-		io.Notify(ui.Normal, ui.Failure("<error>"+file+" not found.</error>",
-			ui.Escape(file+" doesn't exist"), "Run validate in the project's folder, or pass the file's path."))
+		notice := ui.Failure("<error>"+file+" not found.</error>",
+			ui.Escape(file+" doesn't exist"), "Run validate in the project's folder, or pass the file's path.")
+		if defaultFile {
+			notice.Card.Title = "No " + ui.Escape(ui.ManifestName()) + " here"
+			notice = notice.WithTry("<pico-name>pico init</pico-name> <pico-muted>starts a project</pico-muted>")
+		}
+		io.Notify(ui.Normal, notice)
 		return &ExitError{Code: validateFileMissing}
 	}
 	if !fsutil.IsReadable(file) {
@@ -327,7 +332,7 @@ func (report validationReport) draw(io *ui.IO, name string) {
 	case validationWarnings:
 		lines = append(lines, "<pico-success>"+ok+"</pico-success> Valid, with warnings")
 	case validationLockIssues:
-		lines = append(lines, "<pico-success>"+ok+"</pico-success> Valid, but composer.lock has "+report.lockKind)
+		lines = append(lines, "<pico-success>"+ok+"</pico-success> Valid, but "+ui.Escape(ui.LockName())+" has "+report.lockKind)
 	default:
 		lines = append(lines, "<pico-success>"+ok+"</pico-success> Valid")
 	}

@@ -117,7 +117,7 @@ func runShow(c *Context) error {
 			return ui.Failure(`Package "`+filter+`" not found`+s.notFoundHint(filter)+".", ui.Escape("No package matches "+filter)).WithTry("<pico-name>pico show</pico-name> <pico-muted>lists the installed packages</pico-muted>").Err()
 		}
 		if in.OptionBool("direct") && !slices.Contains(s.rootRequires(), single.Name()) {
-			return ui.Failure(`Package "`+single.Name()+`" is installed but not a direct dependent of the root package.`, ui.Escape(single.Name()+" isn't a direct dependency"), "Another package requires it, and --direct shows only what composer.json requires.").Err()
+			return ui.Failure(`Package "`+single.Name()+`" is installed but not a direct dependent of the root package.`, ui.Escape(single.Name()+" isn't a direct dependency"), "Another package requires it, and --direct shows only what "+ui.Escape(ui.ManifestName())+" requires.").Err()
 		}
 	}
 
@@ -232,7 +232,7 @@ func (s *show) warnNothingInstalled() error {
 		for _, link := range s.p.Root.Links(linkType) {
 			if !packages.IsPlatformPackage(link.Target) {
 				s.c.IO.Notify(ui.Normal, ui.Warning("<warning>No dependencies installed. Try running composer install or update.</warning>",
-					"Nothing is installed yet", "composer.json lists packages, but vendor/ doesn't have them.").WithTry("pico install"))
+					"Nothing is installed yet", ui.Escape(ui.ManifestName())+" lists packages, but vendor/ doesn't have them.").WithTry("pico install"))
 				return nil
 			}
 		}

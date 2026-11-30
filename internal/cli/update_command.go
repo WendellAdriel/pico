@@ -298,6 +298,6 @@ func patchOnlyConstraints(p *project.Project, temporary []resolve.Requirement) (
 
 // temporaryConstraintNotice reports a --with constraint outside the one in composer.json.
 func temporaryConstraintNotice(composer, name, constraint, inManifest string) ui.Notice {
-	return ui.Failure(composer, ui.Escape(name+" "+constraint+" is outside composer.json's "+inManifest),
-		"A constraint given with --with can only narrow the one in composer.json.")
+	return ui.Failure(composer, ui.Escape(name+" "+constraint+" is outside "+ui.ManifestName()+"'s "+inManifest),
+		"A constraint given with --with can only narrow the one in "+ui.Escape(ui.ManifestName())+".")
 }

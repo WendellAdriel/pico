@@ -170,3 +170,16 @@ func TestUpdateToAnotherVersionIgnoresTheOldIntegrity(t *testing.T) {
 		t.Errorf("vendor has:\n%s", got)
 	}
 }
+
+// require in an empty folder creates composer.json, so its cards name that file, not pico.yaml.
+func TestRequireInAnEmptyFolderNamesTheFileItCreated(t *testing.T) {
+	home := t.TempDir()
+	if err := os.WriteFile(filepath.Join(home, "config.json"), []byte(`{"config": {"repositories": {"packagist.org": false}}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(t.TempDir())
+	r := runApp(t, []string{"require", "acme/missing:^1"}, withTerminals(), withEnv("TERM", "xterm-256color"), withEnv("COMPOSER_HOME", home))
+	if !strings.Contains(r.stderr, "composer.json requires acme/missing") || strings.Contains(r.stderr, "pico.yaml") {
+		t.Errorf("exit %d:\n%s", r.code, r.stderr)
+	}
+}

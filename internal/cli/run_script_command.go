@@ -96,7 +96,7 @@ func runRunScript(c *Context) error {
 	devMode := c.Input.OptionBool("dev") || !c.Input.OptionBool("no-dev")
 	if !d.HasListeners(name) {
 		return consoleErrorf(`Script "%s" is not defined in this package`, name).
-			titled("No script named "+ui.Escape(name), "Run <pico-name>pico run-script --list</pico-name> to see the scripts composer.json defines.")
+			titled("No script named "+ui.Escape(name), "Run <pico-name>pico run-script --list</pico-name> to see the scripts "+ui.Escape(ui.ManifestName())+" defines.")
 	}
 	if timeout, set := c.Input.Option("timeout").(string); set {
 		if !digits.MatchString(timeout) {
