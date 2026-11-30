@@ -1,0 +1,22 @@
+{
+    "description": "A plugin that adds a repository, a root requirement and a config value on activation changes what update locks and how it dumps the autoloader.",
+    "fixture": "plugin-mutations",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "update",
+        "--no-progress"
+    ],
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "expect": {
+        "exit_code": 0,
+        "locked": {
+            "acme/mutator": "1.0.0",
+            "acme/extra": "1.0.0"
+        }
+    }
+}

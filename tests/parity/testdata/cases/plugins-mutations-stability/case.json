@@ -1,0 +1,26 @@
+{
+    "description": "A plugin that merges a beta requirement, an inline alias and a suggestion into the root package changes what update locks, as merge plugins do.",
+    "fixture": "plugin-mutations",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "update",
+        "--no-progress"
+    ],
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "expect": {
+        "exit_code": 0,
+        "locked": {
+            "acme/mutator": "1.0.0",
+            "acme/extra": "1.0.0",
+            "acme/beta": "1.1.0-beta1"
+        }
+    },
+    "env": {
+        "ACME_MERGE_BETA": "1"
+    }
+}

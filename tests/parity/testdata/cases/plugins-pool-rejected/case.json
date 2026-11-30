@@ -1,0 +1,36 @@
+{
+    "description": "A pre-pool-create listener sees a locked development branch the minimum stability rejects, with its branch alias, as Composer's pool builder holds them.",
+    "fixture": "plugins",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "config",
+            "minimum-stability",
+            "dev"
+        ],
+        [
+            "require",
+            "acme/edge:^1.0",
+            "--no-update"
+        ],
+        [
+            "update"
+        ]
+    ],
+    "before": [
+        [
+            "config",
+            "minimum-stability",
+            "stable"
+        ]
+    ],
+    "run": [
+        "update",
+        "acme/lib",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 2
+    }
+}

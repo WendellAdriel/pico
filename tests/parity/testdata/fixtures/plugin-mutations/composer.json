@@ -1,0 +1,41 @@
+{
+    "name": "acme/app",
+    "repositories": [
+        {
+            "packagist.org": false
+        },
+        {
+            "type": "package",
+            "package": [
+                {
+                    "name": "acme/mutator",
+                    "version": "1.0.0",
+                    "type": "composer-plugin",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/acme-mutator-1.0.0.zip"
+                    },
+                    "require": {
+                        "composer-plugin-api": "^2.0"
+                    },
+                    "extra": {
+                        "class": "Acme\\Mutator\\Plugin"
+                    },
+                    "autoload": {
+                        "psr-4": {
+                            "Acme\\Mutator\\": "src/"
+                        }
+                    }
+                }
+            ]
+        }
+    ],
+    "require": {
+        "acme/mutator": "^1.0"
+    },
+    "config": {
+        "allow-plugins": {
+            "acme/mutator": true
+        }
+    }
+}

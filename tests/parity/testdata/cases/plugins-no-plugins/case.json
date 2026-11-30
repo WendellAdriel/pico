@@ -1,0 +1,22 @@
+{
+    "description": "--no-plugins leaves the installed plugin inactive, while the root scripts still run.",
+    "fixture": "plugins",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "update",
+        "--no-progress",
+        "--no-plugins"
+    ],
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "expect": {
+        "exit_code": 0,
+        "oracle_output_contains": [
+            "script post-update-cmd"
+        ]
+    }
+}

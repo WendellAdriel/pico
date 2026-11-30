@@ -1,0 +1,23 @@
+{
+    "description": "require loads the installed plugin twice, as resetComposer does, and the plugin sees the file downloads of the new package.",
+    "fixture": "plugins",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "require",
+        "acme/tool:1.0.0",
+        "--no-progress"
+    ],
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "expect": {
+        "exit_code": 0,
+        "oracle_output_contains": [
+            "plugin pre-file-download acme/tool acme-tool-1.0.0.zip",
+            "plugin post-file-download acme/tool"
+        ]
+    }
+}

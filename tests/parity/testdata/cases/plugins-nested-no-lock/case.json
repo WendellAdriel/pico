@@ -1,0 +1,29 @@
+{
+    "description": "A plugin's nested install that installs the added package without writing the lock file.",
+    "fixture": "plugin-nested",
+    "pico": true,
+    "compare_output": true,
+    "env": {
+        "ACME_NESTED_SETTINGS": "nolock",
+        "ACME_NESTED": "create"
+    },
+    "run": [
+        "update",
+        "--no-progress"
+    ],
+    "setup": [
+        [
+            "update",
+            "--no-plugins"
+        ]
+    ],
+    "expect": {
+        "exit_code": 0,
+        "files": [
+            "vendor/acme/extra/src/Extra.php"
+        ],
+        "oracle_output_contains": [
+            "acme/nester: nested create run exited 0, acme/extra installed"
+        ]
+    }
+}

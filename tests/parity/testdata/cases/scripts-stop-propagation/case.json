@@ -1,0 +1,22 @@
+{
+    "description": "A PHP script that stops the event's propagation skips the scripts after it, as Composer's dispatcher does.",
+    "fixture": "scripts-stop",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "update"
+    ],
+    "expect": {
+        "exit_code": 0,
+        "oracle_output_contains": [
+            "before stop",
+            "stopping post-update-cmd"
+        ]
+    },
+    "setup": [
+        [
+            "update",
+            "--no-scripts"
+        ]
+    ]
+}

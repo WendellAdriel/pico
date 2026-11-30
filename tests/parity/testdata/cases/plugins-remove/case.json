@@ -1,0 +1,22 @@
+{
+    "description": "remove deactivates the installed plugin before it loads the project again, as Composer's remove does before resetComposer.",
+    "fixture": "plugins",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "remove",
+        "acme/lib",
+        "--no-progress"
+    ],
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "expect": {
+        "exit_code": 0,
+        "oracle_output_contains": [
+            "acme/plugin deactivated"
+        ]
+    }
+}

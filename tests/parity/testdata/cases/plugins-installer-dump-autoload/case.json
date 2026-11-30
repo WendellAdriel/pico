@@ -1,0 +1,20 @@
+{
+    "description": "dump-autoload maps a package a plugin's installer placed at the installer's path.",
+    "fixture": "plugin-installer",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "dump-autoload"
+    ],
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "expect": {
+        "exit_code": 0,
+        "files": [
+            "modules/module/src/Module.php"
+        ]
+    }
+}

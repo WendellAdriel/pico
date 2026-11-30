@@ -1,0 +1,20 @@
+{
+    "description": "A command a plugin adds to the Application during activate runs by its alias, with no override warning.",
+    "fixture": "plugins",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "acme:wave"
+    ],
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "expect": {
+        "exit_code": 0,
+        "oracle_output_contains": [
+            "wave from acme/app"
+        ]
+    }
+}

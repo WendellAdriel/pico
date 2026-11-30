@@ -1,0 +1,29 @@
+{
+    "description": "A plugin's nested install with its own audit and policy configurations: a JSON audit, and blocking turned off, which lets the added package's new release through the cooldown.",
+    "fixture": "plugin-nested",
+    "pico": true,
+    "compare_output": true,
+    "env": {
+        "ACME_NESTED_SETTINGS": "audit,policy",
+        "COMPOSER_POLICY_COOLDOWN_PERIOD": "30 days"
+    },
+    "run": [
+        "update",
+        "--no-progress"
+    ],
+    "setup": [
+        [
+            "update",
+            "--no-plugins"
+        ]
+    ],
+    "expect": {
+        "exit_code": 0,
+        "files": [
+            "vendor/acme/extra/src/Extra.php"
+        ],
+        "oracle_output_contains": [
+            "acme/nester: nested clone run exited 0, acme/extra installed"
+        ]
+    }
+}

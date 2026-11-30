@@ -1,0 +1,80 @@
+{
+    "name": "acme/app",
+    "version": "1.0.0",
+    "repositories": [
+        {
+            "packagist.org": false
+        },
+        {
+            "type": "package",
+            "package": [
+                {
+                    "name": "acme/nester",
+                    "version": "1.0.0",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/acme-nester-1.0.0.zip"
+                    },
+                    "type": "composer-plugin",
+                    "require": {
+                        "composer-plugin-api": "^2.0"
+                    },
+                    "extra": {
+                        "class": "Acme\\Nester\\Plugin"
+                    },
+                    "autoload": {
+                        "psr-4": {
+                            "Acme\\Nester\\": "src/"
+                        }
+                    }
+                },
+                {
+                    "name": "acme/extra",
+                    "version": "1.0.0",
+                    "suggest": {
+                        "acme/missing": "A package nobody installs"
+                    },
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/acme-extra-1.0.0.zip"
+                    },
+                    "autoload": {
+                        "psr-4": {
+                            "Acme\\Extra\\": "src/"
+                        }
+                    },
+                    "time": "2099-01-01T00:00:00+00:00"
+                },
+                {
+                    "name": "acme/helper",
+                    "version": "1.0.0",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/acme-helper-1.0.0.zip"
+                    },
+                    "type": "composer-plugin",
+                    "require": {
+                        "composer-plugin-api": "^2.0"
+                    },
+                    "extra": {
+                        "class": "Acme\\Helper\\Plugin"
+                    },
+                    "autoload": {
+                        "psr-4": {
+                            "Acme\\Helper\\": "src/"
+                        }
+                    }
+                }
+            ]
+        }
+    ],
+    "require": {
+        "acme/nester": "1.0.0"
+    },
+    "config": {
+        "allow-plugins": {
+            "acme/nester": true,
+            "acme/helper": true
+        }
+    }
+}

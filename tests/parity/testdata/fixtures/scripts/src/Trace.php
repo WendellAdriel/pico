@@ -12,7 +12,7 @@ class Trace
     {
         $line = get_class($event).' '.$event->getName().' dev='.var_export($event->isDevMode(), true);
         if ($event instanceof PackageEvent) {
-            $names = array_map(static function ($package) { return $package->getName(); }, $event->getLocalRepo()->getPackages());
+            $names = array_map(static function ($package) { return $package->getName().':'.$package->getPrettyVersion(); }, $event->getLocalRepo()->getPackages());
             sort($names);
             $line .= ' op='.$event->getOperation().' ops='.count($event->getOperations());
             // Composer finishes some operations of a batch later, so only the post events see a settled repository.

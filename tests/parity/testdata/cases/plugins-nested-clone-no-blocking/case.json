@@ -1,0 +1,29 @@
+{
+    "description": "A plugin clones the installer of update --no-blocking, whose policy lets the new release through.",
+    "fixture": "plugin-nested",
+    "pico": true,
+    "compare_output": true,
+    "env": {
+        "COMPOSER_POLICY_COOLDOWN_PERIOD": "30 days"
+    },
+    "run": [
+        "update",
+        "--no-progress",
+        "--no-blocking"
+    ],
+    "setup": [
+        [
+            "update",
+            "--no-plugins"
+        ]
+    ],
+    "expect": {
+        "exit_code": 0,
+        "files": [
+            "vendor/acme/extra/src/Extra.php"
+        ],
+        "oracle_output_contains": [
+            "acme/nester: nested clone run exited 0, acme/extra installed"
+        ]
+    }
+}

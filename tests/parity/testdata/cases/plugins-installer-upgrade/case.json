@@ -1,0 +1,25 @@
+{
+    "description": "A package a plugin's installer placed updates in place through the installer.",
+    "fixture": "plugin-installer",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "update",
+        "--no-progress"
+    ],
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "before": [
+        [
+            "require",
+            "acme/module:1.1.0",
+            "--no-update"
+        ]
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

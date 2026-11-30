@@ -1,0 +1,24 @@
+{
+    "description": "A plugin's command runs with its arguments and options, after the plugin sees pre-command-run.",
+    "fixture": "plugins",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "acme-hello",
+        "pico",
+        "--shout"
+    ],
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "expect": {
+        "exit_code": 0,
+        "oracle_output_contains": [
+            "plugin pre-command-run acme-hello",
+            "HELLO PICO FROM ACME/APP",
+            "acme-hello done"
+        ]
+    }
+}

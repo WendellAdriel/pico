@@ -1,0 +1,18 @@
+{
+    "description": "install loads the installed plugin at the start, which sees init, pre-command-run and command.",
+    "fixture": "plugins",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "install",
+        "--no-progress"
+    ],
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

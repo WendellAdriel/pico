@@ -1,0 +1,20 @@
+{
+    "description": "update activates the plugin it installs, which then sees the file downloads, pre-pool-create, package and script events in Composer's order.",
+    "fixture": "plugins",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "update",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 0
+    },
+    "setup": [
+        [
+            "update",
+            "--no-install",
+            "--no-plugins"
+        ]
+    ]
+}

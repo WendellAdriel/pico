@@ -1,0 +1,27 @@
+{
+    "description": "install fails without a prompt when allow-plugins does not list an installed plugin and the input is not interactive.",
+    "fixture": "plugins",
+    "pico": true,
+    "run": [
+        "install",
+        "--no-progress"
+    ],
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "before": [
+        [
+            "config",
+            "--unset",
+            "allow-plugins.acme/plugin"
+        ]
+    ],
+    "expect": {
+        "exit_code": 1,
+        "oracle_output_contains": [
+            "acme/plugin contains a Composer plugin which is blocked"
+        ]
+    }
+}

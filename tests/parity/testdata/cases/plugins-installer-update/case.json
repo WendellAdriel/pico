@@ -1,0 +1,27 @@
+{
+    "description": "A plugin's installer places the package types it supports, in the same install that places the plugin, and the autoloader and installed.json follow its install path.",
+    "fixture": "plugin-installer",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "update",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 0,
+        "files": [
+            "modules/module/src/Module.php",
+            "vendor/bin/module"
+        ],
+        "absent": [
+            "vendor/acme/module"
+        ]
+    },
+    "setup": [
+        [
+            "update",
+            "--no-install",
+            "--no-plugins"
+        ]
+    ]
+}

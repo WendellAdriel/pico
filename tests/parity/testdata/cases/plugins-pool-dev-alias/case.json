@@ -1,0 +1,19 @@
+{
+    "description": "A pre-pool-create listener sees a development branch, its branch alias and an inline alias as the same objects Composer builds.",
+    "fixture": "plugins",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "require",
+        "acme/edge:dev-main as 1.0.0",
+        "--no-progress"
+    ],
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

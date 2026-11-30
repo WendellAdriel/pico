@@ -1,0 +1,18 @@
+{
+    "description": "A plugin command's exit code is the command's exit code.",
+    "fixture": "plugins",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "acme-hello",
+        "nobody"
+    ],
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "expect": {
+        "exit_code": 3
+    }
+}

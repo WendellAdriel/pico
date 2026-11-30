@@ -1,6 +1,7 @@
 {
     "name": "acme/helper",
-    "version": "1.0.0",
+    "version": "dev-main",
     "autoload": {"classmap": ["lib/"]},
-    "bin": ["bin/helper"]
+    "bin": ["bin/helper"],
+    "extra": {"branch-alias": {"dev-main": "1.0.x-dev"}}
 }

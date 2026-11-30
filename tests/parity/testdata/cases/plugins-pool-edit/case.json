@@ -1,0 +1,29 @@
+{
+    "description": "A pre-pool-create listener that edits a package in place changes what update locks and installs.",
+    "fixture": "plugins",
+    "pico": true,
+    "compare_output": true,
+    "env": {
+        "ACME_EDIT_POOL": "1"
+    },
+    "before": [
+        [
+            "install",
+            "--no-progress"
+        ]
+    ],
+    "run": [
+        "update",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 0
+    },
+    "setup": [
+        [
+            "update",
+            "--no-install",
+            "--no-plugins"
+        ]
+    ]
+}

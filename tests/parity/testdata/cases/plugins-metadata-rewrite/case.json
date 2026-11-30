@@ -1,0 +1,25 @@
+{
+    "description": "A plugin that rewrites a metadata URL makes Pico read the repository from where the plugin points.",
+    "fixture": "plugin-metadata",
+    "pico": true,
+    "compare_output": true,
+    "env": {
+        "ACME_MIRROR": "1"
+    },
+    "run": [
+        "update",
+        "--no-progress"
+    ],
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "expect": {
+        "exit_code": 0,
+        "locked": {
+            "acme/meta": "1.1.0",
+            "acme/watcher": "1.0.0"
+        }
+    }
+}

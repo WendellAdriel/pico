@@ -1,0 +1,29 @@
+{
+    "description": "A pre-pool-create listener sees the root package and its branch alias as Composer's installer adds them.",
+    "fixture": "plugins",
+    "pico": true,
+    "compare_output": true,
+    "env": {
+        "COMPOSER_ROOT_VERSION": "dev-main"
+    },
+    "before": [
+        [
+            "install",
+            "--no-progress"
+        ]
+    ],
+    "run": [
+        "update",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 0
+    },
+    "setup": [
+        [
+            "update",
+            "--no-install",
+            "--no-plugins"
+        ]
+    ]
+}

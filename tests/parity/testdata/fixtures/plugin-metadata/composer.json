@@ -1,0 +1,46 @@
+{
+    "name": "acme/app",
+    "repositories": [
+        {
+            "packagist.org": false
+        },
+        {
+            "type": "package",
+            "package": [
+                {
+                    "name": "acme/watcher",
+                    "version": "1.0.0",
+                    "type": "composer-plugin",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/acme-watcher-1.0.0.zip"
+                    },
+                    "require": {
+                        "composer-plugin-api": "^2.0"
+                    },
+                    "extra": {
+                        "class": "Acme\\Watcher\\Plugin"
+                    },
+                    "autoload": {
+                        "psr-4": {
+                            "Acme\\Watcher\\": "src/"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "type": "composer",
+            "url": "local/metadata"
+        }
+    ],
+    "require": {
+        "acme/watcher": "^1.0",
+        "acme/meta": "^1.0"
+    },
+    "config": {
+        "allow-plugins": {
+            "acme/watcher": true
+        }
+    }
+}

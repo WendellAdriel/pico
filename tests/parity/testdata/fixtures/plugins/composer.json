@@ -1,0 +1,115 @@
+{
+    "name": "acme/app",
+    "repositories": [
+        {
+            "packagist.org": false
+        },
+        {
+            "type": "package",
+            "package": [
+                {
+                    "name": "acme/plugin",
+                    "version": "1.0.0",
+                    "type": "composer-plugin",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/acme-plugin-1.0.0.zip"
+                    },
+                    "require": {
+                        "composer-plugin-api": "^2.0"
+                    },
+                    "extra": {
+                        "class": "Acme\\Plugin\\Plugin"
+                    },
+                    "autoload": {
+                        "psr-4": {
+                            "Acme\\Plugin\\": "src/"
+                        }
+                    }
+                },
+                {
+                    "name": "acme/lib",
+                    "version": "1.0.0",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/acme-lib-1.0.0.zip"
+                    },
+                    "autoload": {
+                        "psr-4": {
+                            "Acme\\Lib\\": "src/"
+                        }
+                    }
+                },
+                {
+                    "name": "acme/lib",
+                    "version": "1.0.5",
+                    "description": "Acme lib",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/acme-lib-1.0.5.zip"
+                    }
+                },
+                {
+                    "name": "acme/lib",
+                    "version": "1.1.0",
+                    "description": "Acme lib, faster",
+                    "keywords": [
+                        "acme",
+                        "lib"
+                    ],
+                    "require": {
+                        "php": ">=7.2"
+                    },
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/acme-lib-1.1.0.zip"
+                    },
+                    "autoload": {
+                        "psr-4": {
+                            "Acme\\Lib\\": "src/"
+                        }
+                    }
+                },
+                {
+                    "name": "acme/edge",
+                    "version": "dev-main",
+                    "extra": {
+                        "branch-alias": {
+                            "dev-main": "1.x-dev"
+                        }
+                    },
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/acme-edge-dev-main.zip"
+                    }
+                },
+                {
+                    "name": "acme/tool",
+                    "version": "1.0.0",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/acme-tool-1.0.0.zip"
+                    }
+                }
+            ]
+        }
+    ],
+    "require": {
+        "acme/plugin": "^1.0",
+        "acme/lib": "^1.0"
+    },
+    "config": {
+        "allow-plugins": {
+            "acme/plugin": true
+        }
+    },
+    "scripts": {
+        "post-install-cmd": "echo script post-install-cmd",
+        "post-update-cmd": "echo script post-update-cmd"
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-main": "1.x-dev"
+        }
+    }
+}

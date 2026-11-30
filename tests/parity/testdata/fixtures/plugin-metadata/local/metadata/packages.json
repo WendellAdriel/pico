@@ -1,0 +1,19 @@
+{
+    "packages": {
+        "acme/meta": {
+            "1.0.0": {
+                "name": "acme/meta",
+                "version": "1.0.0",
+                "dist": {
+                    "type": "zip",
+                    "url": "dist/acme-meta-1.0.0.zip"
+                },
+                "autoload": {
+                    "psr-4": {
+                        "Acme\\Meta\\": "src/"
+                    }
+                }
+            }
+        }
+    }
+}

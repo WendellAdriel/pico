@@ -1,0 +1,16 @@
+{
+    "description": "A plugin gives the Installer on the call stack a reporter that prints nothing, as symfony/flex does, so no package suggestions show.",
+    "fixture": "plugin-nested",
+    "pico": true,
+    "compare_output": true,
+    "env": {
+        "ACME_NESTED": "off",
+        "ACME_QUIET_SUGGEST": "1"
+    },
+    "run": ["require", "acme/extra:^1.0", "--no-progress"],
+    "setup": [["update", "--no-plugins"]],
+    "expect": {
+        "exit_code": 0,
+        "files": ["vendor/acme/extra/src/Extra.php"]
+    }
+}

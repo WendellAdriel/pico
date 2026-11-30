@@ -1,0 +1,23 @@
+{
+    "description": "Removing a package a plugin's installer placed deletes it from the installer's path.",
+    "fixture": "plugin-installer",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "remove",
+        "acme/module",
+        "--no-progress"
+    ],
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "expect": {
+        "exit_code": 0,
+        "absent": [
+            "modules/module",
+            "vendor/bin/module"
+        ]
+    }
+}

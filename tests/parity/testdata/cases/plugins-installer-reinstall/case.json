@@ -1,0 +1,21 @@
+{
+    "description": "reinstall puts a package a plugin's installer placed back at the installer's path.",
+    "fixture": "plugin-installer",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "reinstall",
+        "acme/module"
+    ],
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "expect": {
+        "exit_code": 0,
+        "files": [
+            "modules/module/src/Module.php"
+        ]
+    }
+}

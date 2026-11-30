@@ -45,7 +45,7 @@
     ],
     "require": {
         "acme/lib": "^1.0",
-        "acme/helper": "*"
+        "acme/helper": "*@dev"
     },
     "require-dev": {
         "acme/tool": "^2.0"

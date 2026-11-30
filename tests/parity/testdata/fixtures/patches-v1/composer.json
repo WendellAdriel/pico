@@ -1,0 +1,62 @@
+{
+    "name": "acme/app",
+    "version": "1.0.0",
+    "repositories": [
+        {
+            "packagist.org": false
+        },
+        {
+            "type": "package",
+            "package": [
+                {
+                    "name": "acme/tool",
+                    "version": "1.0.0",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/acme-tool-1.0.0.zip"
+                    }
+                },
+                {
+                    "name": "cweagans/composer-patches",
+                    "version": "1.7.3",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/cweagans-composer-patches-1.7.3.zip"
+                    },
+                    "require": {
+                        "composer-plugin-api": "^1.0 || ^2.0",
+                        "php": ">=5.3.0"
+                    },
+                    "type": "composer-plugin",
+                    "extra": {
+                        "class": "cweagans\\Composer\\Patches"
+                    },
+                    "autoload": {
+                        "psr-4": {
+                            "cweagans\\Composer\\": "src"
+                        }
+                    },
+                    "license": [
+                        "BSD-3-Clause"
+                    ]
+                }
+            ]
+        }
+    ],
+    "require": {
+        "acme/tool": "^1.0",
+        "cweagans/composer-patches": "1.7.3"
+    },
+    "config": {
+        "allow-plugins": {
+            "cweagans/composer-patches": true
+        }
+    },
+    "extra": {
+        "patches": {
+            "acme/tool": {
+                "Mark the tool": "patches/tool.patch"
+            }
+        }
+    }
+}

@@ -1,0 +1,24 @@
+{
+    "name": "acme/app",
+    "repositories": [
+        {
+            "packagist.org": false
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "Acme\\App\\": "src/"
+        }
+    },
+    "scripts": {
+        "post-install-cmd": [
+            "Acme\\App\\Hooks::stop",
+            "echo after stop"
+        ],
+        "post-update-cmd": [
+            "echo before stop",
+            "Acme\\App\\Hooks::stop",
+            "echo after stop"
+        ]
+    }
+}

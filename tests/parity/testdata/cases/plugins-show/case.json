@@ -1,0 +1,17 @@
+{
+    "description": "show runs the plugin's command listener.",
+    "fixture": "plugins",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "show"
+    ],
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

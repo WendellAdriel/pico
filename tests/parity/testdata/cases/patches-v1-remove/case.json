@@ -1,0 +1,9 @@
+{
+    "description": "Removing a package composer-patches 1.x patched removes it as Composer does.",
+    "fixture": "patches-v1",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["remove", "acme/tool", "--no-progress"],
+    "expect": {"exit_code": 0, "absent": ["vendor/acme/tool/tool.txt"]}
+}

@@ -1,0 +1,63 @@
+{
+    "name": "acme/app",
+    "repositories": [
+        {
+            "packagist.org": false
+        },
+        {
+            "type": "package",
+            "package": [
+                {
+                    "name": "acme/installer",
+                    "version": "1.0.0",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/acme-installer-1.0.0.zip"
+                    },
+                    "type": "composer-plugin",
+                    "require": {
+                        "composer-plugin-api": "^2.0"
+                    },
+                    "extra": {
+                        "class": "Acme\\Installer\\Plugin"
+                    },
+                    "autoload": {
+                        "psr-4": {
+                            "Acme\\Installer\\": "src/"
+                        }
+                    }
+                },
+                {
+                    "name": "acme/module",
+                    "version": "dev-main",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/acme-module-dev-new.zip",
+                        "reference": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                    },
+                    "type": "acme-module",
+                    "require": {
+                        "acme/installer": "^1.0"
+                    },
+                    "autoload": {
+                        "psr-4": {
+                            "Acme\\Module\\": "src/"
+                        }
+                    },
+                    "bin": [
+                        "bin/module"
+                    ]
+                }
+            ]
+        }
+    ],
+    "require": {
+        "acme/module": "dev-main"
+    },
+    "config": {
+        "allow-plugins": {
+            "acme/installer": true
+        }
+    },
+    "minimum-stability": "dev"
+}

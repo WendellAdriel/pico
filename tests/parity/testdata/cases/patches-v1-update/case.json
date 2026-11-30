@@ -1,0 +1,13 @@
+{
+    "description": "composer-patches 1.x applies its own patches: Pico runs the plugin and leaves patching to it.",
+    "fixture": "patches-v1",
+    "pico": true,
+    "compare_output": true,
+    "run": ["update", "--no-progress"],
+    "expect": {
+        "exit_code": 0,
+        "installed": {"acme/tool": "1.0.0", "cweagans/composer-patches": "1.7.3"},
+        "files": ["vendor/acme/tool/tool.txt"],
+        "absent": ["patches.lock.json"]
+    }
+}

@@ -1,0 +1,21 @@
+{
+    "description": "validate exits with 1 when the plugin's command listener returns false.",
+    "fixture": "plugins",
+    "pico": true,
+    "compare_output": true,
+    "env": {
+        "ACME_FAIL_COMMAND": "1"
+    },
+    "run": [
+        "validate",
+        "--no-check-publish"
+    ],
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "expect": {
+        "exit_code": 1
+    }
+}

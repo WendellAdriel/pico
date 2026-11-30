@@ -1,0 +1,22 @@
+{
+    "description": "Plugins see the metadata downloads of a composer repository, with the repository, its transport options and the response.",
+    "fixture": "plugin-metadata",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "update",
+        "--no-progress"
+    ],
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "expect": {
+        "exit_code": 0,
+        "oracle_output_contains": [
+            "metadata pre packages.json from composer repository",
+            "metadata post packages.json listing acme/meta"
+        ]
+    }
+}

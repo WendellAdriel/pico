@@ -1,0 +1,81 @@
+{
+    "name": "acme/app",
+    "repositories": [
+        {
+            "packagist.org": false
+        },
+        {
+            "type": "package",
+            "package": [
+                {
+                    "name": "acme/installer",
+                    "version": "1.0.0",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/acme-installer-1.0.0.zip"
+                    },
+                    "type": "composer-plugin",
+                    "require": {
+                        "composer-plugin-api": "^2.0"
+                    },
+                    "extra": {
+                        "class": "Acme\\Installer\\Plugin"
+                    },
+                    "autoload": {
+                        "psr-4": {
+                            "Acme\\Installer\\": "src/"
+                        }
+                    }
+                },
+                {
+                    "name": "acme/module",
+                    "version": "1.0.0",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/acme-module-1.0.0.zip"
+                    },
+                    "type": "acme-module",
+                    "require": {
+                        "acme/installer": "^1.0"
+                    },
+                    "autoload": {
+                        "psr-4": {
+                            "Acme\\Module\\": "src/"
+                        }
+                    },
+                    "bin": [
+                        "bin/module"
+                    ]
+                },
+                {
+                    "name": "acme/module",
+                    "version": "1.1.0",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/acme-module-1.1.0.zip"
+                    },
+                    "type": "acme-module",
+                    "require": {
+                        "acme/installer": "^1.0"
+                    },
+                    "autoload": {
+                        "psr-4": {
+                            "Acme\\Module\\": "src/"
+                        }
+                    },
+                    "bin": [
+                        "bin/module"
+                    ]
+                }
+            ]
+        }
+    ],
+    "require": {
+        "acme/module": "1.0.0"
+    },
+    "config": {
+        "allow-plugins": {
+            "acme/installer": true
+        }
+    }
+}

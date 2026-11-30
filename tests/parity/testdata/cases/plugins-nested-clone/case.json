@@ -1,0 +1,26 @@
+{
+    "description": "A plugin clones the Installer it finds on the call stack and runs it, which installs the package it added.",
+    "fixture": "plugin-nested",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "update",
+        "--no-progress"
+    ],
+    "setup": [
+        [
+            "update",
+            "--no-plugins"
+        ]
+    ],
+    "expect": {
+        "exit_code": 0,
+        "files": [
+            "vendor/acme/extra/src/Extra.php"
+        ],
+        "oracle_output_contains": [
+            "acme/nester: acme/extra is installed",
+            "acme/nester: nested clone run exited 0, acme/extra installed"
+        ]
+    }
+}

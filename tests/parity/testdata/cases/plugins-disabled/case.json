@@ -1,0 +1,25 @@
+{
+    "description": "A plugin allow-plugins sets to false stays inactive, and install runs without it.",
+    "fixture": "plugins",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "install",
+        "--no-progress"
+    ],
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "before": [
+        [
+            "config",
+            "allow-plugins.acme/plugin",
+            "false"
+        ]
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

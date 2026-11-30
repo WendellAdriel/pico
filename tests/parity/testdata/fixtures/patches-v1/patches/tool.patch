@@ -1,0 +1,5 @@
+--- a/tool.txt
++++ b/tool.txt
+@@ -1 +1 @@
+-tool v1
++tool v1, patched by acme/lib

@@ -1,0 +1,26 @@
+{
+    "description": "A plugin's installer updates a dev-main package from one reference to another, which keeps the pretty version.",
+    "fixture": "plugin-installer-dev",
+    "pico": true,
+    "compare_output": true,
+    "before": [
+        [
+            "install",
+            "--no-progress"
+        ]
+    ],
+    "run": [
+        "update",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 0,
+        "files": [
+            "modules/module/src/Module.php",
+            "vendor/bin/module"
+        ],
+        "absent": [
+            "vendor/acme/module"
+        ]
+    }
+}

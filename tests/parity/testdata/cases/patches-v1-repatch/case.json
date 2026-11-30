@@ -1,0 +1,13 @@
+{
+    "description": "composer-patches 1.x uninstalls a package it has not patched from pre-install-cmd, and the install puts it back patched.",
+    "fixture": "patches-v1",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update", "--no-plugins"]],
+    "run": ["install", "--no-progress"],
+    "expect": {
+        "exit_code": 0,
+        "files": ["vendor/acme/tool/tool.txt"],
+        "oracle_output_contains": ["Removing package acme/tool so that it can be re-installed and re-patched."]
+    }
+}

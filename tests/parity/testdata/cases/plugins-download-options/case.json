@@ -1,0 +1,22 @@
+{
+    "description": "A pre-file-download listener that sets transport options on the package downloads it with them, and installed.json keeps them.",
+    "fixture": "plugins",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "require",
+        "acme/tool:1.0.0",
+        "--no-progress"
+    ],
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "expect": {
+        "exit_code": 0
+    },
+    "env": {
+        "ACME_DOWNLOAD_OPTIONS": "1"
+    }
+}
