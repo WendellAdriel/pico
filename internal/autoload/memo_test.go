@@ -187,3 +187,52 @@ func TestMemoizedDumpIsSharedWithInstall(t *testing.T) {
 		t.Error("the cache was saved again, so the install did not reuse the dump-autoload's dump")
 	}
 }
+
+// A dump carries over the suffix of the autoload.php it replaces, so one reused after vendor/autoload.php
+// is deleted must take the lock's hash again, as Composer does.
+func TestMemoizedDumpDropsCarriedSuffix(t *testing.T) {
+	project := writeProject(t)
+	t.Chdir(project)
+	cachePath := filepath.Join(t.TempDir(), "cache")
+	opts := memoOptions(project)
+	opts.Suffix, opts.LockHash = "", "0123abcd"
+	writeFile(t, filepath.Join(project, "vendor", "autoload.php"), "<?php\nreturn ComposerAutoloaderInitfeed::getLoader();\n")
+	settle()
+	if got := dumpProject(t, project, cachePath, opts)["autoload.php"]; !strings.Contains(got, "ComposerAutoloaderInitfeed::") {
+		t.Fatalf("the first dump did not carry the suffix over:\n%s", got)
+	}
+	settle()
+
+	if err := os.Remove(filepath.Join(project, "vendor", "autoload.php")); err != nil {
+		t.Fatal(err)
+	}
+	if got := dumpProject(t, project, cachePath, opts)["autoload.php"]; !strings.Contains(got, "ComposerAutoloaderInit0123abcd::") {
+		t.Errorf("the dump after deleting autoload.php kept another suffix:\n%s", got)
+	}
+}
+
+// The dump after an install that started without vendor/ reuses the install's dump: the suffix it carries
+// over is the lock's hash the install wrote.
+func TestMemoizedDumpIsReusedAfterAFreshVendor(t *testing.T) {
+	project := writeProject(t)
+	t.Chdir(project)
+	cachePath := filepath.Join(t.TempDir(), "cache")
+	opts := memoOptions(project)
+	opts.Suffix, opts.LockHash = "", "0123abcd"
+	settle()
+	dumpProject(t, project, cachePath, opts)
+	settle()
+	before, err := os.Stat(cachePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	dumpProject(t, project, cachePath, opts)
+	after, err := os.Stat(cachePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !after.ModTime().Equal(before.ModTime()) {
+		t.Error("the cache was saved again, so the dump after the fresh one was not reused")
+	}
+}

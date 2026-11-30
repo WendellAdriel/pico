@@ -76,6 +76,8 @@ type generator struct {
 	cwd, realCwd   string
 	basePath       string
 	vendorPath     string
+	// carried is the suffix of the autoload.php the dump replaces.
+	carried        string
 	targetDir      string
 	vendorPathCode string
 	appBaseDirCode string
@@ -144,7 +146,8 @@ func Dump(io Writer, local *repository.InstalledFilesystem, root packages.Interf
 		return nil, err
 	}
 	devNames := local.DevPackageNames
-	key, err := memoKey(opts, packageMap, devNames, g.devMode, local.Content())
+	g.carried = g.carriedSuffix()
+	key, err := memoKey(opts, packageMap, devNames, g.devMode, local.Content(), g.keySuffix(opts))
 	if err != nil {
 		return nil, err
 	}
@@ -398,15 +401,34 @@ func (g *generator) suffix(opts Options) string {
 	if opts.ConfigSuffix != nil {
 		return *opts.ConfigSuffix
 	}
-	if content, err := os.ReadFile(g.vendorPath + "/autoload.php"); err == nil { // #nosec G304 -- the project's own autoloader.
-		if m := suffixInAutoload.FindSubmatch(content); m != nil {
-			return string(m[1])
-		}
+	if g.carried != "" {
+		return g.carried
 	}
 	if hexHash.MatchString(opts.LockHash) {
 		return opts.LockHash
 	}
 	return randomHex(16)
+}
+
+// keySuffix is the suffix the dump writes, for the memo key, or "" when it is random. A fresh vendor and
+// the one it leaves behind both get the lock's hash, so they share a key.
+func (g *generator) keySuffix(opts Options) string {
+	if opts.ConfigSuffix == nil && g.carried == "" && !hexHash.MatchString(opts.LockHash) {
+		return ""
+	}
+	return g.suffix(opts)
+}
+
+// carriedSuffix is the suffix of the autoload.php in vendor, or "" without one.
+func (g *generator) carriedSuffix() string {
+	content, err := os.ReadFile(g.vendorPath + "/autoload.php") // #nosec G304 -- the project's own autoloader.
+	if err != nil {
+		return ""
+	}
+	if m := suffixInAutoload.FindSubmatch(content); m != nil {
+		return string(m[1])
+	}
+	return ""
 }
 
 func apcuPrefix(prefix *string) string {

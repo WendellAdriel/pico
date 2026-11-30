@@ -20,7 +20,7 @@ import (
 // package with its install path. installed is installed.json as this run read or wrote it, which holds
 // every installed package's data, so only the root is encoded again; "" encodes them all. The key is
 // empty when the dump would not be repeatable, such as a random APCu prefix or a dry run.
-func memoKey(opts Options, packageMap []entry, devNames []string, devMode bool, installed string) (string, error) {
+func memoKey(opts Options, packageMap []entry, devNames []string, devMode bool, installed, carried string) (string, error) {
 	if opts.DryRun || opts.Apcu && opts.ApcuPrefix == nil {
 		return "", nil
 	}
@@ -30,7 +30,7 @@ func memoKey(opts Options, packageMap []entry, devNames []string, devMode bool, 
 	_, _ = fmt.Fprintf(h, "%q %q %v %v %v %v %v %v %q %v %q %v %v %v\x00", opts.VendorDir, opts.Cwd, devMode, opts.Optimize,
 		opts.ClassMapAuthoritative, opts.Apcu, optional(opts.ApcuPrefix), opts.UseIncludePath, opts.Suffix, opts.PrependAutoloader,
 		optional(opts.ConfigSuffix), opts.LockHash, opts.PlatformCheck, opts.StrictAmbiguous)
-	_, _ = fmt.Fprintf(h, "%v\x00%q\x00%d\x00", opts.PlatformFilter, devNames, len(installed))
+	_, _ = fmt.Fprintf(h, "%v\x00%q\x00%q\x00%d\x00", opts.PlatformFilter, devNames, carried, len(installed))
 	_, _ = io.WriteString(h, installed)
 	// The map comes in install order or installed.json order; the dump sorts it with ties broken by name.
 	sorted := slices.SortedFunc(slices.Values(packageMap), func(a, b entry) int {
