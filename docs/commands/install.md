@@ -36,5 +36,4 @@ The install runs the project's `pre-install-cmd`, package, autoload and `post-in
 
 ## Not supported yet
 
-- **Plugins.** A lock that installs a Composer plugin stops the install too. Run with `--no-plugins` to install plugins as plain packages, or turn the plugin off in `allow-plugins`. cweagans/composer-patches 2 is the exception: Pico applies its patches itself, as [patch](/commands/patch) explains.
-- **`--audit`.** Pico can't audit packages yet, so `--audit` fails.
+- **Plugins.** See [Plugins](/plugins) for what plugins can do and the few things that still stop the install.

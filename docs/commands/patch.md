@@ -74,5 +74,5 @@ It writes your changes to `patches/acme-lib.patch`, or `acme-lib-2.patch` and so
 - Patches apply with `git apply`, as the plugin's git patchers do. The FreeformPatcher, which runs a command a patch names, isn't supported.
 - Path packages aren't patched, because their files are your own folder.
 - The plugin's `patches-relock`, `patches-repatch` and `patches-doctor` commands aren't available. Pico keeps `patches.lock.json` and the patched packages up to date by itself.
-- composer-patches 1.x reads another configuration, so a lock that installs it stops the install as an unsupported plugin.
+- composer-patches 1.x reads another configuration. Pico runs it as a plugin, and it applies its patches itself.
 - Pico applies patches even when the plugin isn't installed. Composer without the plugin installs the packages unpatched.

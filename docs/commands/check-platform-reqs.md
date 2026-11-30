@@ -42,7 +42,3 @@ A package that provides or replaces an extension, such as a polyfill, counts too
 | `-f`, `--format=json` | Print the results as JSON. |
 
 Without `composer.lock`, Pico reads the packages that `pico.lock` records.
-
-## Differences from Composer
-
-Pico doesn't load plugins for this command, so plugin listeners on it don't run.

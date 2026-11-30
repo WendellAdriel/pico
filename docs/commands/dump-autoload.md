@@ -34,4 +34,4 @@ The dump runs the `pre-autoload-dump` and `post-autoload-dump` scripts, and `pos
 
 ## Not supported yet
 
-- **Plugins.** An installed Composer plugin stops the command too. Run with `--no-plugins`, or turn the plugin off in `allow-plugins`.
+- **Plugins.** See [Plugins](/plugins) for the few things that still stop the command.

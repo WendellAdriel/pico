@@ -40,4 +40,4 @@ The reinstall runs `pre-install-cmd`, the package event scripts and `post-instal
 
 ## Not supported yet
 
-- **Plugins.** An installed Composer plugin stops the command too. Run with `--no-plugins`, or turn the plugin off in `allow-plugins`. cweagans/composer-patches 2 doesn't stop it: Pico applies the reinstalled packages' patches itself.
+- **Plugins.** See [Plugins](/plugins) for the few things that still stop the command. Pico applies the reinstalled packages' cweagans/composer-patches 2 patches itself.

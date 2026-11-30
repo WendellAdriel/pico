@@ -28,6 +28,8 @@ pico validate path/to/composer.json
 | 2 | Errors, including publish and lock errors unless you turn those checks off. |
 | 3 | The file is missing or can't be read. |
 
+A plugin that listens to the `command` event and returns `false` makes `validate` exit with code 1 at least, as in Composer.
+
 ## Options
 
 | Option | Effect |
@@ -42,5 +44,4 @@ pico validate path/to/composer.json
 
 ## Differences from Composer
 
-- Pico doesn't load plugins for `validate`, so plugin listeners on the command don't run.
 - Pico reads `time` values in RFC 3339 and the common `YYYY-MM-DD HH:MM:SS` forms. A date only PHP understands isn't reported as invalid.

@@ -66,6 +66,5 @@ When a script fails, the command stops with the script's exit code. The card nam
 
 ## Not supported yet
 
-- **Plugin events.** Scripts for `init`, `command` and `pre-command-run` don't run, and `COMPOSER_DEBUG_EVENTS` leaves them out. They come with plugins.
 - **Command classes without a namespace.** A script such as `"greet": "GreetCommand"` runs as a shell command. `pico list` and `pico help` show a command class's default description, while `pico run-script --list` shows its own.
 - **Events of later commands.** The `status`, `archive` and `create-project` events fire once those commands land.

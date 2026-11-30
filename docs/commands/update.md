@@ -53,6 +53,5 @@ The update runs the project's `pre-update-cmd`, package, autoload and `post-upda
 
 ## Not supported yet
 
-- **Security audit.** Composer audits the locked packages after an update. Pico can't yet, so it prints a warning that it skipped the audit. `--no-audit` or `COMPOSER_NO_AUDIT=1` hides the warning.
-- **Plugins.** As with install, a plugin in the new lock stops the update before it writes anything. `--no-plugins` lets it go on. Pico applies the patches of cweagans/composer-patches 2 itself, so that plugin doesn't stop it.
+- **Plugins.** See [Plugins](/plugins) for what plugins can do and the few things that still stop the update.
 - **`--interactive` and `--bump-after-update`.** Both fail before any change. So does an update with the `bump-after-update` setting on.

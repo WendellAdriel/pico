@@ -52,6 +52,4 @@ A name with a `*`, such as `pico show 'acme/*'`, filters the list. A name withou
 
 ## Differences from Composer
 
-Pico doesn't load plugins for this command. Paths are the standard ones, even for packages that a plugin would install somewhere else.
-
 When a package's folder is missing, `--path` prints `null` for it in the list, where Composer stops with an error.

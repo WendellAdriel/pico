@@ -72,18 +72,17 @@ In a color terminal, the dependency commands (`install`, `update`, `require`, `r
 
 `show`, `validate` and `check-platform-reqs` draw their results on stdout the same way, as tables, panels and trees.
 
-Warnings, errors and notes appear as cards in Pico's own words. An error card says what went wrong and, under **Try**, what to run next:
+Warnings, errors and notes appear as cards in Pico's own words. Cards name the files your project uses: `pico.yaml`, or `composer.json` in a project without one, and `pico.lock`, or `composer.lock` when the project writes it. An error card says what went wrong and, under **Try**, what to run next:
 
 ```text
   ╭─ ✗ Pico can't find versions that work together ─────────────────────────╮
-  │ • composer.json requires laravel/framework ^11, which                   │
+  │ • pico.yaml requires laravel/framework ^11, which                       │
   │   laravel/framework[v11.0.0, ..., v11.57.1] fits.                       │
   │ • laravel/framework[v11.0.0, ..., v11.33.2] needs symfony/console ^7.0, │
-  │   but symfony/console[v7.0.0, ..., v7.4.23] doesn't fit composer.json's │
-  │   ^5.                                                                   │
+  │   but symfony/console[v7.0.0, ..., v7.4.23] doesn't fit pico.yaml's ^5. │
   │ • laravel/framework[v11.34.0, ..., v11.57.1] needs symfony/console      │
   │   ^7.0.3, but symfony/console[v7.0.3, ..., v7.4.23] doesn't fit         │
-  │   composer.json's ^5.                                                   │
+  │   pico.yaml's ^5.                                                       │
   │                                                                         │
   │ Try                                                                     │
   │ › pico require symfony/console:^7.0 if that version suits you           │
@@ -112,10 +111,9 @@ Pico resolves abbreviations as Composer does, so `pico inst` means `pico install
 A command that Pico does not run yet stops with an error and exit code 1. In a color terminal:
 
 ```text
-  ╭─ ✗ Pico can't run browse yet ────────────────────────────────────────────╮
-  │ Pico adds Composer's commands a few at a time, and this one isn't ready. │
-  │ Composer can run it in the meantime.                                     │
-  ╰──────────────────────────────────────────────────────────────────────────╯
+  ╭─ ✗ Pico can't run browse yet ─────────────────────────────────────╮
+  │ Pico adds commands a few at a time, and this one isn't ready yet. │
+  ╰───────────────────────────────────────────────────────────────────╯
 ```
 
 Piped, or with `--no-ansi`, the message is `The "browse" command is not implemented in Pico yet.`

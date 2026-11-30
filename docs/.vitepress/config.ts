@@ -33,6 +33,7 @@ export default defineConfig({
           { text: 'Configuration', link: '/configuration' },
           { text: 'Project files', link: '/files' },
           { text: 'Scripts', link: '/scripts' },
+          { text: 'Plugins', link: '/plugins' },
         ],
       },
       {
