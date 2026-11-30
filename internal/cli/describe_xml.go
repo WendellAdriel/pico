@@ -2,6 +2,8 @@ package cli
 
 import (
 	"strings"
+
+	"github.com/WendellAdriel/pico/internal/phpjson"
 )
 
 // xmlNode is a DOM element or text node, written the way libxml2 formats PHP's DOMDocument.
@@ -174,6 +176,17 @@ func xmlDefaults(value any) *xmlNode {
 		values = v
 	case bool:
 		values = []string{map[bool]string{true: "true", false: "false"}[v]}
+	case phpValue:
+		// createTextNode casts each value to a string; a number only counts when PHP finds it truthy.
+		if array, ok := v.value.(*phpjson.Array); ok {
+			for _, item := range array.Values() {
+				if _, nested := item.(*phpjson.Array); !nested {
+					values = append(values, phpjson.ToString(item))
+				}
+			}
+		} else if phpjson.Truthy(v.value) {
+			values = []string{phpjson.ToString(v.value)}
+		}
 	case string:
 		if v != "" && v != "0" {
 			values = []string{v}

@@ -8,6 +8,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
+	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
@@ -169,6 +170,11 @@ func hasDefault(value any) bool {
 	if list, ok := value.([]string); ok {
 		return len(list) > 0
 	}
+	if v, ok := value.(phpValue); ok {
+		if array, isArray := v.value.(*phpjson.Array); isArray {
+			return array.Len() > 0
+		}
+	}
 	return value != nil
 }
 
@@ -178,6 +184,18 @@ func defaultValueText(value any) string {
 	switch v := value.(type) {
 	case bool:
 		text = map[bool]string{true: "true", false: "false"}[v]
+	case phpValue:
+		value := v.value
+		if array, ok := value.(*phpjson.Array); ok {
+			array = array.Clone()
+			for i, key := range array.Keys() {
+				if item, isString := array.Values()[i].(string); isString {
+					array.Set(key, ui.Escape(item))
+				}
+			}
+			value = array
+		}
+		text = phpjson.MustEncode(value, phpjson.UnescapedSlashes|phpjson.UnescapedUnicode)
 	case string:
 		text = jsonString(ui.Escape(v))
 	case []string:

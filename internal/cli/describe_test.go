@@ -38,6 +38,20 @@ func TestDefaultsAreWrittenAsPHPWritesThem(t *testing.T) {
 		{`it's \ here`, `'it\'s \\ here'`, `"it's \ here"`, 1},
 		{[]string{}, "array ()", "[]", 0},
 		{[]string{"a", "b"}, "array (  0 => 'a',  1 => 'b',)", `["a","b"]`, 2},
+		{pluginDefault([]byte("60.0")), "60.0", "60", 1},
+		{pluginDefault([]byte("1.5")), "1.5", "1.5", 1},
+		{pluginDefault([]byte("0")), "0", "0", 0},
+		// Expected values from PHP 8.5's var_export and json_encode.
+		{
+			pluginDefault([]byte(`["a",1,1.5,60.0,true,null,["x"],{"k":"v"}]`)),
+			"array (  0 => 'a',  1 => 1,  2 => 1.5,  3 => 60.0,  4 => true,  5 => NULL,  6 =>   array (    0 => 'x',  ),  7 =>   array (    'k' => 'v',  ),)",
+			`["a",1,1.5,60,true,null,["x"],{"k":"v"}]`, 6,
+		},
+		{
+			pluginDefault([]byte(`{"k":{"n":[1,2]},"5":"x"}`)),
+			"array (  'k' =>   array (    'n' =>     array (      0 => 1,      1 => 2,    ),  ),  5 => 'x',)",
+			`{"k":{"n":[1,2]},"5":"x"}`, 1,
+		},
 	} {
 		if got := varExport(test.value); got != test.export {
 			t.Errorf("varExport(%#v) = %s, want %s", test.value, got, test.export)

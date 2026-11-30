@@ -6,6 +6,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
@@ -136,6 +137,8 @@ func varExport(value any) string {
 			return "true"
 		}
 		return "false"
+	case phpValue:
+		return strings.ReplaceAll(exportPHP(v.value, ""), "\n", "")
 	case string:
 		return strings.ReplaceAll(phpQuote(v), "\n", "")
 	case []string:
@@ -148,6 +151,38 @@ func varExport(value any) string {
 		return strings.ReplaceAll(b.String(), "\n", "")
 	}
 	return "NULL"
+}
+
+// exportPHP is var_export for a decoded PHP value; indent is the nesting of an array inside another.
+func exportPHP(value any, indent string) string {
+	switch v := value.(type) {
+	case *phpjson.Array:
+		var b strings.Builder
+		if indent != "" {
+			b.WriteString("\n" + indent)
+		}
+		b.WriteString("array (\n")
+		for i, key := range v.Keys() {
+			name := strconv.FormatInt(key.Int(), 10)
+			if !key.IsInt() {
+				name = phpQuote(key.String())
+			}
+			b.WriteString(indent + "  " + name + " => " + exportPHP(v.Values()[i], indent+"  ") + ",\n")
+		}
+		b.WriteString(indent + ")")
+		return b.String()
+	case int64:
+		return strconv.FormatInt(v, 10)
+	case float64:
+		text := phpjson.FormatFloat(v, true)
+		if !strings.ContainsAny(text, ".EN") {
+			text += ".0"
+		}
+		return text
+	case string:
+		return phpQuote(v)
+	}
+	return varExport(value)
 }
 
 func phpQuote(s string) string {

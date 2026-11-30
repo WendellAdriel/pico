@@ -231,6 +231,11 @@ func defaultJSON(value any) phpjson.Value {
 	switch v := value.(type) {
 	case bool:
 		return boolean(v)
+	case phpValue:
+		// json_encode drops a float's zero fraction, which the host kept.
+		if value, err := phpjson.Parse([]byte(phpjson.MustEncode(v.value, 0))); err == nil {
+			return value
+		}
 	case string:
 		return text(v)
 	case []string:
