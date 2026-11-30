@@ -8,6 +8,6 @@ class Commands implements CommandProvider
 {
     public function getCommands()
     {
-        return [new HelloCommand()];
+        return [new HelloCommand(), new ReadsCommand()];
     }
 }

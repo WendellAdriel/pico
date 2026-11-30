@@ -22,10 +22,14 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable
 {
     private $io;
 
+    private $composer;
+
     public function activate(Composer $composer, IOInterface $io)
     {
         $this->io = $io;
+        $this->composer = $composer;
         $io->write('acme/plugin activated');
+        $this->traceLock('activate');
         foreach (debug_backtrace() as $trace) {
             if (isset($trace['object'], $trace['args'][0]) && $trace['object'] instanceof \Composer\Console\Application
                 && $trace['args'][0] instanceof \Symfony\Component\Console\Input\ArgvInput) {
@@ -152,6 +156,15 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable
     public function late()
     {
         $this->io->write('plugin late');
+        $this->traceLock('late');
+    }
+
+    // Reads the lock before and after an update writes it, as a plugin holding the Locker would.
+    private function traceLock($when)
+    {
+        if (getenv('ACME_LOCK_TRACE')) {
+            $this->io->write('acme lock '.$when.' '.var_export($this->composer->getLocker()->isLocked(), true));
+        }
     }
 
     // Lists what the local repository holds once the install is written, as pest-plugin reads it.

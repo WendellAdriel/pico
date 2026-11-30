@@ -97,6 +97,8 @@ type factoryResult struct {
 	All      string            `json:"all"`
 	Relative string            `json:"relative"`
 	Files    []string          `json:"files"`
+	// Layers are the config's merges, for TestLayersRebuildTheConfig.
+	Layers []Layer `json:"-"`
 }
 
 func (c factoryCase) env(root string) map[string]string {
@@ -209,6 +211,7 @@ func runFactory(t *testing.T, root string, c factoryCase) factoryResult {
 			return err
 		}
 		result.Relative = encode(t, relative)
+		result.Layers = config.Layers()
 		return nil
 	}()
 	if err != nil {
@@ -351,5 +354,68 @@ func TestPicoAuthYAMLLoads(t *testing.T) {
 	both := runFactory(t, t.TempDir(), yaml)
 	if strings.Contains(both.All, "ignored") || !strings.Contains(both.Messages, "Ignoring") {
 		t.Errorf("auth.json was read, or no warning: %s\n%s", both.All, both.Messages)
+	}
+}
+
+// Replaying a loaded config's layers in Composer's Config gives what Factory builds: values, paths and sources.
+func TestLayersRebuildTheConfig(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Composer's home lookup differs on Windows")
+	}
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := t.TempDir()
+	var input []map[string]any
+	for i, c := range factoryCases {
+		root := filepath.Join(base, strconv.Itoa(i))
+		result := runFactory(t, root, c)
+		if result.Error != "" {
+			continue
+		}
+		layers := make([]map[string]any, len(result.Layers))
+		for j, layer := range result.Layers {
+			layers[j] = map[string]any{"source": layer.Source, "data": json.RawMessage(encode(t, layer.Data))}
+		}
+		input = append(input, map[string]any{"case": i, "cwd": filepath.Join(root, c.Cwd), "env": c.env(root), "project": c.Project, "layers": layers})
+	}
+	t.Chdir(wd)
+	var mismatches []string
+	testphp.Composer(t, `use Composer\Util\Platform;
+		$describe = function (Composer\Config $config) use ($input) {
+			$sources = [];
+			foreach ($input['keys'] as $key) {
+				$sources[$key] = $config->getSourceOfValue($key);
+			}
+			return json_encode([$config->raw(), $config->all(), $config->all(Composer\Config::RELATIVE_PATHS), $sources], JSON_UNESCAPED_SLASHES);
+		};
+		$out = [];
+		foreach ($input['cases'] as $case) {
+			foreach (array_keys(getenv()) as $name) {
+				Platform::clearEnv($name);
+			}
+			foreach ($case['env'] as $name => $value) {
+				Platform::putEnv($name, $value);
+			}
+			chdir($case['cwd']);
+			$io = new Composer\IO\NullIO();
+			$config = $case['project']
+				? (new Composer\Factory)->createComposer($io, null, true, $case['cwd'], false)->getConfig()
+				: Composer\Factory::createConfig($io, $case['cwd']);
+			$replayed = new Composer\Config(true, $case['cwd']);
+			foreach ($case['layers'] as $layer) {
+				$replayed->merge($layer['data'], $layer['source']);
+			}
+			if ($describe($config) !== $describe($replayed)) {
+				$out[] = 'case '.$case['case'].":\n".$describe($replayed)."\n".$describe($config);
+			}
+		}
+		echo json_encode($out);`, map[string]any{"cases": input, "keys": sourceKeys}, &mismatches)
+	for _, mismatch := range mismatches {
+		t.Error(mismatch)
+	}
+	if len(input) < 10 {
+		t.Fatalf("only %d cases loaded", len(input))
 	}
 }

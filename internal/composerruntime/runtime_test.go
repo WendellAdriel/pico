@@ -2,6 +2,8 @@ package composerruntime
 
 import (
 	"os"
+	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 )
@@ -37,5 +39,29 @@ func TestConcurrentInstallsShareOneRuntime(t *testing.T) {
 	}
 	if len(entries) != 1 {
 		t.Errorf("the store folder holds %d entries, want only the runtime", len(entries))
+	}
+}
+
+// The runtime's Factory hands every project load to Pico, so plugins that call it never run Composer's.
+func TestFactoryLoadsProjectsThroughPico(t *testing.T) {
+	paths, err := Install(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	source, err := os.ReadFile(filepath.Join(paths.Composer, "src", "Composer", "Factory.php"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	collapsed := strings.Join(strings.Fields(string(source)), " ")
+	for _, want := range []string{
+		"public static function createConfig(?IOInterface $io = null, ?string $cwd = null): Config\n    {\n        return \\Pico\\Bridge\\PicoFactory::createConfig($io, $cwd);\n    }",
+		"public function createComposer(IOInterface $io, $localConfig = null, $disablePlugins = false, ?string $cwd = null, bool $fullLoad = true, bool $disableScripts = false)\n    {\n        return \\Pico\\Bridge\\PicoFactory::createComposer($io, $localConfig, $disablePlugins, $cwd, $fullLoad, $disableScripts);\n    }",
+	} {
+		if !strings.Contains(collapsed, strings.Join(strings.Fields(want), " ")) {
+			t.Errorf("Factory.php lacks:\n%s", want)
+		}
+	}
+	if strings.Contains(collapsed, "new JsonFile($config->get('home').'/config.json')") {
+		t.Error("Factory.php still reads config.json itself")
 	}
 }

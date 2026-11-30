@@ -22,7 +22,16 @@ class HelloCommand extends BaseCommand
     {
         // Composer never changes into COMPOSER_HOME, so a global plugin's command runs where the user is.
         $output->writeln(is_file(getcwd().'/composer.json') ? 'cwd has composer.json' : 'cwd has no composer.json');
-        $greeting = 'hello '.$input->getArgument('who').' from '.$this->requireComposer()->getPackage()->getName();
+        // Outside a project, Composer exits inside requireComposer: neither block below runs.
+        try {
+            $name = $this->requireComposer()->getPackage()->getName();
+        } catch (\Throwable $e) {
+            $output->writeln('acme-hello caught '.get_class($e));
+            throw $e;
+        } finally {
+            $output->writeln('acme-hello finally');
+        }
+        $greeting = 'hello '.$input->getArgument('who').' from '.$name;
         $output->writeln($input->getOption('shout') ? strtoupper($greeting) : $greeting);
         $this->getIO()->writeError('acme-hello done');
 
