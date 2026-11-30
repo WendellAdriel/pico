@@ -10,6 +10,7 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/composerruntime"
 	"github.com/WendellAdriel/pico/internal/php"
+	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
@@ -46,6 +47,12 @@ type Host struct {
 	booted  *Dispatcher
 	// refs numbers the packages the PHP process has loaded.
 	refs packageRefs
+	// locks are the lock readers of the Composer objects the host built, numbered from 1.
+	locks []func() (*phpjson.Array, error)
+	// slots are the Composer objects plugins' Factory calls built, numbered from 1.
+	slots []*composerSlot
+	// missingProject is set when a plugin command required the project outside any, and the host exits.
+	missingProject bool
 }
 
 // scriptExecutionException is the class a script failure crosses the bridge as, so PHP sees what Composer throws.
@@ -106,7 +113,7 @@ func (h *Host) Run(d *Dispatcher, e *Event, callable string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	params := map[string]any{"event": event, "callable": callable, "env": envMap(d.Env), "timeout": d.Timeout}
+	params := h.inSlot(d, map[string]any{"event": event, "callable": callable, "env": envMap(d.Env), "timeout": d.Timeout})
 	if e.id != 0 {
 		params["eventId"] = e.id
 	}
@@ -192,12 +199,16 @@ func (h *Host) start(d *Dispatcher) error {
 			"download.installBinaries": h.fileStep("installBinaries"),
 			"download.removeBinaries":  h.fileStep("removeBinaries"),
 			"installer.run":            h.runInstall,
+			"composer.load":            h.loadComposer,
+			"composer.config":          h.loadConfig,
+			"lock.read":                h.readLock,
+			"project.missing":          h.missing,
 		},
 	})
 	if err != nil {
 		return err
 	}
-	h.bridge, h.runtime, h.refs = bridge, paths.Composer, packageRefs{}
+	h.bridge, h.runtime, h.refs, h.locks, h.slots = bridge, paths.Composer, packageRefs{}, nil, nil
 	if err := h.boot(d); err != nil {
 		return err
 	}
@@ -221,11 +232,18 @@ func withoutXdebug(env *Environment) (environ, ini []string) {
 	return environ, []string{"xdebug.mode=off"}
 }
 
-// boot creates the host's Composer for the dispatcher's project, as Factory::createComposer does.
+// boot creates the host's Composer for the dispatcher's project from what Go loaded.
 func (h *Host) boot(d *Dispatcher) error {
 	h.booted = d
+	if d.Composers == nil {
+		return errors.New("Pico cannot start PHP for this project: it has no loaded composer.json")
+	}
+	source, err := d.Composers.Composer()
+	if err != nil {
+		return err
+	}
 	return h.bridge.Call(d.context(), "composer.boot", map[string]any{
-		"runtime": h.runtime, "project": d.Dir, "cwd": d.hostDir(), "argv": []string{"composer"}, "scripts": true,
+		"runtime": h.runtime, "project": h.composerData(source), "cwd": d.hostDir(), "argv": []string{"composer"},
 		"verbosity": int(d.IO.Verbosity), "decorated": d.IO.OutDecorated, "interactive": d.Interactive,
 	}, nil)
 }
@@ -264,6 +282,7 @@ func (h *Host) dispatch(_ context.Context, s *php.Session, params json.RawMessag
 		Args       []string
 		AliasInput *string
 		EventID    int
+		Composer   int
 	}
 	if err := json.Unmarshal(params, &call); err != nil {
 		return nil, err
@@ -271,7 +290,15 @@ func (h *Host) dispatch(_ context.Context, s *php.Session, params json.RawMessag
 	d, e, answering := h.dispatcher, h.event, h.answering
 	h.answering = s
 	defer func() { h.dispatcher, h.event, h.answering = d, e, answering }()
-	code, err := d.Dispatch(&Event{Name: call.Name, DevMode: call.Dev, Args: call.Args, AliasInput: call.AliasInput, id: call.EventID})
+	target := d
+	if call.Composer != 0 {
+		slotted, err := h.slotDispatcher(call.Composer)
+		if err != nil {
+			return nil, err
+		}
+		target = slotted
+	}
+	code, err := target.Dispatch(&Event{Name: call.Name, DevMode: call.Dev, Args: call.Args, AliasInput: call.AliasInput, id: call.EventID})
 	var failed *ExecutionError
 	if errors.As(err, &failed) {
 		return nil, &php.RemoteError{Class: scriptExecutionException, Message: failed.Error(), Code: failed.Code}

@@ -35,6 +35,7 @@ type Config struct {
 	values       *phpjson.Array
 	repositories *phpjson.Array
 	sources      map[string]string
+	layers       []Layer
 
 	Source          *jsonfile.ConfigSource
 	AuthSource      *jsonfile.ConfigSource
@@ -212,9 +213,21 @@ func cloneValue(v any) any {
 	return v
 }
 
+// Layer is one Merge: the config and repositories it added, and their source.
+type Layer struct {
+	Source string
+	Data   *phpjson.Array
+}
+
+// Layers are the merges since New, in order. Replaying them in Composer's Config rebuilds this one.
+func (c *Config) Layers() []Layer {
+	return slices.Clone(c.layers)
+}
+
 // Merge adds a decoded composer.json or config.json, as Config::merge does.
 func (c *Config) Merge(data any, source string) error {
 	root, _ := data.(*phpjson.Array)
+	c.layers = append(c.layers, Layer{Source: source, Data: mergedParts(root)})
 	if settings, ok := phpjson.Path(root, "config").(*phpjson.Array); ok && settings.Len() > 0 {
 		for i, k := range slices.Clone(settings.Keys()) {
 			if err := c.mergeSetting(k, cloneValue(settings.Values()[i]), source); err != nil {
@@ -226,6 +239,17 @@ func (c *Config) Merge(data any, source string) error {
 		c.mergeRepositories(repos, source)
 	}
 	return nil
+}
+
+// mergedParts is the part of data Merge reads.
+func mergedParts(root *phpjson.Array) *phpjson.Array {
+	parts := phpjson.NewArray()
+	for _, key := range []string{"config", "repositories"} {
+		if value, ok := root.GetString(key); ok {
+			parts.SetString(key, cloneValue(value))
+		}
+	}
+	return parts
 }
 
 func (c *Config) mergeSetting(k phpjson.Key, val any, source string) error {

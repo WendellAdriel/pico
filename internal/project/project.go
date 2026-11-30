@@ -54,6 +54,11 @@ type Options struct {
 	HostDir string
 	// Host is the command's bridge host, shared by the projects a command loads; nil gives each its own.
 	Host *script.Host
+	// Partial loads the project as Factory::createComposer does without fullLoad: an unset version is 1.0.0.
+	Partial bool
+	// OpenProject loads another composer.json, for a plugin's Factory call. CreateConfig is Factory::createConfig.
+	OpenProject  func(file, cwd string, full bool) (*Project, error)
+	CreateConfig func(cwd string) (*composerconfig.Config, error)
 }
 
 // composer is the trimmed COMPOSER value, which decides whether a YAML manifest generates composer.json.
@@ -83,8 +88,14 @@ type Project struct {
 
 	// rebuiltComposerLock is the composer.lock an install rebuilt from pico.lock, written once it succeeds.
 	rebuiltComposerLock []byte
-	// locker is the last run's Locker, which holds the lock it resolved, even in a dry run.
-	locker *lock.Locker
+	// locker is the last run's Locker, which holds the lock it resolved, even in a dry run, in lockData.
+	locker   *lock.Locker
+	lockData *lockFile
+	// rootVersion is the version Go guessed for the root package, nil when it did not guess one.
+	rootVersion *packages.VersionData
+	// pluginLock is the lock plugins read, rebuilt from pico.lock once; quiet mutes warn meanwhile.
+	pluginLock *phpjson.Array
+	quiet      bool
 	// resolved is set once an update's solution passed Pico's checks, so a later failure is in the install.
 	resolved bool
 	// autoloadMemo is the cache the last autoload dump used.
@@ -193,13 +204,23 @@ func (p *Project) loadRoot() (packages.Interface, error) {
 	loader := packages.RootLoader{
 		Env: composerconfig.Env(p.Getenv), Dir: p.Dir, Warn: p.warn, Repositories: p.Config.Repositories(),
 		Guess: func(config *phpjson.Array, dir string) (*packages.VersionData, error) {
-			return guesser.Guess(p.Ctx, config, dir)
+			guessed, err := guesser.Guess(p.Ctx, config, dir)
+			p.rootVersion = guessed
+			return guessed, err
 		},
 	}
-	return loader.Load(p.Manifest)
+	manifest := p.Manifest
+	if p.Partial && !manifest.Isset("version") {
+		manifest = manifest.Clone()
+		manifest.SetString("version", "1.0.0")
+	}
+	return loader.Load(manifest)
 }
 
 func (p *Project) warn(n ui.Notice) {
+	if p.quiet {
+		return
+	}
 	p.IO.Notify(ui.Normal, n)
 }
 

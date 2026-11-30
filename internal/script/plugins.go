@@ -147,10 +147,13 @@ func (h *Host) RunCommand(d *Dispatcher, name string, argv []string, inProject b
 	defer resume()
 	var code int
 	if err := h.callPlugins(d, "commands.run", map[string]any{"name": name, "argv": argv, "project": inProject}, &code); err != nil {
-		var remote *php.RemoteError
-		if errors.As(err, &remote) && remote.Class == `Pico\Bridge\MissingProject` {
+		if h.missingProject {
+			// The host exited as Composer does there, so the next call starts a new one.
+			h.missingProject = false
+			_ = h.Close()
 			return 0, ErrMissingProject
 		}
+		var remote *php.RemoteError
 		if errors.As(err, &remote) {
 			return 0, &PluginError{Remote: remote}
 		}
@@ -219,6 +222,19 @@ func (h *Host) callPlugins(d *Dispatcher, method string, params, result any) err
 	return err
 }
 
+// reportFor reports the plugin state of d's Composer object. A slot's object is the plugin's own, so Go
+// keeps its listened events and leaves its project as it is.
+func (h *Host) reportFor(d *Dispatcher, state pluginState) error {
+	slot, err := h.slot(h.slotOf(d))
+	if slot == nil || err != nil {
+		return h.report(state)
+	}
+	if state.Listening != nil {
+		slot.listening = state.Listening
+	}
+	return nil
+}
+
 // report applies the changes plugins made and records the events they listen to.
 func (h *Host) report(state pluginState) error {
 	if state.Listening != nil {
@@ -239,7 +255,7 @@ func (h *Host) Listening(name string) bool { return slices.Contains(h.listening,
 
 // Begin implements PluginDispatcher.
 func (h *Host) Begin(d *Dispatcher, e *Event) (int, []PluginListener, error) {
-	params := map[string]any{}
+	params := h.inSlot(d, map[string]any{})
 	if e.id != 0 {
 		params["eventId"] = e.id
 	} else {
@@ -271,14 +287,14 @@ func (h *Host) Call(d *Dispatcher, e *Event, id, index int) (int, bool, error) {
 		Code    int  `json:"code"`
 		Stopped bool `json:"stopped"`
 	}
-	if err := h.callPlugins(d, "events.call", map[string]any{"id": id, "index": index}, &result); err != nil {
+	if err := h.callPlugins(d, "events.call", h.inSlot(d, map[string]any{"id": id, "index": index}), &result); err != nil {
 		var remote *php.RemoteError
 		if errors.As(err, &remote) {
 			return 0, false, &PluginError{Event: e.Name, Remote: remote}
 		}
 		return 0, false, err
 	}
-	return result.Code, result.Stopped, h.report(result.pluginState)
+	return result.Code, result.Stopped, h.reportFor(d, result.pluginState)
 }
 
 // End implements PluginDispatcher.
@@ -287,23 +303,34 @@ func (h *Host) End(d *Dispatcher, id int) (json.RawMessage, error) {
 		pluginState
 		Result json.RawMessage `json:"result"`
 	}
-	if err := h.call(d.context(), "events.end", map[string]any{"id": id}, &result); err != nil {
+	if err := h.call(d.context(), "events.end", h.inSlot(d, map[string]any{"id": id}), &result); err != nil {
 		return nil, err
 	}
-	return result.Result, h.report(result.pluginState)
+	return result.Result, h.reportFor(d, result.pluginState)
 }
 
 // allowed answers PicoPluginManager::isPluginAllowed. A plugin Pico blocks is reported with Pico's error
 // once the call that loaded it returns.
 func (h *Host) allowed(_ context.Context, _ *php.Session, params json.RawMessage) (any, error) {
-	var request TrustRequest
+	var request struct {
+		TrustRequest
+		Composer int `json:"composer"`
+	}
 	if err := json.Unmarshal(params, &request); err != nil {
 		return nil, err
 	}
-	if h.pluginOptions == nil || h.pluginOptions.Trust == nil {
-		return map[string]any{"allowed": false}, nil
+	trust := func(TrustRequest) (bool, error) { return false, nil }
+	if h.pluginOptions != nil && h.pluginOptions.Trust != nil {
+		trust = h.pluginOptions.Trust
 	}
-	allowed, err := h.pluginOptions.Trust(request)
+	slot, err := h.slot(request.Composer)
+	if err != nil {
+		return nil, err
+	}
+	if slot != nil && slot.trust != nil {
+		trust = slot.trust
+	}
+	allowed, err := trust(request.TrustRequest)
 	if err != nil {
 		h.failed = err
 		return map[string]any{"blocked": err.Error()}, nil //nolint:nilerr // The caller returns h.failed once PHP stops.
@@ -325,4 +352,10 @@ func (e *PluginError) ExitCode() int {
 		return 1
 	}
 	return min(e.Remote.Code, 255)
+}
+
+// missing records that a plugin command required the project outside any, just before the host exits.
+func (h *Host) missing(context.Context, *php.Session, json.RawMessage) (any, error) {
+	h.missingProject = true
+	return nil, nil
 }

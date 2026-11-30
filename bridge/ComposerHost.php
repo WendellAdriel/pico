@@ -15,6 +15,7 @@ use Composer\DependencyResolver\Operation\UpdateOperation;
 use Composer\DependencyResolver\Request;
 use Composer\DependencyResolver\Transaction;
 use Composer\EventDispatcher\Event;
+use Composer\EventDispatcher\EventDispatcher;
 use Composer\Factory;
 use Composer\Installer\InstallationManager;
 use Composer\Installer\InstallerEvent;
@@ -32,7 +33,6 @@ use Composer\PartialComposer;
 use Composer\Plugin\Capability\CommandProvider;
 use Composer\Plugin\CommandEvent;
 use Composer\Plugin\PluginEvents;
-use Composer\Plugin\PluginManager;
 use Composer\Plugin\PostFileDownloadEvent;
 use Composer\Plugin\PreCommandRunEvent;
 use Composer\Plugin\PreFileDownloadEvent;
@@ -46,7 +46,6 @@ use Composer\Util\Http\Response;
 use Composer\Util\Platform;
 use Composer\Util\ProcessExecutor;
 use InvalidArgumentException;
-use Phar;
 use RuntimeException;
 use Symfony\Component\Console\Command\Command as SymfonyCommand;
 use Symfony\Component\Console\Helper\HelperSet;
@@ -60,7 +59,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * Hosts Composer plugins on Composer's own classes, loaded from the pinned PHAR, with Pico's state.
+ * Hosts Composer plugins on Composer's own classes, from the runtime Pico ships, with Pico's state.
  * Composer never runs a package operation here: downloads and file changes go back to Pico.
  */
 final class ComposerHost
@@ -144,10 +143,15 @@ final class ComposerHost
             'installer.switches' => 'installSwitches',
         ];
         NestedInstalls::connect($channel, \Closure::fromCallable([$host, 'composer']));
+        PicoFactory::connect($channel);
         foreach ($methods as $name => $method) {
             $channel->register($name, static function ($params) use ($host, $method) {
+                $params = is_array($params) ? $params : [];
+
                 return NestedInstalls::within(static function () use ($host, $method, $params) {
-                    return $host->{$method}(is_array($params) ? $params : []);
+                    return $host->inSlot($params['composer'] ?? 0, static function () use ($host, $method, $params) {
+                        return $host->{$method}($params);
+                    });
                 });
             });
         }
@@ -388,18 +392,14 @@ final class ComposerHost
     }
 
     /**
-     * Loads Composer's plugin API from a runtime folder Pico ships, or from a Composer PHAR.
+     * Loads Composer's plugin API from the runtime Pico ships and builds the project's Composer object
+     * from what Go loaded.
      *
-     * @param array{runtime?: string, phar?: string, project: string, argv?: list<string>, disableScripts?: bool} $params
+     * @param array{runtime: string, project: array<string, mixed>, cwd: string, argv?: list<string>} $params
      */
     private function boot(array $params): array
     {
-        if (isset($params['runtime'])) {
-            require_once $params['runtime'].'/vendor/autoload.php';
-        } else {
-            Phar::loadPhar($params['phar'], 'composer.phar');
-            require_once 'phar://composer.phar/vendor/autoload.php';
-        }
+        require_once $params['runtime'].'/vendor/autoload.php';
 
         $input = new ArgvInput($params['argv'] ?? ['composer']);
         $input->setInteractive($params['interactive'] ?? false);
@@ -414,30 +414,21 @@ final class ComposerHost
         $this->io = new ConsoleIO($input, $output, new HelperSet([new QuestionHelper()]));
         $this->loader = new ArrayLoader();
 
-        chdir($params['cwd'] ?? $params['project']);
-        // Pico loaded the project already and showed its warnings, so the host loads it quietly.
+        chdir($params['cwd']);
+        // Pico loaded the project already and showed its warnings, so the host builds it quietly.
         $verbosity = $output->getVerbosity();
         $output->setVerbosity(OutputInterface::VERBOSITY_QUIET);
         try {
-            $composer = (new Factory())->createComposer($this->io, $params['project'].'/composer.json', true, $params['project'], true, $params['disableScripts'] ?? false);
+            $composer = (new ComposerBuilder($this->channel, $this->io))->build($params['project'], function (PartialComposer $composer): EventDispatcher {
+                return $this->scripts = new ScriptRunner($composer, $this->io, $this->channel);
+            });
+            // Plugins load later, through plugins.load, as Go decides.
+            $composer->setPluginManager(new PicoPluginManager($this->io, $composer, $this->channel, null, true));
+            ComposerBuilder::purgeUninstalled($composer);
         } finally {
             $output->setVerbosity($verbosity);
         }
-        // Set before plugins activate: installers read the download manager when they are constructed.
-        $downloads = new PicoDownloadManager($this->io, $this->channel);
-        $composer->setDownloadManager($downloads);
-        // Composer's own installers exist already; they hand their file work to Pico too.
         $this->defaultInstallers = ComposerState::installers($composer->getInstallationManager());
-        $useDownloads = Closure::bind(static function (LibraryInstaller $installer) use ($downloads): void {
-            $installer->downloadManager = $downloads;
-        }, null, LibraryInstaller::class);
-        foreach ($this->defaultInstallers as $installer) {
-            if ($installer instanceof LibraryInstaller) {
-                $useDownloads($installer);
-            }
-        }
-        $this->scripts = new ScriptRunner($composer, $this->io, $this->channel);
-        $composer->setEventDispatcher($this->scripts);
         $this->composer = $composer;
 
         return ['composer' => Composer::getVersion(), 'pluginApi' => \Composer\Plugin\PluginInterface::PLUGIN_API_VERSION];
@@ -537,7 +528,7 @@ final class ComposerHost
     private function loadPlugins(array $params): array
     {
         $composer = $this->composer();
-        $this->application = new BridgeApplication($composer, $this->io);
+        $this->application = new BridgeApplication($composer, $this->io, $this->channel);
         $input = new ArgvInput($params['argv'] ?? ['composer', 'install']);
         $disable = $params['disable'] ?? false;
         $this->application->activatePlugins($input, function () use ($composer, $disable, $params): void {
@@ -585,20 +576,14 @@ final class ComposerHost
         return ['commands' => $described] + $this->pluginState();
     }
 
-    /** Factory::createGlobalComposer, loaded with plugins off: the plugin manager loads global plugins. */
+    /** Factory::createGlobalComposer, from the global project Go loads: the plugin manager loads global plugins. */
     private function globalComposer($disable): ?PartialComposer
     {
         if ($disable === true || $disable === 'global') {
             return null;
         }
-        $home = $this->composer()->getConfig()->get('home');
-        try {
-            return (new Factory())->createComposer($this->io, $home.'/composer.json', true, $home, false, true);
-        } catch (\Exception $e) {
-            $this->io->writeError('Failed to initialize global composer: '.$e->getMessage(), true, IOInterface::DEBUG);
-        }
 
-        return null;
+        return PicoFactory::globalComposer($this->io, $this->composer()->getConfig(), true, true);
     }
 
     /**
@@ -1074,6 +1059,32 @@ final class ComposerHost
         }
 
         return $this->refs[$id];
+    }
+
+    /**
+     * Runs $run with the Composer object of a slot in place of the host's own, so events and plugin calls
+     * for an object a plugin's Factory call built reach that object.
+     *
+     * @return mixed
+     */
+    public function inSlot(int $slot, callable $run)
+    {
+        if ($slot === 0) {
+            return $run();
+        }
+        $scripts = ScriptRunner::inSlot($slot);
+        $slotComposer = $scripts->composer();
+        [$composer, $previousScripts] = [$this->composer, $this->scripts];
+        $this->scripts = $scripts;
+        // A partial object has no plugins, and Composer's script events need a full one.
+        if ($slotComposer instanceof Composer) {
+            $this->composer = $slotComposer;
+        }
+        try {
+            return $run();
+        } finally {
+            [$this->composer, $this->scripts] = [$composer, $previousScripts];
+        }
     }
 
     private function composer(): Composer

@@ -29,18 +29,22 @@ final class PicoPluginManager extends PluginManager
     /** @var int */
     private $depth = 0;
 
+    /** @var int */
+    private $slot;
+
     /** @param bool|'local'|'global' $disablePlugins */
-    public function __construct(IOInterface $io, Composer $composer, Channel $channel, ?PartialComposer $globalComposer = null, $disablePlugins = false)
+    public function __construct(IOInterface $io, Composer $composer, Channel $channel, ?PartialComposer $globalComposer = null, $disablePlugins = false, int $slot = 0)
     {
         parent::__construct($io, $composer, $globalComposer, $disablePlugins);
         $this->channel = $channel;
         $this->picoComposer = $composer;
+        $this->slot = $slot;
     }
 
     public function isPluginAllowed(string $package, bool $isGlobalPlugin, bool $optional = false, bool $prompt = true): bool
     {
         $verdict = $this->channel->call('plugins.allowed', [
-            'package' => $package, 'global' => $isGlobalPlugin, 'optional' => $optional, 'prompt' => $prompt,
+            'package' => $package, 'global' => $isGlobalPlugin, 'optional' => $optional, 'prompt' => $prompt, 'composer' => $this->slot,
         ]);
         if (isset($verdict['blocked'])) {
             throw new PluginBlockedException($verdict['blocked']);

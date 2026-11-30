@@ -44,6 +44,12 @@ var removed = []string{
 	"src/Composer/DependencyResolver/SolverProblemsException.php",
 }
 
+// picoFactory replaces the Factory methods that load a project, so a plugin's call builds from what Go loads.
+var picoFactory = map[string]string{
+	"public static function createConfig(": "return \\Pico\\Bridge\\PicoFactory::createConfig($io, $cwd);",
+	"public function createComposer(":      "return \\Pico\\Bridge\\PicoFactory::createComposer($io, $localConfig, $disablePlugins, $cwd, $fullLoad, $disableScripts);",
+}
+
 func main() {
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -76,6 +82,9 @@ func run() error {
 		if err := os.Remove(filepath.Join(dir, filepath.FromSlash(file))); err != nil {
 			return err
 		}
+	}
+	if err := patchFactory(filepath.Join(dir, "src", "Composer", "Factory.php")); err != nil {
+		return err
 	}
 	target := filepath.Join(root, "internal", "composerruntime", "composer.tar.gz")
 	if err := writeTarball(dir, target); err != nil {
@@ -148,4 +157,58 @@ func addFile(tw *tar.Writer, dir, file string) error {
 	}
 	_, err = io.Copy(tw, f)
 	return err
+}
+
+// patchFactory gives each method in picoFactory a one-line body that calls Pico.
+func patchFactory(path string) error {
+	data, err := os.ReadFile(path) // #nosec G304 -- a file of the extracted PHAR.
+	if err != nil {
+		return err
+	}
+	source := string(data)
+	for signature, body := range picoFactory {
+		if source, err = replaceBody(source, signature, body); err != nil {
+			return err
+		}
+	}
+	return os.WriteFile(path, []byte(source), 0o644) // #nosec G306 G703 -- a file of the extracted PHAR.
+}
+
+// replaceBody replaces the body of the method declared by signature, skipping braces in strings and comments.
+func replaceBody(source, signature, body string) (string, error) {
+	start := strings.Index(source, signature)
+	if start < 0 {
+		return "", fmt.Errorf("Factory.php has no %q", signature)
+	}
+	open := start + strings.IndexByte(source[start:], '{')
+	depth := 0
+	for i := open; i < len(source); i++ {
+		switch c := source[i]; {
+		case c == '\'' || c == '"':
+			i = closingQuote(source, i)
+		case strings.HasPrefix(source[i:], "//"):
+			i += strings.IndexByte(source[i:], '\n')
+		case strings.HasPrefix(source[i:], "/*"):
+			i += strings.Index(source[i:], "*/") + 1
+		case c == '{':
+			depth++
+		case c == '}':
+			depth--
+			if depth == 0 {
+				return source[:open] + "{\n" + body + "\n}" + source[i+1:], nil
+			}
+		}
+	}
+	return "", fmt.Errorf("Factory.php: %q has no closing brace", signature)
+}
+
+// closingQuote is the index of the quote that ends the PHP string starting at i.
+func closingQuote(source string, i int) int {
+	quote := source[i]
+	for i++; i < len(source) && source[i] != quote; i++ {
+		if source[i] == '\\' {
+			i++
+		}
+	}
+	return i
 }

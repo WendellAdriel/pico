@@ -7,6 +7,7 @@ namespace Pico\Bridge;
 use Closure;
 use Composer\Autoload\ClassLoader;
 use Composer\Composer;
+use Composer\PartialComposer;
 use Composer\EventDispatcher\Event;
 use Composer\EventDispatcher\EventDispatcher;
 use Composer\Installer\InstallerEvent;
@@ -45,11 +46,36 @@ final class ScriptRunner extends EventDispatcher
     /** @var array<int, array{event: Event, listeners: list<callable>, autoloaders: array<mixed>}> */
     private $events = [];
 
-    public function __construct(Composer $composer, IOInterface $io, Channel $channel)
+    /** @var int the Composer object Go dispatches for: 0 for the host's own, else one a plugin's Factory call built */
+    private $slot;
+
+    /** @var array<int, self> */
+    private static $slots = [];
+
+    public function __construct(PartialComposer $composer, IOInterface $io, Channel $channel, int $slot = 0)
     {
         parent::__construct($composer, $io);
         $this->channel = $channel;
         $this->messages = new ForwardingIO($channel);
+        $this->slot = $slot;
+        if ($slot > 0) {
+            self::$slots[$slot] = $this;
+        }
+    }
+
+    /** The dispatcher of a Composer object a plugin's Factory call built. */
+    public static function inSlot(int $slot): self
+    {
+        if (!isset(self::$slots[$slot])) {
+            throw new RuntimeException("Unknown Composer object {$slot}");
+        }
+
+        return self::$slots[$slot];
+    }
+
+    public function composer(): PartialComposer
+    {
+        return $this->composer;
     }
 
     /** Keeps an event object for the dispatch Go runs, so every listener sees the same object. */
@@ -272,6 +298,7 @@ final class ScriptRunner extends EventDispatcher
                 'args' => array_values(array_map('strval', $event->getArguments())),
                 'aliasInput' => $flags['script-alias-input'] ?? null,
                 'eventId' => $id,
+                'composer' => $this->slot,
             ]);
         } finally {
             unset($this->events[$id]);

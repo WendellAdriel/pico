@@ -155,6 +155,7 @@ func (c *Context) openProjectIn(command, file, cwd string, frozen bool, facts fu
 	opts := project.Options{
 		Ctx: c.Ctx, IO: c.IO, Getenv: c.Env.Getenv, Environ: environOf(c.Env), Command: command, Frozen: frozen, PlatformFacts: facts,
 		ScriptRun: c.scriptOptions(), Host: c.pluginHost(), GlobalProject: c.globalProject,
+		OpenProject: c.factoryProject(command), CreateConfig: c.createConfig,
 	}
 	if c.Env.DetachNotifications && c.Env.Executable != "" {
 		opts.DetachNotifications = detachNotifications(c.Env.Executable, opts.Environ, notifyJob{File: file, Cwd: getwd(c.Env), Command: command})
@@ -162,13 +163,43 @@ func (c *Context) openProjectIn(command, file, cwd string, frozen bool, facts fu
 	p, err := project.Load(loaded, opts)
 	if p != nil {
 		c.loaded = append(c.loaded, p)
-		if home, homeErr := c.composerHome(); homeErr == nil {
-			dir, dirOK := fsutil.Realpath(filepath.Dir(file))
-			real, homeOK := fsutil.Realpath(home)
-			p.Global = dirOK && homeOK && dir == real
-		}
+		p.Global = c.inComposerHome(file)
 	}
 	return p, err
+}
+
+// factoryProject loads a composer.json for a plugin's Factory call, without plugins or a host of its own.
+func (c *Context) factoryProject(command string) func(file, cwd string, full bool) (*project.Project, error) {
+	return func(file, cwd string, full bool) (*project.Project, error) {
+		loaded, err := c.App.factory(c.IO, c.Env).LoadProject(file, cwd, full)
+		if err != nil {
+			return nil, err
+		}
+		p, err := project.Load(loaded, project.Options{
+			Ctx: c.Ctx, IO: c.IO, Getenv: c.Env.Getenv, Environ: environOf(c.Env), Command: command, ScriptRun: c.scriptOptions(),
+			Partial: !full, OpenProject: c.factoryProject(command), CreateConfig: c.createConfig,
+		})
+		if err != nil {
+			return nil, err
+		}
+		p.Global = c.inComposerHome(file)
+		return p, nil
+	}
+}
+
+func (c *Context) createConfig(cwd string) (*composerconfig.Config, error) {
+	return c.App.factory(c.IO, c.Env).CreateConfig(cwd)
+}
+
+// inComposerHome reports whether file is the global project's composer.json, as Factory::createComposer decides.
+func (c *Context) inComposerHome(file string) bool {
+	home, err := c.composerHome()
+	if err != nil {
+		return false
+	}
+	dir, dirOK := fsutil.Realpath(filepath.Dir(file))
+	real, homeOK := fsutil.Realpath(home)
+	return dirOK && homeOK && dir == real
 }
 
 // globalPluginProject loads the COMPOSER_HOME project and its plugins when there is no local project, as

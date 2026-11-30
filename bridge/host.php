@@ -11,7 +11,7 @@ require __DIR__.'/GoError.php';
 require __DIR__.'/TestMethods.php';
 require __DIR__.'/ComposerHost.php';
 
-// Composer classes exist only after composer.boot loads the PHAR, so these load on first use.
+// Composer classes exist only after composer.boot loads the runtime, so these load on first use.
 spl_autoload_register(static function (string $class): void {
     // Pico's runtime leaves Composer's install engine out; plugins get the Installer that hands installs to Go.
     if ($class === 'Composer\\Installer') {

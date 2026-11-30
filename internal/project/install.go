@@ -196,7 +196,7 @@ func (p *Project) newInstaller(executor *lockedExecutor, o InstallOptions, u *Up
 	}
 	locker.Warn = func(n ui.Notice) { p.IO.Notify(ui.Normal, n) }
 	locker.RemoveRestorableHeaders = p.Repos.RemoveRestorableHTTPHeaders
-	p.locker = locker
+	p.locker, p.lockData = locker, file
 	if p.Lock.Source != lock.NeedsUpdate && file.data == nil {
 		rebuild := u == nil && p.Lock.ComposerLockMissing && !p.Frozen && !o.DryRun && !o.DownloadOnly
 		if file.data, err = p.lockDataFromPicoLock(m, locker, rebuild, o.DevMode, config.Platform); err != nil {

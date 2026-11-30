@@ -172,6 +172,8 @@ type Dispatcher struct {
 	PHPCode PHPRunner
 	// Plugins runs plugin listeners once plugins are loaded; nil before.
 	Plugins PluginDispatcher
+	// Composers gives the PHP host the projects it builds Composer objects from.
+	Composers ComposerLoader
 	// Retry is the command line that runs the command again without scripts, which a failure card shows.
 	Retry string
 

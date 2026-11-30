@@ -23,9 +23,13 @@ final class BridgeApplication extends Application
     /** @var bool */
     private $withoutProject = false;
 
-    public function __construct(Composer $picoComposer, IOInterface $io)
+    /** @var Channel */
+    private $channel;
+
+    public function __construct(Composer $picoComposer, IOInterface $io, Channel $channel)
     {
         $this->picoComposer = $picoComposer;
+        $this->channel = $channel;
         parent::__construct();
         // Plugin commands write through the Application's IO, which Composer's run would set.
         $this->io = $io;
@@ -95,7 +99,9 @@ final class BridgeApplication extends Application
             return $this->picoComposer;
         }
         if ($required) {
-            throw new MissingProject('Composer could not find a composer.json file');
+            // Composer exits here, so no finally block or catch runs; Go prints the composer.json error.
+            $this->channel->call('project.missing');
+            exit(1);
         }
 
         return null;
