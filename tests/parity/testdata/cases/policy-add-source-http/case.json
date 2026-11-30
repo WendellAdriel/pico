@@ -1,0 +1,6 @@
+{
+    "description": "add-source refuses a URL that is not https.",
+    "fixture": "audit", "pico": true,
+    "run": ["policy", "add-source", "my-list", "url", "http://example.org/one.json"],
+    "expect": {"exit_code": 1, "oracle_output_contains": ["must start with \"https://\""]}
+}

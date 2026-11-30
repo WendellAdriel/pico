@@ -1,0 +1,6 @@
+{
+    "description": "add-source refuses a built-in dependency policy.",
+    "fixture": "audit", "pico": true,
+    "run": ["policy", "add-source", "malware", "url", "https://example.org/one.json"],
+    "expect": {"exit_code": 1, "oracle_output_contains": ["Built-in dependency policy \"malware\" does not support sources."]}
+}

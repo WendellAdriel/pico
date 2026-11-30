@@ -1,0 +1,7 @@
+{
+    "description": "add-source leaves a source that is already present alone.",
+    "fixture": "audit", "pico": true, "compare_output": true,
+    "before": [["policy", "add-source", "my-list", "url", "https://example.org/one.json"]],
+    "run": ["policy", "add-source", "my-list", "url", "https://example.org/one.json"],
+    "expect": {"exit_code": 0}
+}

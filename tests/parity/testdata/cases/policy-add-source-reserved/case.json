@@ -1,0 +1,6 @@
+{
+    "description": "add-source refuses a name reserved for future use.",
+    "fixture": "audit", "pico": true,
+    "run": ["policy", "add-source", "ignore-these", "url", "https://example.org/one.json"],
+    "expect": {"exit_code": 1, "oracle_output_contains": ["starts with reserved prefix \"ignore\""]}
+}

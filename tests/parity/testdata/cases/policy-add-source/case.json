@@ -1,0 +1,7 @@
+{
+    "description": "add-source adds a URL source to a new custom dependency policy, and again to an existing one.",
+    "fixture": "audit", "pico": true, "compare_output": true,
+    "before": [["policy", "add-source", "my-list", "url", "https://example.org/one.json"]],
+    "run": ["policy", "add-source", "my-list", "{\"type\": \"url\", \"url\": \"https://example.org/two.json\"}"],
+    "expect": {"exit_code": 0}
+}
