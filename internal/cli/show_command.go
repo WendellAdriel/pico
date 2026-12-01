@@ -15,6 +15,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/platform"
+	"github.com/WendellAdriel/pico/internal/policy"
 	"github.com/WendellAdriel/pico/internal/project"
 	"github.com/WendellAdriel/pico/internal/repository"
 	"github.com/WendellAdriel/pico/internal/resolve"
@@ -27,21 +28,41 @@ import (
 type show struct {
 	c *Context
 	p *project.Project
-	// repo is the InstalledRepository show lists and looks packages up in, and listType the heading
-	// Composer files its packages under: "installed", "locked" or "platform".
-	repo     *repository.Installed
-	listType string
-	platform *repository.Platform
-	format   string
+	// repo is the InstalledRepository, and repos what show lists and looks packages up in: repo itself,
+	// or with --all and --available the repositories packages come from as well.
+	repo  *repository.Installed
+	repos repository.Repository
+	// lockedRepo is the lock's repository when show reads it, and platform the platform with --platform.
+	// platformRepo is the platform that --all, --available and the latest lookups compare against.
+	lockedRepo   repository.Repository
+	platform     *repository.Platform
+	platformRepo *repository.Platform
+	format       string
+	// latest is whether show looks up each package's newest version, with cooldown withholding releases.
+	latest   bool
+	cooldown *policy.List
+	set      *resolve.RepositorySet
+	selector *resolve.VersionSelector
+	// view draws the text output on a color terminal (decision 0016), and is nil otherwise.
+	view *reportView
 }
 
-// runShow is ShowCommand::execute for the installed, locked, platform and root packages. Pico cannot look
-// up the latest or the available versions yet.
+// runShow is ShowCommand::execute: the installed, locked, platform, root or available packages, with their
+// latest versions for --latest and --outdated.
 func runShow(c *Context) error {
 	in, io := c.Input, c.IO
 	io.Wording = PicoWording
+	var view *reportView
+	if drawsReports(io) && in.OptionString("format") == "text" {
+		name := c.App.reportName
+		if name == "" {
+			name = "show"
+		}
+		detail, _ := in.Argument("package").(string)
+		view = startReport(c, name, detail)
+	}
 	var facts func() (*platform.Facts, error)
-	if in.OptionBool("platform") {
+	if in.OptionBool("platform") || in.OptionBool("latest") || in.OptionBool("outdated") || in.OptionBool("all") || in.OptionBool("available") {
 		facts = project.StartPlatformProbe(c.Ctx, environOf(c.Env), c.Env.Getenv)
 	}
 	p, loadErr := c.loadProject("show", false, facts)
@@ -85,32 +106,44 @@ func runShow(c *Context) error {
 		io.WriteError(usage)
 		return &ExitError{Code: 1}
 	}
-	if latest {
-		return ui.Failure("Pico cannot look up the latest versions yet. Run show without --latest and --outdated.", "Pico can't check for newer versions yet", "Run show without --latest and --outdated.").Err()
-	}
-	if all || available {
-		return ui.Failure("Pico cannot list the available packages yet. Run show without --all and --available.", "Pico can't list available packages yet", "Run show without --all and --available.").Err()
-	}
 
-	s := &show{c: c, p: p, format: format}
+	s := &show{c: c, p: p, format: format, view: view}
 	single, versions, done, err := s.selectRepository(loadErr)
 	if done || err != nil {
 		return err
+	}
+	if s.repos == nil {
+		s.repos = s.repo
 	}
 	if p != nil {
 		if err := c.commandEvent(p); err != nil {
 			return err
 		}
 	}
+	if latest && p == nil {
+		io.WriteError(`No composer.json found in the current directory, disabling "latest" option`)
+		latest = false
+	}
+	if s.latest = latest; latest {
+		if s.platformRepo == nil {
+			if s.platformRepo, err = s.platformRepository(); err != nil {
+				return err
+			}
+		}
+		if s.cooldown, err = s.showCooldown(); err != nil {
+			return err
+		}
+	}
 	filter, hasFilter := in.Argument("package").(string)
 	if single == nil && hasFilter && !strings.Contains(filter, "*") {
 		var constraint version.Constraint
-		if v, ok := in.Argument("version").(string); ok {
+		v, versionGiven := in.Argument("version").(string)
+		if versionGiven {
 			if constraint, err = version.ParseConstraints(v); err != nil {
 				return err
 			}
 		}
-		if single, versions, err = s.findPackage(filter, constraint, true); err != nil {
+		if single, versions, err = s.findPackage(filter, constraint, versionGiven); err != nil {
 			return err
 		}
 		if single == nil {
@@ -122,19 +155,33 @@ func runShow(c *Context) error {
 	}
 
 	if single != nil {
-		switch {
-		case tree:
+		if tree {
 			node, err := s.packageTree(single)
 			if err != nil {
 				return err
 			}
 			return s.writeTrees([]*phpjson.Array{node})
-		case in.OptionBool("path"):
-			return s.writeSinglePath(single)
-		case format == "json":
-			return s.writePackageJSON(single, versions)
 		}
-		return s.writePackageInfo(single, versions)
+		var newest packages.Interface
+		var held *withheldRelease
+		if s.latest {
+			if newest, held, err = s.findLatest(single); err != nil {
+				return err
+			}
+		}
+		switch {
+		case in.OptionBool("path"):
+			err = s.writeSinglePath(single)
+		case format == "json":
+			err = s.writePackageJSON(single, versions, newest, held)
+		default:
+			err = s.writePackageInfo(single, versions, newest, held)
+		}
+		if err == nil && in.OptionBool("outdated") && in.OptionBool("strict") && newest != nil &&
+			fullPrettyVersion(newest) != fullPrettyVersion(single) && !newest.Data().IsAbandoned() {
+			return &ExitError{Code: 1}
+		}
+		return err
 	}
 	if tree {
 		return s.writeTreeList()
@@ -184,14 +231,64 @@ func (s *show) selectRepository(loadErr error) (single packages.Interface, versi
 		if s.platform, err = s.platformRepository(); err != nil {
 			return nil, nil, false, err
 		}
+		s.platformRepo = s.platform
 		s.repo, err = repository.NewInstalled(s.platform)
-		s.listType = "platform"
+	case in.OptionBool("available"):
+		if s.platformRepo, err = s.platformRepository(); err != nil {
+			return nil, nil, false, err
+		}
+		installed := []repository.Repository{s.platformRepo}
+		var available []repository.Repository
+		if s.p != nil {
+			available = s.p.Repos.Repositories()
+			installed = append(installed, s.p.Local)
+		} else if available, err = s.defaultRepositories(); err != nil {
+			return nil, nil, false, err
+		}
+		s.repos = repository.NewComposite(available...)
+		s.repo, err = repository.NewInstalled(installed...)
+	case in.OptionBool("all"):
+		if s.platformRepo, err = s.platformRepository(); err != nil {
+			return nil, nil, false, err
+		}
+		if s.p == nil {
+			defaults, err := s.defaultRepositories()
+			if err != nil {
+				return nil, nil, false, err
+			}
+			if s.repo, err = repository.NewInstalled(s.platformRepo); err != nil {
+				return nil, nil, false, err
+			}
+			s.repos = repository.NewComposite(append([]repository.Repository{s.repo}, defaults...)...)
+			return nil, nil, false, nil
+		}
+		installed := []repository.Repository{s.p.Local, s.platformRepo}
+		if s.p.IsLocked() {
+			if s.lockedRepo, err = s.p.LockedRepository(true); err != nil {
+				return nil, nil, false, err
+			}
+			installed = append([]repository.Repository{s.lockedRepo}, installed...)
+		}
+		if s.repo, err = repository.NewInstalled(installed...); err != nil {
+			return nil, nil, false, err
+		}
+		// Composer filters the installed packages by canonical: false, so a name found there still
+		// shows the versions the other repositories offer.
+		options := phpjson.NewArray()
+		options.SetString("canonical", false)
+		filtered, err := repository.NewFilter(s.repo, options)
+		if err != nil {
+			return nil, nil, false, err
+		}
+		s.repos = repository.NewComposite(append([]repository.Repository{filtered}, s.p.Repos.Repositories()...)...)
 	case locked:
 		if s.p == nil {
 			return nil, nil, false, project.ErrShowNeedsLock
 		}
 		s.repo, err = s.p.ShowLocked(self, in.OptionBool("no-dev"))
-		s.listType = "locked"
+		if err == nil {
+			s.lockedRepo = s.repo.Repositories()[0]
+		}
 	default:
 		if s.p == nil {
 			return nil, nil, false, loadErr
@@ -199,10 +296,25 @@ func (s *show) selectRepository(loadErr error) (single packages.Interface, versi
 		if s.repo, err = s.p.ShowInstalled(self, in.OptionBool("no-dev")); err != nil {
 			return nil, nil, false, err
 		}
-		s.listType = "installed"
 		err = s.warnNothingInstalled()
 	}
 	return nil, nil, false, err
+}
+
+// defaultRepositories are the default repositories for --all and --available without a project.
+func (s *show) defaultRepositories() ([]repository.Repository, error) {
+	c := s.c
+	_, named, err := defaultRepos(c, "show")
+	if err != nil {
+		return nil, err
+	}
+	repos := make([]repository.Repository, len(named))
+	names := make([]string, len(named))
+	for i, repo := range named {
+		repos[i], names[i] = repo.Repo, repo.Name
+	}
+	c.IO.WriteError("No composer.json found in the current directory, showing available packages from " + strings.Join(names, ", "))
+	return repos, nil
 }
 
 // platformRepository is the platform with config.platform applied, or as probed without a project.
@@ -260,7 +372,10 @@ func (s *show) notFoundHint(name string) string {
 	if packages.IsPlatformPackage(name) && !in.OptionBool("platform") {
 		hint += ", try using --platform (-p) to show platform packages"
 	}
-	return hint + ", try using --available (-a) to show all available packages"
+	if !in.OptionBool("all") && !in.OptionBool("available") {
+		hint += ", try using --available (-a) to show all available packages"
+	}
+	return hint
 }
 
 // showVersion is one entry of the versions getPackage finds: the pretty and the normalized version.
@@ -273,7 +388,7 @@ func (s *show) findPackage(name string, constraint version.Constraint, versionGi
 	name = strings.ToLower(name)
 	set := resolve.NewRepositorySet("dev", nil, nil, nil, nil, nil)
 	set.AllowInstalledRepositories()
-	if err := set.AddRepository(s.repo); err != nil {
+	if err := set.AddRepository(s.repos); err != nil {
 		return nil, nil, err
 	}
 	var pool *resolve.Pool
@@ -349,11 +464,11 @@ func realpath(path string) (string, error) {
 }
 
 // terminalWidth is BaseCommand::getTerminalWidth: one column less on Windows, at least 80 elsewhere.
-func (s *show) terminalWidth() int {
+func terminalWidth(c *Context) int {
 	if runtime.GOOS == "windows" {
-		return s.c.App.width - 1
+		return c.App.width - 1
 	}
-	return max(80, s.c.App.width)
+	return max(80, c.App.width)
 }
 
 // strtok is strtok(s, "\r\n") for one call: the first line that is not empty, or "".

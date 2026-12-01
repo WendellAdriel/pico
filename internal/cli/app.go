@@ -94,6 +94,8 @@ type App struct {
 	// preloaded holds the project loaded for plugin commands, which the command that runs takes over.
 	preloaded *Context
 	NoScripts bool
+	// reportName is the command a report's header names when another command runs it, as outdated runs show.
+	reportName string
 }
 
 // ExitError ends a command with a specific exit code after its output is written.
@@ -152,7 +154,20 @@ func New(version, date string) *App {
 	app.registry.byName["reinstall"].Run = drawn("reinstall", runReinstall)
 	app.registry.byName["validate"].Run = runValidate
 	app.registry.byName["check-platform-reqs"].Run = runCheckPlatformReqs
+	app.registry.byName["about"].Run = runAbout
+	app.registry.byName["diagnose"].Run = runDiagnose
+	app.registry.byName["completion"].Run = runCompletion
+	app.registry.byName["_complete"].Run = runComplete
 	app.registry.byName["show"].Run = runShow
+	app.registry.byName["status"].Run = runStatus
+	app.registry.byName["browse"].Run = runBrowse
+	app.registry.byName["search"].Run = runSearch
+	app.registry.byName["suggests"].Run = runSuggests
+	app.registry.byName["fund"].Run = runFund
+	app.registry.byName["licenses"].Run = runLicenses
+	app.registry.byName["depends"].Run = runDepends
+	app.registry.byName["prohibits"].Run = runProhibits
+	app.registry.byName["outdated"].Run = runOutdated
 	app.registry.byName["run-script"].Run = runRunScript
 	app.registry.byName["audit"].Run = runAudit
 	app.registry.byName["policy"].Run = initialized(runPolicy)

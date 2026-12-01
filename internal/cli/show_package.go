@@ -7,8 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/charmbracelet/x/ansi"
-
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/ui"
@@ -60,8 +58,9 @@ type infoSection struct {
 	lines []string
 }
 
-// writePackageInfo is ShowCommand::printPackageInfo without the latest version.
-func (s *show) writePackageInfo(pkg packages.Interface, versions []showVersion) error {
+// writePackageInfo is ShowCommand::printPackageInfo, with the latest version and the release the cooldown
+// withholds when show looked them up.
+func (s *show) writePackageInfo(pkg packages.Interface, versions []showVersion, latest packages.Interface, held *withheldRelease) error {
 	io, data := s.c.IO, pkg.Data()
 	installed, err := s.isInstalledPackage(pkg)
 	if err != nil {
@@ -79,6 +78,26 @@ func (s *show) writePackageInfo(pkg packages.Interface, versions []showVersion) 
 	}
 	if installed && data.ReleaseDate != nil {
 		fields = append(fields, infoField{"released", data.ReleaseDate.Format("2006-01-02") + ", " + relativeTime(*data.ReleaseDate, time.Now()), false})
+	}
+	installable := latest != nil && fullPrettyVersion(latest) != fullPrettyVersion(pkg)
+	switch {
+	case held != nil && !installable:
+		fields = append(fields, infoField{"latest", ui.Escape(held.pkg.PrettyVersion()) + " (still in the cooldown period, " + held.availableIn + " left)", false})
+		if latest == nil {
+			latest = pkg
+		}
+	case latest != nil:
+		style := statusStyle(updateStatus(latest, pkg))
+		released := ""
+		if date := latest.Data().ReleaseDate; date != nil {
+			released = " released " + date.Format("2006-01-02") + ", " + relativeTime(*date, time.Now())
+		}
+		fields = append(fields, infoField{"latest", "<" + style + ">" + latest.PrettyVersion() + "</" + style + ">" + released, false})
+		if held != nil {
+			fields = append(fields, infoField{"cooldown", ui.Escape(held.pkg.PrettyVersion()) + " (still in the cooldown period, " + held.availableIn + " left)", false})
+		}
+	default:
+		latest = pkg
 	}
 	fields = append(fields, infoField{"type", ui.Escape(data.PackageType()), false})
 	for _, license := range phpStrings(data.License) {
@@ -125,9 +144,9 @@ func (s *show) writePackageInfo(pkg packages.Interface, versions []showVersion) 
 	}
 
 	var abandoned *ui.Notice
-	if data.IsAbandoned() {
+	if latest.Data().IsAbandoned() {
 		suggestion := ""
-		replacement, replaced := data.ReplacementPackage()
+		replacement, replaced := latest.Data().ReplacementPackage()
 		if replaced {
 			suggestion = " The author suggests using the " + ui.Escape(replacement) + " package instead."
 		}
@@ -138,7 +157,7 @@ func (s *show) writePackageInfo(pkg packages.Interface, versions []showVersion) 
 		}
 		abandoned = &notice
 	}
-	if drawsReports(io) {
+	if s.view != nil {
 		s.drawPackageInfo(pkg.PrettyName(), fields[1:], sections, abandoned)
 		return nil
 	}
@@ -160,13 +179,12 @@ func (s *show) writePackageInfo(pkg packages.Interface, versions []showVersion) 
 	return nil
 }
 
-// drawPackageInfo shows a package's details in Pico's design: a panel of fields, then the sections.
+// drawPackageInfo shows a package's details in Pico's design: a panel of fields, a panel per section and
+// the abandoned card.
 func (s *show) drawPackageInfo(name string, fields []infoField, sections []infoSection, abandoned *ui.Notice) {
-	io := s.c.IO
-	width := min(s.terminalWidth(), 100)
+	v := s.view
 	labels := map[string]string{"descrip.": "description"}
-	const labelWidth = 12
-	var lines []string
+	var rows []reportRow
 	for _, field := range fields {
 		if field.blank {
 			continue
@@ -179,41 +197,30 @@ func (s *show) drawPackageInfo(name string, fields []infoField, sections []infoS
 		if label == "path" {
 			value = ui.Escape(displayPath(s.c, value))
 		}
-		label = strings.ToUpper(label[:1]) + label[1:]
-		value = ansi.Wrap(ui.Format(value, true), max(width-labelWidth-6, 20), "")
-		for i, part := range strings.Split(value, "\n") {
-			prefix := strings.Repeat(" ", labelWidth)
-			if i == 0 {
-				prefix = ui.Format("<pico-muted>"+label+"</pico-muted>", true) + strings.Repeat(" ", labelWidth-len(label))
-			}
-			lines = append(lines, prefix+part)
-		}
+		rows = append(rows, reportRow{cells: []string{"<pico-muted>" + strings.ToUpper(label[:1]) + label[1:] + "</pico-muted>", value}, wrap: true})
 	}
-	panelWidth := 0
-	for _, line := range lines {
-		panelWidth = max(panelWidth, ansi.StringWidth(line)+4)
-	}
-	io.WriteRaw("\n" + ui.Panel(name, lines, max(panelWidth, ansi.StringWidth(name)+8), io.ASCII, true) + "\n")
-	if abandoned != nil {
-		io.Notify(ui.Normal, *abandoned)
-	}
+	v.section(name, rows)
 	for _, section := range sections {
 		if len(section.lines) == 0 {
 			continue
 		}
-		io.Write("")
-		io.Write(" <pico-heading>" + strings.ToUpper(section.title[:1]) + section.title[1:] + "</pico-heading>")
-		indent := "   "
+		var lines []string
+		indent := ""
 		for _, line := range section.lines {
 			// Autoload kinds head the rules under them.
 			if strings.HasPrefix(line, "<comment>") && strings.HasSuffix(line, "</comment>") {
-				io.Write("   " + line)
-				indent = "     "
+				lines = append(lines, "<pico-accent>"+strings.TrimSuffix(strings.TrimPrefix(line, "<comment>"), "</comment>")+"</pico-accent>")
+				indent = "  "
 				continue
 			}
-			io.Write(indent + line)
+			lines = append(lines, indent+line)
 		}
+		v.textSection(strings.ToUpper(section.title[:1])+section.title[1:], lines)
 	}
+	if abandoned != nil {
+		v.card(abandoned.Card)
+	}
+	v.flush()
 }
 
 // versionList is printVersions: every version found, newest first, with the installed ones starred.
@@ -293,8 +300,9 @@ func linkSection(pkg packages.Interface, linkType, title string) infoSection {
 	return section
 }
 
-// writePackageJSON is ShowCommand::printPackageInfoAsJson without the latest version.
-func (s *show) writePackageJSON(pkg packages.Interface, versions []showVersion) error {
+// writePackageJSON is ShowCommand::printPackageInfoAsJson, with the latest version and the release the
+// cooldown withholds when show looked them up.
+func (s *show) writePackageJSON(pkg packages.Interface, versions []showVersion, latest packages.Interface, held *withheldRelease) error {
 	data := pkg.Data()
 	out := phpjson.NewArray()
 	out.SetString("name", pkg.PrettyName())
@@ -338,6 +346,22 @@ func (s *show) writePackageJSON(pkg packages.Interface, versions []showVersion) 
 		}
 		out.SetString("licenses", list)
 	}
+	installable := latest != nil && fullPrettyVersion(latest) != fullPrettyVersion(pkg)
+	switch {
+	case held != nil && !installable:
+		out.SetString("latest", held.pkg.PrettyVersion())
+		out.SetString("latest-status", inCooldown)
+		out.SetString("cooldown-available-in", held.availableIn)
+	case latest != nil:
+		out.SetString("latest", latest.PrettyVersion())
+		if held != nil {
+			out.SetString("cooldown-latest", held.pkg.PrettyVersion())
+			out.SetString("cooldown-available-in", held.availableIn)
+		}
+	}
+	if latest == nil {
+		latest = pkg
+	}
 	for _, ref := range []struct {
 		key             string
 		kind, url, hash *string
@@ -369,9 +393,9 @@ func (s *show) writePackageJSON(pkg packages.Interface, versions []showVersion) 
 			out.SetString("released", data.ReleaseDate.Format(atomLayout))
 		}
 	}
-	if data.IsAbandoned() {
+	if latest.Data().IsAbandoned() {
 		var replacement any
-		if name, ok := data.ReplacementPackage(); ok {
+		if name, ok := latest.Data().ReplacementPackage(); ok {
 			replacement = name
 		}
 		out.SetString("replacement", replacement)

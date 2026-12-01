@@ -33,3 +33,32 @@ func noProgress(c *Context) bool {
 func drawsReports(io *ui.IO) bool {
 	return io.DrawsReports()
 }
+
+// checkMark is the success mark, "ok" on a terminal that only shows ASCII.
+func checkMark(io *ui.IO) string {
+	if io.ASCII {
+		return "ok"
+	}
+	return "✓"
+}
+
+// failMark is the failure mark, "x" on a terminal that only shows ASCII.
+func failMark(io *ui.IO) string {
+	if io.ASCII {
+		return "x"
+	}
+	return "✗"
+}
+
+// composerTagged is text in one of Composer's styles.
+func composerTagged(style, text string) string {
+	return "<" + style + ">" + text + "</" + style + ">"
+}
+
+// arrow points from one version to the next, "->" on a terminal that only shows ASCII.
+func arrow(io *ui.IO) string {
+	if io.ASCII {
+		return "->"
+	}
+	return "→"
+}

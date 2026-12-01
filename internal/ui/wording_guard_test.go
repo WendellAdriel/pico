@@ -89,7 +89,8 @@ func insideField(stack []ast.Node, names ...string) bool {
 }
 
 // insideNoticeCall reports a literal given to ui.Warning, ui.Failure or ui.Note, to a helper whose name
-// ends in Notice, assigned to a Composer, Text or Lead field, or kept in a variable or constant named composer….
+// ends in Notice or starts with composer, assigned to a Composer, Text or Lead field, or kept in a
+// variable or constant named composer….
 func insideNoticeCall(stack []ast.Node) bool {
 	for i := len(stack) - 1; i >= 0; i-- {
 		switch node := stack[i].(type) {
@@ -109,7 +110,7 @@ func insideNoticeCall(stack []ast.Node) bool {
 		case *ast.CallExpr:
 			switch fun := node.Fun.(type) {
 			case *ast.Ident:
-				if strings.HasSuffix(fun.Name, "Notice") {
+				if strings.HasSuffix(fun.Name, "Notice") || strings.HasPrefix(fun.Name, "composer") {
 					return true
 				}
 			case *ast.SelectorExpr:

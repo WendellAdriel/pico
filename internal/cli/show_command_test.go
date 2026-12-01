@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -9,26 +10,6 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 )
-
-// show stops with a clear error for the modes that need remote metadata, which Pico cannot read yet.
-func TestShowRejectsRemoteModes(t *testing.T) {
-	dir := installProject(t, nil, "library")
-	for _, c := range []struct {
-		args []string
-		want string
-	}{
-		{[]string{"show", "--latest"}, "Pico cannot look up the latest versions yet"},
-		{[]string{"show", "--outdated"}, "Pico cannot look up the latest versions yet"},
-		{[]string{"outdated"}, `The "outdated" command is not implemented`},
-		{[]string{"show", "--all"}, "Pico cannot list the available packages yet"},
-		{[]string{"show", "--available"}, "Pico cannot list the available packages yet"},
-	} {
-		r := runApp(t, c.args, inDir(dir))
-		if r.code != 1 || !strings.Contains(strings.Join(strings.Fields(r.stderr), " "), c.want) {
-			t.Errorf("%v: code %d\n%s", c.args, r.code, r.stderr)
-		}
-	}
-}
 
 // Without composer.lock, show --locked lists the packages pico.lock holds.
 func TestShowLockedReadsPicoLock(t *testing.T) {
@@ -99,9 +80,9 @@ func TestShowDrawsPicosLayoutOnAColorTerminal(t *testing.T) {
 		return ansi.Strip(r.stdout)
 	}
 	for args, want := range map[string][]string{
-		"":         {"Installed packages", "  acme/lib"},
-		"acme/lib": {"╭─ acme/lib", "Versions    * 1.0.0", "Type        library"},
-		"--tree":   {"\n acme/lib 1.0.0"},
+		"":         {"pico  show", "╭─ Installed packages (1)", "│ acme/lib  1.0.0"},
+		"acme/lib": {"pico  show  acme/lib", "╭─ acme/lib", "│ Versions  * 1.0.0", "│ Type      library", "╭─ Autoload"},
+		"--tree":   {"╭─ acme/lib 1.0.0"},
 	} {
 		got := show(strings.Fields(args)...)
 		for _, line := range want {
@@ -112,5 +93,39 @@ func TestShowDrawsPicosLayoutOnAColorTerminal(t *testing.T) {
 	}
 	if r := runApp(t, []string{"show", "acme/lib"}, inDir(dir)); !strings.Contains(r.stdout, "name     : acme/lib") {
 		t.Errorf("piped show must print Composer's lines:\n%s", r.stdout)
+	}
+}
+
+// On a color terminal, --latest groups the packages by who requires them and colors each latest version
+// by its update status. Piped, it prints Composer's marks.
+func TestShowLatestDrawsUpdatesOnAColorTerminal(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	meta := func(name, v string) map[string]any {
+		return map[string]any{"name": name, "version": v, "type": "metapackage", "description": "About " + name}
+	}
+	manifest, err := json.Marshal(map[string]any{
+		"name": "acme/app", "version": "1.0.0",
+		"repositories": []any{map[string]any{"packagist.org": false}, map[string]any{"type": "package", "package": []any{
+			meta("acme/lib", "1.0.0"), meta("acme/lib", "1.1.0"), meta("acme/big", "1.0.0"), meta("acme/big", "2.0.0"),
+		}}},
+		"require": map[string]any{"acme/lib": "1.0.0", "acme/big": "1.0.0"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(dir, "composer.json"), manifest)
+	if r := runApp(t, []string{"update"}, inDir(dir)); r.code != 0 {
+		t.Fatalf("update: code %d\n%s", r.code, r.stderr)
+	}
+	r := runApp(t, []string{"show", "--latest"}, inDir(dir), withTerminals(), withEnv("TERM", "xterm-256color"))
+	got := ansi.Strip(r.stdout)
+	for _, want := range []string{"pico  show", "╭─ Required by composer.json", "acme/big  1.0.0  → 2.0.0  major", "acme/lib  1.0.0  → 1.1.0  minor", "1 safe update  ·  1 major update", "pico update", "pico why-not acme/big 2.0.0"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("show --latest lacks %q:\n%s", want, got)
+		}
+	}
+	if piped := runApp(t, []string{"show", "--latest"}, inDir(dir)); !strings.Contains(piped.stdout, "acme/lib 1.0.0 ! 1.1.0") {
+		t.Errorf("piped show --latest must print Composer's marks:\n%s", piped.stdout)
 	}
 }

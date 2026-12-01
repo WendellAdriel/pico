@@ -59,7 +59,7 @@ func (s *show) writeTrees(trees []*phpjson.Array) error {
 		view.SetString("installed", list)
 		return s.writeJSON(view)
 	}
-	if drawsReports(s.c.IO) {
+	if s.view != nil {
 		s.drawTrees(trees)
 		return nil
 	}
@@ -69,44 +69,47 @@ func (s *show) writeTrees(trees []*phpjson.Array) error {
 	return nil
 }
 
-// drawTrees shows the dependency trees in Pico's design: each root package with its description, then
-// its requirements on rounded branches with the constraint and the installed version.
+// drawTrees shows each dependency tree in a panel titled with the root package: its description, then its
+// requirements on rounded branches with the constraint and the installed version.
 func (s *show) drawTrees(trees []*phpjson.Array) {
 	io := s.c.IO
 	branch, last, pipe := "├─ ", "╰─ ", "│  "
 	if io.ASCII {
 		branch, last, pipe = "|- ", "`- ", "|  "
 	}
-	var draw func(node *phpjson.Array, prefix string, inTree []string)
-	draw = func(node *phpjson.Array, prefix string, inTree []string) {
-		requires := treeRequires(node)
-		for i, require := range requires {
-			connector, next := branch, pipe
-			if i == len(requires)-1 {
-				connector, next = last, "   "
-			}
-			name := phpjson.ToString(get(require, "name"))
-			line := " " + prefix + "<pico-muted>" + connector + "</pico-muted><pico-name>" + ui.Escape(name) + "</pico-name> <pico-muted>" + ui.Escape(phpjson.ToString(get(require, "version"))) + "</pico-muted>"
-			if installed := get(require, "installed"); installed != nil {
-				line += " " + ui.Escape(phpjson.ToString(installed))
-			}
-			if slices.Contains(inTree, name) {
-				line += " <pico-warning>circular</pico-warning>"
-			}
-			io.Write(line)
-			draw(require, prefix+"<pico-muted>"+next+"</pico-muted>", append(slices.Clone(inTree), name))
-		}
-	}
 	for _, tree := range trees {
-		name := phpjson.ToString(get(tree, "name"))
-		line := " <pico-heading>" + ui.Escape(name) + "</pico-heading> " + ui.Escape(phpjson.ToString(get(tree, "version")))
-		if description := get(tree, "description"); description != nil && phpjson.ToString(description) != "" {
-			line += "  <pico-muted>" + ui.Escape(strtok(phpjson.ToString(description))) + "</pico-muted>"
+		var lines []string
+		var draw func(node *phpjson.Array, prefix string, inTree []string)
+		draw = func(node *phpjson.Array, prefix string, inTree []string) {
+			requires := treeRequires(node)
+			for i, require := range requires {
+				connector, next := branch, pipe
+				if i == len(requires)-1 {
+					connector, next = last, "   "
+				}
+				name := phpjson.ToString(get(require, "name"))
+				line := prefix + "<pico-muted>" + connector + "</pico-muted><pico-name>" + ui.Escape(name) + "</pico-name> <pico-muted>" + ui.Escape(phpjson.ToString(get(require, "version"))) + "</pico-muted>"
+				if installed := get(require, "installed"); installed != nil {
+					line += " " + ui.Escape(phpjson.ToString(installed))
+				}
+				if slices.Contains(inTree, name) {
+					line += " <pico-warning>circular</pico-warning>"
+				}
+				lines = append(lines, line)
+				draw(require, prefix+"<pico-muted>"+next+"</pico-muted>", append(slices.Clone(inTree), name))
+			}
 		}
-		io.Write("")
-		io.Write(line)
+		name := phpjson.ToString(get(tree, "name"))
+		if description := get(tree, "description"); description != nil && phpjson.ToString(description) != "" {
+			lines = append(lines, "<pico-muted>"+ui.Escape(strtok(phpjson.ToString(description)))+"</pico-muted>")
+		}
 		draw(tree, "", []string{name})
+		if len(lines) == 0 {
+			lines = append(lines, "<pico-muted>No requirements</pico-muted>")
+		}
+		s.view.textSection(name+" "+phpjson.ToString(get(tree, "version")), lines)
 	}
+	s.view.flush()
 }
 
 // packageTree is generatePackageTree: the package with each requirement and what that requires in turn.

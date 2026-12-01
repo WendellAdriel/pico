@@ -152,14 +152,14 @@ func TestErrorBoxesWrapTheRewordedText(t *testing.T) {
 }
 
 func TestUnbuiltCommandsRefuseToRun(t *testing.T) {
-	r := runApp(t, []string{"about"})
-	if r.code != 1 || !strings.Contains(r.stderr, `The "about" command is not implemented in Pico yet.`) {
+	r := runApp(t, []string{"archive"})
+	if r.code != 1 || !strings.Contains(r.stderr, `The "archive" command is not implemented in Pico yet.`) {
 		t.Fatalf("code %d, stderr %q", r.code, r.stderr)
 	}
-	if !strings.Contains(r.stderr, "\n Usage: pico about\n") {
-		t.Errorf("missing the about synopsis: %q", r.stderr)
+	if !strings.Contains(r.stderr, "\n Usage: pico archive ") {
+		t.Errorf("missing the archive synopsis: %q", r.stderr)
 	}
-	if r := runApp(t, []string{"depends"}); !strings.Contains(r.stderr, `Not enough arguments (missing: "package").`) {
+	if r := runApp(t, []string{"global"}); !strings.Contains(r.stderr, `Not enough arguments (missing: "command-name").`) {
 		t.Errorf("arguments are not validated before the not-implemented error: %q", r.stderr)
 	}
 }
@@ -263,11 +263,11 @@ func TestColorsFollowTheTerminalAndSwitches(t *testing.T) {
 }
 
 func TestGitHubActionsGetAnErrorAnnotation(t *testing.T) {
-	r := runApp(t, []string{"about"}, withEnv("GITHUB_ACTIONS", "true"))
-	if !strings.HasPrefix(r.stdout, `::error ::The "about" command is not implemented in Pico yet.`) {
+	r := runApp(t, []string{"archive"}, withEnv("GITHUB_ACTIONS", "true"))
+	if !strings.HasPrefix(r.stdout, `::error ::The "archive" command is not implemented in Pico yet.`) {
 		t.Errorf("stdout %q", r.stdout)
 	}
-	if r := runApp(t, []string{"about"}, withEnv("GITHUB_ACTIONS", "true"), withEnv("COMPOSER_TESTS_ARE_RUNNING", "1")); r.stdout != "" {
+	if r := runApp(t, []string{"archive"}, withEnv("GITHUB_ACTIONS", "true"), withEnv("COMPOSER_TESTS_ARE_RUNNING", "1")); r.stdout != "" {
 		t.Errorf("annotation written during tests: %q", r.stdout)
 	}
 }
@@ -404,7 +404,7 @@ func TestCommonErrorsInPicoWords(t *testing.T) {
 		title, composer string
 	}{
 		{[]string{"install", "--bogus"}, "There's no --bogus option", `The "--bogus" option does not exist.`},
-		{[]string{"depends", "foo"}, "Pico can't run depends yet", `The "depends" command is not implemented in Pico yet.`},
+		{[]string{"archive", "foo"}, "Pico can't run archive yet", `The "archive" command is not implemented in Pico yet.`},
 		{[]string{"frobnicate"}, "Pico has no frobnicate command", `Command "frobnicate" is not defined.`},
 		{[]string{"install", "--frozen"}, "The lock files are out of date", "cannot be used for a frozen install"},
 		{[]string{"install"}, "composer.json isn't valid JSON", "does not contain valid JSON"},
