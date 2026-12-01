@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"runtime"
 	"slices"
 
@@ -113,7 +114,7 @@ func initialized(run func(*Context) error) func(*Context) error {
 }
 
 // symfonyCommands are the commands that are not Composer's BaseCommand, so they initialize nothing.
-var symfonyCommands = []string{"list", "help", "_complete"}
+var symfonyCommands = []string{"list", "help", "_complete", "completion"}
 
 // initializeOutsideProject runs BaseCommand::initialize for a built-in command outside a project: the
 // global Composer loads its plugins, which hear pre-command-run. self-update loads none.
@@ -148,17 +149,22 @@ func (a *App) addPluginCommands(ctx context.Context, input *Input, out *ui.IO, e
 	if err != nil {
 		return nil //nolint:nilerr // The command that runs reports the error.
 	}
+	// Shell completion loads the project with a NullIO.
+	projectIO := out
+	if command == "_complete" {
+		projectIO = &ui.IO{Out: io.Discard, Err: io.Discard, Verbosity: ui.Quiet}
+	}
 	// pre-command-run waits for the command that runs.
-	c := &Context{Ctx: ctx, IO: out, Input: input, App: a, Env: env, Command: &Command{Name: command}, initialized: true}
-	wording := out.Wording
-	out.Wording = PicoWording
+	c := &Context{Ctx: ctx, IO: projectIO, Input: input, App: a, Env: env, Command: &Command{Name: command}, initialized: true}
+	wording := projectIO.Wording
+	projectIO.Wording = PicoWording
 	var p *project.Project
 	if fsutil.Exists(file) {
 		p, err = c.loadProjectFile(command, file, false, nil)
 	} else {
 		p = c.globalPluginProject(command)
 	}
-	out.Wording = wording
+	projectIO.Wording = wording
 	if err != nil || p == nil {
 		for _, loaded := range c.loaded {
 			_ = loaded.Close()

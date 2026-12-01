@@ -17,6 +17,8 @@ type Input struct {
 	arguments  map[string]any
 	options    map[string]any
 	parsed     []string
+	// lenient skips tokens that fail to parse, as CompletionInput::parseToken does.
+	lenient bool
 }
 
 // parseInput binds tokens to a definition. On an error, the values parsed before it stay set, as in Symfony.
@@ -46,7 +48,7 @@ func (in *Input) bind(definition Definition) error {
 		default:
 			err = in.parseArgument(token)
 		}
-		if err != nil {
+		if err != nil && !in.lenient {
 			return err
 		}
 	}
