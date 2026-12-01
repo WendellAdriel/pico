@@ -140,6 +140,14 @@ func (p *Project) RunPluginCommand(name string, argv []string, inProject bool) (
 	return p.scriptHost.RunCommand(p.scripts, name, argv, inProject)
 }
 
+// RegisteredPlugins are the plugin packages active for this command, none when no plugins loaded.
+func (p *Project) RegisteredPlugins() ([]string, error) {
+	if !p.PluginsLoaded() {
+		return nil, nil
+	}
+	return p.scriptHost.RegisteredPlugins(p.scripts)
+}
+
 // PluginsLoaded reports whether the host runs plugins for this command.
 func (p *Project) PluginsLoaded() bool {
 	return p.scriptHost != nil && p.scripts != nil && p.scriptHost.Loaded(p.scripts)

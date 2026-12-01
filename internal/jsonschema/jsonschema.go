@@ -24,18 +24,28 @@ const (
 	Strict
 	// Auth validates against the schema of the config section.
 	Auth
+	// Lock validates a lock file against composer-lock-schema.json.
+	Lock
 )
 
 //go:embed composer-schema.json
 var composerSchema []byte
 
-var loadSchema = sync.OnceValue(func() *phpjson.Array {
-	schema, err := phpjson.Decode(composerSchema, false)
+//go:embed composer-lock-schema.json
+var lockSchema []byte
+
+var (
+	loadSchema     = sync.OnceValue(func() *phpjson.Array { return decodeSchema(composerSchema, "composer-schema.json") })
+	loadLockSchema = sync.OnceValue(func() *phpjson.Array { return decodeSchema(lockSchema, "composer-lock-schema.json") })
+)
+
+func decodeSchema(data []byte, name string) *phpjson.Array {
+	schema, err := phpjson.Decode(data, false)
 	if err != nil {
-		panic("jsonschema: embedded composer-schema.json: " + err.Error())
+		panic("jsonschema: embedded " + name + ": " + err.Error())
 	}
 	return schema.(*phpjson.Array)
-})
+}
 
 // Validate checks data, decoded by phpjson without assoc, and returns the lines Composer lists under
 // "does not match the expected JSON schema", or nil when data is valid.
@@ -52,6 +62,9 @@ func Validate(data any, mode Mode) []string {
 		schema = strict
 	case Auth:
 		schema = v.resolvePointer("#/properties/config")
+	case Lock:
+		// Its "./composer-schema.json" references resolve to the root, the composer schema.
+		schema = loadLockSchema()
 	}
 	var lines []string
 	for _, e := range unique(v.check(data, schema, nil)) {

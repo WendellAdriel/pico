@@ -2,6 +2,7 @@ package resolve
 
 import (
 	"errors"
+	"slices"
 
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
@@ -147,6 +148,26 @@ func (s *RepositorySet) FindPackages(name string, constraint version.Constraint,
 		}
 	}
 	return candidates, nil
+}
+
+// PreloadPackages is preloadPackages: one request per repository fills the cache for later FindPackages
+// calls, and a repository is not asked for names an earlier one found.
+func (s *RepositorySet) PreloadPackages(names []string) error {
+	wanted := make([]repository.Wanted, len(names))
+	for i, name := range names {
+		wanted[i] = repository.Wanted{Name: name}
+	}
+	for _, repo := range s.repositories {
+		if len(wanted) == 0 {
+			return nil
+		}
+		result, err := repo.LoadPackages(repository.LoadRequest{Names: wanted, Acceptable: s.acceptable, Flags: s.stabilityFlags})
+		if err != nil {
+			return err
+		}
+		wanted = slices.DeleteFunc(wanted, func(w repository.Wanted) bool { return slices.Contains(result.NamesFound, w.Name) })
+	}
+	return nil
 }
 
 func allStabilities() map[string]bool {

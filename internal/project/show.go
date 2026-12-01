@@ -3,7 +3,9 @@ package project
 import (
 	"errors"
 
+	"github.com/WendellAdriel/pico/internal/cache"
 	"github.com/WendellAdriel/pico/internal/packages"
+	"github.com/WendellAdriel/pico/internal/platform"
 	"github.com/WendellAdriel/pico/internal/repository"
 )
 
@@ -42,11 +44,7 @@ func (p *Project) ShowLocked(self, noDev bool) (*repository.Installed, error) {
 	if !p.IsLocked() {
 		return nil, ErrShowNeedsLock
 	}
-	locker, err := p.readLocker()
-	if err != nil {
-		return nil, err
-	}
-	locked, err := locker.LockedRepository(!noDev)
+	locked, err := p.LockedRepository(!noDev)
 	if err != nil {
 		return nil, err
 	}
@@ -56,6 +54,15 @@ func (p *Project) ShowLocked(self, noDev bool) (*repository.Installed, error) {
 		}
 	}
 	return repository.NewInstalled(locked)
+}
+
+// LockedRepository is Locker::getLockedRepository: the locked packages, the dev ones with withDev.
+func (p *Project) LockedRepository(withDev bool) (*repository.Lock, error) {
+	locker, err := p.readLocker()
+	if err != nil {
+		return nil, err
+	}
+	return locker.LockedRepository(withDev)
 }
 
 // RootRequires is ShowCommand::getRootRequires: the names the root package requires, dev ones included.
@@ -73,4 +80,32 @@ func (p *Project) RootRequires() []string {
 func (p *Project) InstallPath(pkg packages.Interface) (string, bool) {
 	path, _ := p.installPaths().InstallPath(pkg)
 	return path, path != ""
+}
+
+// RepoCacheUsable is Cache::isUsable for cache-repo-dir: whether repository metadata can be cached.
+func (p *Project) RepoCacheUsable() bool {
+	dir, err := p.setting("cache-repo-dir")
+	return err == nil && cache.IsUsable(dir)
+}
+
+// LockedPlatformRepository is the platform with the lock's platform-overrides, which commands reading the
+// lock instead of vendor/ check against.
+func (p *Project) LockedPlatformRepository() (*repository.Platform, error) {
+	locker, err := p.readLocker()
+	if err != nil {
+		return nil, err
+	}
+	overrides, err := locker.PlatformOverrides()
+	if err != nil {
+		return nil, err
+	}
+	facts, err := p.platformFacts()
+	if err != nil {
+		return nil, err
+	}
+	real, err := platform.New(facts, overrides)
+	if err != nil {
+		return nil, err
+	}
+	return repository.NewPlatform(real)
 }

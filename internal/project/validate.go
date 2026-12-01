@@ -31,8 +31,8 @@ func (p *Project) LockErrors() ([]string, error) {
 	return append(errs, missing...), nil
 }
 
-// readLocker is a locker over composer.lock, or over the lock data rebuilt from pico.lock without the
-// packages' own composer.json. Without a lock, reading it fails as Composer's does.
+// readLocker is a locker over composer.lock, or over the lock data rebuilt from pico.lock and the installed
+// data of the same releases. Without a lock, reading it fails as Composer's does.
 func (p *Project) readLocker() (*lock.Locker, error) {
 	composerJSON, err := os.ReadFile(p.Paths.Composer)
 	if err != nil {

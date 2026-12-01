@@ -26,8 +26,13 @@ type VersionSelector struct {
 	// back from; zero means the current time.
 	Cooldown *policy.List
 	Now      time.Time
-	// withheld are the candidates the last FindBestCandidate call withheld for the cooldown.
-	withheld []Withheld
+	// ShowWarnings, when set, decides which skipped candidates FindBestCandidate warns about. Nil warns
+	// about all of them.
+	ShowWarnings func(packages.Interface) bool
+	// withheld are the candidates the last FindBestCandidate call withheld for the cooldown, and
+	// platformRejected those it skipped for their platform requirements.
+	withheld         []Withheld
+	platformRejected []packages.Interface
 }
 
 // Withheld is a candidate the cooldown withheld, with the date it was released.
@@ -41,6 +46,17 @@ func (s *VersionSelector) WithoutCooldown() *VersionSelector {
 	copied := *s
 	copied.Cooldown, copied.withheld = nil, nil
 	return &copied
+}
+
+// Withheld is getWithheldCandidates: every candidate the last FindBestCandidate call withheld.
+func (s *VersionSelector) Withheld() []Withheld { return s.withheld }
+
+// PlatformRejected is getPlatformRejectedCandidates: the candidates the last FindBestCandidate call
+// skipped for their platform requirements.
+func (s *VersionSelector) PlatformRejected() []packages.Interface { return s.platformRejected }
+
+func (s *VersionSelector) warns(pkg packages.Interface) bool {
+	return s.ShowWarnings == nil || s.ShowWarnings(pkg)
 }
 
 // FirstClearingWithheld is getFirstClearingWithheldCandidate: the withheld candidate that becomes
@@ -104,7 +120,7 @@ func (s *VersionSelector) FindBestCandidate(name, targetVersion, preferredStabil
 		return version.CompareVersions(b.Version(), a.Version())
 	})
 
-	s.withheld = nil
+	s.withheld, s.platformRejected = nil, nil
 	if s.Cooldown != nil && s.Cooldown.HasCooldown() && s.Cooldown.Block {
 		if candidates, err = s.filterCooldown(candidates, io); err != nil {
 			return nil, err
@@ -119,6 +135,7 @@ func (s *VersionSelector) FindBestCandidate(name, targetVersion, preferredStabil
 				selected = pkg
 				break
 			}
+			s.platformRejected = append(s.platformRejected, pkg)
 		}
 	} else if len(candidates) > 0 {
 		selected = candidates[0]
@@ -150,7 +167,7 @@ func (s *VersionSelector) satisfiesPlatform(pkg packages.Interface, filter platf
 		}
 		isLatest := !seen[pkg.Name()]
 		seen[pkg.Name()] = true
-		if io != nil {
+		if io != nil && s.warns(pkg) {
 			key := pkg.Name() + "/" + name
 			verbosity := ui.Verbose
 			if !warned[key] {
@@ -275,7 +292,7 @@ func (s *VersionSelector) filterCooldown(candidates []packages.Interface, io *ui
 		}
 		latest := !seen[pkg.Name()]
 		seen[pkg.Name()] = true
-		if io == nil {
+		if io == nil || !s.warns(pkg) {
 			continue
 		}
 		reason := &PolicyRemovalReason{Type: RemovedCooldown, PackageName: pkg.Name(), PrettyVersion: pkg.PrettyVersion(),

@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"unicode/utf8"
 )
 
 // Regexp is a regexp.Regexp compiled on first use.
@@ -98,3 +99,30 @@ func (r *Regexp) NumSubexp() int { return r.re().NumSubexp() }
 
 // Regexp returns the compiled expression, for APIs that take a *regexp.Regexp.
 func (r *Regexp) Regexp() *regexp.Regexp { return r.re() }
+
+// PregQuote is PHP's preg_quote without a delimiter. A byte that is not valid UTF-8 becomes U+FFFD,
+// which is how Go's regexp reads that byte in the subject, so the pattern compiles.
+func PregQuote(s string) string {
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		switch {
+		case c == 0:
+			b.WriteString(`\000`)
+		case strings.IndexByte(`.\+*?[^]$(){}=!<>|:-#`, c) >= 0:
+			b.WriteByte('\\')
+			b.WriteByte(c)
+		case c >= utf8.RuneSelf:
+			r, size := utf8.DecodeRuneInString(s[i:])
+			if r == utf8.RuneError && size == 1 {
+				b.WriteString(`\x{FFFD}`)
+				continue
+			}
+			b.WriteString(s[i : i+size])
+			i += size - 1
+		default:
+			b.WriteByte(c)
+		}
+	}
+	return b.String()
+}

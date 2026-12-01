@@ -184,6 +184,14 @@ func (h *Host) Uninstall(d *Dispatcher, pkg json.RawMessage) error {
 	return h.pluginCall(d, "plugins.uninstall", map[string]any{"package": pkg})
 }
 
+// RegisteredPlugins are the names of the plugin packages the host activated, as getRegisteredPlugins
+// gives them.
+func (h *Host) RegisteredPlugins(d *Dispatcher) ([]string, error) {
+	var names []string
+	err := h.call(d.context(), "plugins.registered", map[string]any{}, &names)
+	return names, err
+}
+
 // Loaded reports whether the plugins are loaded for the dispatcher's project.
 func (h *Host) Loaded(d *Dispatcher) bool {
 	return h.pluginOptions != nil && h.bridge != nil && h.booted == d

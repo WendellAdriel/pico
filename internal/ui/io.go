@@ -105,6 +105,20 @@ func (o *IO) WriteErrorAt(v Verbosity, message string) {
 	write(o.Err, Format(message, o.ErrDecorated)+"\n")
 }
 
+// WriteBlock prints rendered lines to stdout with a blank line before and after them, as cards are spaced:
+// the blank before is left out when a card's blank line already ends the output.
+func (o *IO) WriteBlock(text string) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	o.endStatus()
+	lead := "\n"
+	if o.afterCard {
+		lead = ""
+	}
+	o.afterCard = true
+	write(o.Out, lead+text+"\n\n")
+}
+
 // WriteErrorInline prints to stderr at normal verbosity without ending the line.
 func (o *IO) WriteErrorInline(message string) {
 	if o.View != nil {

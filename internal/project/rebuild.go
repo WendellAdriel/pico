@@ -23,6 +23,13 @@ import (
 func (p *Project) lockDataFromPicoLock(m *install.Manager, locker *lock.Locker, rebuild, devMode bool, platformOverrides *phpjson.Array) (*phpjson.Array, error) {
 	entries := make([]*phpjson.Array, len(p.Lock.Lock.Packages))
 	var withoutManifest, withoutMetadata []string
+	var installed map[string]*phpjson.Array
+	if m == nil {
+		var err error
+		if installed, err = p.installedEntries(); err != nil {
+			return nil, err
+		}
+	}
 	for i, locked := range p.Lock.Lock.Packages {
 		if rebuild {
 			if entry := p.registryEntry(locker, locked); entry != nil {
@@ -35,7 +42,12 @@ func (p *Project) lockDataFromPicoLock(m *install.Manager, locker *lock.Locker, 
 		if err != nil {
 			return nil, err
 		}
-		if m != nil && (!locked.Dev || devMode || rebuild) {
+		if manifest := installed[locked.Name+"@"+locked.Version]; manifest != nil {
+			// Without a manager, the installed copy of the same release fills what pico.lock leaves out.
+			if data, err = locked.PackageData(manifest); err != nil {
+				return nil, err
+			}
+		} else if m != nil && (!locked.Dev || devMode || rebuild) {
 			manifest, err := packageManifest(m, data)
 			if err != nil {
 				return nil, err
@@ -137,4 +149,22 @@ func packageManifest(m *install.Manager, data *phpjson.Array) (*phpjson.Array, e
 		return nil, fmt.Errorf("%s's composer.json is not a JSON object", pkg.PrettyName())
 	}
 	return manifest, nil
+}
+
+// installedEntries maps each installed package's name and version to its installed.json data.
+func (p *Project) installedEntries() (map[string]*phpjson.Array, error) {
+	if p.Local == nil {
+		return nil, nil
+	}
+	pkgs, err := p.Local.Packages()
+	if err != nil {
+		return nil, err
+	}
+	entries := map[string]*phpjson.Array{}
+	for _, pkg := range pkgs {
+		if _, alias := pkg.(*packages.Alias); !alias {
+			entries[pkg.Name()+"@"+pkg.PrettyVersion()] = packages.Dump(pkg)
+		}
+	}
+	return entries, nil
 }

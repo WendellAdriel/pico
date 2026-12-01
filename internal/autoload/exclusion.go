@@ -4,7 +4,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
@@ -18,38 +17,11 @@ var (
 	literalPrefix = lazyregexp.New(`^(([^.+*?\[^\]$(){}=!<>|:\\#-]+|\\[.+*?\[^\]$(){}=!<>|:#-])*).*`)
 )
 
-// pregQuote is PHP's preg_quote without a delimiter. A byte that is not valid UTF-8 becomes U+FFFD,
-// which is how Go's regexp reads that byte in the subject, so the pattern compiles.
-func pregQuote(s string) string {
-	var b strings.Builder
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		switch {
-		case c == 0:
-			b.WriteString(`\000`)
-		case strings.IndexByte(`.\+*?[^]$(){}=!<>|:-#`, c) >= 0:
-			b.WriteByte('\\')
-			b.WriteByte(c)
-		case c >= utf8.RuneSelf:
-			r, size := utf8.DecodeRuneInString(s[i:])
-			if r == utf8.RuneError && size == 1 {
-				b.WriteString(`\x{FFFD}`)
-				continue
-			}
-			b.WriteString(s[i : i+size])
-			i += size - 1
-		default:
-			b.WriteByte(c)
-		}
-	}
-	return b.String()
-}
-
 // exclusionPattern turns an exclude-from-classmap entry into a regex for the files it covers, where "*"
 // matches within a folder and "**" across folders. An empty install path becomes the working directory,
 // which the caller keeps for the package's next entries. A pattern whose base folder does not exist is "".
 func (g *generator) exclusionPattern(path, installPath string) (string, string) {
-	pattern := slashRuns.ReplaceAllString(pregQuote(strings.Trim(strings.ReplaceAll(path, `\`, "/"), "/")), "/")
+	pattern := slashRuns.ReplaceAllString(lazyregexp.PregQuote(strings.Trim(strings.ReplaceAll(path, `\`, "/"), "/")), "/")
 	pattern = strings.NewReplacer(`\*\*`, ".+?", `\*`, "[^/]+?").Replace(pattern)
 	updir := ""
 	if m := leadingUpdirs.FindStringSubmatchIndex(pattern); m != nil {
@@ -63,7 +35,7 @@ func (g *generator) exclusionPattern(path, installPath string) (string, string) 
 	if !ok {
 		return "", installPath
 	}
-	return pregQuote(filepath.ToSlash(resolved)) + "/" + pattern + "($|/)", installPath
+	return lazyregexp.PregQuote(filepath.ToSlash(resolved)) + "/" + pattern + "($|/)", installPath
 }
 
 // exclusionRegex is buildExclusionRegexWithVendorDir: the patterns that can apply under dir, plus the
@@ -71,15 +43,15 @@ func (g *generator) exclusionPattern(path, installPath string) (string, string) 
 func (g *generator) exclusionRegex(dir string, excluded []string) *regexp.Regexp {
 	resolvedDir := g.absolute(dir)
 	if strings.HasPrefix(g.vendorPath, resolvedDir+"/") {
-		excluded = append(excluded[:len(excluded):len(excluded)], pregQuote(g.vendorPath+"/"))
+		excluded = append(excluded[:len(excluded):len(excluded)], lazyregexp.PregQuote(g.vendorPath+"/"))
 	}
 	if len(excluded) == 0 {
 		return nil
 	}
 	if g.facts.Exists(dir) {
 		real, _ := g.facts.Realpath(dir)
-		dirMatch := pregQuote(filepath.ToSlash(real))
-		dirMatchNormalized := pregQuote(filepath.ToSlash(g.absolute(dir)))
+		dirMatch := lazyregexp.PregQuote(filepath.ToSlash(real))
+		dirMatchNormalized := lazyregexp.PregQuote(filepath.ToSlash(g.absolute(dir)))
 		isSymlink := dirMatch != dirMatchNormalized
 		var kept []string
 		for _, pattern := range excluded {

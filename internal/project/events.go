@@ -90,3 +90,12 @@ func dumpPackage(pkg packages.Interface) json.RawMessage {
 	}
 	return json.RawMessage(encoded)
 }
+
+// DispatchScript is EventDispatcher::dispatchScript for a command event, such as pre-status-cmd.
+func (p *Project) DispatchScript(name string, devMode bool) error {
+	events, err := p.events()
+	if err != nil {
+		return err
+	}
+	return events.Script(name, devMode)
+}

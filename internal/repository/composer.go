@@ -1885,3 +1885,6 @@ func (r *Composer) URL() string {
 	url, _ := get(r.repoConfig, "url").(string)
 	return url
 }
+
+// PackagesJSONURL is the URL of the repository's packages.json.
+func (r *Composer) PackagesJSONURL() string { return r.packagesJSONURL() }

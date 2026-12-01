@@ -19,6 +19,9 @@ type SymfonyTable struct {
 	// wider than its maximum wraps.
 	ColumnWidths    map[int]int
 	ColumnMaxWidths map[int]int
+	// StyleGuide draws the symfony-style-guide style SymfonyStyle::table uses: spaces where the default
+	// style draws "+" and "|".
+	StyleGuide bool
 }
 
 // tableRow is a row of cells, or the divider between the header and the body.
@@ -58,22 +61,26 @@ func (t SymfonyTable) Render() []string {
 	groups := t.buildRows(rows)
 	widths := t.columnWidths(groups, columns)
 
+	crossing, vertical := byte('+'), byte('|')
+	if t.StyleGuide {
+		crossing, vertical = ' ', ' '
+	}
 	var lines []string
 	separator := func() {
 		if columns == 0 {
 			return
 		}
 		var b strings.Builder
-		b.WriteByte('+')
+		b.WriteByte(crossing)
 		for _, width := range widths {
 			b.WriteString(strings.Repeat("-", width))
-			b.WriteByte('+')
+			b.WriteByte(crossing)
 		}
 		lines = append(lines, b.String())
 	}
 	renderRow := func(cells []string, format, firstFormat string) {
 		var b strings.Builder
-		b.WriteByte('|')
+		b.WriteByte(vertical)
 		for column, width := range widths {
 			cell := ""
 			if column < len(cells) {
@@ -88,7 +95,7 @@ func (t SymfonyTable) Render() []string {
 				cellFormat = firstFormat
 			}
 			b.WriteString(strings.Replace(cellFormat, "%s", content, 1))
-			b.WriteByte('|')
+			b.WriteByte(vertical)
 		}
 		lines = append(lines, b.String())
 	}

@@ -119,6 +119,7 @@ final class ComposerHost
             'composer.boot' => 'boot',
             'plugins.load' => 'loadPlugins',
             'plugins.deactivate' => 'deactivatePlugin',
+            'plugins.registered' => 'registeredPlugins',
             'plugins.uninstall' => 'uninstallPlugin',
             'plugins.deactivateInstalled' => 'deactivateInstalledPlugins',
             'events.begin' => 'beginEvent',
@@ -493,6 +494,12 @@ final class ComposerHost
         });
 
         return $this->pluginState();
+    }
+
+    /** @return list<string> */
+    private function registeredPlugins(array $params): array
+    {
+        return $this->composer()->getPluginManager()->getRegisteredPlugins();
     }
 
     /** @return list<string> */

@@ -875,6 +875,13 @@ func (d *Downloader) classify(a *attempt, err error, stall *stallWatch) *failure
 	return f
 }
 
+// MarkWarned records host as already warned about plain http, as prohibitUrlByConfig with a NullIO does.
+func (d *Downloader) MarkWarned(host string) {
+	d.mu.Lock()
+	d.warnedHosts[host] = true
+	d.mu.Unlock()
+}
+
 // ProhibitURL is Config::prohibitUrlByConfig: with secure-http on, http, git, ftp and svn URLs fail.
 // With it off, Pico warns once per host, and also warns about disabled peer verification.
 func (d *Downloader) ProhibitURL(rawURL string, ssl SSLOptions) error {
