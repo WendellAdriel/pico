@@ -1,0 +1,9 @@
+{
+    "description": "depends exits 1 when nothing requires the package, as for the root.",
+    "fixture": "depends",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["depends", "acme/app"],
+    "expect": {"exit_code": 1}
+}

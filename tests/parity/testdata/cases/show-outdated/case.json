@@ -1,0 +1,9 @@
+{
+    "description": "--outdated lists only packages with a newer version, and --strict makes that exit 1.",
+    "fixture": "outdated",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--outdated", "--strict"],
+    "expect": {"exit_code": 1}
+}

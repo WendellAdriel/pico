@@ -1,0 +1,9 @@
+{
+    "description": "fund says when no dependency publishes funding links.",
+    "fixture": "licenses",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["fund"],
+    "expect": {"exit_code": 0}
+}

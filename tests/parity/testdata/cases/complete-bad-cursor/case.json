@@ -1,0 +1,22 @@
+{
+    "description": "_complete exits with 2 when the cursor is past the words.",
+    "fixture": "depends",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "run": [
+        "_complete",
+        "-n",
+        "-sbash",
+        "-S2.11.3",
+        "-c5",
+        "-icomposer"
+    ],
+    "expect": {
+        "exit_code": 2
+    }
+}

@@ -1,0 +1,9 @@
+{
+    "description": "search joins its tokens and matches any of them.",
+    "fixture": "search",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["search", "cache", "tool"],
+    "expect": {"exit_code": 0}
+}

@@ -1,0 +1,9 @@
+{
+    "description": "outdated -p is --patch-only, not the --platform flag show gives -p.",
+    "fixture": "outdated",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["outdated", "-p"],
+    "expect": {"exit_code": 0}
+}

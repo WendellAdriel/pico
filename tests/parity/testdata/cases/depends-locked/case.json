@@ -1,0 +1,9 @@
+{
+    "description": "depends --locked reads the lock when nothing is installed.",
+    "fixture": "depends",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update", "--no-install"]],
+    "run": ["depends", "--locked", "acme/log"],
+    "expect": {"exit_code": 0}
+}

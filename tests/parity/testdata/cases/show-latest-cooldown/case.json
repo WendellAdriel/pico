@@ -1,0 +1,9 @@
+{
+    "description": "--cooldown-period withholds a release that is too new and names the version waiting for it.",
+    "fixture": "outdated",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--latest", "--cooldown-period=7 days", "--format=json"],
+    "expect": {"exit_code": 0}
+}

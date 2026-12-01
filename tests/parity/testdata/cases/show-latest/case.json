@@ -1,0 +1,9 @@
+{
+    "description": "--latest adds each package's newest version and its update status, split into direct and transitive dependencies.",
+    "fixture": "outdated",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--latest"],
+    "expect": {"exit_code": 0}
+}

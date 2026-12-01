@@ -1,0 +1,9 @@
+{
+    "description": "browse skips a homepage that is not a valid URL.",
+    "fixture": "browse",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["browse", "-s", "-H", "acme/badurl"],
+    "expect": {"exit_code": 1}
+}

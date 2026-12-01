@@ -1,0 +1,9 @@
+{
+    "description": "suggests --no-dev leaves out the dev packages.",
+    "fixture": "suggests",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["suggests", "--no-dev", "--all"],
+    "expect": {"exit_code": 0}
+}

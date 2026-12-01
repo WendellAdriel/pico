@@ -1,0 +1,9 @@
+{
+    "description": "depends lists the packages that require a package.",
+    "fixture": "depends",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["depends", "acme/log"],
+    "expect": {"exit_code": 0}
+}

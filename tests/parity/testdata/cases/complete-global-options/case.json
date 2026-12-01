@@ -1,0 +1,23 @@
+{
+    "description": "_complete lists the global options before a command is named.",
+    "fixture": "depends",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "run": [
+        "_complete",
+        "-n",
+        "-sbash",
+        "-S2.11.3",
+        "-c1",
+        "-icomposer",
+        "-i--ver"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

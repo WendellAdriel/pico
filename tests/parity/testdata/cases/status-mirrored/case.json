@@ -1,0 +1,9 @@
+{
+    "description": "status compares a mirrored path package with its source.",
+    "fixture": "status",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"], ["run-script", "edit-mirrored"]],
+    "run": ["status", "-v"],
+    "expect": {"exit_code": 1}
+}

@@ -1,0 +1,9 @@
+{
+    "description": "search refuses --only-name with --only-vendor.",
+    "fixture": "search",
+    "pico": true,
+    "compare_output": false,
+    "setup": [["update"]],
+    "run": ["search", "-N", "-O", "http"],
+    "expect": {"exit_code": 1, "oracle_output_contains": ["--only-name and --only-vendor cannot be used together"]}
+}

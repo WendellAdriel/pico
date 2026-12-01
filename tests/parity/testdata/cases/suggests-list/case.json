@@ -1,0 +1,9 @@
+{
+    "description": "suggests --list prints only the suggested names.",
+    "fixture": "suggests",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["suggests", "--list"],
+    "expect": {"exit_code": 0}
+}

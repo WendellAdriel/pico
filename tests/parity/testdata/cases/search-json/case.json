@@ -1,0 +1,9 @@
+{
+    "description": "search --format=json prints the results as JSON.",
+    "fixture": "search",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["search", "--format=json", "http"],
+    "expect": {"exit_code": 0}
+}

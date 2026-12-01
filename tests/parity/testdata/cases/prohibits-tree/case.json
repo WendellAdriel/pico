@@ -1,0 +1,9 @@
+{
+    "description": "prohibits --tree prints what blocks a version as a tree.",
+    "fixture": "depends",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["prohibits", "--tree", "acme/log", "2.0"],
+    "expect": {"exit_code": 1}
+}

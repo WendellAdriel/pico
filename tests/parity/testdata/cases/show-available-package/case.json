@@ -1,0 +1,9 @@
+{
+    "description": "--available with a name shows a package that is not installed, with every version.",
+    "fixture": "outdated",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--available", "acme/trans", "--format=json"],
+    "expect": {"exit_code": 0}
+}

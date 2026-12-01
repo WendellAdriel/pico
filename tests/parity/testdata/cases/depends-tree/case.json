@@ -1,0 +1,9 @@
+{
+    "description": "why --tree prints the dependents as a nested tree and stops at a circular dependency.",
+    "fixture": "depends",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["why", "--tree", "acme/log"],
+    "expect": {"exit_code": 0}
+}

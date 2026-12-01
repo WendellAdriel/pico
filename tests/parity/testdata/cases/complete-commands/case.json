@@ -1,0 +1,25 @@
+{
+    "description": "_complete lists the visible commands and their aliases for the command name; Pico adds its own.",
+    "fixture": "depends",
+    "pico": true,
+    "compare_output": false,
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "run": [
+        "_complete",
+        "-n",
+        "-sbash",
+        "-S2.11.3",
+        "-c1",
+        "-icomposer"
+    ],
+    "expect": {
+        "exit_code": 0,
+        "oracle_output_contains": [
+            "show\ninfo\n"
+        ]
+    }
+}

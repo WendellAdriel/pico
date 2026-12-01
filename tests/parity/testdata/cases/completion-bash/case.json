@@ -1,0 +1,21 @@
+{
+    "description": "completion bash prints the bash completion script, named after the program.",
+    "fixture": "depends",
+    "pico": true,
+    "compare_output": false,
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "run": [
+        "completion",
+        "bash"
+    ],
+    "expect": {
+        "exit_code": 0,
+        "oracle_output_contains": [
+            "complete -F _sf_"
+        ]
+    }
+}

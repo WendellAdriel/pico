@@ -1,0 +1,18 @@
+{
+    "description": "completion exits with 2 for a shell other than bash.",
+    "fixture": "depends",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "run": [
+        "completion",
+        "fish"
+    ],
+    "expect": {
+        "exit_code": 2
+    }
+}

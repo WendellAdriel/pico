@@ -1,0 +1,9 @@
+{
+    "description": "--patch-only looks only for versions within the installed minor version, with four parts before 1.0.",
+    "fixture": "outdated",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--outdated", "--patch-only", "--format=json"],
+    "expect": {"exit_code": 0}
+}

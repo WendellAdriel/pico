@@ -1,0 +1,9 @@
+{
+    "description": "outdated runs show --latest --outdated.",
+    "fixture": "outdated",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["outdated"],
+    "expect": {"exit_code": 0}
+}

@@ -1,0 +1,9 @@
+{
+    "description": "--all with a name and version shows that version, though another is installed.",
+    "fixture": "outdated",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--all", "acme/lib", "2.0.0"],
+    "expect": {"exit_code": 0}
+}

@@ -1,0 +1,9 @@
+{
+    "description": "fund lists the funding links per vendor, read from the default branch when a repository has it.",
+    "fixture": "fund",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["fund"],
+    "expect": {"exit_code": 0}
+}

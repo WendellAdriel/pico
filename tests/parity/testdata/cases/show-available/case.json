@@ -1,0 +1,9 @@
+{
+    "description": "--available lists what the repositories offer, without versions.",
+    "fixture": "outdated",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--available", "acme/*"],
+    "expect": {"exit_code": 0}
+}

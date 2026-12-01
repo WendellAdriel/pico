@@ -1,0 +1,9 @@
+{
+    "description": "suggests fails for packages that are not installed.",
+    "fixture": "suggests",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["suggests", "acme/nope", "acme/gone"],
+    "expect": {"exit_code": 1}
+}

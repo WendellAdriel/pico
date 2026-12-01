@@ -1,0 +1,9 @@
+{
+    "description": "--outdated --ignore leaves out the named packages and --direct the transitive ones.",
+    "fixture": "outdated",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--outdated", "--direct", "--ignore=acme/l*", "--ignore=acme/old"],
+    "expect": {"exit_code": 0}
+}

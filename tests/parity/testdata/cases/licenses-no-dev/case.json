@@ -1,0 +1,9 @@
+{
+    "description": "licenses --no-dev leaves out the dev packages.",
+    "fixture": "licenses",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["licenses", "--no-dev"],
+    "expect": {"exit_code": 0}
+}

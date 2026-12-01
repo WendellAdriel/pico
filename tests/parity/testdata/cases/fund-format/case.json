@@ -1,0 +1,9 @@
+{
+    "description": "fund rejects an unknown format.",
+    "fixture": "fund",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["fund", "--format=xml"],
+    "expect": {"exit_code": 1}
+}

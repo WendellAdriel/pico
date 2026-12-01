@@ -1,0 +1,26 @@
+{
+    "name": "acme/app",
+    "description": "An application whose installed packages get edited",
+    "repositories": [
+        {"packagist.org": false},
+        {"type": "path", "url": "local/linked"},
+        {"type": "path", "url": "local/mirrored", "options": {"symlink": false}},
+        {
+            "type": "package",
+            "package": [
+                {"name": "acme/lib", "version": "1.0.0", "dist": {"type": "zip", "url": "dist/acme-lib-1.0.0.zip"}}
+            ]
+        }
+    ],
+    "require": {
+        "acme/lib": "^1.0",
+        "acme/linked": "*",
+        "acme/mirrored": "*"
+    },
+    "scripts": {
+        "pre-status-cmd": "@php -r \"echo 'before status', PHP_EOL;\"",
+        "post-status-cmd": "@php -r \"echo 'after status', PHP_EOL;\"",
+        "edit-lib": "@php -r \"file_put_contents('vendor/acme/lib/src/Thing.php', '<?php // edited');\"",
+        "edit-mirrored": "@php -r \"file_put_contents('vendor/acme/mirrored/extra.txt', 'added');\""
+    }
+}

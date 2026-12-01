@@ -1,0 +1,9 @@
+{
+    "description": "status -v lists the edited files of each package.",
+    "fixture": "status",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"], ["run-script", "edit-lib"]],
+    "run": ["status", "-v"],
+    "expect": {"exit_code": 1}
+}

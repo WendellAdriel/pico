@@ -1,0 +1,9 @@
+{
+    "description": "status finds no local changes, a path package linked to its source included, between the status scripts.",
+    "fixture": "status",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["status"],
+    "expect": {"exit_code": 0}
+}

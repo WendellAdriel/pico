@@ -1,0 +1,9 @@
+{
+    "description": "browse --show --homepage prints the homepage instead.",
+    "fixture": "browse",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["browse", "-s", "-H", "acme/src"],
+    "expect": {"exit_code": 0}
+}

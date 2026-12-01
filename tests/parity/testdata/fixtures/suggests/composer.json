@@ -1,0 +1,26 @@
+{
+    "name": "acme/app",
+    "description": "An application whose dependencies suggest other packages",
+    "repositories": [
+        {"packagist.org": false},
+        {
+            "type": "package",
+            "package": [
+                {"name": "acme/lib", "version": "1.0.0", "type": "metapackage", "suggest": {"acme/cache": "Faster lookups", "acme/web": "Already installed", "ext-json": ""}},
+                {"name": "acme/web", "version": "1.0.0", "type": "metapackage", "require": {"acme/deep": "^1.0"}, "suggest": {"acme/cache": "Caches pages\nfast\u0007", "acme/log": "<info>Logs</info> requests"}},
+                {"name": "acme/deep", "version": "1.0.0", "type": "metapackage", "suggest": {"acme/extra": "Only a transitive dependency suggests this"}},
+                {"name": "acme/devtool", "version": "1.0.0", "type": "metapackage", "suggest": {"acme/profiler": "0"}}
+            ]
+        }
+    ],
+    "require": {
+        "acme/lib": "^1.0",
+        "acme/web": "^1.0"
+    },
+    "require-dev": {
+        "acme/devtool": "^1.0"
+    },
+    "suggest": {
+        "ext-intl": "For translations"
+    }
+}

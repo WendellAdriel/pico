@@ -1,0 +1,9 @@
+{
+    "description": "--latest --format=json on one package adds latest.",
+    "fixture": "outdated",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--outdated", "--strict", "--format=json", "acme/dep"],
+    "expect": {"exit_code": 1}
+}

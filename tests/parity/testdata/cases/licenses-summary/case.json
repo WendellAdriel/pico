@@ -1,0 +1,9 @@
+{
+    "description": "licenses --format=summary counts the packages per license, the most used first.",
+    "fixture": "licenses",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["licenses", "--format=summary"],
+    "expect": {"exit_code": 0}
+}

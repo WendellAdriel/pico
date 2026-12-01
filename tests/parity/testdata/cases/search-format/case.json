@@ -1,0 +1,9 @@
+{
+    "description": "search rejects an unknown format.",
+    "fixture": "search",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["search", "--format=xml", "http"],
+    "expect": {"exit_code": 1}
+}

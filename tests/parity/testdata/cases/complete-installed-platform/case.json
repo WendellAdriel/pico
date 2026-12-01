@@ -1,0 +1,23 @@
+{
+    "description": "_complete suggests the root, the locked packages and platform hints for depends.",
+    "fixture": "depends",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "run": [
+        "_complete",
+        "-n",
+        "-sbash",
+        "-S2.11.3",
+        "-c2",
+        "-icomposer",
+        "-idepends"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

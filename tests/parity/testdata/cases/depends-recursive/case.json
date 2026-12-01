@@ -1,0 +1,9 @@
+{
+    "description": "depends --recursive lists the dependents of each dependent, up to the root.",
+    "fixture": "depends",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["depends", "--recursive", "acme/log"],
+    "expect": {"exit_code": 0}
+}

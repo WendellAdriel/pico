@@ -1,0 +1,9 @@
+{
+    "description": "suggests --no-dev fails for a dev package it leaves out.",
+    "fixture": "suggests",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["suggests", "--no-dev", "acme/devtool"],
+    "expect": {"exit_code": 1}
+}

@@ -1,0 +1,9 @@
+{
+    "description": "--minor-only looks only for versions within the installed major version.",
+    "fixture": "outdated",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--latest", "--minor-only", "--format=json"],
+    "expect": {"exit_code": 0}
+}

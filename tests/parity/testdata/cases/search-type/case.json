@@ -1,0 +1,9 @@
+{
+    "description": "search --type keeps packages of that type.",
+    "fixture": "search",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["search", "--type=project", "http"],
+    "expect": {"exit_code": 0}
+}

@@ -1,0 +1,9 @@
+{
+    "description": "fund --format=json prints the links by vendor and URL.",
+    "fixture": "fund",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["fund", "--format=json"],
+    "expect": {"exit_code": 0}
+}

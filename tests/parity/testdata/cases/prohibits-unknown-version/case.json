@@ -1,0 +1,9 @@
+{
+    "description": "prohibits warns when no repository has the version asked about.",
+    "fixture": "depends",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["prohibits", "acme/web", "5.0"],
+    "expect": {"exit_code": 1}
+}

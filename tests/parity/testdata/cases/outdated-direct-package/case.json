@@ -1,0 +1,9 @@
+{
+    "description": "outdated with a package name and --direct shows that package's details.",
+    "fixture": "outdated",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["outdated", "--direct", "acme/lib"],
+    "expect": {"exit_code": 0}
+}

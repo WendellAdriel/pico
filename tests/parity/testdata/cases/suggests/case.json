@@ -1,0 +1,9 @@
+{
+    "description": "suggests groups the suggestions of the root and its direct dependencies by package, escaping the reasons.",
+    "fixture": "suggests",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["suggests"],
+    "expect": {"exit_code": 0}
+}

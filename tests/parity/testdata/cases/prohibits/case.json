@@ -1,0 +1,9 @@
+{
+    "description": "why-not lists the conflicts and requirements that keep a version from installing.",
+    "fixture": "depends",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["why-not", "acme/http", "2.0"],
+    "expect": {"exit_code": 1}
+}

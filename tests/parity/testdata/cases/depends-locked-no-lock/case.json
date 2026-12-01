@@ -1,0 +1,9 @@
+{
+    "description": "depends --locked fails without a lock file.",
+    "fixture": "depends",
+    "pico": true,
+    "compare_output": false,
+    "setup": [],
+    "run": ["depends", "--locked", "acme/log"],
+    "expect": {"exit_code": 1, "oracle_output_contains": ["A valid composer.lock file is required to run this command with --locked"]}
+}

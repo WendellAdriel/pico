@@ -1,0 +1,9 @@
+{
+    "description": "outdated --strict exits 1 when a package has an update, in JSON too.",
+    "fixture": "outdated",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["outdated", "--strict", "--format=json"],
+    "expect": {"exit_code": 1}
+}

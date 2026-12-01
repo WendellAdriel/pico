@@ -1,0 +1,9 @@
+{
+    "description": "status lists an archive package whose files were edited and exits 1.",
+    "fixture": "status",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"], ["run-script", "edit-lib"]],
+    "run": ["status"],
+    "expect": {"exit_code": 1}
+}

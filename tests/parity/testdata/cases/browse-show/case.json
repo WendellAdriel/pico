@@ -1,0 +1,9 @@
+{
+    "description": "browse --show prints the repository URL.",
+    "fixture": "browse",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["browse", "--show", "acme/src"],
+    "expect": {"exit_code": 0}
+}

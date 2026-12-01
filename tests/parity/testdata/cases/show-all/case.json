@@ -1,0 +1,9 @@
+{
+    "description": "--all lists the installed packages and every available one, each under its heading.",
+    "fixture": "outdated",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--all"],
+    "expect": {"exit_code": 0}
+}

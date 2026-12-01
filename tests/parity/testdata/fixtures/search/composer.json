@@ -1,0 +1,21 @@
+{
+    "name": "acme/app",
+    "description": "An application to search packages from",
+    "repositories": [
+        {"packagist.org": false},
+        {
+            "type": "package",
+            "package": [
+                {"name": "acme/http", "version": "1.0.0", "type": "library", "description": "An HTTP client", "keywords": ["psr-18", "client"]},
+                {"name": "acme/http-cache", "version": "1.0.0", "type": "library", "description": "Caches <b>HTTP</b> responses", "abandoned": true},
+                {"name": "acme/legacy", "version": "1.0.0", "type": "library", "description": "An old http layer", "abandoned": "acme/http"},
+                {"name": "acme/verbose", "version": "1.0.0", "type": "library", "description": "A package whose description about http goes on and on, well past the width of any terminal this search could print it in, so search has to cut it short with an ellipsis"},
+                {"name": "other/tool", "version": "1.0.0", "type": "project", "description": "A command line tool", "keywords": ["http"]},
+                {"name": "acme/meta", "version": "1.0.0", "type": "metapackage", "description": "Meta package for the http stack"}
+            ]
+        }
+    ],
+    "require": {
+        "acme/meta": "^1.0"
+    }
+}

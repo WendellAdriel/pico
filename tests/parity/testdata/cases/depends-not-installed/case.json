@@ -1,0 +1,9 @@
+{
+    "description": "depends warns and exits 1 when the lock exists but nothing is installed.",
+    "fixture": "depends",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update", "--no-install"]],
+    "run": ["depends", "acme/log"],
+    "expect": {"exit_code": 1}
+}

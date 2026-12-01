@@ -1,0 +1,9 @@
+{
+    "description": "--major-only looks only for a newer major version, so the others count as up to date.",
+    "fixture": "outdated",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--outdated", "--major-only"],
+    "expect": {"exit_code": 0}
+}

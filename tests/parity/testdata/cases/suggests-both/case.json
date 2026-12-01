@@ -1,0 +1,9 @@
+{
+    "description": "suggests with both groupings prints both, split by a rule.",
+    "fixture": "suggests",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["suggests", "--by-package", "--by-suggestion"],
+    "expect": {"exit_code": 0}
+}

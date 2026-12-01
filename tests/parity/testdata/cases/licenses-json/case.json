@@ -1,0 +1,9 @@
+{
+    "description": "licenses --format=json prints the licenses as JSON.",
+    "fixture": "licenses",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["licenses", "--format=json"],
+    "expect": {"exit_code": 0}
+}

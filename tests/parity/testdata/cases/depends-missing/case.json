@@ -1,0 +1,9 @@
+{
+    "description": "depends fails for a package the project does not have.",
+    "fixture": "depends",
+    "pico": true,
+    "compare_output": false,
+    "setup": [["update"]],
+    "run": ["depends", "acme/nope"],
+    "expect": {"exit_code": 1, "oracle_output_contains": ["Could not find package \"acme/nope\" in your project"]}
+}

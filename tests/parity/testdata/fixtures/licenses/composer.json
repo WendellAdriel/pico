@@ -1,0 +1,31 @@
+{
+    "name": "acme/app",
+    "description": "An application with licensed dependencies",
+    "license": "MIT",
+    "repositories": [
+        {"packagist.org": false},
+        {
+            "type": "package",
+            "package": [
+                {"name": "acme/mit", "version": "1.0.0", "type": "metapackage", "license": "MIT", "homepage": "https://example.org/mit"},
+                {"name": "acme/dual", "version": "1.2.0", "type": "metapackage", "license": ["MIT", "Apache-2.0"]},
+                {"name": "acme/none", "version": "2.0.0", "type": "metapackage"},
+                {"name": "acme/odd", "version": "1.0.0", "type": "metapackage", "license": "<comment>Odd</comment>\u001b[31m"},
+                {"name": "acme/branch", "version": "dev-main", "type": "metapackage", "license": "BSD-3-Clause", "source": {"type": "git", "url": "https://example.org/branch.git", "reference": "0123456789abcdef0123456789abcdef01234567"}},
+                {"name": "acme/devtool", "version": "1.0.0", "type": "metapackage", "license": "GPL-3.0-only"}
+            ]
+        }
+    ],
+    "require": {
+        "acme/mit": "^1.0",
+        "acme/dual": "^1.0",
+        "acme/none": "^2.0",
+        "acme/odd": "^1.0",
+        "acme/branch": "dev-main"
+    },
+    "require-dev": {
+        "acme/devtool": "^1.0"
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

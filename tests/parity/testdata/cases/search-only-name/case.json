@@ -1,0 +1,9 @@
+{
+    "description": "search --only-name matches the query against names only.",
+    "fixture": "search",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["search", "--only-name", "http"],
+    "expect": {"exit_code": 0}
+}

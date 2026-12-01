@@ -1,0 +1,9 @@
+{
+    "description": "--latest --sort-by-age adds the release age column, oldest first.",
+    "fixture": "outdated",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--latest", "--sort-by-age"],
+    "expect": {"exit_code": 0}
+}

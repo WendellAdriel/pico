@@ -1,0 +1,24 @@
+{
+    "description": "_complete suggests the repository packages that start with the word for prohibits.",
+    "fixture": "depends",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "run": [
+        "_complete",
+        "-n",
+        "-sbash",
+        "-S2.11.3",
+        "-c2",
+        "-icomposer",
+        "-iprohibits",
+        "-iac"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

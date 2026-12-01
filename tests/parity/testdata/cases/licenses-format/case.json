@@ -1,0 +1,9 @@
+{
+    "description": "licenses rejects an unknown format.",
+    "fixture": "licenses",
+    "pico": true,
+    "compare_output": false,
+    "setup": [["update"]],
+    "run": ["licenses", "--format=xml"],
+    "expect": {"exit_code": 1, "oracle_output_contains": ["Unsupported format \"xml\".  See help for supported formats."]}
+}

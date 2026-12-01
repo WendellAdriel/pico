@@ -1,0 +1,24 @@
+{
+    "description": "_complete lists an option's suggested values after --option=.",
+    "fixture": "depends",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "run": [
+        "_complete",
+        "-n",
+        "-sbash",
+        "-S2.11.3",
+        "-c2",
+        "-icomposer",
+        "-ishow",
+        "-i--format="
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

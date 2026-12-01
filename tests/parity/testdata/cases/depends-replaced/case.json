@@ -1,0 +1,9 @@
+{
+    "description": "depends finds the packages requiring a name another package replaces.",
+    "fixture": "depends",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["depends", "psr/msg"],
+    "expect": {"exit_code": 0}
+}

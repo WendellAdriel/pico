@@ -1,0 +1,9 @@
+{
+    "description": "browse prefers support.source over the source URL.",
+    "fixture": "browse",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["home", "-s", "acme/support"],
+    "expect": {"exit_code": 0}
+}

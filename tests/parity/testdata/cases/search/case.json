@@ -1,0 +1,9 @@
+{
+    "description": "search matches names, keywords and descriptions, marks abandoned packages and cuts long descriptions.",
+    "fixture": "search",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["search", "http"],
+    "expect": {"exit_code": 0}
+}

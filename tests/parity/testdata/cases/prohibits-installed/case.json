@@ -1,0 +1,9 @@
+{
+    "description": "prohibits says when a matching version is already installed.",
+    "fixture": "depends",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["prohibits", "acme/log", "^1.0"],
+    "expect": {"exit_code": 0}
+}

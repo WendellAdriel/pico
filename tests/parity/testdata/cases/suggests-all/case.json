@@ -1,0 +1,9 @@
+{
+    "description": "suggests --all includes transitive dependencies.",
+    "fixture": "suggests",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["suggests", "--all"],
+    "expect": {"exit_code": 0}
+}

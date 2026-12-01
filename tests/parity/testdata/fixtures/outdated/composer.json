@@ -1,0 +1,41 @@
+{
+    "name": "acme/app",
+    "description": "An application with updates waiting",
+    "repositories": [
+        {"packagist.org": false},
+        {
+            "type": "package",
+            "package": [
+                {"name": "acme/lib", "version": "1.0.0", "type": "metapackage", "description": "A library", "time": "2020-01-15T10:00:00+00:00", "homepage": "https://example.org/lib"},
+                {"name": "acme/lib", "version": "1.1.0", "type": "metapackage", "description": "A library", "time": "2020-06-15T10:00:00+00:00", "homepage": "https://example.org/lib"},
+                {"name": "acme/lib", "version": "2.0.0", "type": "metapackage", "description": "A library", "time": "2021-03-01T10:00:00+00:00", "homepage": "https://example.org/lib"},
+                {"name": "acme/dep", "version": "1.0.0", "type": "metapackage", "description": "A dependency", "time": "2019-02-01T10:00:00+00:00", "require": {"acme/trans": "~1.0.0"}},
+                {"name": "acme/dep", "version": "1.1.0", "type": "metapackage", "description": "A dependency", "time": "2019-09-01T10:00:00+00:00", "require": {"acme/trans": "~1.0.0"}},
+                {"name": "acme/dep", "version": "1.2.0", "type": "metapackage", "description": "A dependency", "time": "2099-01-01T00:00:00+00:00", "require": {"acme/trans": "~1.0.0"}},
+                {"name": "acme/trans", "version": "1.0.0", "type": "metapackage", "description": "Pulled in by acme/dep", "time": "2018-05-01T10:00:00+00:00"},
+                {"name": "acme/trans", "version": "1.1.0", "type": "metapackage", "description": "Pulled in by acme/dep", "time": "2019-05-01T10:00:00+00:00"},
+                {"name": "acme/old", "version": "1.0.0", "type": "metapackage", "description": "Replaced by acme/new", "time": "2017-01-01T10:00:00+00:00"},
+                {"name": "acme/old", "version": "1.1.0", "type": "metapackage", "description": "Replaced by acme/new", "time": "2017-06-01T10:00:00+00:00", "abandoned": "acme/new"},
+                {"name": "acme/plat", "version": "1.0.0", "type": "metapackage", "description": "Needs a newer PHP from 2.0", "time": "2020-01-01T10:00:00+00:00"},
+                {"name": "acme/plat", "version": "2.0.0", "type": "metapackage", "description": "Needs a newer PHP from 2.0", "time": "2021-01-01T10:00:00+00:00", "require": {"php": ">=99"}},
+                {"name": "acme/branch", "version": "dev-main", "type": "metapackage", "description": "A branch"},
+                {"name": "acme/zero", "version": "0.1.0", "type": "metapackage", "description": "Before 1.0", "time": "2020-02-01T10:00:00+00:00"},
+                {"name": "acme/zero", "version": "0.1.3", "type": "metapackage", "description": "Before 1.0", "time": "2020-03-01T10:00:00+00:00"},
+                {"name": "acme/zero", "version": "0.2.0", "type": "metapackage", "description": "Before 1.0", "time": "2020-04-01T10:00:00+00:00"},
+                {"name": "acme/tool", "version": "1.0.0", "type": "metapackage", "description": "A dev tool", "time": "2020-01-01T10:00:00+00:00"},
+                {"name": "acme/tool", "version": "1.0.4", "type": "metapackage", "description": "A dev tool", "time": "2020-02-01T10:00:00+00:00"}
+            ]
+        }
+    ],
+    "require": {
+        "acme/lib": "1.0.0",
+        "acme/dep": "1.0.0",
+        "acme/old": "1.0.0",
+        "acme/plat": "1.0.0",
+        "acme/branch": "dev-main",
+        "acme/zero": "0.1.0"
+    },
+    "require-dev": {
+        "acme/tool": "1.0.0"
+    }
+}

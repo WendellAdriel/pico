@@ -1,0 +1,9 @@
+{
+    "description": "--all --format=json groups the packages by installed and available.",
+    "fixture": "outdated",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--all", "--format=json"],
+    "expect": {"exit_code": 0}
+}

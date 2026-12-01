@@ -1,0 +1,9 @@
+{
+    "description": "licenses --locked reads the lock file when nothing is installed.",
+    "fixture": "licenses",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update", "--no-install"]],
+    "run": ["licenses", "--locked", "--no-dev"],
+    "expect": {"exit_code": 0}
+}

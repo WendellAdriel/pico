@@ -1,0 +1,28 @@
+{
+    "name": "acme/app",
+    "description": "An application whose packages depend on each other",
+    "repositories": [
+        {"packagist.org": false},
+        {
+            "type": "package",
+            "package": [
+                {"name": "acme/web", "version": "1.0.0", "type": "metapackage", "description": "A web layer", "homepage": "https://example.org/web", "require": {"acme/http": "^1.0", "acme/log": "^1.0"}},
+                {"name": "acme/http", "version": "1.0.0", "type": "metapackage", "description": "An HTTP client", "require": {"acme/log": "^1.0", "psr/msg": "^1.0"}},
+                {"name": "acme/http", "version": "2.0.0", "type": "metapackage", "description": "An HTTP client", "require": {"php": ">=99", "acme/log": "^2.0"}},
+                {"name": "acme/log", "version": "1.0.0", "type": "metapackage", "description": "A logger", "require": {"acme/http": "^1.0"}},
+                {"name": "acme/log", "version": "2.0.0", "type": "metapackage", "description": "A logger"},
+                {"name": "acme/fork", "version": "1.0.0", "type": "metapackage", "description": "A fork of psr/msg", "replace": {"psr/msg": "1.0.0"}},
+                {"name": "acme/test", "version": "1.0.0", "type": "metapackage", "description": "A test helper", "require": {"acme/log": "*"}, "conflict": {"acme/http": ">=2.0"}}
+            ]
+        }
+    ],
+    "require": {
+        "php": ">=7.0",
+        "acme/web": "^1.0",
+        "acme/log": "^1.0",
+        "acme/fork": "^1.0"
+    },
+    "require-dev": {
+        "acme/test": "^1.0"
+    }
+}

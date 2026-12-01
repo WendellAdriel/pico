@@ -1,0 +1,25 @@
+{
+    "name": "acme/app",
+    "description": "An application whose dependencies publish funding links",
+    "repositories": [
+        {"packagist.org": false},
+        {
+            "type": "package",
+            "package": [
+                {"name": "acme/lib", "version": "1.0.0", "type": "metapackage", "funding": [{"type": "github", "url": "https://github.com/acme"}]},
+                {"name": "acme/lib", "version": "dev-main", "type": "metapackage", "default-branch": true, "funding": [{"type": "github", "url": "https://github.com/acme-team"}, {"type": "custom", "url": ""}]},
+                {"name": "acme/tool", "version": "1.0.0", "type": "metapackage", "funding": [{"type": "github", "url": "https://github.com/acme-team"}]},
+                {"name": "acme/other", "version": "1.0.0", "type": "metapackage", "funding": [{"type": "custom", "url": "https://example.org/<b>fund</b>"}]},
+                {"name": "beta/pkg", "version": "1.0.0", "type": "metapackage", "funding": [{"type": "custom", "url": "https://beta.example/fund"}, {"type": "github", "url": "https://github.com/beta/pkg"}]},
+                {"name": "zeta/none", "version": "1.0.0", "type": "metapackage"}
+            ]
+        }
+    ],
+    "require": {
+        "acme/lib": "^1.0",
+        "acme/tool": "^1.0",
+        "acme/other": "^1.0",
+        "beta/pkg": "^1.0",
+        "zeta/none": "^1.0"
+    }
+}

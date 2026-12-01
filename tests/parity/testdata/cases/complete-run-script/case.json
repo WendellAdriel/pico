@@ -1,0 +1,18 @@
+{
+    "description": "_complete suggests the root's script names for run-script.",
+    "fixture": "scripts",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "_complete",
+        "-n",
+        "-sbash",
+        "-S2.11.3",
+        "-c2",
+        "-icomposer",
+        "-irun-script"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

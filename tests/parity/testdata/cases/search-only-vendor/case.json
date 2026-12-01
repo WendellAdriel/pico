@@ -1,0 +1,9 @@
+{
+    "description": "search --only-vendor returns vendor names.",
+    "fixture": "search",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["search", "--only-vendor", "acm"],
+    "expect": {"exit_code": 0}
+}

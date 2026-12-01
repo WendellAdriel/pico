@@ -1,0 +1,9 @@
+{
+    "description": "--latest --format=json adds latest, latest-status, release dates and the abandoned replacement.",
+    "fixture": "outdated",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--latest", "--format=json"],
+    "expect": {"exit_code": 0}
+}

@@ -1,0 +1,9 @@
+{
+    "description": "browse warns about a package it cannot find.",
+    "fixture": "browse",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["browse", "-s", "acme/nope"],
+    "expect": {"exit_code": 1}
+}

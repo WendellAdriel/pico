@@ -1,0 +1,26 @@
+{
+    "description": "_complete lists the visible command names for help; Pico adds its own.",
+    "fixture": "depends",
+    "pico": true,
+    "compare_output": false,
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "run": [
+        "_complete",
+        "-n",
+        "-sbash",
+        "-S2.11.3",
+        "-c2",
+        "-icomposer",
+        "-ihelp"
+    ],
+    "expect": {
+        "exit_code": 0,
+        "oracle_output_contains": [
+            "about\narchive\n"
+        ]
+    }
+}

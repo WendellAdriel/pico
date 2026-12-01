@@ -1,0 +1,20 @@
+{
+    "description": "_complete exits with 2 without --shell.",
+    "fixture": "depends",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "run": [
+        "_complete",
+        "-n",
+        "-c1",
+        "-icomposer"
+    ],
+    "expect": {
+        "exit_code": 2
+    }
+}

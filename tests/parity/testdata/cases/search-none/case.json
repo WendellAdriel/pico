@@ -1,0 +1,9 @@
+{
+    "description": "search prints nothing when no package matches.",
+    "fixture": "search",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["search", "nothing-matches-this"],
+    "expect": {"exit_code": 0}
+}

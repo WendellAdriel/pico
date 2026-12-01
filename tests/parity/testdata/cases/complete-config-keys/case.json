@@ -1,0 +1,24 @@
+{
+    "description": "_complete suggests the config setting keys that start with the word.",
+    "fixture": "depends",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "run": [
+        "_complete",
+        "-n",
+        "-sbash",
+        "-S2.11.3",
+        "-c2",
+        "-icomposer",
+        "-iconfig",
+        "-iprefer"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

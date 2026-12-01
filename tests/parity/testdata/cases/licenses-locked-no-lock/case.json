@@ -1,0 +1,9 @@
+{
+    "description": "licenses --locked fails without a lock file.",
+    "fixture": "licenses",
+    "pico": true,
+    "compare_output": false,
+    "setup": [],
+    "run": ["licenses", "--locked"],
+    "expect": {"exit_code": 1, "oracle_output_contains": ["Valid composer.json and composer.lock files are required"]}
+}

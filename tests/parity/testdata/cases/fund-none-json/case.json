@@ -1,0 +1,9 @@
+{
+    "description": "fund --format=json prints an empty list without funding links.",
+    "fixture": "licenses",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["fund", "--format=json"],
+    "expect": {"exit_code": 0}
+}

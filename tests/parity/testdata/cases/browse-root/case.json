@@ -1,0 +1,9 @@
+{
+    "description": "browse without a package shows the root package's homepage.",
+    "fixture": "browse",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["browse", "-s"],
+    "expect": {"exit_code": 0}
+}

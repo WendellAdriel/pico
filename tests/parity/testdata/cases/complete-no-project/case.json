@@ -1,0 +1,7 @@
+{
+    "description": "_complete prints the missing composer.json error and exits with 1 when a suggestion needs the project.",
+    "pico": true,
+    "compare_output": false,
+    "run": ["_complete", "-n", "-sbash", "-S2.11.3", "-c2", "-icomposer", "-iremove"],
+    "expect": {"exit_code": 1, "oracle_output_contains": ["could not find a composer.json file"]}
+}

@@ -1,0 +1,9 @@
+{
+    "description": "browse handles each package, warning about the ones without a URL.",
+    "fixture": "browse",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["browse", "-s", "acme/src", "acme/nohome", "acme/support"],
+    "expect": {"exit_code": 1}
+}

@@ -1,0 +1,9 @@
+{
+    "description": "--latest on one package prints its latest version and the abandoned notice.",
+    "fixture": "outdated",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--latest", "acme/old"],
+    "expect": {"exit_code": 0}
+}

@@ -1,0 +1,9 @@
+{
+    "description": "licenses lists the root's licenses, then each dependency's, escaping markup and dropping control characters.",
+    "fixture": "licenses",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["licenses"],
+    "expect": {"exit_code": 0}
+}

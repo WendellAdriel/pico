@@ -1,0 +1,9 @@
+{
+    "description": "outdated --all lists every package with its latest version.",
+    "fixture": "outdated",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["outdated", "--all"],
+    "expect": {"exit_code": 0}
+}

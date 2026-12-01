@@ -1,0 +1,9 @@
+{
+    "description": "suggests --by-suggestion groups them by suggested package.",
+    "fixture": "suggests",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["suggests", "--by-suggestion"],
+    "expect": {"exit_code": 0}
+}

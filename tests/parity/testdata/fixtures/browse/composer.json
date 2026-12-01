@@ -1,0 +1,20 @@
+{
+    "name": "acme/app",
+    "description": "An application with packages to browse",
+    "homepage": "https://example.org/app",
+    "repositories": [
+        {"packagist.org": false},
+        {
+            "type": "package",
+            "package": [
+                {"name": "acme/src", "version": "1.0.0", "type": "metapackage", "homepage": "https://acme.example", "source": {"type": "git", "url": "https://github.com/acme/src.git", "reference": "0123456789abcdef0123456789abcdef01234567"}},
+                {"name": "acme/support", "version": "1.0.0", "type": "metapackage", "support": {"source": "https://example.org/support-source"}, "source": {"type": "git", "url": "https://github.com/acme/support.git", "reference": "0123456789abcdef0123456789abcdef01234567"}},
+                {"name": "acme/nohome", "version": "1.0.0", "type": "metapackage"},
+                {"name": "acme/badurl", "version": "1.0.0", "type": "metapackage", "homepage": "urn:acme:badurl"}
+            ]
+        }
+    ],
+    "require": {
+        "acme/src": "^1.0"
+    }
+}

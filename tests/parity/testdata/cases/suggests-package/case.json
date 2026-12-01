@@ -1,0 +1,9 @@
+{
+    "description": "suggests with a package name lists only that package's suggestions.",
+    "fixture": "suggests",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["suggests", "acme/deep"],
+    "expect": {"exit_code": 0}
+}
