@@ -2,13 +2,21 @@
     {
         "name": "_complete",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "complete-abbreviated-command",
+            "complete-abbreviation",
+            "complete-available",
+            "complete-bad-cursor",
+            "complete-commands",
+            "complete-completion-shell"
+        ]
     },
     {
         "name": "about",
         "phase": 12,
-        "status": "missing",
-        "notes": "Will describe Pico rather than Composer."
+        "status": "done",
+        "notes": "Describes Pico: its name, version and links, with the version banner on a color terminal."
     },
     {
         "name": "archive",
@@ -37,7 +45,15 @@
     {
         "name": "browse",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "browse-homepage",
+            "browse-invalid",
+            "browse-missing",
+            "browse-root",
+            "browse-several",
+            "browse-show"
+        ]
     },
     {
         "name": "bump",
@@ -67,7 +83,11 @@
     {
         "name": "completion",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "completion-bash",
+            "completion-unsupported"
+        ]
     },
     {
         "name": "config",
@@ -83,12 +103,21 @@
     {
         "name": "depends",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "depends",
+            "depends-locked",
+            "depends-locked-no-lock",
+            "depends-missing",
+            "depends-none",
+            "depends-not-installed"
+        ]
     },
     {
         "name": "diagnose",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Keeps Composer's project, platform, git, network, proxy, GitHub and disk checks and exit codes. Checks Pico's version instead of Composer's, drops pubkeys, the self-audit and the OpenSSL, curl and zip lines, and adds the PHP for scripts and the store (TestDiagnoseReportsTheProjectAndExitsOneAfterAWarning)."
     },
     {
         "name": "dump-autoload",
@@ -117,7 +146,14 @@
     {
         "name": "fund",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "fund",
+            "fund-format",
+            "fund-json",
+            "fund-none",
+            "fund-none-json"
+        ]
     },
     {
         "name": "global",
@@ -171,7 +207,15 @@
     {
         "name": "licenses",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "licenses",
+            "licenses-format",
+            "licenses-json",
+            "licenses-locked",
+            "licenses-locked-no-lock",
+            "licenses-no-dev"
+        ]
     },
     {
         "name": "list",
@@ -182,7 +226,14 @@
     {
         "name": "outdated",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "outdated",
+            "outdated-all",
+            "outdated-direct-package",
+            "outdated-patch-only",
+            "outdated-strict-json"
+        ]
     },
     {
         "name": "policy",
@@ -199,7 +250,13 @@
     {
         "name": "prohibits",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "prohibits",
+            "prohibits-installed",
+            "prohibits-tree",
+            "prohibits-unknown-version"
+        ]
     },
     {
         "name": "reinstall",
@@ -300,7 +357,15 @@
     {
         "name": "search",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "search",
+            "search-format",
+            "search-json",
+            "search-name-and-vendor",
+            "search-none",
+            "search-only-name"
+        ]
     },
     {
         "name": "self-update",
@@ -343,12 +408,26 @@
     {
         "name": "status",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "status-changed",
+            "status-changed-verbose",
+            "status-clean",
+            "status-mirrored"
+        ]
     },
     {
         "name": "suggests",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "suggests",
+            "suggests-all",
+            "suggests-both",
+            "suggests-by-suggestion",
+            "suggests-list",
+            "suggests-missing"
+        ]
     },
     {
         "name": "update",

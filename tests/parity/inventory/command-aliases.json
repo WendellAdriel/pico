@@ -2,7 +2,10 @@
     {
         "name": "browse home",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "browse-support-source"
+        ]
     },
     {
         "name": "clear-cache cc",
@@ -17,7 +20,10 @@
     {
         "name": "depends why",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "depends-tree"
+        ]
     },
     {
         "name": "dump-autoload dumpautoload",
@@ -37,7 +43,10 @@
     {
         "name": "prohibits why-not",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "prohibits"
+        ]
     },
     {
         "name": "remove rm",

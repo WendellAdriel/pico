@@ -118,8 +118,8 @@
     {
         "name": "post-status-cmd",
         "phase": 12,
-        "status": "missing",
-        "notes": "Dispatched once its command lands."
+        "status": "done",
+        "notes": "Dispatched around status, as StatusCommand does."
     },
     {
         "name": "post-update-cmd",
@@ -245,8 +245,8 @@
     {
         "name": "pre-status-cmd",
         "phase": 12,
-        "status": "missing",
-        "notes": "Dispatched once its command lands."
+        "status": "done",
+        "notes": "Dispatched around status, as StatusCommand does."
     },
     {
         "name": "pre-update-cmd",

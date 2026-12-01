@@ -2,22 +2,54 @@
     {
         "name": "_complete --current",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "complete-abbreviated-command",
+            "complete-abbreviation",
+            "complete-available",
+            "complete-bad-cursor",
+            "complete-commands",
+            "complete-completion-shell"
+        ]
     },
     {
         "name": "_complete --input",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "complete-abbreviated-command",
+            "complete-abbreviation",
+            "complete-available",
+            "complete-bad-cursor",
+            "complete-commands",
+            "complete-completion-shell"
+        ]
     },
     {
         "name": "_complete --shell",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "complete-abbreviated-command",
+            "complete-abbreviation",
+            "complete-available",
+            "complete-bad-cursor",
+            "complete-commands",
+            "complete-completion-shell"
+        ]
     },
     {
         "name": "_complete --symfony",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "complete-abbreviated-command",
+            "complete-abbreviation",
+            "complete-available",
+            "complete-bad-cursor",
+            "complete-commands",
+            "complete-completion-shell"
+        ]
     },
     {
         "name": "archive --dir",
@@ -102,12 +134,24 @@
     {
         "name": "browse --homepage",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "browse-homepage",
+            "browse-invalid"
+        ]
     },
     {
         "name": "browse --show",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "browse-homepage",
+            "browse-invalid",
+            "browse-missing",
+            "browse-root",
+            "browse-several",
+            "browse-show"
+        ]
     },
     {
         "name": "bump --dev-only",
@@ -161,7 +205,8 @@
     {
         "name": "completion --debug",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Tails the completion debug log, as Symfony does."
     },
     {
         "name": "config --absolute",
@@ -348,17 +393,27 @@
     {
         "name": "depends --locked",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "depends-locked",
+            "depends-locked-no-lock"
+        ]
     },
     {
         "name": "depends --recursive",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "depends-recursive"
+        ]
     },
     {
         "name": "depends --tree",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "depends-tree"
+        ]
     },
     {
         "name": "dump-autoload --apcu",
@@ -467,7 +522,12 @@
     {
         "name": "fund --format",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "fund-format",
+            "fund-json",
+            "fund-none-json"
+        ]
     },
     {
         "name": "help --format",
@@ -721,17 +781,30 @@
     {
         "name": "licenses --format",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "licenses-format",
+            "licenses-json",
+            "licenses-summary"
+        ]
     },
     {
         "name": "licenses --locked",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "licenses-locked",
+            "licenses-locked-no-lock"
+        ]
     },
     {
         "name": "licenses --no-dev",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "licenses-locked",
+            "licenses-no-dev"
+        ]
     },
     {
         "name": "list --format",
@@ -751,77 +824,125 @@
     {
         "name": "outdated --all",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "outdated-all"
+        ]
     },
     {
         "name": "outdated --cooldown-period",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "show-latest-cooldown"
+        ],
+        "notes": "Passed to show as Composer's outdated passes it."
     },
     {
         "name": "outdated --direct",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "outdated-direct-package"
+        ]
     },
     {
         "name": "outdated --format",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "outdated-strict-json"
+        ]
     },
     {
         "name": "outdated --ignore",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "show-outdated-ignore",
+            "show-outdated-ignore"
+        ],
+        "notes": "Passed to show as Composer's outdated passes it."
     },
     {
         "name": "outdated --ignore-platform-req",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Passed to show as Composer's outdated passes it."
     },
     {
         "name": "outdated --ignore-platform-reqs",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Passed to show as Composer's outdated passes it."
     },
     {
         "name": "outdated --locked",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Passed to show as Composer's outdated passes it."
     },
     {
         "name": "outdated --major-only",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "show-latest-major-only"
+        ],
+        "notes": "Passed to show as Composer's outdated passes it."
     },
     {
         "name": "outdated --minor-only",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "show-latest-minor-only"
+        ],
+        "notes": "Passed to show as Composer's outdated passes it."
     },
     {
         "name": "outdated --no-dev",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Passed to show as Composer's outdated passes it."
     },
     {
         "name": "outdated --outdated",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "show-latest-major-only",
+            "show-latest-package-json",
+            "show-latest-patch-only",
+            "show-outdated",
+            "show-outdated-ignore"
+        ],
+        "notes": "Passed to show as Composer's outdated passes it."
     },
     {
         "name": "outdated --patch-only",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "outdated-patch-only"
+        ]
     },
     {
         "name": "outdated --sort-by-age",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "show-latest-sort-by-age"
+        ],
+        "notes": "Passed to show as Composer's outdated passes it."
     },
     {
         "name": "outdated --strict",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "outdated-strict-json"
+        ]
     },
     {
         "name": "policy --file",
@@ -838,17 +959,22 @@
     {
         "name": "prohibits --locked",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Shares the lookup of depends --locked (depends-locked)."
     },
     {
         "name": "prohibits --recursive",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Shares the lookup of depends --recursive (depends-recursive)."
     },
     {
         "name": "prohibits --tree",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "prohibits-tree"
+        ]
     },
     {
         "name": "reinstall --apcu-autoloader",
@@ -1406,22 +1532,37 @@
     {
         "name": "search --format",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "search-format",
+            "search-json"
+        ]
     },
     {
         "name": "search --only-name",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "search-name-and-vendor",
+            "search-only-name"
+        ]
     },
     {
         "name": "search --only-vendor",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "search-name-and-vendor",
+            "search-only-vendor"
+        ]
     },
     {
         "name": "search --type",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "search-type"
+        ]
     },
     {
         "name": "self-update --1",
@@ -1481,29 +1622,38 @@
     {
         "name": "show --all",
         "phase": 12,
-        "status": "missing",
-        "notes": "Rejected with an error until Pico reads remote package metadata (TestShowRejectsRemoteModes)."
+        "status": "done",
+        "cases": [
+            "show-all",
+            "show-all-json",
+            "show-all-version"
+        ]
     },
     {
         "name": "show --available",
         "phase": 12,
-        "status": "missing",
-        "notes": "Rejected with an error until Pico reads remote package metadata (TestShowRejectsRemoteModes)."
+        "status": "done",
+        "cases": [
+            "show-available",
+            "show-available-package"
+        ]
     },
     {
         "name": "show --cooldown-period",
         "phase": 12,
-        "status": "missing",
-        "notes": "Accepted, but only changes anything with --latest or --outdated, which Pico rejects until phase 12."
+        "status": "done",
+        "cases": [
+            "show-latest-cooldown"
+        ]
     },
     {
         "name": "show --direct",
         "phase": 9,
         "status": "done",
         "cases": [
-            "show-direct"
-        ],
-        "notes": "Compared with Composer by show-direct."
+            "show-direct",
+            "show-outdated-ignore"
+        ]
     },
     {
         "name": "show --format",
@@ -1514,30 +1664,31 @@
             "show-package-json",
             "show-tree-json",
             "show-self-json",
-            "show-platform-json"
-        ],
-        "notes": "Compared with Composer by show-json, show-package-json, show-tree-json, show-self-json and show-platform-json."
+            "show-platform-json",
+            "show-latest-json",
+            "show-all-json"
+        ]
     },
     {
         "name": "show --ignore",
         "phase": 12,
-        "status": "partial",
+        "status": "done",
         "cases": [
-            "show-installed"
-        ],
-        "notes": "Warns that it only works with --outdated, as Composer does (show-installed). Accepted, but only changes anything with --latest or --outdated, which Pico rejects until phase 12."
+            "show-installed",
+            "show-outdated-ignore"
+        ]
     },
     {
         "name": "show --ignore-platform-req",
         "phase": 12,
-        "status": "missing",
-        "notes": "Accepted, but only changes anything with --latest or --outdated, which Pico rejects until phase 12."
+        "status": "done",
+        "notes": "Filters the latest-version lookup as Composer does."
     },
     {
         "name": "show --ignore-platform-reqs",
         "phase": 12,
-        "status": "missing",
-        "notes": "Accepted, but only changes anything with --latest or --outdated, which Pico rejects until phase 12."
+        "status": "done",
+        "notes": "Filters the latest-version lookup as Composer does."
     },
     {
         "name": "show --installed",
@@ -1551,8 +1702,15 @@
     {
         "name": "show --latest",
         "phase": 12,
-        "status": "missing",
-        "notes": "Rejected with an error until Pico reads remote package metadata (TestShowRejectsRemoteModes)."
+        "status": "done",
+        "cases": [
+            "show-latest",
+            "show-latest-cooldown",
+            "show-latest-json",
+            "show-latest-minor-only",
+            "show-latest-package",
+            "show-latest-sort-by-age"
+        ]
     },
     {
         "name": "show --locked",
@@ -1567,14 +1725,18 @@
     {
         "name": "show --major-only",
         "phase": 12,
-        "status": "partial",
-        "notes": "Fails with another of --major-only, --minor-only or --patch-only, as Composer does. Accepted, but only changes anything with --latest or --outdated, which Pico rejects until phase 12."
+        "status": "done",
+        "cases": [
+            "show-latest-major-only"
+        ]
     },
     {
         "name": "show --minor-only",
         "phase": 12,
-        "status": "partial",
-        "notes": "Fails with another of --major-only, --minor-only or --patch-only, as Composer does. Accepted, but only changes anything with --latest or --outdated, which Pico rejects until phase 12."
+        "status": "done",
+        "cases": [
+            "show-latest-minor-only"
+        ]
     },
     {
         "name": "show --name-only",
@@ -1598,14 +1760,22 @@
     {
         "name": "show --outdated",
         "phase": 12,
-        "status": "missing",
-        "notes": "Rejected with an error until Pico reads remote package metadata (TestShowRejectsRemoteModes)."
+        "status": "done",
+        "cases": [
+            "show-latest-major-only",
+            "show-latest-package-json",
+            "show-latest-patch-only",
+            "show-outdated",
+            "show-outdated-ignore"
+        ]
     },
     {
         "name": "show --patch-only",
         "phase": 12,
-        "status": "partial",
-        "notes": "Fails with another of --major-only, --minor-only or --patch-only, as Composer does. Accepted, but only changes anything with --latest or --outdated, which Pico rejects until phase 12."
+        "status": "done",
+        "cases": [
+            "show-latest-patch-only"
+        ]
     },
     {
         "name": "show --path",
@@ -1641,20 +1811,21 @@
     {
         "name": "show --sort-by-age",
         "phase": 12,
-        "status": "partial",
+        "status": "done",
         "cases": [
-            "show-sort-by-age"
-        ],
-        "notes": "Sorts by release date as Composer does (show-sort-by-age). The age column needs --latest, which Pico rejects until phase 12."
+            "show-sort-by-age",
+            "show-latest-sort-by-age"
+        ]
     },
     {
         "name": "show --strict",
         "phase": 12,
-        "status": "partial",
+        "status": "done",
         "cases": [
-            "show-strict"
-        ],
-        "notes": "Exits 1 when it lists packages, as Composer does without a latest version (show-strict). With --outdated it waits for phase 12."
+            "show-strict",
+            "show-latest-package-json",
+            "show-outdated"
+        ]
     },
     {
         "name": "show --tree",
@@ -1669,32 +1840,54 @@
     {
         "name": "status --verbose",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "status-changed-verbose",
+            "status-mirrored"
+        ]
     },
     {
         "name": "suggests --all",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "suggests-all",
+            "suggests-no-dev"
+        ]
     },
     {
         "name": "suggests --by-package",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "suggests-both"
+        ]
     },
     {
         "name": "suggests --by-suggestion",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "suggests-both",
+            "suggests-by-suggestion"
+        ]
     },
     {
         "name": "suggests --list",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "suggests-list"
+        ]
     },
     {
         "name": "suggests --no-dev",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "suggests-no-dev",
+            "suggests-no-dev-excluded"
+        ]
     },
     {
         "name": "update --apcu-autoloader",

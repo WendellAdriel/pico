@@ -167,7 +167,7 @@
     {
         "behavior": "Scripts in a terminal",
         "composer": "Prints `> ` and each script command before it runs, and `Script ... returned with error code N` when one fails.",
-        "pico": "Prints each script as `› event command` among the command's steps. A failure card names the script, its exit code and what the command leaves, and suggests running again with `--no-scripts`. Piped output and `--no-ansi` keep Composer's lines."
+        "pico": "Prints each script as `› event command`. A failure card names the script, its exit code and what the command leaves, and suggests running again with `--no-scripts`. Piped output and `--no-ansi` keep Composer's lines."
     },
     {
         "behavior": "Lock files",
@@ -193,5 +193,25 @@
         "behavior": "`init`",
         "composer": "Writes `composer.json` from the options, asking for the rest without `-n`, and replaces an existing `composer.json`.",
         "pico": "Converts an existing `composer.json` into `pico.yaml` and moves its credentials and the project's `auth.json` into `pico.auth.yaml`; options are refused then. Without `composer.json` it writes `pico.yaml` and the `composer.json` that `init -n` would write. It refuses when `pico.yaml` exists, and adds `--force` to convert `composer.json` again. It does not ask questions yet and does not run `dump-autoload` after `--autoload`."
+    },
+    {
+        "behavior": "`about`",
+        "composer": "Describes Composer, the dependency manager for PHP, and links to getcomposer.org.",
+        "pico": "Describes Pico and links to its repository. A color terminal shows the logo and a panel with the version, the targeted Composer release and the source link."
+    },
+    {
+        "behavior": "`diagnose`",
+        "composer": "Checks the project files, platform settings, git, packagist.org over http and https, each composer repository, proxies, GitHub access and disk space, plus Composer's signing keys, its own version against getcomposer.org and its own dependencies for advisories. It prints Composer's, PHP's, OpenSSL's, curl's and zip's versions and the PHP binary path.",
+        "pico": "Runs the same project, platform, git, network, repository, proxy, GitHub and disk checks with the same exit codes: 1 after a warning, 2 after a failure. It checks Pico's version against the latest GitHub release, runs the platform check against the PHP that runs scripts and plugins, and adds a check of that PHP and one of the store directory, which must be writable and have free space. It drops the signing keys and the self-audit, which only apply to `composer.phar`, and the OpenSSL, curl and zip lines. A color terminal shows one row per check in a panel per area (runtime, project, git and network, storage) and a closing count of passed checks, warnings and failures."
+    },
+    {
+        "behavior": "Shell completion",
+        "composer": "Suggests Composer's commands and the values plugin commands provide.",
+        "pico": "Suggests Pico's commands too, such as `patch` and the `add` alias of `require`. Plugin commands are suggested by name, but their arguments and options get no suggestions."
+    },
+    {
+        "behavior": "Completing `global COMMAND`",
+        "composer": "Rebuilds the subcommand's input from text that carries the cursor marker, so the word being completed contains a `|` and the cursor moves to the third word.",
+        "pico": "Completes the word under the cursor as the subcommand would in `COMPOSER_HOME`, so `pico global show <TAB>` suggests the globally installed packages."
     }
 ]

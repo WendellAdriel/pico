@@ -12,7 +12,15 @@
     {
         "name": "browse <packages>",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "browse-homepage",
+            "browse-invalid",
+            "browse-missing",
+            "browse-several",
+            "browse-several",
+            "browse-several"
+        ]
     },
     {
         "name": "bump <packages>",
@@ -22,7 +30,11 @@
     {
         "name": "completion <shell>",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "completion-bash",
+            "completion-unsupported"
+        ]
     },
     {
         "name": "config <setting-key>",
@@ -52,7 +64,15 @@
     {
         "name": "depends <package>",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "depends",
+            "depends-locked",
+            "depends-locked-no-lock",
+            "depends-missing",
+            "depends-none",
+            "depends-not-installed"
+        ]
     },
     {
         "name": "exec <args>",
@@ -93,7 +113,10 @@
     {
         "name": "outdated <package>",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "outdated-direct-package"
+        ]
     },
     {
         "name": "policy <action>",
@@ -134,12 +157,24 @@
     {
         "name": "prohibits <package>",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "prohibits",
+            "prohibits-installed",
+            "prohibits-tree",
+            "prohibits-unknown-version"
+        ]
     },
     {
         "name": "prohibits <version>",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "prohibits",
+            "prohibits-installed",
+            "prohibits-tree",
+            "prohibits-unknown-version"
+        ]
     },
     {
         "name": "reinstall <packages>",
@@ -218,7 +253,15 @@
     {
         "name": "search <tokens>",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "search",
+            "search-format",
+            "search-json",
+            "search-name-and-vendor",
+            "search-none",
+            "search-only-name"
+        ]
     },
     {
         "name": "self-update <version>",
@@ -248,7 +291,13 @@
     {
         "name": "suggests <packages>",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "suggests-missing",
+            "suggests-missing",
+            "suggests-no-dev-excluded",
+            "suggests-package"
+        ]
     },
     {
         "name": "update <packages>",

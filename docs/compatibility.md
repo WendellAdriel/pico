@@ -8,10 +8,10 @@ Pico is compared against Composer 2.11.3 (commit `e4a580d4d41edb0eb5a470f441c978
 
 | Area | Items | Done | Partial | Missing | Not implemented by design |
 | --- | --- | --- | --- | --- | --- |
-| Commands | 37 | 12 | 4 | 21 | 0 |
-| Command aliases | 16 | 9 | 0 | 7 | 0 |
-| Command arguments | 41 | 18 | 0 | 23 | 0 |
-| Command options | 298 | 177 | 20 | 101 | 0 |
+| Commands | 37 | 25 | 4 | 8 | 0 |
+| Command aliases | 16 | 12 | 0 | 4 | 0 |
+| Command arguments | 41 | 26 | 0 | 15 | 0 |
+| Command options | 298 | 232 | 14 | 52 | 0 |
 | Global options | 11 | 10 | 1 | 0 | 0 |
 | composer.json properties | 39 | 25 | 14 | 0 | 0 |
 | Config keys | 61 | 45 | 16 | 0 | 0 |
@@ -20,7 +20,7 @@ Pico is compared against Composer 2.11.3 (commit `e4a580d4d41edb0eb5a470f441c978
 | Repository types | 15 | 9 | 1 | 4 | 1 |
 | Downloaders | 13 | 9 | 0 | 4 | 0 |
 | Installers | 4 | 4 | 0 | 0 | 0 |
-| Events | 25 | 20 | 0 | 5 | 0 |
+| Events | 25 | 22 | 0 | 3 | 0 |
 | Runtime API | 34 | 34 | 0 | 0 | 0 |
 
 ## Deliberate differences
@@ -59,52 +59,56 @@ These outputs differ from Composer on purpose.
 | `validate` on values of the wrong type, such as a numeric license | Stops with a PHP TypeError. | Skips the value in its own checks. The schema errors still report it. |
 | `show --path` for a package whose folder is missing | Stops with a TypeError from `strtok()`. | Prints `null` for that package in the list (`false` in JSON), and the name with an empty path for one package. |
 | Install progress in a terminal | Draws a progress bar while it downloads and installs more than one package, unless CI is set or the output is debug, and reports the percentage to terminals that support OSC 9;4. | Prints each operation on its own line and draws no progress bar, so the OSC 9;4 indicator only shows when the command waits for an answer or fails. |
-| Scripts in a terminal | Prints `> ` and each script command before it runs, and `Script ... returned with error code N` when one fails. | Prints each script as `› event command` among the command's steps. A failure card names the script, its exit code and what the command leaves, and suggests running again with `--no-scripts`. Piped output and `--no-ansi` keep Composer's lines. |
+| Scripts in a terminal | Prints `> ` and each script command before it runs, and `Script ... returned with error code N` when one fails. | Prints each script as `› event command`. A failure card names the script, its exit code and what the command leaves, and suggests running again with `--no-scripts`. Piped output and `--no-ansi` keep Composer's lines. |
 | Lock files | Writes `composer.lock`. | Writes `pico.lock`, a YAML file with one block per package, and also `composer.lock` when `pico.config.yaml` has `composer-lock: true`. A project that had a `composer.lock` before its first Pico run gets that setting automatically; a new project gets `pico.lock` only. |
 | `pico.yaml` as the manifest | Reads `composer.json`. | Reads `pico.yaml` when the project has one, and writes `composer.json` from it before each command, so Composer and other tools still read `composer.json`. A `composer.json` changed by hand stops the command with exit code 1. `require`, `remove` and `config` change `pico.yaml` and keep its comments. `COMPOSER=x.yaml` selects `x.yaml` and writes `x.json`. `validate` names `pico.yaml` and the line of each problem, and warns about credentials written in it. |
 | Pico's settings | Has no settings file of its own. | Reads `pico.config.yaml` beside the manifest, for `composer-lock` and `workspace`. Composer settings stay in `pico.yaml` or `composer.json`. |
 | Project credentials | Reads the project's `auth.json`. | Reads `pico.auth.yaml` in its place, one entry per host, and ignores the project's `auth.json` with a warning when both exist. In a `pico.yaml` project, `config` writes credentials there, readable only by their owner, and adds the file to `.gitignore`. The global `auth.json` in `COMPOSER_HOME` is read as Composer reads it. |
 | `init` | Writes `composer.json` from the options, asking for the rest without `-n`, and replaces an existing `composer.json`. | Converts an existing `composer.json` into `pico.yaml` and moves its credentials and the project's `auth.json` into `pico.auth.yaml`; options are refused then. Without `composer.json` it writes `pico.yaml` and the `composer.json` that `init -n` would write. It refuses when `pico.yaml` exists, and adds `--force` to convert `composer.json` again. It does not ask questions yet and does not run `dump-autoload` after `--autoload`. |
+| `about` | Describes Composer, the dependency manager for PHP, and links to getcomposer.org. | Describes Pico and links to its repository. A color terminal shows the logo and a panel with the version, the targeted Composer release and the source link. |
+| `diagnose` | Checks the project files, platform settings, git, packagist.org over http and https, each composer repository, proxies, GitHub access and disk space, plus Composer's signing keys, its own version against getcomposer.org and its own dependencies for advisories. It prints Composer's, PHP's, OpenSSL's, curl's and zip's versions and the PHP binary path. | Runs the same project, platform, git, network, repository, proxy, GitHub and disk checks with the same exit codes: 1 after a warning, 2 after a failure. It checks Pico's version against the latest GitHub release, runs the platform check against the PHP that runs scripts and plugins, and adds a check of that PHP and one of the store directory, which must be writable and have free space. It drops the signing keys and the self-audit, which only apply to `composer.phar`, and the OpenSSL, curl and zip lines. A color terminal shows one row per check in a panel per area (runtime, project, git and network, storage) and a closing count of passed checks, warnings and failures. |
+| Shell completion | Suggests Composer's commands and the values plugin commands provide. | Suggests Pico's commands too, such as `patch` and the `add` alias of `require`. Plugin commands are suggested by name, but their arguments and options get no suggestions. |
+| Completing `global COMMAND` | Rebuilds the subcommand's input from text that carries the cursor marker, so the word being completed contains a `\|` and the cursor moves to the third word. | Completes the word under the cursor as the subcommand would in `COMPOSER_HOME`, so `pico global show <TAB>` suggests the globally installed packages. |
 
 ## Commands
 
 | Name | Status | Notes |
 | --- | --- | --- |
-| `_complete` | missing |  |
-| `about` | missing | Will describe Pico rather than Composer. |
+| `_complete` | done |  |
+| `about` | done | Describes Pico: its name, version and links, with the version banner on a color terminal. |
 | `archive` | missing |  |
 | `audit` | done | Piped or with `--no-ansi`, stdout matches Composer's, Symfony tables included. In a color terminal, the table and summary formats show Pico's layout. |
-| `browse` | missing |  |
+| `browse` | done |  |
 | `bump` | missing |  |
 | `check-platform-reqs` | done | Prints the same table or JSON and exit codes as Composer for installed packages, the lock, providers, dev requirements and missing extensions, checked against the real PHP without config.platform (each listed case). The table is Symfony's compact style (TestCompactTable). Without a lock it reads the packages pico.lock records. |
 | `clear-cache` | missing |  |
-| `completion` | missing |  |
+| `completion` | done |  |
 | `config` | done | Stdout, exit codes and written files match Composer in TestConfigMatchesComposer. Error messages use Pico's wording and layout. |
 | `create-project` | missing |  |
-| `depends` | missing |  |
-| `diagnose` | missing |  |
+| `depends` | done |  |
+| `diagnose` | done | Keeps Composer's project, platform, git, network, proxy, GitHub and disk checks and exit codes. Checks Pico's version instead of Composer's, drops pubkeys, the self-audit and the OpenSSL, curl and zip lines, and adds the PHP for scripts and the store (TestDiagnoseReportsTheProjectAndExitsOneAfterAWarning). |
 | `dump-autoload` | done | Writes the same autoloader as Composer for the installed packages (each listed case), warns and exits 1 when an installed package is missing (TestDumpAutoloadReportsMissingPackages), and reuses an unchanged dump through the autoload cache. Runs pre-autoload-dump and post-autoload-dump with the optimize flag (scripts-dump-autoload). Loads the installed plugins and dispatches the command event; an untrusted plugin stops it (TestDumpAutoloadBlocksUntrustedPlugins). |
 | `exec` | missing |  |
-| `fund` | missing |  |
+| `fund` | done |  |
 | `global` | missing |  |
 | `help` | done | Machine formats and --raw match Composer after Pico's wording in TestCLIMatchesComposer, for plugin commands too, from the project or the global project, inside or outside a project (TestPluginCommandsDescribeLikeComposer). The terminal layout is Pico's own. |
 | `init` | partial | Converts composer.json into pico.yaml, or writes a new project as init -n does (TestInitStartsANewProjectLikeComposer). The questions Composer asks without -n come in phase 12; until then an interactive run uses the options and their defaults. |
 | `install` | done | Installs from the lock file with Composer's results. Each listed case except install-without-lock runs Composer and Pico in two copies of a project and compares exit codes and the whole tree (TestCommandsMatchComposer). Imports composer.lock into pico.lock, fills in integrity, installs from pico.lock alone and rebuilds a missing composer.lock (TestInstallImportsTheLockAndFillsIntegrity, TestInstallFromPicoLockAlone, TestRebuiltComposerLockMatchesComposer). Runs the root package's scripts at Composer's lifecycle points, package events included (scripts-install, scripts-install-no-dev, scripts-dry-run, scripts-fail-pre, scripts-fail-post). Runs trusted plugins in the bridge host with Composer's event order, and applies cweagans/composer-patches 2's patches itself with the plugin's results (patches-install, patches-warm-install, patches-no-plugins). An edited patch is applied again without a reinstall, a patch that fails leaves nothing half patched, and patched packages never share files with the store (TestInstallFollowsPatchChanges, TestFailedPatchLeavesNothingInstalled, TestPatchesStayOutOfTheStore). Without a lock file it resolves and locks as update does (install-without-lock). Runs composer-patches 1.x as a plugin, which patches packages itself and removes a package it must patch again (patches-v1-repatch). |
-| `licenses` | missing |  |
+| `licenses` | done |  |
 | `list` | done | Machine formats and --raw match Composer after Pico's wording in TestCLIMatchesComposer, for plugin commands too, from the project or the global project, inside or outside a project (TestPluginCommandsDescribeLikeComposer). The terminal layout is Pico's own. |
-| `outdated` | missing |  |
+| `outdated` | done |  |
 | `policy` | done |  |
-| `prohibits` | missing |  |
+| `prohibits` | done |  |
 | `reinstall` | done | Uninstalls the packages chosen by name pattern or --type, installs them again in dependency order and dumps the autoloader as Composer does (each listed case). A file edited in vendor/ comes back in every store mode (TestReinstallRestoresEditedFiles). Applies a package's patches again, as composer-patches does (patches-reinstall). Runs pre-install-cmd, the package events and post-install-cmd as Composer does (scripts-reinstall). Loads the installed plugins and dispatches the command event; an untrusted plugin stops it (TestReinstallBlocksUntrustedPlugins). |
 | `remove` | done | Edits composer.json, updates and installs with Composer's results, removes allow-plugins entries, and restores composer.json when the update fails (each listed case, TestRemoveDropsItsAllowPluginsEntries, TestRequireAndRemoveRestoreFilesWhenTheyStop). Runs scripts as update does (scripts-remove). Deactivates the loaded plugins before it loads the project again, as Composer does (plugins-remove). Removes a package composer-patches 1.x patched (patches-v1-remove). |
 | `repository` | missing |  |
 | `require` | partial | Edits composer.json, updates and installs with Composer's results, picks the recommended constraint, and restores the files when the update fails (each listed case). Asking whether a dev-tagged package belongs in require-dev works as in Composer. The interactive package search is rejected with an error until Pico has the package picker, and a misspelled name lists Composer's suggestions without offering to pick one. Runs scripts as update does, and a failing pre-update-cmd restores the files (TestRequireAndRemoveRestoreFilesWhenTheyStop). Deactivates the loaded plugins before it loads the project again, as Composer does (plugins-require). A plugin can silence the package suggestions, as symfony/flex does (plugins-suggest-quiet). |
 | `run-script` | done | Runs a root package script with Composer's dispatcher rules: arguments, @putenv, @php, @composer, references, PHP callbacks and command classes, process timeout and exit codes (each listed case). Lists the scripts with their descriptions and asks which one to run when the script is left out. |
-| `search` | missing |  |
+| `search` | done |  |
 | `self-update` | missing | Will update Pico itself, not composer.phar. |
 | `show` | partial | Lists and details the installed, locked, platform and root packages, and draws their trees, with the same text, JSON and exit codes as Composer (each listed case, which also cover wildcards, --direct, --no-dev, --path and descriptions cut to the terminal width with mbstring's widths, TestMBWidthMatchesPHP). --latest, --outdated, --all and --available need remote metadata and are rejected until phase 12 (TestShowRejectsRemoteModes). --locked reads pico.lock without composer.lock (TestShowLockedReadsPicoLock). |
-| `status` | missing |  |
-| `suggests` | missing |  |
+| `status` | done |  |
+| `suggests` | done |  |
 | `update` | partial | Updates with Composer's results: each listed case runs Composer and Pico in two copies of a project and compares exit codes and the whole tree (TestCommandsMatchComposer). A new project gets pico.lock only, as decision 0002 sets (TestUpdateOfANewProjectWritesPicoLockOnly). Runs the root package's scripts at Composer's lifecycle points (scripts-update, scripts-update-changes). Runs trusted plugins in the bridge host with Composer's event order, and applies cweagans/composer-patches 2's patches itself (patches-update), rejects --interactive and bump-after-update, and audits as Composer does. An install a plugin starts runs as a new install of the project with the plugin's settings (plugins-nested-*), and composer-patches 1.x runs as a plugin (patches-v1-update). |
 | `validate` | done | Prints the same results, warnings and exit codes as Composer, output included (each listed case). ConfigValidator, the SPDX license checks and the loader's warnings are compared with Composer's PHP on many manifests (TestValidateMatchesComposer, TestValidSPDXLicenseMatchesComposer, TestValidatingLoaderMatchesComposer). Without composer.lock it checks pico.lock (TestValidateChecksPicoLock). |
 
@@ -112,13 +116,13 @@ These outputs differ from Composer on purpose.
 
 | Name | Status | Notes |
 | --- | --- | --- |
-| `browse home` | missing |  |
+| `browse home` | done |  |
 | `clear-cache cc` | missing |  |
 | `clear-cache clearcache` | missing |  |
-| `depends why` | missing |  |
+| `depends why` | done |  |
 | `dump-autoload dumpautoload` | done | Resolves to dump-autoload (dump-autoload-authoritative, TestCLIMatchesComposer). |
 | `install i` | done | Resolves to install (TestCLIMatchesComposer, TestFindResolvesNamesAliasesAndAbbreviations). |
-| `prohibits why-not` | missing |  |
+| `prohibits why-not` | done |  |
 | `remove rm` | done | Resolves to remove (TestCLIMatchesComposer, TestFindResolvesNamesAliasesAndAbbreviations). |
 | `remove uninstall` | done | Resolves to remove (TestCLIMatchesComposer, TestFindResolvesNamesAliasesAndAbbreviations). |
 | `repository repo` | missing |  |
@@ -135,15 +139,15 @@ These outputs differ from Composer on purpose.
 | --- | --- | --- |
 | `archive <package>` | missing |  |
 | `archive <version>` | missing |  |
-| `browse <packages>` | missing |  |
+| `browse <packages>` | done |  |
 | `bump <packages>` | missing |  |
-| `completion <shell>` | missing |  |
+| `completion <shell>` | done |  |
 | `config <setting-key>` | done |  |
 | `config <setting-value>` | done |  |
 | `create-project <directory>` | missing |  |
 | `create-project <package>` | missing |  |
 | `create-project <version>` | missing |  |
-| `depends <package>` | missing |  |
+| `depends <package>` | done |  |
 | `exec <args>` | missing |  |
 | `exec <binary>` | missing |  |
 | `global <args>` | missing |  |
@@ -151,13 +155,13 @@ These outputs differ from Composer on purpose.
 | `help <command_name>` | done |  |
 | `install <packages>` | done | Rejected with Composer's message (TestInstallMisuseMessages). |
 | `list <namespace>` | done |  |
-| `outdated <package>` | missing |  |
+| `outdated <package>` | done |  |
 | `policy <action>` | done |  |
 | `policy <arg1>` | done |  |
 | `policy <arg2>` | done |  |
 | `policy <name>` | done |  |
-| `prohibits <package>` | missing |  |
-| `prohibits <version>` | missing |  |
+| `prohibits <package>` | done |  |
+| `prohibits <version>` | done |  |
 | `reinstall <packages>` | done | Exact names, wildcards, patterns that match nothing, and the missing-argument error (reinstall, reinstall-pattern, reinstall-unmatched, reinstall-no-packages). |
 | `remove <packages>` | done | Exact names, case-insensitive wildcards, names composer.json does not require, and the missing-argument error (remove-package, remove-wildcard, remove-not-required, remove-missing-packages). |
 | `repository <action>` | missing |  |
@@ -167,11 +171,11 @@ These outputs differ from Composer on purpose.
 | `require <packages>` | done | Names with or without constraints, inline aliases quoted as one argument, and Composer's errors for unknown packages (require-package, require-constraint, require-several, require-unknown-package, require-separate-alias). |
 | `run-script <args>` | done |  |
 | `run-script <script>` | done |  |
-| `search <tokens>` | missing |  |
+| `search <tokens>` | done |  |
 | `self-update <version>` | missing |  |
 | `show <package>` | done | Shows one package, or filters the list by a wildcard name (show-package, show-direct, show-not-found). |
 | `show <version>` | done | Picks the version matching the constraint (show-version). |
-| `suggests <packages>` | missing |  |
+| `suggests <packages>` | done |  |
 | `update <packages>` | done | Partial updates with Composer's allow list, wildcards and constraint shorthands (selected-update, update-listed-only, update-shorthand-constraint, update-partial-without-lock). |
 | `validate <file>` | done | Compared with Composer by validate-file-argument and validate-missing-file. |
 
@@ -179,10 +183,10 @@ These outputs differ from Composer on purpose.
 
 | Name | Status | Notes |
 | --- | --- | --- |
-| `_complete --current` | missing |  |
-| `_complete --input` | missing |  |
-| `_complete --shell` | missing |  |
-| `_complete --symfony` | missing |  |
+| `_complete --current` | done |  |
+| `_complete --input` | done |  |
+| `_complete --shell` | done |  |
+| `_complete --symfony` | done |  |
 | `archive --dir` | missing |  |
 | `archive --file` | missing |  |
 | `archive --format` | missing |  |
@@ -194,8 +198,8 @@ These outputs differ from Composer on purpose.
 | `audit --ignore-unreachable` | done | Ignores unreachable sources for the audit, as Composer does (TestComposerRepositoryAdvisoriesAndFiltersMatchComposer). |
 | `audit --locked` | done |  |
 | `audit --no-dev` | done |  |
-| `browse --homepage` | missing |  |
-| `browse --show` | missing |  |
+| `browse --homepage` | done |  |
+| `browse --show` | done |  |
 | `bump --dev-only` | missing |  |
 | `bump --dry-run` | missing |  |
 | `bump --no-dev-only` | missing |  |
@@ -203,7 +207,7 @@ These outputs differ from Composer on purpose.
 | `check-platform-reqs --lock` | done | Compared with Composer by check-platform-reqs-lock and check-platform-reqs-nothing. |
 | `check-platform-reqs --no-dev` | done | Compared with Composer by check-platform-reqs-no-dev and check-platform-reqs-lock. |
 | `clear-cache --gc` | missing |  |
-| `completion --debug` | missing |  |
+| `completion --debug` | done | Tails the completion debug log, as Symfony does. |
 | `config --absolute` | done |  |
 | `config --append` | done |  |
 | `config --auth` | done | Opens $EDITOR or the first editor found, as Composer does (TestConfigEditorOpensTheConfigOrAuthFile). |
@@ -240,9 +244,9 @@ These outputs differ from Composer on purpose.
 | `create-project --repository-url` | missing |  |
 | `create-project --require` | missing |  |
 | `create-project --stability` | missing |  |
-| `depends --locked` | missing |  |
-| `depends --recursive` | missing |  |
-| `depends --tree` | missing |  |
+| `depends --locked` | done |  |
+| `depends --recursive` | done |  |
+| `depends --tree` | done |  |
 | `dump-autoload --apcu` | done | Compared with Composer through --apcu-prefix (dump-autoload-authoritative), which takes the same path. |
 | `dump-autoload --apcu-prefix` | done | Compared with Composer by dump-autoload-authoritative. |
 | `dump-autoload --classmap-authoritative` | done | Compared with Composer by dump-autoload-authoritative. |
@@ -255,7 +259,7 @@ These outputs differ from Composer on purpose.
 | `dump-autoload --strict-ambiguous` | done | Exits 2 on duplicate classes or path casings, also when the dump is reused (TestRepeatedDumpReportsTheSameResult). |
 | `dump-autoload --strict-psr` | done | Exits 1 on PSR violations, and fails without an optimized autoloader as Composer does (dump-autoload-strict-psr-unoptimized). |
 | `exec --list` | missing |  |
-| `fund --format` | missing |  |
+| `fund --format` | done |  |
 | `help --format` | done |  |
 | `help --raw` | done |  |
 | `init --author` | done | As init -n writes it (TestInitStartsANewProjectLikeComposer). |
@@ -292,32 +296,32 @@ These outputs differ from Composer on purpose.
 | `install --prefer-source` | partial | Installs git sources as DownloadManager chooses them (TestInstallSourcesMatchComposer). Mercurial, Subversion, Fossil and Perforce sources come in phase 12. |
 | `install --strict-psr-autoloader` | done | Exits 6 when PSR mappings are violated, and errors without an optimized autoloader as Composer does. |
 | `install --verbose` | partial | Shows the operations and details Composer's Installer shows at each level. Output is human text, not compared byte for byte (decision 0001). |
-| `licenses --format` | missing |  |
-| `licenses --locked` | missing |  |
-| `licenses --no-dev` | missing |  |
+| `licenses --format` | done |  |
+| `licenses --locked` | done |  |
+| `licenses --no-dev` | done |  |
 | `list --format` | done |  |
 | `list --raw` | done |  |
 | `list --short` | done |  |
-| `outdated --all` | missing |  |
-| `outdated --cooldown-period` | missing |  |
-| `outdated --direct` | missing |  |
-| `outdated --format` | missing |  |
-| `outdated --ignore` | missing |  |
-| `outdated --ignore-platform-req` | missing |  |
-| `outdated --ignore-platform-reqs` | missing |  |
-| `outdated --locked` | missing |  |
-| `outdated --major-only` | missing |  |
-| `outdated --minor-only` | missing |  |
-| `outdated --no-dev` | missing |  |
-| `outdated --outdated` | missing |  |
-| `outdated --patch-only` | missing |  |
-| `outdated --sort-by-age` | missing |  |
-| `outdated --strict` | missing |  |
+| `outdated --all` | done |  |
+| `outdated --cooldown-period` | done | Passed to show as Composer's outdated passes it. |
+| `outdated --direct` | done |  |
+| `outdated --format` | done |  |
+| `outdated --ignore` | done | Passed to show as Composer's outdated passes it. |
+| `outdated --ignore-platform-req` | done | Passed to show as Composer's outdated passes it. |
+| `outdated --ignore-platform-reqs` | done | Passed to show as Composer's outdated passes it. |
+| `outdated --locked` | done | Passed to show as Composer's outdated passes it. |
+| `outdated --major-only` | done | Passed to show as Composer's outdated passes it. |
+| `outdated --minor-only` | done | Passed to show as Composer's outdated passes it. |
+| `outdated --no-dev` | done | Passed to show as Composer's outdated passes it. |
+| `outdated --outdated` | done | Passed to show as Composer's outdated passes it. |
+| `outdated --patch-only` | done |  |
+| `outdated --sort-by-age` | done | Passed to show as Composer's outdated passes it. |
+| `outdated --strict` | done |  |
 | `policy --file` | done | Shares config's file handling (BaseConfigCommand). |
 | `policy --global` | done | Shares config's file handling (BaseConfigCommand). |
-| `prohibits --locked` | missing |  |
-| `prohibits --recursive` | missing |  |
-| `prohibits --tree` | missing |  |
+| `prohibits --locked` | done | Shares the lookup of depends --locked (depends-locked). |
+| `prohibits --recursive` | done | Shares the lookup of depends --recursive (depends-recursive). |
+| `prohibits --tree` | done |  |
 | `reinstall --apcu-autoloader` | done | Shares install's autoloader options, which install-authoritative compares with Composer. |
 | `reinstall --apcu-autoloader-prefix` | done | Shares install's autoloader options, which install-authoritative compares with Composer. |
 | `reinstall --classmap-authoritative` | done | Shares install's autoloader options, which install-authoritative compares with Composer. |
@@ -392,10 +396,10 @@ These outputs differ from Composer on purpose.
 | `run-script --list` | done |  |
 | `run-script --no-dev` | done |  |
 | `run-script --timeout` | done |  |
-| `search --format` | missing |  |
-| `search --only-name` | missing |  |
-| `search --only-vendor` | missing |  |
-| `search --type` | missing |  |
+| `search --format` | done |  |
+| `search --only-name` | done |  |
+| `search --only-vendor` | done |  |
+| `search --type` | done |  |
 | `self-update --1` | missing |  |
 | `self-update --2` | missing |  |
 | `self-update --2.2` | missing |  |
@@ -407,35 +411,35 @@ These outputs differ from Composer on purpose.
 | `self-update --snapshot` | missing |  |
 | `self-update --stable` | missing |  |
 | `self-update --update-keys` | missing |  |
-| `show --all` | missing | Rejected with an error until Pico reads remote package metadata (TestShowRejectsRemoteModes). |
-| `show --available` | missing | Rejected with an error until Pico reads remote package metadata (TestShowRejectsRemoteModes). |
-| `show --cooldown-period` | missing | Accepted, but only changes anything with --latest or --outdated, which Pico rejects until phase 12. |
-| `show --direct` | done | Compared with Composer by show-direct. |
-| `show --format` | done | Compared with Composer by show-json, show-package-json, show-tree-json, show-self-json and show-platform-json. |
-| `show --ignore` | partial | Warns that it only works with --outdated, as Composer does (show-installed). Accepted, but only changes anything with --latest or --outdated, which Pico rejects until phase 12. |
-| `show --ignore-platform-req` | missing | Accepted, but only changes anything with --latest or --outdated, which Pico rejects until phase 12. |
-| `show --ignore-platform-reqs` | missing | Accepted, but only changes anything with --latest or --outdated, which Pico rejects until phase 12. |
+| `show --all` | done |  |
+| `show --available` | done |  |
+| `show --cooldown-period` | done |  |
+| `show --direct` | done |  |
+| `show --format` | done |  |
+| `show --ignore` | done |  |
+| `show --ignore-platform-req` | done | Filters the latest-version lookup as Composer does. |
+| `show --ignore-platform-reqs` | done | Filters the latest-version lookup as Composer does. |
 | `show --installed` | done | Warns that it is deprecated, as Composer does (show-installed). |
-| `show --latest` | missing | Rejected with an error until Pico reads remote package metadata (TestShowRejectsRemoteModes). |
+| `show --latest` | done |  |
 | `show --locked` | done | Compared with Composer by show-locked and show-locked-without-lock. Reads pico.lock without composer.lock (TestShowLockedReadsPicoLock). |
-| `show --major-only` | partial | Fails with another of --major-only, --minor-only or --patch-only, as Composer does. Accepted, but only changes anything with --latest or --outdated, which Pico rejects until phase 12. |
-| `show --minor-only` | partial | Fails with another of --major-only, --minor-only or --patch-only, as Composer does. Accepted, but only changes anything with --latest or --outdated, which Pico rejects until phase 12. |
+| `show --major-only` | done |  |
+| `show --minor-only` | done |  |
 | `show --name-only` | done | Compared with Composer by show-name-only and show-strict. |
 | `show --no-dev` | done | Compared with Composer by show-name-only. |
-| `show --outdated` | missing | Rejected with an error until Pico reads remote package metadata (TestShowRejectsRemoteModes). |
-| `show --patch-only` | partial | Fails with another of --major-only, --minor-only or --patch-only, as Composer does. Accepted, but only changes anything with --latest or --outdated, which Pico rejects until phase 12. |
+| `show --outdated` | done |  |
+| `show --patch-only` | done |  |
 | `show --path` | done | Compared with Composer by show-path and show-after-install. Prints null for a missing folder where Composer stops with a TypeError (TestShowPathOfMissingFolder). |
 | `show --platform` | done | Compared with Composer by show-platform and show-platform-json, with config.platform applied. |
 | `show --self` | done | Compared with Composer by show-self, show-self-json and show-locked. |
-| `show --sort-by-age` | partial | Sorts by release date as Composer does (show-sort-by-age). The age column needs --latest, which Pico rejects until phase 12. |
-| `show --strict` | partial | Exits 1 when it lists packages, as Composer does without a latest version (show-strict). With --outdated it waits for phase 12. |
+| `show --sort-by-age` | done |  |
+| `show --strict` | done |  |
 | `show --tree` | done | Compared with Composer by show-tree and show-tree-json, cycles included. |
-| `status --verbose` | missing |  |
-| `suggests --all` | missing |  |
-| `suggests --by-package` | missing |  |
-| `suggests --by-suggestion` | missing |  |
-| `suggests --list` | missing |  |
-| `suggests --no-dev` | missing |  |
+| `status --verbose` | done |  |
+| `suggests --all` | done |  |
+| `suggests --by-package` | done |  |
+| `suggests --by-suggestion` | done |  |
+| `suggests --list` | done |  |
+| `suggests --no-dev` | done |  |
 | `update --apcu-autoloader` | done | Shares install's autoloader options (installOptions), which install-authoritative compares with Composer. |
 | `update --apcu-autoloader-prefix` | done | Shares install's autoloader options (installOptions), which install-authoritative compares with Composer. |
 | `update --audit-format` | done |  |
@@ -779,7 +783,7 @@ These outputs differ from Composer on purpose.
 | `post-package-uninstall` | done | Dispatched to root scripts and plugin listeners in Composer's priority order, with the event's operations and installed repository. |
 | `post-package-update` | done | Dispatched to root scripts and plugin listeners in Composer's priority order, with the event's operations and installed repository. |
 | `post-root-package-install` | done | Dispatched to root scripts and plugin listeners in Composer's priority order, with the event's operations and installed repository. |
-| `post-status-cmd` | missing | Dispatched once its command lands. |
+| `post-status-cmd` | done | Dispatched around status, as StatusCommand does. |
 | `post-update-cmd` | done |  |
 | `pre-archive-cmd` | missing | Dispatched once its command lands. |
 | `pre-autoload-dump` | done |  |
@@ -791,7 +795,7 @@ These outputs differ from Composer on purpose.
 | `pre-package-uninstall` | done | Dispatched to root scripts and plugin listeners in Composer's priority order, with the event's operations and installed repository. |
 | `pre-package-update` | done | Dispatched to root scripts and plugin listeners in Composer's priority order, with the event's operations and installed repository. |
 | `pre-pool-create` | done | Plugins see the same pool packages as Composer, the root package, development branches and their aliases included, and the locked packages the minimum stability rejects. They may filter, edit or replace both lists. |
-| `pre-status-cmd` | missing | Dispatched once its command lands. |
+| `pre-status-cmd` | done | Dispatched around status, as StatusCommand does. |
 | `pre-update-cmd` | done |  |
 
 ## Runtime API
