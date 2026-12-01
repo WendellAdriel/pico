@@ -135,7 +135,15 @@ func (o *IO) Emit(e Event) {
 		defer o.mu.Unlock()
 		o.endStatus()
 		o.afterCard = false
-		write(o.Err, Format(e.Text, o.ErrDecorated)+"\n")
+		text := e.Text
+		if o.DrawsCards() && e.Script != "" {
+			mark := "›"
+			if o.ASCII {
+				mark = ">"
+			}
+			text = Indent + "<pico-accent>" + mark + "</pico-accent> <pico-name>" + Escape(e.ScriptEvent) + "</pico-name> <pico-muted>" + Escape(e.Script) + "</pico-muted>"
+		}
+		write(o.Err, Format(text, o.ErrDecorated)+"\n")
 		return
 	}
 	o.WriteErrorAt(e.Verbosity, e.Text)
