@@ -32,7 +32,7 @@ pico config --list
 
 `--source` shows which file or variable a value came from. `--list` shows every setting with its current value. Paths ending in `-dir` print relative to the project, and `--absolute` prints them in full.
 
-In a terminal, `pico config --list` groups the settings into panels: Paths, Install, Cache, Network and security, Policy and audit, Auth, Repositories, and Other. Each row shows the value and where it comes from, such as `default`, `./composer.json`, `global config`, or an environment variable. Default values are dimmed. Tokens and passwords are masked, so the list is safe to share in a screenshot:
+In a terminal, `pico config --list` groups the settings into panels: Paths, Install, Cache, Network and security, Policy and audit, Auth, Repositories, and Other. Each row shows the value and where it comes from, such as `default`, `./composer.json`, `global config`, or an environment variable. Default values are dimmed. Under the panels, a line counts the settings and where the ones that aren't defaults come from. Tokens and passwords are masked, so the list is safe to share in a screenshot:
 
 ```text
 ╭─ Auth ───────────────────────────────────────────────────────────╮

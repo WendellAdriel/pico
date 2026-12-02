@@ -55,10 +55,16 @@ pico patch acme/lib
 ```
 
 ```text
- pico  patch
+  pico  patch  acme/lib
 
   ✓ Copied acme/lib to vendor/.pico/patch/acme/lib
-    Edit the files there, then save them as a patch with pico patch-commit vendor/.pico/patch/acme/lib
+
+  ╭─ i Edit, then save the patch ────────────────────╮
+  │ Change the files in vendor/.pico/patch/acme/lib. │
+  │                                                  │
+  │ Try                                              │
+  │ › pico patch-commit vendor/.pico/patch/acme/lib  │
+  ╰──────────────────────────────────────────────────╯
 ```
 
 Change the files there, then run `pico patch-commit` with that folder:

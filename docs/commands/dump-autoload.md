@@ -20,6 +20,22 @@ pico dump-autoload
 
 The `optimize-autoloader`, `classmap-authoritative`, `apcu-autoloader` and `strict-psr-autoloader` settings turn on the same behavior as the options.
 
+In a terminal, `pico dump-autoload --optimize` shows what it wrote:
+
+```text
+  pico  dump-autoload  vendor/autoload.php
+
+  ╭─ Autoloader ────────────╮
+  │ class map     4 classes │
+  │ mode          optimized │
+  │ dev packages  included  │
+  ╰─────────────────────────╯
+
+  ✓ Autoloader generated  ·  5 ms
+```
+
+Without `--optimize`, a card suggests `pico dump-autoload --optimize --no-dev` for production. Piped, or with `--no-ansi`, Pico prints Composer's lines.
+
 ## Missing packages
 
 When a package that `vendor/composer/installed.json` lists is gone from `vendor/`, Pico warns, still writes the autoloader, and exits with code 1. Run `pico install` to bring the package back.

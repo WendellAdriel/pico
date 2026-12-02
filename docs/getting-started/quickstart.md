@@ -56,21 +56,24 @@ The global options behave as in Composer:
 
 ## Terminal output and scripts
 
-In a color terminal, the dependency commands (`install`, `update`, `require`, `remove`, `reinstall`, `dump-autoload`, `patch` and `patch-commit`) draw Pico's own layout on stderr: a spinner and a progress bar while they work, then a step per stage, one aligned row per package and a summary line with the time taken.
+In a color terminal, every command draws Pico's own layout. The first line is a header with the command and what it works on, such as the lock file or the packages you named, and warnings come after it. The dependency commands (`install`, `update`, `require`, `remove`, `reinstall`, `patch` and `patch-commit`) show a spinner and a progress bar while they work, then a step per stage, the package changes in a panel and a summary line with the time taken.
 
 ```text
-  pico  install
+  pico  install  pico.lock
 
   ✓ Lock file fits this platform
-  Packages  1 install · 1 update
-    + acme/lib         1.1.0  extracting archive
-    ↑ acme/dependency  1.0.0 → 2.0.0
+
+  ╭─ Changes · 1 install · 1 update ─────────────╮
+  │ + acme/lib         1.1.0  extracting archive │
+  │ ↑ acme/dependency  1.0.0 → 2.0.0             │
+  ╰──────────────────────────────────────────────╯
+
   ✓ Autoloader generated
 
-  1 installed · 1 updated in 42 ms
+  1 installed  ·  1 updated  ·  42 ms
 ```
 
-`show`, `validate` and `check-platform-reqs` draw their results on stdout the same way, as tables, panels and trees.
+Commands that report, such as `show`, `validate`, `check-platform-reqs`, `audit`, `config --list` and `run-script --list`, draw their results on stdout the same way, as panels and trees, and end with a summary line and a card with the next step. Panels fit the terminal's width.
 
 Warnings, errors and notes appear as cards in Pico's own words. Cards name the files your project uses: `pico.yaml`, or `composer.json` in a project without one, and `pico.lock`, or `composer.lock` when the project writes it. An error card says what went wrong and, under **Try**, what to run next:
 

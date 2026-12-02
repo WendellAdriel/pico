@@ -48,6 +48,27 @@ In a folder without `composer.json`, `pico init` builds the project from the opt
 
 The options only apply to a new project, so `pico init` refuses them when `composer.json` exists.
 
+In a terminal, Pico shows the `pico.yaml` it wrote and what to run next:
+
+```text
+  pico  init  pico.yaml
+
+  ╭─ pico.yaml ────────────────────────────╮
+  │ name: acme/app                         │
+  │ authors: [Jane Doe <jane@example.com>] │
+  │                                        │
+  │ dependencies: {}                       │
+  ╰────────────────────────────────────────╯
+
+  ╭─ ✓ Created pico.yaml ─────────╮
+  │ Try                           │
+  │ › pico require vendor/package │
+  │ › pico install                │
+  ╰───────────────────────────────╯
+```
+
+Piped, or with `--no-ansi`, it prints `Writing ./pico.yaml` as Composer does.
+
 ## Not supported yet
 
 - **Questions.** Without `-n`, Composer asks for each value. Pico doesn't ask yet: it uses the options and their defaults, and says so.

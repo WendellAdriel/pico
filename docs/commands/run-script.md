@@ -14,6 +14,31 @@ pico run-script test -- --filter=Users
 
 Without a script name in an interactive terminal, Pico lists the scripts and asks which one to run.
 
+In a terminal, `pico run-script --list` shows the scripts and the events they hook in two panels. A script without a description shows its commands, dimmed:
+
+```text
+  pico  run-script  composer.json · 2 scripts
+
+  ╭─ Scripts ────────────────────────────────────╮
+  │ test              Runs the test suite        │
+  │ lint              vendor/bin/pint --test     │
+  ╰──────────────────────────────────────────────╯
+
+  ╭─ Event hooks ────────────────────────────────╮
+  │ post-update-cmd   2 commands                 │
+  ╰──────────────────────────────────────────────╯
+
+  2 scripts  ·  1 event hook
+
+  ╭─ i Run a script ───────╮
+  │ Try                    │
+  │ › pico run-script test │
+  │ › pico test            │
+  ╰────────────────────────╯
+```
+
+Running a script prints a header, each command as it starts, and a line with the time taken when the script succeeds. Piped, or with `--no-ansi`, both print what Composer prints.
+
 ## Options
 
 | Option | Effect |
