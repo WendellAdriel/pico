@@ -82,12 +82,46 @@ func runPolicy(c *Context) error {
 		existingType, _ := entry.GetString("type")
 		existingURL, _ := entry.GetString("url")
 		if existingType == sourceType && existingURL == sourceURL {
+			if drawsReports(c.IO) {
+				view := startReport(c, "policy", "add-source · "+cmd.configFile.Path)
+				view.section(name, policySourceRows(sources, -1))
+				view.card(ui.Card{Tone: ui.ToneNote, Title: "Policy " + ui.Escape(name) + " already has this source",
+					Body: []string{ui.Escape(cmd.configFile.Path) + " is unchanged."}})
+				view.flush()
+				return nil
+			}
 			c.IO.Write("<info>Source " + phpjson.ToString(sourceURL) + " already present in policy " + name + "</info>")
 			return nil
 		}
 	}
 	sources.Append(source)
-	return cmd.configSource.AddConfigSetting("policy."+name+".sources", sources)
+	if err := cmd.configSource.AddConfigSetting("policy."+name+".sources", sources); err != nil || !drawsReports(c.IO) {
+		return err
+	}
+	view := startReport(c, "policy", "add-source · "+cmd.configFile.Path)
+	view.section(name, policySourceRows(sources, sources.Len()-1))
+	view.card(ui.Card{Tone: ui.ToneSuccess, Title: "Source added to policy " + ui.Escape(name), Try: []string{"pico audit"}})
+	view.flush()
+	return nil
+}
+
+// policySourceRows are a policy's sources, the one at added marked as new.
+func policySourceRows(sources *phpjson.Array, added int) []reportRow {
+	var rows []reportRow
+	for i, value := range sources.Values() {
+		entry, ok := value.(*phpjson.Array)
+		if !ok {
+			continue
+		}
+		mark := " "
+		if i == added {
+			mark = badge("pico-success", "+")
+		}
+		sourceType, _ := entry.GetString("type")
+		sourceURL, _ := entry.GetString("url")
+		rows = append(rows, reportRow{cells: []string{mark, "<pico-name>" + ui.Escape(phpjson.ToString(sourceType)) + "</pico-name>", ui.Escape(phpjson.ToString(sourceURL))}})
+	}
+	return rows
 }
 
 // assertCustomListName refuses the built-in lists, the reserved names and names Composer can't key.

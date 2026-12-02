@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/manifest"
@@ -22,6 +23,14 @@ var scriptEventNames = []string{
 	"pre-install-cmd", "post-install-cmd", "pre-update-cmd", "post-update-cmd", "pre-status-cmd", "post-status-cmd",
 	"pre-autoload-dump", "post-autoload-dump", "post-root-package-install", "post-create-project-cmd",
 	"pre-archive-cmd", "post-archive-cmd",
+}
+
+// hookNames are the events a project's scripts can hook besides scriptEventNames: Composer's package,
+// installer and plugin events. run-script --list draws them with the event hooks.
+var hookNames = []string{
+	"pre-package-install", "post-package-install", "pre-package-update", "post-package-update",
+	"pre-package-uninstall", "post-package-uninstall", "pre-operations-exec", "pre-pool-create",
+	"init", "command", "pre-command-run", "pre-file-download", "post-file-download",
 }
 
 // isScriptEvent is defined('Composer\Script\ScriptEvents::'.str_replace('-', '_', strtoupper($name))).
@@ -106,7 +115,28 @@ func runRunScript(c *Context) error {
 		_, _ = fmt.Sscan(timeout, &d.Timeout)
 	}
 	d.Env.Set("COMPOSER_DEV_MODE", script.DevModeValue(devMode))
-	return scriptResult(d.Dispatch(&script.Event{Name: name, DevMode: devMode, Args: inputList(c.Input.Argument("args"))}))
+	return c.runDrawn(name, func() (int, error) {
+		return d.Dispatch(&script.Event{Name: name, DevMode: devMode, Args: inputList(c.Input.Argument("args"))})
+	})
+}
+
+// runDrawn runs a script between its header and a summary line on a color terminal, and plainly elsewhere.
+func (c *Context) runDrawn(name string, run func() (int, error)) error {
+	if !drawsReports(c.IO) {
+		return scriptResult(run())
+	}
+	detail := name
+	if c.Command.Name == name {
+		detail = ""
+	}
+	view := startReport(c, c.Command.Name, detail)
+	started := time.Now()
+	code, err := run()
+	if err == nil && code == 0 {
+		view.addSummary(badge("pico-success", checkMark(c.IO)+" "+name+" finished"), badge("pico-muted", ui.FormatElapsed(time.Since(started))))
+		view.flush()
+	}
+	return scriptResult(code, err)
 }
 
 var digits = lazyregexp.New(`^[0-9]+$`)
@@ -168,6 +198,9 @@ func (c *Context) listScripts() error {
 	if err != nil || len(rows) == 0 {
 		return err
 	}
+	if drawsReports(c.IO) {
+		return c.drawScripts(rows)
+	}
 	c.IO.WriteError("<info>scripts:</info>")
 	table := make([][]string, len(rows))
 	for i, row := range rows {
@@ -177,6 +210,66 @@ func (c *Context) listScripts() error {
 		c.IO.Write(line)
 	}
 	return nil
+}
+
+// drawScripts draws run-script --list on a color terminal: the scripts, then the event hooks with how
+// many commands each runs.
+func (c *Context) drawScripts(rows [][2]string) error {
+	p, err := c.scriptProject()
+	if err != nil {
+		return err
+	}
+	scripts := p.Root.Data().Scripts
+	var named, hooks []reportRow
+	first := ""
+	for _, row := range rows {
+		commands := scriptCommands(phpjson.Path(scripts, row[0]))
+		if isScriptEvent(row[0]) || slices.Contains(hookNames, row[0]) {
+			hooks = append(hooks, reportRow{cells: []string{"<pico-name>" + ui.Escape(row[0]) + "</pico-name>", badge("pico-muted", count(len(commands), "command"))}})
+			continue
+		}
+		// A described script wraps its description; one without shows its commands, cut to fit.
+		description, wrap := ui.Escape(row[1]), true
+		if row[1] == "" || row[1] == defaultScriptDescription(row[0]) {
+			description, wrap = badge("pico-muted", strings.Join(commands, ", ")), false
+		}
+		if first == "" {
+			first = ui.Escape(row[0])
+		}
+		named = append(named, reportRow{cells: []string{"<pico-name>" + ui.Escape(row[0]) + "</pico-name>", description}, wrap: wrap})
+	}
+	view := startReport(c, "run-script", ui.ManifestName()+" · "+count(len(named), "script"))
+	if len(named) > 0 {
+		view.section("Scripts", named)
+	}
+	if len(hooks) > 0 {
+		view.section("Event hooks", hooks)
+	}
+	view.addSummary(count(len(named), "script"), count(len(hooks), "event hook"))
+	if first != "" {
+		view.card(ui.Card{Tone: ui.ToneNote, Title: "Run a script", Try: []string{"pico run-script " + first, "pico " + first}})
+	}
+	view.flush()
+	return nil
+}
+
+// scriptCommands are the commands a script entry runs: one string or a list of them.
+func scriptCommands(value any) []string {
+	list, ok := value.(*phpjson.Array)
+	if !ok {
+		return []string{phpjson.ToString(value)}
+	}
+	commands := make([]string, 0, list.Len())
+	for _, key := range list.Keys() {
+		command, _ := list.Get(key)
+		commands = append(commands, phpjson.ToString(command))
+	}
+	return commands
+}
+
+// defaultScriptDescription is the description a script command gets when scripts-descriptions has none.
+func defaultScriptDescription(name string) string {
+	return "Runs the " + name + " script as defined in composer.json"
 }
 
 // selectScript asks which script to run, as RunScriptCommand::interact does with a ChoiceQuestion.
@@ -266,9 +359,11 @@ func scriptAliasCommand(name, description, class string, aliases []string) *Comm
 			devMode := c.Input.OptionBool("dev") || !c.Input.OptionBool("no-dev")
 			d.Env.Set("COMPOSER_DEV_MODE", script.DevModeValue(devMode))
 			aliasInput := firstToken.ReplaceAllString(c.Input.String(), "")
-			return scriptResult(d.Dispatch(&script.Event{
-				Name: name, DevMode: devMode, Args: inputList(c.Input.Argument("args")), AliasInput: &aliasInput, CommandClass: class,
-			}))
+			return c.runDrawn(name, func() (int, error) {
+				return d.Dispatch(&script.Event{
+					Name: name, DevMode: devMode, Args: inputList(c.Input.Argument("args")), AliasInput: &aliasInput, CommandClass: class,
+				})
+			})
 		},
 	}
 }
@@ -292,7 +387,7 @@ func (a *App) registerScripts(out *ui.IO, manifest scriptManifest) error {
 				"Script "+ui.Escape(name)+" skipped", "Pico already has a command with that name. Run it with <pico-name>pico run-script "+ui.Escape(name)+"</pico-name>."))
 			continue
 		}
-		description := "Runs the " + name + " script as defined in composer.json"
+		description := defaultScriptDescription(name)
 		if value, ok := manifest.description(name); ok {
 			description = value
 		}

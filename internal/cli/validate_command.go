@@ -7,8 +7,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/charmbracelet/x/ansi"
-
 	"github.com/WendellAdriel/pico/internal/authfile"
 	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/configvalidator"
@@ -84,7 +82,12 @@ func runValidate(c *Context) error {
 		result.Warnings = append(result.Warnings, credentialWarnings(file)...)
 		result = withYAMLLines(result, inDirectory(getwd(c.Env), yamlPath))
 	}
-	exitCode := validationResult(io, name, result, checkPublish, checkLock, lockErrors, true, strict)
+	var view *reportView
+	if drawsReports(io) {
+		view = startReport(c, "validate", strings.TrimPrefix(name, "./"))
+	}
+	report := validationResult(io, view, name, result, checkPublish, checkLock, lockErrors, true, strict)
+	exitCode, reports := report.code, []validationReport{report}
 
 	if in.OptionBool("with-dependencies") {
 		deps, err := p.DependencyManifests()
@@ -96,8 +99,13 @@ func runValidate(c *Context) error {
 			if err != nil {
 				return err
 			}
-			exitCode = max(exitCode, validationResult(io, dep.Name, result, checkPublish, false, nil, false, strict))
+			report := validationResult(io, view, dep.Name, result, checkPublish, false, nil, false, strict)
+			exitCode, reports = max(exitCode, report.code), append(reports, report)
 		}
+	}
+	if view != nil {
+		validationSummary(view, name, reports)
+		view.flush()
 	}
 	eventCode, err := c.commandEventCode(p)
 	if err != nil {
@@ -202,14 +210,40 @@ func withYAMLLines(r configvalidator.Result, yamlPath string) configvalidator.Re
 
 // validationResult prints ValidateCommand::outputResult, in Pico's design on a color terminal, and returns
 // its exit code: 2 for checked errors, 1 for warnings with --strict, and 0 otherwise.
-func validationResult(io *ui.IO, name string, r configvalidator.Result, checkPublish, checkLock bool, lockErrors []string, printSchemaURL, strict bool) int {
+func validationResult(io *ui.IO, view *reportView, name string, r configvalidator.Result, checkPublish, checkLock bool, lockErrors []string, printSchemaURL, strict bool) validationReport {
 	report := newValidationReport(r, checkPublish, checkLock, lockErrors, printSchemaURL, strict)
-	if drawsReports(io) {
-		report.draw(io, name)
+	if view != nil {
+		report.draw(view, name)
 	} else {
 		report.print(io, name)
 	}
-	return report.code
+	return report
+}
+
+// validationSummary ends the drawn report: the counts, and the next step when a file has problems.
+func validationSummary(view *reportView, name string, reports []validationReport) {
+	errors, warnings, schema := 0, 0, false
+	for _, report := range reports {
+		e, w := report.problems()
+		errors, warnings = errors+e, warnings+w
+		schema = schema || report.printURL
+	}
+	view.addSummary(count(len(reports), "file") + " checked")
+	if errors > 0 {
+		view.addSummary(badge("pico-danger", count(errors, "error")))
+	}
+	if warnings > 0 {
+		view.addSummary(badge("pico-warning", count(warnings, "warning")))
+	}
+	if errors == 0 && warnings == 0 {
+		view.addSummary(badge("pico-success", "no problems"))
+	}
+	if schema {
+		view.card(ui.Card{Tone: ui.ToneNote, Title: "Next steps", Body: []string{
+			"Fix the problems above in " + ui.Escape(strings.TrimPrefix(name, "./")) + ".",
+			"Schema: <pico-name>https://getcomposer.org/doc/04-schema.md</pico-name>",
+		}})
+	}
 }
 
 // validationStatus is which of outputResult's headlines applies.
@@ -316,63 +350,49 @@ func (report validationReport) print(io *ui.IO, name string) {
 	}
 }
 
-// draw prints the result on stdout as a panel: the file's status, then its problems by group.
-func (report validationReport) draw(io *ui.IO, name string) {
-	ok, fail, warn := "✓", "✗", "!"
-	if io.ASCII {
-		ok, fail = "ok", "x"
-	}
-	var lines []string
+// draw adds the result to view: a panel with the file's status, then a panel per group of problems.
+func (report validationReport) draw(view *reportView, name string) {
+	io := view.io
+	okMark, failedMark := "<pico-success>"+checkMark(io)+"</pico-success>", "<pico-danger>"+failMark(io)+"</pico-danger>"
+	var status []string
 	switch report.status {
 	case validationInvalid:
-		lines = append(lines, "<pico-danger>"+fail+"</pico-danger> Invalid")
+		status = append(status, failedMark+" Invalid")
 	case validationNotPublishable:
-		lines = append(lines, "<pico-success>"+ok+"</pico-success> Valid for use in this project",
-			"<pico-danger>"+fail+"</pico-danger> Cannot be published as a package")
+		status = append(status, okMark+" Valid for use in this project", failedMark+" Cannot be published as a package")
 	case validationWarnings:
-		lines = append(lines, "<pico-success>"+ok+"</pico-success> Valid, with warnings")
+		status = append(status, okMark+" Valid, with warnings")
 	case validationLockIssues:
-		lines = append(lines, "<pico-success>"+ok+"</pico-success> Valid, but "+ui.Escape(ui.LockName())+" has "+report.lockKind)
+		status = append(status, okMark+" Valid, but "+ui.Escape(ui.LockName())+" has "+report.lockKind)
 	default:
-		lines = append(lines, "<pico-success>"+ok+"</pico-success> Valid")
+		status = append(status, okMark+" Valid")
 	}
-	width := io.Width
-	if width <= 0 {
-		width = 80
-	}
-	// Text inside the panel: its margin, borders and padding take 8 columns.
-	inner := width - 8
-	var rendered []string
-	for _, line := range lines {
-		rendered = append(rendered, ui.Format(line, true))
-	}
+	view.textSection(strings.TrimPrefix(name, "./"), status)
 	for _, side := range []struct {
-		symbol string
+		mark   string
 		groups []reportGroup
-	}{{"<pico-danger>" + fail + "</pico-danger>", report.errors}, {"<pico-warning>" + warn + "</pico-warning>", report.warnings}} {
+	}{{failedMark, report.errors}, {"<pico-warning>!</pico-warning>", report.warnings}} {
 		for _, group := range side.groups {
-			rendered = append(rendered, "", ui.Format("<pico-heading>"+group.title+"</pico-heading>", true))
+			var rows []reportRow
 			for _, line := range group.lines {
-				// Wrapped rows continue under the text, not under the symbol.
-				wrapped := ansi.Wrap(ui.Format(problemLine(reworded(io, line)), true), inner-2, "")
-				for i, part := range strings.Split(wrapped, "\n") {
-					prefix := "  "
-					if i == 0 {
-						prefix = ui.Format(side.symbol, true) + " "
-					}
-					rendered = append(rendered, prefix+part)
-				}
+				rows = append(rows, reportRow{cells: append([]string{side.mark}, problemCells(reworded(io, line))...), wrap: true})
 			}
+			// Composer's "General errors" and "General warnings" read as "Errors" and "Warnings" in a panel title.
+			title := strings.TrimPrefix(group.title, "General ")
+			view.section(strings.ToUpper(title[:1])+title[1:], rows)
 		}
 	}
-	if report.printURL {
-		rendered = append(rendered, "", ui.Format("<pico-muted>Schema: https://getcomposer.org/doc/04-schema.md</pico-muted>", true))
+}
+
+// problems counts the report's error and warning lines.
+func (report validationReport) problems() (errors, warnings int) {
+	for _, group := range report.errors {
+		errors += len(group.lines)
 	}
-	panelWidth := 0
-	for _, line := range rendered {
-		panelWidth = max(panelWidth, ansi.StringWidth(line)+4)
+	for _, group := range report.warnings {
+		warnings += len(group.lines)
 	}
-	io.WriteRaw("\n" + ui.Panel(strings.TrimPrefix(name, "./"), rendered, min(panelWidth, width-len(ui.Indent)), io.ASCII, true) + "\n")
+	return errors, warnings
 }
 
 // reworded applies Pico's wording, which stderr lines get on their way out, to a line printed raw.
@@ -383,10 +403,11 @@ func reworded(io *ui.IO, line string) string {
 	return io.Wording(line)
 }
 
-// problemLine shows a validator message's property in the name color, when it starts with one.
-func problemLine(line string) string {
+// problemCells splits a validator message into its property, in the name color, and the message, when it
+// starts with a property.
+func problemCells(line string) []string {
 	if key, message, found := strings.Cut(line, " : "); found && !strings.Contains(key, " ") {
-		return "<pico-name>" + ui.Escape(key) + "</pico-name>  " + ui.Escape(message)
+		return []string{"<pico-name>" + ui.Escape(key) + "</pico-name>", ui.Escape(message)}
 	}
-	return ui.Escape(line)
+	return []string{"", ui.Escape(line)}
 }

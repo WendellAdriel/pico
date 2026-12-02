@@ -91,7 +91,9 @@ func (r *Result) Draw(io *ui.IO, format string, warningOnly bool) {
 		}
 		cards = append(cards, ui.Card{Tone: toneFor(r.FailingCooldown > 0), Title: count(len(r.Cooldown), "package", "packages") + " in cooldown", Body: body, Wide: true})
 	}
-	cards = append(cards, r.summaryCard(counts, failing))
+	if len(counts) == 0 {
+		cards = append(cards, r.summaryCard())
+	}
 	for _, card := range cards {
 		if io.ASCII {
 			card.Title = strings.ReplaceAll(card.Title, "·", "-")
@@ -100,6 +102,32 @@ func (r *Result) Draw(io *ui.IO, format string, warningOnly bool) {
 		io.Write("")
 		io.WriteRaw(card.Render(width, io.ASCII, io.OutDecorated) + "\n")
 	}
+	if len(counts) == 0 {
+		return
+	}
+	// Decision 0016: the counts close the report as a summary line, and the update that may help as a card.
+	io.Write("")
+	var summary []string
+	for _, line := range fitParts(counts, "  <pico-muted>·</pico-muted>  ", width-len(ui.Indent)-1) {
+		summary = append(summary, ui.Indent+line)
+	}
+	writeLines(io, asciiDots(io, summary))
+	if try := r.updateCard(failing); try != nil {
+		io.Write("")
+		io.WriteRaw(try.Render(width, io.ASCII, io.OutDecorated) + "\n")
+	}
+}
+
+// updateCard names the update that may fix the advisories, or is nil when none is found.
+func (r *Result) updateCard(failing bool) *ui.Card {
+	if len(r.Advisories) == 0 {
+		return nil
+	}
+	names := make([]string, 0, len(r.Advisories))
+	for _, p := range r.Advisories {
+		names = append(names, ui.Escape(p.Name))
+	}
+	return &ui.Card{Tone: toneFor(failing), Title: "Update the affected packages", Try: []string{"pico update " + strings.Join(names, " ")}}
 }
 
 // counts are the summary's parts, styled by whether each one fails the audit.
@@ -126,29 +154,12 @@ func (r *Result) counts(failing bool) []string {
 	return counts
 }
 
-// summaryCard closes the audit with its counts and the update that may fix the advisories.
-func (r *Result) summaryCard(counts []string, failing bool) ui.Card {
-	if len(counts) == 0 {
-		if !r.AdvisoriesChecked {
-			return ui.Card{Tone: ui.ToneNote, Title: "Audit had nothing to check", Wide: true}
-		}
-		return ui.Card{Tone: ui.ToneSuccess, Title: "Audit found nothing", Body: []string{"No advisories affect the audited packages."}, Wide: true}
+// summaryCard closes an audit that found nothing.
+func (r *Result) summaryCard() ui.Card {
+	if !r.AdvisoriesChecked {
+		return ui.Card{Tone: ui.ToneNote, Title: "Audit had nothing to check", Wide: true}
 	}
-	card := ui.Card{Tone: ui.ToneWarning, Title: "Audit summary", Wide: true}
-	if failing || r.FailingFiltered > 0 || r.FailingCooldown > 0 {
-		card.Tone = ui.ToneError
-	}
-	for _, c := range counts {
-		card.Body = append(card.Body, "• "+c)
-	}
-	if len(r.Advisories) > 0 {
-		names := make([]string, 0, len(r.Advisories))
-		for _, p := range r.Advisories {
-			names = append(names, ui.Escape(p.Name))
-		}
-		card.Try = []string{"pico update " + strings.Join(names, " ")}
-	}
-	return card
+	return ui.Card{Tone: ui.ToneSuccess, Title: "Audit found nothing", Body: []string{"No advisories affect the audited packages."}, Wide: true}
 }
 
 // advisoryCard is a package's card: each advisory's severity and title, a muted line with its ID, CVE,

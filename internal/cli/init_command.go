@@ -336,17 +336,33 @@ func newProject(c *Context, cwd string, files, shown manifest.Files) error {
 	if err != nil {
 		return err
 	}
-	c.IO.WriteError("Writing " + shown.YAML)
+	drawn := drawsReports(c.IO)
+	if !drawn {
+		c.IO.WriteError("Writing " + shown.YAML)
+	}
 	if err := writeManifests(c, files, yaml, generated); err != nil {
 		return err
 	}
+	namespace := namespaceFromPackageName(name)
 	if hasAutoload {
 		if err := os.MkdirAll(inDirectory(cwd, autoloadPath), 0o777); err != nil { // #nosec G301 -- Composer's mode; the umask applies.
 			return err
 		}
-		namespace := namespaceFromPackageName(name)
-		c.IO.WriteError(`PSR-4 autoloading configured. Use "<comment>namespace ` + ui.Escape(namespace) + `;</comment>" in ` + ui.Escape(autoloadPath))
-		c.IO.WriteError("Include the Composer autoloader with: <comment>require 'vendor/autoload.php';</comment>")
+		if !drawn {
+			c.IO.WriteError(`PSR-4 autoloading configured. Use "<comment>namespace ` + ui.Escape(namespace) + `;</comment>" in ` + ui.Escape(autoloadPath))
+			c.IO.WriteError("Include the Composer autoloader with: <comment>require 'vendor/autoload.php';</comment>")
+		}
+	}
+	if drawn {
+		yamlName := filepath.Base(files.YAML)
+		view := startReport(c, "init", strings.TrimPrefix(shown.YAML, "./"))
+		view.textSection(yamlName, escapeAll(strings.Split(strings.TrimRight(string(yaml), "\n"), "\n")))
+		card := ui.Card{Tone: ui.ToneSuccess, Title: "Created " + ui.Escape(yamlName), Try: []string{"pico require vendor/package", "pico install"}}
+		if hasAutoload {
+			card.Body = []string{ui.Escape("Classes in " + autoloadPath + " use the " + namespace + " namespace. Load them by requiring vendor/autoload.php.")}
+		}
+		view.card(card)
+		view.flush()
 	}
 	return nil
 }

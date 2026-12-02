@@ -42,6 +42,13 @@ func (p *page) add(text string) {
 	p.lines = append(p.lines, ui.Format(text, p.decorated))
 }
 
+// addWrapped adds text at Pico's indent, wrapped to width columns.
+func (p *page) addWrapped(text string, width int) {
+	for _, line := range wrapRenderedLine(ui.Format(text, p.decorated), width) {
+		p.lines = append(p.lines, ui.Indent+line)
+	}
+}
+
 func (p *page) addRendered(text string) {
 	p.lines = append(p.lines, strings.Split(text, "\n")...)
 }
@@ -119,10 +126,9 @@ func (d describer) applicationPico(options describeOptions) error {
 
 	p := d.newPage()
 	version := strings.TrimSpace(d.app.version + " " + d.app.date)
+	d.io.WriteHeader(ui.Header(d.app.name, "", version) + "   " + tagline)
 	p.add("")
-	p.add(ui.Header(d.app.name, "", version) + "   " + tagline)
-	p.add("")
-	p.add("  <pico-heading>Usage</pico-heading>  " + d.program() + " <pico-name>\\<command></pico-name> <pico-muted>[options] [arguments]</pico-muted>")
+	p.addWrapped("<pico-heading>Usage</pico-heading>  "+d.program()+" <pico-name>\\<command></pico-name> <pico-muted>[options] [arguments]</pico-muted>", d.panelWidth())
 	p.add("")
 	for _, g := range groups {
 		var lines []string
@@ -146,7 +152,7 @@ func (d describer) applicationPico(options describeOptions) error {
 		d.panel(p, g.title, lines)
 	}
 	p.add("")
-	p.add("  <pico-muted>Run \"" + d.program() + " help \\<command>\" for a command's options, including the global ones.</pico-muted>")
+	p.addWrapped("<pico-muted>Run \""+d.program()+" help \\<command>\" for a command's options, including the global ones.</pico-muted>", d.panelWidth())
 	d.io.WriteRaw(p.String())
 	return nil
 }
@@ -177,8 +183,7 @@ func projectFileText(text string, decorated bool) string {
 func (d describer) commandPico(command *Command) {
 	p := d.newPage()
 	inner := d.panelWidth() - 4
-	p.add("")
-	p.add(ui.Header(d.program(), command.Name, ""))
+	d.io.WriteHeader(ui.Header(d.program(), command.Name, ""))
 	if command.Description != "" {
 		p.add("")
 		for _, line := range wrap(ui.Format(projectFileText(command.Description, p.decorated), p.decorated), d.panelWidth()-2) {
@@ -244,11 +249,23 @@ func rowLines(rows []row, width int, decorated bool) []string {
 		}
 	}
 	column := labelWidth + 3
+	// Too narrow for a text column beside the labels: each text goes under its label.
+	stacked := width-column < 20
+	if stacked {
+		column = 4
+	}
 	indent := strings.Repeat(" ", column)
 	var lines []string
 	for _, r := range rows {
 		label := ui.Format(r.label, decorated)
 		text := wrap(ui.Format(projectFileText(strings.TrimSpace(lineBreaks.ReplaceAllString(r.text, " ")), decorated), decorated), max(width-column, 20))
+		if stacked {
+			lines = append(lines, label)
+			for _, part := range text {
+				lines = append(lines, indent+part)
+			}
+			continue
+		}
 		if r.width > labelWidth {
 			lines = append(lines, label)
 			label = indent

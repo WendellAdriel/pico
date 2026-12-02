@@ -25,8 +25,8 @@ type PlatformResult struct {
 // CheckPlatformReqs is CheckPlatformReqsCommand::execute up to the table: the platform requirements of the
 // installed packages, or the locked ones with lockOnly or without a vendor folder, checked against the
 // real platform without config.platform. It returns the exit code: 2 when a requirement is missing, 1
-// when one fails.
-func (p *Project) CheckPlatformReqs(lockOnly, noDev bool) ([]PlatformResult, int, error) {
+// when one fails. A drawn report names its source in the header, so the source line is left out.
+func (p *Project) CheckPlatformReqs(lockOnly, noDev, drawn bool) ([]PlatformResult, int, error) {
 	which := ""
 	if noDev {
 		which = "non-dev "
@@ -39,7 +39,9 @@ func (p *Project) CheckPlatformReqs(lockOnly, noDev bool) ([]PlatformResult, int
 	}
 	switch {
 	case lockOnly:
-		p.IO.WriteError("<info>Checking " + which + "platform requirements using the lock file</info>")
+		if !drawn {
+			p.IO.WriteError("<info>Checking " + which + "platform requirements using the lock file</info>")
+		}
 	case len(installed) == 0:
 		p.IO.Notify(ui.Normal, ui.Note("<warning>No vendor dir present, checking "+which+"platform requirements from the lock file</warning>",
 			"Checking the lock file", "Nothing is installed yet, so Pico checks the requirements in the lock file."))
@@ -47,7 +49,9 @@ func (p *Project) CheckPlatformReqs(lockOnly, noDev bool) ([]PlatformResult, int
 		if noDev {
 			removed = p.Local.DevPackageNames
 		}
-		p.IO.WriteError("<info>Checking " + which + "platform requirements for packages in the vendor dir</info>")
+		if !drawn {
+			p.IO.WriteError("<info>Checking " + which + "platform requirements for packages in the vendor dir</info>")
+		}
 		source = p.Local
 	}
 	if source == nil {

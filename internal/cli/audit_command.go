@@ -22,6 +22,13 @@ func runAudit(c *Context) error {
 		return err
 	}
 	noDev := in.OptionBool("no-dev")
+	if format, _ := in.Option("format").(string); drawsReports(io) && format != audit.FormatJSON && format != audit.FormatPlain {
+		source := vendorPath(c, p, "")
+		if in.OptionBool("locked") {
+			source = ui.LockName()
+		}
+		io.WriteHeader(ui.Header("pico", "audit", source))
+	}
 	pkgs, err := p.AuditPackages(in.OptionBool("locked"), noDev)
 	if errors.Is(err, project.ErrAuditNeedsLock) {
 		return consoleErrorf("%s", err.Error()).titled("audit --locked needs a lock file",

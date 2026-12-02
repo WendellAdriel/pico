@@ -2,6 +2,7 @@ package cli
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/charmbracelet/x/ansi"
@@ -98,9 +99,8 @@ func (cmd *configCommand) listPanels(entries []configEntry, all *phpjson.Array) 
 	}
 	decorated := cmd.c.IO.OutDecorated
 	width := min(cmd.c.App.width-1-len(ui.Indent), maxPanelWidth)
+	cmd.c.IO.WriteHeader(ui.Header("pico", "config", cmd.configFile.Path))
 	p := &page{decorated: decorated}
-	p.add("")
-	p.add(ui.Header("pico", "config", cmd.configFile.Path))
 	p.add("")
 	titles := make([]string, 0, len(configGroups)+2)
 	for _, g := range configGroups {
@@ -113,8 +113,37 @@ func (cmd *configCommand) listPanels(entries []configEntry, all *phpjson.Array) 
 		}
 	}
 	p.add("")
-	p.add(`  <pico-muted>Dimmed values are defaults. Run "pico config KEY VALUE" to change one.</pico-muted>`)
+	p.addWrapped(strings.Join(configSummary(groups), "  <pico-muted>·</pico-muted>  "), width)
+	p.add("")
+	p.addRendered(ui.Card{Tone: ui.ToneNote, Title: "Change a setting", Body: []string{"Dimmed values are defaults."},
+		Try: []string{"pico config KEY VALUE", "pico config --global KEY VALUE"}}.Render(width+len(ui.Indent), cmd.c.IO.ASCII, decorated))
+	p.add("")
 	cmd.c.IO.WriteRaw(p.String())
+}
+
+// configSummary counts the settings and where the ones that are not defaults come from.
+func configSummary(groups map[string][]configRow) []string {
+	total := 0
+	bySource := map[string]int{}
+	var sources []string
+	for _, rows := range groups {
+		for _, r := range rows {
+			total++
+			if r.isDefault || r.source == "" {
+				continue
+			}
+			if bySource[r.source] == 0 {
+				sources = append(sources, r.source)
+			}
+			bySource[r.source]++
+		}
+	}
+	slices.Sort(sources)
+	parts := []string{count(total, "setting")}
+	for _, source := range sources {
+		parts = append(parts, strconv.Itoa(bySource[source])+" from <pico-name>"+ui.Escape(source)+"</pico-name>")
+	}
+	return parts
 }
 
 // settingOrder is a setting's place in its group, so related settings sit together.

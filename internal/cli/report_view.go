@@ -58,10 +58,8 @@ func startReport(c *Context, command, detail string) *reportView {
 			}
 		}
 	}
-	io := c.IO
-	io.Write("")
-	io.Write(ui.Header("pico", command, detail))
-	return &reportView{io: io, width: min(c.App.width-1-len(ui.Indent), maxPanelWidth)}
+	c.IO.WriteHeader(ui.Header("pico", command, detail))
+	return &reportView{io: c.IO, width: min(c.App.width-1-len(ui.Indent), maxPanelWidth)}
 }
 
 func (r *reportView) section(title string, rows []reportRow) {

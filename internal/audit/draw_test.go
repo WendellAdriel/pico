@@ -66,15 +66,13 @@ func TestDrawCardsEachPackageAndSummarizes(t *testing.T) {
   │ (package-supplied time)                                          │
   ╰──────────────────────────────────────────────────────────────────╯
 
-  ╭─ ✗ Audit summary ────────────────────────────────────────────────╮
-  │ • 3 advisories in 2 packages                                     │
-  │ • 1 ignored advisory                                             │
-  │ • 1 package matching filters                                     │
-  │ • 1 in cooldown                                                  │
-  │                                                                  │
-  │ Try                                                              │
-  │ › pico update acme/lib acme/dep                                  │
-  ╰──────────────────────────────────────────────────────────────────╯
+  3 advisories in 2 packages  ·  1 ignored advisory
+  1 package matching filters  ·  1 in cooldown
+
+  ╭─ ✗ Update the affected packages ──╮
+  │ Try                               │
+  │ › pico update acme/lib acme/dep   │
+  ╰───────────────────────────────────╯
 `
 	if got := ansi.Strip(out.String()); got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)

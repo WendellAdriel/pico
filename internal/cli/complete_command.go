@@ -58,6 +58,18 @@ func runCompletion(c *Context) error {
 		}
 		return &ExitError{Code: 2}
 	}
+	if c.Env.StdoutTerminal && drawsReports(c.IO) {
+		// A script printed on the terminal does nothing, so the terminal shows how to load it instead.
+		view := startReport(c, "completion", shell)
+		view.card(ui.Card{Tone: ui.ToneNote, Title: "Load completion in " + ui.Escape(shell),
+			Body: []string{"Pico prints the script when its output goes to a file or eval, as in the commands below."},
+			Try: []string{
+				ui.Escape(`eval "$(` + name + ` completion ` + shell + `)"`),
+				ui.Escape(name + " completion " + shell + " > ~/.local/share/bash-completion/completions/" + name),
+			}})
+		view.flush()
+		return nil
+	}
 	script := strings.NewReplacer("{{ COMMAND_NAME }}", name, "{{ VERSION }}", c.App.version).Replace(completionScript)
 	c.IO.WriteRaw(script)
 	return nil

@@ -49,7 +49,8 @@ func TestValidateDrawsAPanelOnlyOnAColorTerminal(t *testing.T) {
 	}
 
 	drawn := ansi.Strip(validate(withTerminals(), withEnv("TERM", "xterm-256color")).stdout)
-	for _, want := range []string{"╭─ composer.json", "✗ Cannot be published as a package", "General warnings", "! No license specified", "✗ description  The property description is required"} {
+	for _, want := range []string{"pico  validate  composer.json", "╭─ composer.json", "✗ Cannot be published as a package", "╭─ Warnings", "No license specified",
+		"description  The property description is required", "1 error  ·  ", "Next steps"} {
 		if !strings.Contains(drawn, want) {
 			t.Errorf("panel lacks %q:\n%s", want, drawn)
 		}

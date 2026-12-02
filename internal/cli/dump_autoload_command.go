@@ -2,6 +2,7 @@ package cli
 
 import (
 	"strconv"
+	"time"
 
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/project"
@@ -12,11 +13,16 @@ import (
 func runDumpAutoload(c *Context) error {
 	in, io := c.Input, c.IO
 	io.Wording = PicoWording
+	started := time.Now()
 	applyEnvOptions(c)
 	facts := project.StartPlatformProbe(c.Ctx, environOf(c.Env), c.Env.Getenv)
 	p, err := c.loadProject("dump-autoload", false, facts)
 	if err != nil {
 		return err
+	}
+	var view *reportView
+	if drawsReports(io) {
+		view = startReport(c, "dump-autoload", vendorPath(c, p, "autoload.php"))
 	}
 	if err := c.commandEvent(p); err != nil {
 		return err
@@ -47,7 +53,7 @@ func runDumpAutoload(c *Context) error {
 		// drawn command shows the card with its steps instead.
 		notice := ui.Warning(PicoWording(`<warning>Not all dependencies are installed. Make sure to run a "composer install" to install missing dependencies</warning>`),
 			"Some packages aren't installed", "The autoloader only covers what's in vendor/.").WithTry("pico install")
-		if io.View != nil {
+		if view != nil {
 			io.Notify(ui.Normal, notice)
 		} else {
 			io.Write(notice.Composer)
@@ -60,6 +66,7 @@ func runDumpAutoload(c *Context) error {
 		return ui.Failure("--strict-ambiguous mode only works with optimized autoloader, use --optimize or --classmap-authoritative if you want a strict return value.", "--strict-ambiguous needs an optimized autoloader", "Add --optimize or --classmap-authoritative.").WithTry("pico dump-autoload --optimize --strict-ambiguous").Err()
 	}
 	switch {
+	case view != nil:
 	case opts.Authoritative:
 		io.Write("<info>Generating optimized autoload files (authoritative)</info>")
 	case opts.Optimize:
@@ -85,6 +92,8 @@ func runDumpAutoload(c *Context) error {
 	}
 	classes := strconv.Itoa(classMap.Count())
 	switch {
+	case view != nil:
+		drawAutoloader(view, opts, classMap.Count(), time.Since(started), checkMark(io))
 	case opts.Authoritative:
 		io.Write("<info>Generated optimized autoload files (authoritative) containing " + classes + " classes</info>")
 	case opts.Optimize:
@@ -100,4 +109,37 @@ func runDumpAutoload(c *Context) error {
 		return &ExitError{Code: 2}
 	}
 	return nil
+}
+
+// drawAutoloader draws the autoloader dump-autoload generated: its class map, mode and dev packages.
+func drawAutoloader(view *reportView, opts project.DumpOptions, classes int, elapsed time.Duration, mark string) {
+	mode := "not optimized"
+	switch {
+	case opts.Authoritative:
+		mode = "optimized, authoritative"
+	case opts.Optimize:
+		mode = "optimized"
+	}
+	dev := "included"
+	if opts.DevMode != nil && !*opts.DevMode {
+		dev = "left out"
+	}
+	mapped := strconv.Itoa(classes) + " classes"
+	if classes == 1 {
+		mapped = "1 class"
+	}
+	view.section("Autoloader", []reportRow{
+		{cells: []string{"<pico-name>class map</pico-name>", mapped}},
+		{cells: []string{"<pico-name>mode</pico-name>", ui.Escape(mode)}},
+		{cells: []string{"<pico-name>dev packages</pico-name>", dev}},
+	})
+	title := "Autoloader generated"
+	if opts.DryRun {
+		title = "Autoloader checked, nothing written"
+	}
+	view.addSummary(badge("pico-success", mark+" "+title), badge("pico-muted", ui.FormatElapsed(elapsed)))
+	if !opts.Optimize && !opts.Authoritative {
+		view.card(ui.Card{Tone: ui.ToneNote, Title: "Faster autoloading in production", Try: []string{"pico dump-autoload --optimize --no-dev"}})
+	}
+	view.flush()
 }
