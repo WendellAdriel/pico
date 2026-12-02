@@ -74,47 +74,65 @@ func (d *pathDownloader) present(pkg packages.Interface, path string) bool {
 	return ok && found && realPath == realURL
 }
 
-// install is PathDownloader::install with the result written to stage instead of path.
+// install is PathDownloader::install with the result written to stage instead of path. A drawn command gets
+// the operation as one event once the package is in place, since the view shows it as a panel row.
 func (d *pathDownloader) install(pkg packages.Interface, path, stage string, output bool) error {
+	drawn := output && d.io.View != nil
+	appendix, err := d.place(pkg, path, stage, output, drawn)
+	if err == nil && drawn {
+		d.io.Emit(operationEvent(resolve.InstallOperation{Package: pkg}, appendix))
+	}
+	return err
+}
+
+// place links or mirrors the package and returns the appendix of Composer's line, which it writes as it goes
+// unless the command is drawn.
+func (d *pathDownloader) place(pkg packages.Interface, path, stage string, output, drawn bool) (string, error) {
+	text := output && !drawn
 	path = trimTrailingSlash(path)
 	url, err := distURL(pkg)
 	if err != nil {
-		return err
+		return "", err
 	}
 	realURL, ok := realpath(url)
 	if !ok {
-		return fmt.Errorf("Failed to realpath %s", url)
+		return "", fmt.Errorf("Failed to realpath %s", url)
 	}
 	if d.present(pkg, path) {
-		if output {
-			appendix, _ := d.appendix(pkg, path)
+		appendix, _ := d.appendix(pkg, path)
+		if text {
 			d.io.WriteError("  - " + resolve.InstallOperation{Package: pkg}.Show(false) + appendix)
 		}
-		return nil
+		return appendix, nil
 	}
 	relative, current, allowed, err := d.strategies(pkg)
 	if err != nil {
-		return err
+		return "", err
 	}
-	if output {
+	if text {
 		d.io.WriteErrorInline("  - " + resolve.InstallOperation{Package: pkg}.Show(false) + ": ")
 	}
+	appendix := ""
 	fallback := false
 	if current == symlinkStrategy {
-		linkErr := d.link(url, realURL, path, stage, relative, output)
+		var linkErr error
+		appendix, linkErr = d.link(url, realURL, path, stage, relative, text)
 		if linkErr != nil {
 			if !allowed[mirrorStrategy] {
-				return fmt.Errorf("Symlink from %q to %q failed!", realURL, path)
+				return "", fmt.Errorf("Symlink from %q to %q failed!", realURL, path)
+			}
+			if text {
+				d.io.WriteError("")
 			}
 			if output {
-				d.io.WriteError("")
 				ui.Report(d.io, ui.Normal, ui.Note("    <error>Symlink failed, fallback to use mirroring!</error>", "Can't symlink, copying instead"))
 			}
 			current, fallback = mirrorStrategy, true
 		}
 	}
 	if current == mirrorStrategy {
-		if output {
+		appendix = ": Mirroring from " + url
+		if text {
 			indent := ""
 			if fallback {
 				indent = "    "
@@ -122,26 +140,28 @@ func (d *pathDownloader) install(pkg packages.Interface, path, stage string, out
 			d.io.WriteErrorInline(indent + "Mirroring from " + url)
 		}
 		if err := mirror(fsutil.NormalizePath(realURL), stage); err != nil {
-			return err
+			return "", err
 		}
 	}
-	if output {
+	if text {
 		d.io.WriteError("")
 	}
-	return nil
+	return appendix, nil
 }
 
-func (d *pathDownloader) link(url, realURL, path, stage string, relative, output bool) error {
+// link symlinks the package, or makes a junction on Windows, and returns the appendix naming how.
+func (d *pathDownloader) link(url, realURL, path, stage string, relative, text bool) (string, error) {
 	if runtime.GOOS == "windows" {
-		if output {
+		if text {
 			d.io.WriteErrorInline("Junctioning from " + url)
 		}
-		return createJunction(realURL, stage)
+		return ": Junctioning from " + url, createJunction(realURL, stage)
 	}
 	path = strings.TrimRight(path, "/")
-	if output {
+	if text {
 		d.io.WriteErrorInline("Symlinking from " + url)
 	}
+	appendix := ": Symlinking from " + url
 	target := realURL + "/"
 	if relative {
 		absolute := path
@@ -151,9 +171,9 @@ func (d *pathDownloader) link(url, realURL, path, stage string, relative, output
 		target = fsutil.FindShortestPath(absolute, realURL, false, true) + "/"
 	}
 	if err := os.MkdirAll(filepath.Dir(stage), 0o777); err != nil {
-		return err
+		return appendix, err
 	}
-	return os.Symlink(target, stage)
+	return appendix, os.Symlink(target, stage)
 }
 
 // remove is PathDownloader::remove. A source installed in place stays, and a junction is unlinked
@@ -162,7 +182,7 @@ func (d *pathDownloader) remove(pkg packages.Interface, path string, output bool
 	path = trimTrailingSlash(path)
 	if isJunction(path) {
 		if output {
-			d.io.WriteError("  - " + resolve.UninstallOperation{Package: pkg}.Show(false) + ", source is still present in " + path)
+			d.showRemoval(pkg, ", source is still present in "+path)
 		}
 		if err := removeJunction(path); err != nil {
 			ui.Report(d.io, ui.Normal, ui.Warning("    <warning>Could not remove junction at "+path+" - is another process locking it?</warning>",
@@ -177,14 +197,24 @@ func (d *pathDownloader) remove(pkg packages.Interface, path string, output bool
 	}
 	if fsutil.NormalizePath(d.absolute(path)) == fsutil.NormalizePath(d.absolute(*url)) {
 		if output {
-			d.io.WriteError("  - " + resolve.UninstallOperation{Package: pkg}.Show(false) + ", source is still present in " + path)
+			d.showRemoval(pkg, ", source is still present in "+path)
 		}
 		return nil
 	}
 	if output {
-		d.io.WriteError("  - " + resolve.UninstallOperation{Package: pkg}.Show(false))
+		d.showRemoval(pkg, "")
 	}
 	return removePath(path)
+}
+
+// showRemoval reports a removal as Composer's line, or as an event that a drawn command shows as a row.
+func (d *pathDownloader) showRemoval(pkg packages.Interface, appendix string) {
+	event := operationEvent(resolve.UninstallOperation{Package: pkg}, appendix)
+	if d.io.View != nil {
+		d.io.Emit(event)
+		return
+	}
+	d.io.WriteError(event.Text)
 }
 
 func (d *pathDownloader) absolute(path string) string {

@@ -286,3 +286,44 @@ func TestPathRemoveKeepsTheSource(t *testing.T) {
 		t.Fatalf("output %q, want %q", errOut.String(), want)
 	}
 }
+
+// eventsView keeps what a drawn command's view receives.
+type eventsView struct {
+	events   []ui.Event
+	messages []string
+}
+
+func (v *eventsView) Event(e ui.Event)                    { v.events = append(v.events, e) }
+func (v *eventsView) Message(_ ui.Verbosity, text string) { v.messages = append(v.messages, text) }
+func (v *eventsView) Notice(_ ui.Verbosity, n ui.Notice)  {}
+func (v *eventsView) Close(bool)                          {}
+
+// A drawn command shows path packages as rows in its panel, with Composer's line kept as the event's text.
+func TestPathOperationsReachTheView(t *testing.T) {
+	project := pathFixture(t)
+	t.Chdir(project)
+	view := &eventsView{}
+	d := &pathDownloader{io: &ui.IO{Err: &bytes.Buffer{}, Verbosity: ui.Normal, View: view}, cwd: project, getenv: func(string) (string, bool) { return "", false }}
+	pkg := pathPackage(t, pathCases[0])
+	if err := d.install(pkg, "vendor/acme/relative", "vendor/acme/relative", true); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.remove(pkg, "vendor/acme/relative", true); err != nil {
+		t.Fatal(err)
+	}
+	if len(view.messages) != 0 {
+		t.Fatalf("plain lines reached the view: %q", view.messages)
+	}
+	want := []ui.PackageRow{
+		{Action: ui.ActionInstall, Name: "acme/relative", To: "1.0.0", Note: "Symlinking from ../packages/lib"},
+		{Action: ui.ActionRemove, Name: "acme/relative", To: "1.0.0"},
+	}
+	if len(view.events) != len(want) {
+		t.Fatalf("events %+v, want rows %+v", view.events, want)
+	}
+	for i, event := range view.events {
+		if event.Kind != ui.EventPackageOperation || event.Row != want[i] {
+			t.Errorf("event %d is %+v, want a package operation with row %+v", i, event, want[i])
+		}
+	}
+}

@@ -995,7 +995,12 @@ func stringOf(s *string) string {
 
 // showOperation reports a package operation with its appendix, such as ": Extracting archive".
 func (m *Manager) showOperation(op resolve.Operation, appendix string) {
+	m.IO.Emit(operationEvent(op, appendix))
+}
+
+// operationEvent is Composer's line for op and the panel row with the appendix as its note.
+func operationEvent(op resolve.Operation, appendix string) ui.Event {
 	row := resolve.OperationRow(op, false)
-	row.Note = strings.TrimPrefix(appendix, ": ")
-	m.IO.Emit(ui.Event{Kind: ui.EventPackageOperation, Text: "  - " + op.Show(false) + appendix, Row: row})
+	row.Note = strings.TrimPrefix(strings.TrimPrefix(appendix, ": "), ", ")
+	return ui.Event{Kind: ui.EventPackageOperation, Text: "  - " + op.Show(false) + appendix, Row: row}
 }
