@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"slices"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -61,8 +62,17 @@ func Box(title string, lines []string, width int, ascii bool) string {
 }
 
 // Panel frames already rendered lines in a rounded border with the title in its top edge, at Pico's
-// indent. Every line is padded to the same width, so the panel is width columns wide.
+// indent. Every line is padded to the same width, so the panel is width columns wide; a longer line is cut.
+// A width of 0 fits the panel to its lines.
 func Panel(title string, lines []string, width int, ascii, decorated bool) string {
+	if width > 4 {
+		lines = slices.Clone(lines)
+		for i, line := range lines {
+			if line != Divider && ansi.StringWidth(line) > width-4 {
+				lines[i] = ansi.Truncate(line, width-4, "…")
+			}
+		}
+	}
 	border := func(s string) string { return Format("<pico-accent>"+s+"</pico-accent>", decorated) }
 	heading := Format("<pico-heading>"+Escape(title)+"</pico-heading>", decorated)
 	return Indent + strings.Join(frameWidth(heading, lines, width-4, ascii, border), "\n"+Indent)

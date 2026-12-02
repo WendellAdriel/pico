@@ -153,6 +153,7 @@ func (o *IO) prompt(ctx context.Context, q Question, secret bool) (string, error
 // flushView draws the warnings waiting for the view's next line, which belong before the question they
 // lead to.
 func (o *IO) flushView() {
+	o.ReleaseWarnings()
 	if view, ok := o.View.(interface{ Flush() }); ok {
 		view.Flush()
 	}
@@ -183,6 +184,7 @@ var ErrAborted = errors.New("Aborted.") //nolint:staticcheck // Symfony's exact 
 // promptLine asks without redrawing, for an interactive session whose stdin or stderr is not a terminal.
 // It reads one byte at a time so input after the answer stays unread.
 func (o *IO) promptLine(question string) (string, error) {
+	o.ReleaseWarnings()
 	write(o.Err, Format(question, o.ErrDecorated))
 	var line []byte
 	buf := make([]byte, 1)

@@ -52,6 +52,15 @@ type IO struct {
 	programStatus  *ProgramStatus
 	// afterCard means stderr ends with a card and the blank line after it.
 	afterCard bool
+	// holding keeps warning cards in held until the command's header prints, and warned holds the
+	// warnings already shown, so a repeated one shows once.
+	holding bool
+	// headed is set once WriteHeader printed the command's header.
+	headed bool
+	// pendingHeader prints before the first output unless the command writes its own header first.
+	pendingHeader string
+	held          []Card
+	warned        shownWarnings
 }
 
 // Write prints a message line to stdout at normal verbosity.
@@ -75,6 +84,7 @@ func (o *IO) WriteAt(v Verbosity, message string) {
 		o.mu.Lock()
 		defer o.mu.Unlock()
 		o.endStatus()
+		o.releaseHeld()
 		o.afterCard = false
 		write(o.Out, Format(message, o.OutDecorated)+"\n")
 	}
@@ -101,6 +111,7 @@ func (o *IO) WriteErrorAt(v Verbosity, message string) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	o.endStatus()
+	o.releaseHeld()
 	o.afterCard = false
 	write(o.Err, Format(message, o.ErrDecorated)+"\n")
 }
@@ -111,6 +122,7 @@ func (o *IO) WriteBlock(text string) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	o.endStatus()
+	o.releaseHeld()
 	lead := "\n"
 	if o.afterCard {
 		lead = ""
@@ -131,6 +143,7 @@ func (o *IO) WriteErrorInline(message string) {
 		o.mu.Lock()
 		defer o.mu.Unlock()
 		o.endStatus()
+		o.releaseHeld()
 		o.afterCard = false
 		write(o.Err, Format(o.reworded(message), o.ErrDecorated))
 	}
@@ -154,6 +167,7 @@ func (o *IO) StatusErrorAt(v Verbosity, message string) {
 	}
 	o.mu.Lock()
 	defer o.mu.Unlock()
+	o.releaseHeld()
 	write(o.Err, "\r"+text+"\x1b[K")
 	o.statusShown = true
 }
@@ -176,6 +190,9 @@ func (o *IO) reworded(message string) string {
 // WriteRaw prints data to stdout unchanged, for machine formats such as JSON and XML.
 func (o *IO) WriteRaw(data string) {
 	if o.Verbosity > Quiet {
+		o.mu.Lock()
+		defer o.mu.Unlock()
+		o.releaseHeld()
 		write(o.Out, data)
 	}
 }
@@ -186,6 +203,7 @@ func (o *IO) WriteErrorRaw(data string) {
 		o.mu.Lock()
 		defer o.mu.Unlock()
 		o.endStatus()
+		o.releaseHeld()
 		write(o.Err, data)
 	}
 }

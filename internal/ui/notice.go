@@ -3,6 +3,7 @@ package ui
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -70,6 +71,9 @@ func (o *IO) Notify(v Verbosity, n Notice) {
 
 // notifyWithoutView draws n on stderr directly, as when no view is open or the view has closed.
 func (o *IO) notifyWithoutView(v Verbosity, n Notice) {
+	if o.hold(v, n.Card) {
+		return
+	}
 	if !o.DrawsCards() {
 		o.WriteErrorAt(v, n.Composer)
 		return
@@ -78,6 +82,7 @@ func (o *IO) notifyWithoutView(v Verbosity, n Notice) {
 		o.mu.Lock()
 		defer o.mu.Unlock()
 		o.endStatus()
+		o.releaseHeld()
 		o.afterCard = false
 		write(o.Err, Format(detailLine(n.Card, o.ASCII), true)+"\n")
 		return
@@ -114,6 +119,15 @@ func (o *IO) DrawsCards() bool {
 func (o *IO) writeCard(card Card) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
+	o.releaseHeld()
+	o.writeCardLocked(card)
+}
+
+// writeCardLocked draws a card on stderr, once for a repeated warning. The caller holds o.mu.
+func (o *IO) writeCardLocked(card Card) {
+	if !o.firstShow(card) {
+		return
+	}
 	o.endStatus()
 	lead := "\n"
 	if o.afterCard {
@@ -156,7 +170,11 @@ func mergedWarnings(cards []Card) Card {
 		}
 		merged.Body = append(merged.Body, "<pico-warning>"+card.Title+"</pico-warning>")
 		merged.Body = append(merged.Body, card.Body...)
-		merged.Try = append(merged.Try, card.Try...)
+		for _, step := range card.Try {
+			if !slices.Contains(merged.Try, step) {
+				merged.Try = append(merged.Try, step)
+			}
+		}
 	}
 	return merged
 }

@@ -174,6 +174,10 @@ func (h *Host) start(d *Dispatcher) error {
 	if h.bridge != nil {
 		return nil
 	}
+	if d.IO != nil {
+		// Plugins write to the terminal as they activate, past IO, so a pending header goes first.
+		d.IO.FlushHeader()
+	}
 	if d.PHP == "" {
 		return errors.New("PHP is needed to run the PHP scripts of this project, and Pico found none. Install PHP or set PHP_BINARY.")
 	}

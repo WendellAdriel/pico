@@ -30,6 +30,7 @@ func (o *IO) StartProgress(ctx context.Context, label string, total int64) *Prog
 		close(p.stopped)
 		return p
 	}
+	o.ReleaseWarnings()
 	model := progressModel{progress: p, bar: newProgressBar(o.ASCII), width: 80}
 	p.program = tea.NewProgram(model, tea.WithContext(ctx), tea.WithInput(nil), tea.WithOutput(o.Err), tea.WithoutSignalHandler())
 	go func() {
