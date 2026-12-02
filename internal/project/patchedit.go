@@ -68,9 +68,13 @@ func (p *Project) StartPatch(name string) (string, error) {
 		return "", err
 	}
 	if len(definers) > 0 {
+		source := "Patches defined by " + strings.Join(definers, ", ")
+		if len(definers) == 1 && definers[0] == pkg.Name() {
+			source = "Patches " + pkg.PrettyName() + " defines for itself"
+		}
 		p.warn(ui.Warning("<warning>"+pkg.PrettyName()+" also gets patches defined by "+strings.Join(definers, ", ")+". Those apply after the patch made here, so it may not apply if it changes the same lines.</warning>",
-			ui.Escape(pkg.PrettyName()+" has other patches"), ui.Escape(strings.Join(definers, ", ")+" also patch it."),
-			"Those patches apply after this one, so it may fail if they change the same lines."))
+			ui.Escape(pkg.PrettyName()+" has other patches"),
+			ui.Escape(source+" apply after this one, so it may fail if they change the same lines.")))
 	}
 	git := gitutil.New(p.Ctx, p.Environ)
 	tree, err := snapshot(git, p, dir, "init", "--quiet")

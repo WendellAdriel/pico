@@ -34,12 +34,15 @@ func TestCommandViewDrawsAnInstall(t *testing.T) {
   pico  install
 
   ✓ Lock file fits this platform
-  Packages  1 install · 1 update
-    + acme/lib         1.1.0  extracting archive
-    ↑ acme/dependency  1.0.0 → 2.0.0
+
+  ╭─ Changes · 1 install · 1 update ─────────────╮
+  │ + acme/lib         1.1.0  extracting archive │
+  │ ↑ acme/dependency  1.0.0 → 2.0.0             │
+  ╰──────────────────────────────────────────────╯
+
   ✓ Autoloader generated
 
-  1 installed · 1 updated in 42 ms
+  1 installed  ·  1 updated  ·  42 ms
 `
 	if got := ansi.Strip(err.String()); got != want {
 		t.Errorf("view:\n%s\nwant:\n%s", got, want)
@@ -87,7 +90,7 @@ func TestCommandViewMarksTheStepThatFailed(t *testing.T) {
 	if !strings.Contains(got, "✗ Lock file fits this platform") || !strings.Contains(got, "╭─ ✗ Error") || !strings.Contains(got, "│ Your lock file cannot be installed on this system without changes. │") {
 		t.Errorf("failed step:\n%s", got)
 	}
-	if strings.Contains(got, " in 42 ms") {
+	if strings.Contains(got, "42 ms") {
 		t.Errorf("a failed command must not print a summary:\n%s", got)
 	}
 }
@@ -127,7 +130,7 @@ func TestCommandViewCountsPackagesFromTheStore(t *testing.T) {
 	o.Emit(Event{Kind: EventFetched, Row: PackageRow{Name: "acme/dependency"}})
 	lockInstall(o)
 	view.Close(false)
-	if got := ansi.Strip(err.String()); !strings.HasSuffix(got, "\n  1 installed · 1 updated in 42 ms · 1 from the store · 1 downloaded\n") {
+	if got := ansi.Strip(err.String()); !strings.HasSuffix(got, "\n  1 installed  ·  1 updated  ·  1 from the store  ·  1 downloaded  ·  42 ms\n") {
 		t.Errorf("summary:\n%s", got)
 	}
 }
@@ -181,5 +184,18 @@ func TestEmitPrintsSolverProblemsAsComposerDoes(t *testing.T) {
 	o.Emit(e)
 	if want := "Your requirements could not be resolved to an installable set of packages.\n"; err.String() != want {
 		t.Errorf("quiet: got %q, want %q", err.String(), want)
+	}
+}
+
+// An update that removes and installs a package again keeps the update's counts in its summary.
+func TestCommandViewSummaryCountsAnUpdateWithAReinstall(t *testing.T) {
+	o, view, err := newTestView(false)
+	o.Emit(Event{Kind: EventPackageOperations, Installs: 1, Updates: 1, Removals: 1})
+	o.Emit(Event{Kind: EventPackageOperation, Row: PackageRow{Action: ActionRemove, Name: "acme/plugin", From: "1.0.0"}})
+	o.Emit(Event{Kind: EventPackageOperation, Row: PackageRow{Action: ActionInstall, Name: "acme/plugin", To: "1.0.0"}})
+	o.Emit(Event{Kind: EventPackageOperation, Row: PackageRow{Action: ActionUpgrade, Name: "acme/lib", From: "1.0.0", To: "2.0.0"}})
+	view.Close(false)
+	if got := ansi.Strip(err.String()); !strings.Contains(got, "1 installed  ·  1 updated  ·  1 removed  ·  42 ms") {
+		t.Errorf("summary:\n%s", got)
 	}
 }

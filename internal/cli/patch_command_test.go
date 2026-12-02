@@ -323,13 +323,13 @@ func TestPatchCommandsDrawStepsOnAColorTerminal(t *testing.T) {
 	}
 	r := runApp(t, []string{"patch", "acme/lib"}, options...)
 	patch := ansi.Strip(r.stderr)
-	if r.code != 0 || !strings.Contains(patch, "✓ Copied acme/lib to vendor/.pico/patch/acme/lib") || !strings.Contains(patch, "save them as a patch with pico patch-commit vendor/.pico/patch/acme/lib") {
+	if r.code != 0 || !strings.Contains(patch, "✓ Copied acme/lib to vendor/.pico/patch/acme/lib") || !strings.Contains(patch, "› pico patch-commit vendor/.pico/patch/acme/lib") {
 		t.Fatalf("patch: code %d\n%s", r.code, patch)
 	}
 	writeFile(t, filepath.Join(dir, "vendor", ".pico", "patch", "acme", "lib", "NOTES.md"), []byte("new file\n"))
 	r = runApp(t, []string{"patch-commit", "vendor/.pico/patch/acme/lib"}, options...)
 	commit := ansi.Strip(r.stderr)
-	if r.code != 0 || !strings.Contains(commit, "✓ Patch written to patches/acme-lib.patch") || strings.Contains(commit, "Wrote ") {
+	if r.code != 0 || !strings.Contains(commit, "✓ Patch written to patches/acme-lib.patch") || strings.Contains(commit, "Wrote ") || !strings.Contains(commit, "✓ Patch applied") {
 		t.Fatalf("patch-commit: code %d\n%s", r.code, commit)
 	}
 }

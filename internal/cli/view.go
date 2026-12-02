@@ -1,6 +1,11 @@
 package cli
 
-import "github.com/WendellAdriel/pico/internal/ui"
+import (
+	"path/filepath"
+	"strings"
+
+	"github.com/WendellAdriel/pico/internal/ui"
+)
 
 // drawn runs a dependency command with Pico's terminal design when stderr is a decorated terminal
 // (decision 0014). Piped, uncolored, quiet and -vvv runs keep Composer's lines.
@@ -11,6 +16,7 @@ func drawn(name string, run func(*Context) error) func(*Context) error {
 			return run(c)
 		}
 		view := ui.NewCommandView(io, name)
+		view.Detail = viewDetail(c, name)
 		if io.Terminal && !(noProgress(c)) {
 			view.StartLive(c.Ctx)
 		}
@@ -20,6 +26,25 @@ func drawn(name string, run func(*Context) error) func(*Context) error {
 		io.View = nil
 		return err
 	}
+}
+
+// viewDetail is what a drawn command's header names after it: the packages it was given, or the files
+// install and update read and write.
+func viewDetail(c *Context, name string) string {
+	if packages, ok := c.Input.Argument("packages").([]string); ok && len(packages) > 0 {
+		return strings.Join(packages, " ")
+	}
+	switch name {
+	case "patch":
+		return c.Input.Argument("package").(string)
+	case "patch-commit":
+		return strings.TrimPrefix(filepath.ToSlash(c.Input.Argument("path").(string)), "vendor/.pico/patch/")
+	case "install":
+		return ui.LockName()
+	case "update":
+		return ui.ManifestName() + " → " + ui.LockName()
+	}
+	return ""
 }
 
 // noProgress reports --no-progress on the commands that define it.

@@ -633,6 +633,14 @@ func (m *Manager) execute(local resolve.LocalRepository, operation resolve.Opera
 func (m *Manager) failed(operation resolve.Operation, err error) error {
 	pkg, _ := targetOf(operation)
 	label := strings.ToUpper(operation.Type()[:1]) + operation.Type()[1:]
+	if m.IO.DrawsCards() {
+		// One card says what failed: the error's own, or this title with the error as its body.
+		var carded ui.Carded
+		if errors.As(err, &carded) {
+			return err
+		}
+		return ui.Explain(err, ui.Card{Tone: ui.ToneError, Title: ui.Escape(label + " of " + pkg.PrettyName() + " failed"), Body: []string{ui.Escape(err.Error())}})
+	}
 	m.IO.Notify(ui.Normal, ui.Failure("    <error>"+label+" of "+pkg.PrettyName()+" failed</error>", ui.Escape(label+" of "+pkg.PrettyName()+" failed")))
 	return err
 }

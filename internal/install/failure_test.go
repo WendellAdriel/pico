@@ -223,3 +223,30 @@ func TestDownloadFailureChangesNothing(t *testing.T) {
 		t.Fatalf("vendor changed: %v", err)
 	}
 }
+
+// On a color terminal a failed operation shows one card that names the package and the reason, not a
+// card with only a title before the error's own.
+func TestFailedOperationDrawsOneCard(t *testing.T) {
+	project := managerFixture(t)
+	t.Chdir(project)
+	var errOut bytes.Buffer
+	local := localRepository(t, filepath.Join(project, "vendor"))
+	if err := newManager(project, &errOut).Execute(local, operations(t, local, []step{{Op: "install", Package: pathPackageJSON("acme/copied", "1.0.0", "copied")}}), true); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(project, "vendor", "bin"), []byte("in the way"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	errOut.Reset()
+	manager := newManager(project, &errOut)
+	manager.IO.ErrDecorated = true
+	local = localRepository(t, filepath.Join(project, "vendor"))
+	err := manager.Execute(local, operations(t, local, []step{{Op: "uninstall", Initial: "acme/copied"}}), true)
+	var carded ui.Carded
+	if !errors.As(err, &carded) || carded.Card().Title != "Uninstall of acme/copied failed" || len(carded.Card().Body) != 1 {
+		t.Fatalf("error %v must carry the failed operation's card", err)
+	}
+	if strings.Contains(errOut.String(), "failed") {
+		t.Errorf("no separate card before the error:\n%s", errOut.String())
+	}
+}

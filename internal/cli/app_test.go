@@ -39,6 +39,11 @@ func withTerminals() runOption {
 	}
 }
 
+// withOneStream writes stderr into the stdout buffer, so a test sees both streams in the order a terminal shows them.
+func withOneStream() runOption {
+	return func(e *Env, _ map[string]string) { e.Stderr = e.Stdout }
+}
+
 func runApp(t *testing.T, args []string, options ...runOption) result {
 	t.Helper()
 	return runAppContext(t, context.Background(), args, options...)

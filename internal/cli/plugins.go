@@ -154,6 +154,10 @@ func (a *App) addPluginCommands(ctx context.Context, input *Input, out *ui.IO, e
 	if command == "_complete" {
 		projectIO = &ui.IO{Out: io.Discard, Err: io.Discard, Verbosity: ui.Quiet}
 	}
+	if name := input.firstArgument(); !found && name != "" && drawsReports(out) {
+		// A plugin prints as it activates, so a command Pico doesn't know yet, likely a plugin's, has its header ready.
+		out.PendHeader(ui.Header("pico", name, ""))
+	}
 	// pre-command-run waits for the command that runs.
 	c := &Context{Ctx: ctx, IO: projectIO, Input: input, App: a, Env: env, Command: &Command{Name: command}, initialized: true}
 	wording := projectIO.Wording
@@ -213,6 +217,9 @@ func pluginCommand(pc script.PluginCommand) *Command {
 				if again := global.globalPluginProject(name); again != nil {
 					p = again
 				}
+			}
+			if drawsReports(c.IO) {
+				c.IO.WriteHeader(ui.Header("pico", name, ""))
 			}
 			code, err := p.RunPluginCommand(name, append([]string{"composer"}, c.Input.tokens...), !missing)
 			if errors.Is(err, script.ErrMissingProject) {

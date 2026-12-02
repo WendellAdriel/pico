@@ -636,14 +636,14 @@ func TestInstallDrawsPicosDesignOnlyOnAColorTerminal(t *testing.T) {
 	terminal := []runOption{withTerminals(), withEnv("TERM", "xterm-256color")}
 
 	first := ansi.Strip(install(terminal...).stderr)
-	if !strings.Contains(first, " pico  install") || !strings.Contains(first, "installed in ") || strings.Contains(first, "Package operations") {
+	if !strings.Contains(first, " pico  install") || !strings.Contains(first, "installed  ·  ") || strings.Contains(first, "Package operations") {
 		t.Errorf("terminal install:\n%s", first)
 	}
 	if piped := install().stderr; !strings.Contains(piped, "Nothing to install, update or remove") || strings.Contains(piped, " pico ") {
 		t.Errorf("piped install must print Composer's lines:\n%s", piped)
 	}
 	install(terminal...)
-	if replayed := ansi.Strip(install(terminal...).stderr); !strings.Contains(replayed, "Vendor folder is up to date") || !strings.Contains(replayed, "Up to date in ") {
+	if replayed := ansi.Strip(install(terminal...).stderr); !strings.Contains(replayed, "Vendor folder is up to date") || !strings.Contains(replayed, "Up to date  ·  ") {
 		t.Errorf("a replayed no-op must close with the summary:\n%s", replayed)
 	}
 }
@@ -659,13 +659,13 @@ func TestInstallSummaryCountsPackagesFromTheStore(t *testing.T) {
 		}
 		return ansi.Strip(r.stderr)
 	}
-	if first := install(); !strings.Contains(first, "· 1 downloaded") || strings.Contains(first, "from the store") {
+	if first := install(); !strings.Contains(first, "·  1 downloaded") || strings.Contains(first, "from the store") {
 		t.Errorf("first install:\n%s", first)
 	}
 	if err := os.RemoveAll(filepath.Join(dir, "vendor")); err != nil {
 		t.Fatal(err)
 	}
-	if again := install(); !strings.Contains(again, "· 1 from the store") || strings.Contains(again, "downloaded") {
+	if again := install(); !strings.Contains(again, "·  1 from the store") || strings.Contains(again, "downloaded") {
 		t.Errorf("install from the store:\n%s", again)
 	}
 }

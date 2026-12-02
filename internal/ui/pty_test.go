@@ -286,7 +286,7 @@ func TestPTYLiveViewLeavesTheSummaryAndRestoresTheTerminal(t *testing.T) {
 	term.waitFor("finished")
 	term.waitFor("restored=true")
 	text := ansi.Strip(term.text())
-	for _, want := range []string{"pico", "Packages", "acme/a", "acme/c", "Autoloader generated", "3 installed in"} {
+	for _, want := range []string{"pico", "Changes", "acme/a", "acme/c", "Autoloader generated", "3 installed  ·  "} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the live view lost %q: %q", want, text)
 		}
@@ -310,7 +310,7 @@ func TestPTYCtrlCStopsTheLiveView(t *testing.T) {
 	term.send("\x03")
 	term.waitFor("canceled")
 	term.waitFor("restored=true")
-	if strings.Contains(term.text(), "installed in") {
+	if strings.Contains(term.text(), "installed  ·  ") {
 		t.Errorf("an interrupted install printed a summary: %q", term.text())
 	}
 }

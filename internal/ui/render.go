@@ -30,9 +30,11 @@ var (
 type CommandView struct {
 	io      *IO
 	command string
-	g       glyphs
-	start   time.Time
-	now     func() time.Time
+	// Detail follows the command name in the header, such as the lock file install reads.
+	Detail string
+	g      glyphs
+	start  time.Time
+	now    func() time.Time
 
 	mu      sync.Mutex
 	started bool
@@ -49,6 +51,8 @@ type CommandView struct {
 	installs      int
 	updates       int
 	removals      int
+	reinstalled   int
+	patchWritten  bool
 	installed     bool
 	upToDate      bool
 	// patched are the packages whose patches were applied, noted on their rows.
@@ -66,9 +70,11 @@ type CommandView struct {
 	// warnings wait for the next line, so the warnings of one step share a card.
 	warnings []Card
 	// warned holds the warnings already shown, so a repeated one, such as a host's plain-http warning, shows once.
-	warned map[string]bool
+	warned shownWarnings
 	// afterCard puts a blank line between a card and the line that follows it.
 	afterCard bool
+	// closing are cards drawn at the end of a run that worked, such as the next step after patch.
+	closing []Card
 	// onLine receives each printed line while a no-op install is recorded.
 	onLine func(text string)
 }
@@ -127,7 +133,12 @@ func NewCommandView(o *IO, command string) *CommandView {
 	if o.ASCII {
 		g = asciiGlyphs
 	}
-	return &CommandView{io: o, command: command, g: g, start: time.Now(), now: time.Now}
+	v := &CommandView{io: o, command: command, g: g, start: time.Now(), now: time.Now}
+	// Warnings held while the project loaded print under the view's header.
+	for _, card := range o.TakeWarnings() {
+		v.notice(card)
+	}
+	return v
 }
 
 // Event implements View.
@@ -156,7 +167,11 @@ func (v *CommandView) Event(e Event) {
 		if last := len(v.rows) - 1; last >= 0 && v.rows[last].Action == ActionRemove && v.rows[last].Name == e.Row.Name && e.Row.Action == ActionInstall {
 			e.Row.Action = ActionReinstall
 			v.rows[last] = e.Row
+			v.reinstalled++
 			return
+		}
+		if e.Row.Action == ActionReinstall {
+			v.reinstalled++
 		}
 		v.rows = append(v.rows, e.Row)
 		return
@@ -194,9 +209,11 @@ func (v *CommandView) Event(e Event) {
 	switch e.Kind {
 	case EventPatchFolder:
 		v.step("Copied " + e.Row.Name + " to " + e.File)
-		v.line("    <pico-muted>Edit the files there, then save them as a patch with</pico-muted> <pico-name>" + Escape(e.Row.Note) + "</pico-name>")
+		v.closing = append(v.closing, Card{Tone: ToneNote, Title: "Edit, then save the patch",
+			Body: []string{Escape("Change the files in " + e.File + ".")}, Try: []string{Escape(e.Row.Note)}})
 	case EventPatchWritten:
 		v.step("Patch written to " + e.File)
+		v.patchWritten = true
 	case EventSolverProblems:
 		v.failed = true
 		v.solverProblems(e)
@@ -208,7 +225,7 @@ func (v *CommandView) Event(e Event) {
 		v.lockUnchanged = true
 		v.step("Lock file already matches the requirements")
 	case EventLockOperations:
-		v.heading = "Lock file  " + v.counts(e)
+		v.heading = "Lock file " + v.g.dot + " " + v.counts(e)
 	case EventLockWritten:
 		if !v.lockUnchanged {
 			v.step("Lock file written")
@@ -225,7 +242,7 @@ func (v *CommandView) Event(e Event) {
 		v.installed = true
 		v.inPackages = true
 		v.installs, v.updates, v.removals = e.Installs, e.Updates, e.Removals
-		v.heading = "Packages  " + v.counts(e)
+		v.heading = "Changes " + v.g.dot + " " + v.counts(e)
 		v.opsTotal = e.Installs + e.Updates + e.Removals
 		v.status("Installing packages")
 	case EventAutoload:
@@ -284,15 +301,9 @@ func (v *CommandView) Notice(level Verbosity, n Notice) {
 
 func (v *CommandView) notice(card Card) {
 	if card.Tone == ToneWarning {
-		key := card.Title + "\x00" + strings.Join(card.Body, "\n")
-		if v.warned[key] {
-			return
+		if v.warned.first(card) {
+			v.warnings = append(v.warnings, card)
 		}
-		if v.warned == nil {
-			v.warned = map[string]bool{}
-		}
-		v.warned[key] = true
-		v.warnings = append(v.warnings, card)
 		return
 	}
 	if card.Tone == ToneError {
@@ -351,23 +362,36 @@ func (v *CommandView) Close(failed bool) {
 		}
 		return
 	}
-	summary := "Done"
+	if len(v.closing) > 0 && !v.installed && v.reinstalled == 0 {
+		// The card says what comes next, which a bare "Done" would only repeat.
+		for _, card := range v.closing {
+			v.drawCard(card)
+		}
+		return
+	}
+	summary := "<pico-success>Done</pico-success>"
 	switch {
 	case v.installed:
+		// An update that reinstalls a package also counts it, so its counts come first.
 		summary = v.summaryCounts()
+	case v.patchWritten && v.reinstalled > 0:
+		summary = "<pico-success>" + v.g.ok + " Patch applied</pico-success>"
+	case v.reinstalled > 0:
+		summary = "<pico-success>" + v.g.ok + " " + plural(v.reinstalled, "package") + " reinstalled</pico-success>"
 	case v.upToDate:
-		summary = "Up to date"
+		summary = "<pico-success>Up to date</pico-success>"
 	}
-	details := "in " + formatElapsed(v.now().Sub(v.start))
+	parts := []string{summary}
 	for _, part := range []struct {
 		n    int
 		text string
 	}{{v.fromStore, "from the store"}, {v.downloaded, "downloaded"}} {
 		if part.n > 0 {
-			details += " " + v.g.dot + " " + strconv.Itoa(part.n) + " " + part.text
+			parts = append(parts, "<pico-muted>"+strconv.Itoa(part.n)+" "+part.text+"</pico-muted>")
 		}
 	}
-	v.write("\n  <pico-success>" + summary + "</pico-success> <pico-muted>" + details + "</pico-muted>\n")
+	parts = append(parts, "<pico-muted>"+FormatElapsed(v.now().Sub(v.start))+"</pico-muted>")
+	v.write("\n  " + strings.Join(parts, "  <pico-muted>"+v.g.dot+"</pico-muted>  ") + "\n")
 }
 
 // solverProblems draws a failed resolution as one card: each problem in Pico's sentences, then the steps
@@ -436,17 +460,32 @@ func (v *CommandView) flushRows() {
 	} else if v.heading != "" {
 		v.lockRows = rows
 	}
-	if v.heading != "" {
-		v.line("  <pico-heading>" + v.heading + "</pico-heading>")
-		v.heading = ""
-	}
 	nameWidth := 0
 	for _, row := range rows {
 		nameWidth = max(nameWidth, ansi.StringWidth(row.Name))
 	}
-	for _, row := range rows {
-		v.line(v.row(row, nameWidth))
+	if v.heading == "" {
+		for _, row := range rows {
+			v.line(v.row(row, nameWidth))
+		}
+		return
 	}
+	inner := panelWidth(v.io.Width) - 4
+	lines := make([]string, len(rows))
+	for i, row := range rows {
+		lines[i] = ansi.Truncate(Format(strings.TrimPrefix(v.row(row, nameWidth), "    "), true), inner, "…")
+	}
+	title := Format(v.heading, false)
+	v.heading = ""
+	v.emit("\n" + Panel(title, lines, 0, v.io.ASCII, true) + "\n\n")
+}
+
+// panelWidth is the widest a panel gets on a terminal width columns wide, or a common width when unknown.
+func panelWidth(width int) int {
+	if width <= 0 {
+		width = 100
+	}
+	return width - len(Indent) - 1
 }
 
 // sameChanges reports whether the installed rows are the lock rows, apart from the lock's own wording.
@@ -517,17 +556,18 @@ func (v *CommandView) counts(e Event) string {
 func (v *CommandView) summaryCounts() string {
 	var parts []string
 	for _, part := range []struct {
-		n    int
-		verb string
-	}{{v.installs, "installed"}, {v.updates, "updated"}, {v.removals, "removed"}} {
+		n     int
+		verb  string
+		style string
+	}{{v.installs, "installed", "pico-success"}, {v.updates, "updated", "pico-accent"}, {v.removals, "removed", "pico-danger"}} {
 		if part.n > 0 {
-			parts = append(parts, fmt.Sprintf("%d %s", part.n, part.verb))
+			parts = append(parts, fmt.Sprintf("<%s>%d %s</%s>", part.style, part.n, part.verb, part.style))
 		}
 	}
 	if len(parts) == 0 {
-		return "Done"
+		return "<pico-success>Done</pico-success>"
 	}
-	return strings.Join(parts, " "+v.g.dot+" ")
+	return strings.Join(parts, "  <pico-muted>"+v.g.dot+"</pico-muted>  ")
 }
 
 func (v *CommandView) line(text string) {
@@ -554,7 +594,7 @@ func (v *CommandView) emit(formatted string) {
 	}
 	if !v.started {
 		v.started = true
-		formatted = Format("\n"+Header("pico", v.command, "")+"\n\n", true) + strings.TrimPrefix(formatted, "\n")
+		formatted = Format("\n"+Header("pico", v.command, v.Detail)+"\n\n", true) + strings.TrimPrefix(formatted, "\n")
 	}
 	if v.onLine != nil {
 		v.onLine(formatted)
@@ -579,8 +619,8 @@ func plural(n int, noun string) string {
 	return fmt.Sprintf("%d %s", n, noun)
 }
 
-// formatElapsed prints milliseconds below a second and seconds with one decimal above.
-func formatElapsed(d time.Duration) string {
+// FormatElapsed prints milliseconds below a second and seconds with one decimal above.
+func FormatElapsed(d time.Duration) string {
 	if d < time.Second {
 		return fmt.Sprintf("%d ms", d.Milliseconds())
 	}

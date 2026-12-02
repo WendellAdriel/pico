@@ -150,7 +150,7 @@ func New(version, date string) *App {
 	app.registry.byName["update"].Run = drawn("update", runUpdate)
 	app.registry.byName["remove"].Run = drawn("remove", runRemove)
 	app.registry.byName["require"].Run = drawn("require", runRequire)
-	app.registry.byName["dump-autoload"].Run = drawn("dump-autoload", runDumpAutoload)
+	app.registry.byName["dump-autoload"].Run = runDumpAutoload
 	app.registry.byName["reinstall"].Run = drawn("reinstall", runReinstall)
 	app.registry.byName["validate"].Run = runValidate
 	app.registry.byName["check-platform-reqs"].Run = runCheckPlatformReqs
@@ -429,6 +429,9 @@ func (a *App) runComposer(ctx context.Context, input *Input, out *ui.IO, env *En
 	}
 
 	command, found := a.commandNameBeforeBinding(input)
+	// The header comes first on a color terminal, so warnings from loading the project wait for it.
+	out.HoldWarnings()
+	defer out.ReleaseWarnings()
 	tracked, err := syncManifest(ctx, env, command, found)
 	if err != nil {
 		return 1, err
@@ -461,7 +464,10 @@ func (a *App) runComposer(ctx context.Context, input *Input, out *ui.IO, env *En
 	}
 	// A script command exists only now, and reads the manifest like the built-in commands.
 	if !found {
-		if command, found = a.commandNameBeforeBinding(input); found && tracked == nil {
+		if command, found = a.commandNameBeforeBinding(input); !found {
+			out.DropHeader()
+		}
+		if found && tracked == nil {
 			if tracked, err = syncManifest(ctx, env, command, found); err != nil {
 				return 1, err
 			}
