@@ -1,0 +1,17 @@
+{
+    "name": "acme/app",
+    "version": "1.0.0",
+    "repositories": [
+        {"packagist.org": false},
+        {
+            "type": "package",
+            "package": [
+                {"name": "acme/lib", "version": "1.0.0", "description": "A library", "dist": {"type": "zip", "url": "https://example.invalid/lib-1.0.0.zip"}},
+                {"name": "acme/lib", "version": "1.2.1", "description": "A library", "dist": {"type": "zip", "url": "https://example.invalid/lib-1.2.1.zip"}},
+                {"name": "acme/log", "version": "2.0.7", "description": "Logs", "abandoned": "acme/newlog", "dist": {"type": "zip", "url": "https://example.invalid/log-2.0.7.zip"}},
+                {"name": "acme/tool", "version": "0.5.0", "dist": {"type": "zip", "url": "https://example.invalid/tool-0.5.0.zip"}}
+            ]
+        }
+    ],
+    "require": {}
+}

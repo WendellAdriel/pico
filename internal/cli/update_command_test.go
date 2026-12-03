@@ -147,3 +147,23 @@ func TestUpdateDrawsTheBumpUnderItsHeader(t *testing.T) {
 	}
 }
 
+// update -i starts with the updates a caret constraint allows checked: a 0.x minor bump breaks as a
+// major one does.
+func TestUpdateKindChecksOnlyCaretCompatibleUpdates(t *testing.T) {
+	tests := []struct {
+		from, to, kind string
+		compatible     bool
+	}{
+		{"1.2.0.0", "1.4.1.0", "minor", true},
+		{"2.0.3.0", "2.0.7.0", "patch", true},
+		{"1.9.0.0", "2.1.0.0", "major", false},
+		{"0.4.0.0", "0.5.0.0", "minor", false},
+		{"0.4.0.0", "0.4.2.0", "patch", true},
+		{"dev-main", "dev-main", "", false},
+	}
+	for _, test := range tests {
+		if kind, compatible := updateKind(test.from, test.to); kind != test.kind || compatible != test.compatible {
+			t.Errorf("updateKind(%s, %s) = %q, %v; want %q, %v", test.from, test.to, kind, compatible, test.kind, test.compatible)
+		}
+	}
+}

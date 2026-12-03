@@ -219,6 +219,7 @@ func (o Oracle) runBinary(ctx context.Context, dir string, args ...string) (Resu
 	cmd := exec.CommandContext(ctx, o.PHP, args...) // #nosec G204 -- the binary was built by the test.
 	cmd.Dir = dir
 	cmd.Env = append(o.isolatedEnv(), o.Env...)
+	cmd.Stdin = strings.NewReader(o.Stdin)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	err := cmd.Run()

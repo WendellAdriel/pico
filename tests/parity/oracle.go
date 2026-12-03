@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -108,6 +109,8 @@ type Oracle struct {
 	Phar string
 	Home string
 	Env  []string
+	// Stdin is piped to the command, for prompts answered with COMPOSER_TESTS_ARE_RUNNING=1.
+	Stdin string
 }
 
 type Result struct {
@@ -123,6 +126,7 @@ func (o Oracle) Run(ctx context.Context, dir string, args ...string) (Result, er
 	cmd := exec.CommandContext(ctx, o.PHP, append([]string{o.Phar}, args...)...)
 	cmd.Dir = dir
 	cmd.Env = append(o.isolatedEnv(), o.Env...)
+	cmd.Stdin = strings.NewReader(o.Stdin)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 

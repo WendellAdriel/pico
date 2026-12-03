@@ -1,0 +1,11 @@
+{
+    "description": "update -i needs interaction.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update", "--prefer-lowest", "--no-install"]],
+    "run": ["update", "-i", "--no-install", "-n"],
+    "expect": {
+        "exit_code": 1,
+        "oracle_output_contains": ["--interactive cannot be used in non-interactive terminals."]
+    }
+}

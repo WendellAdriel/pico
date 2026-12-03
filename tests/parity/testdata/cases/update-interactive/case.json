@@ -1,0 +1,16 @@
+{
+    "description": "update -i lists the locked packages with newer versions and updates the ones picked, after a confirmation.",
+    "fixture": "versions",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update", "--prefer-lowest", "--no-install"]],
+    "env": {"COMPOSER_TESTS_ARE_RUNNING": "1"},
+    "stdin": "acme/lib, acme/tool\n\n",
+    "run": ["update", "-i", "--no-install"],
+    "expect": {
+        "exit_code": 0,
+        "locked": {"acme/lib": "1.0.1", "acme/dep": "1.0.0"},
+        "locked_dev": {"acme/tool": "1.1.0"},
+        "oracle_output_contains": ["Selected packages", "[acme/lib ] 1.0.0 => 1.1.0", "Upgrading acme/lib (1.0.0 => 1.0.1)"]
+    }
+}

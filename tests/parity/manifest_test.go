@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -96,6 +97,82 @@ func TestComposerReadsTheGeneratedManifest(t *testing.T) {
 	}
 	if hashes[false] == "" || hashes[false] != hashes[true] {
 		t.Errorf("content hashes: original %q, generated %q", hashes[false], hashes[true])
+	}
+}
+
+// Interactive pico init asks Composer's questions in Composer's words when piped, and writes the same
+// composer.json, .gitignore and .gitattributes.
+func TestInitAsksLikeComposer(t *testing.T) {
+	oracle := pinnedOracle(t)
+	pico := Oracle{PHP: buildPico(t), Env: oracle.Env}
+	repo := `{"type":"package","package":[{"name":"acme/lib","version":"1.0.0","description":"A library"},{"name":"acme/lib","version":"1.2.1","description":"A library"},` +
+		`{"name":"acme/log","version":"2.0.7","description":"Logs","abandoned":"acme/newlog"},{"name":"acme/tool","version":"0.5.0"}]}`
+	repos := []string{"--repository", `{"packagist.org":false}`, "--repository", repo}
+	tests := []struct {
+		name, stdin string
+		args        []string
+		// failure is the message of the exception the run ends with.
+		failure string
+		git     bool
+		files   []string
+	}{
+		// A search with a listed number, a typed name with its constraint, strict yes/no answers.
+		{"dependencies", "Bad/Name\nacme/app\nAn app\nn\nbeta\nproject\nMIT\nyes\nacme\n0\n\n\nmaybe\nyes\nacme/tool\n^0.5\n\n\nyes\nn\n", repos, "", false, nil},
+		{"declined", "acme/app\n\nJane Doe <jane@example.com>\n\n\n\nn\nn\nn\nno\n", repos, "", false, nil},
+		{"bad-license", "acme/app\n\nn\n\n\nNOT-A-LICENSE\n", repos, "Invalid license provided: NOT-A-LICENSE.", false, nil},
+		{"git-files", "acme/app\n\nn\nnope\n\n\n\nn\nn\nlib\nn\n\nyes\nyes\n", repos, "", true, []string{".gitignore", ".gitattributes"}},
+		{"dump-autoload", "\n\nn\n\nlibrary\n\nn\nn\n\n\n", []string{"--name", "acme/app"}, "", false, []string{"vendor/autoload.php"}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			// The same folder name for both, as the default package name comes from it.
+			composerDir, picoDir := filepath.Join(t.TempDir(), "proj"), filepath.Join(t.TempDir(), "proj")
+			for _, dir := range []string{composerDir, picoDir} {
+				if err := os.MkdirAll(filepath.Join(dir, map[bool]string{true: ".git", false: "."}[test.git]), 0o755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			composer, picoRun := oracle, pico
+			composer.Home, picoRun.Home = t.TempDir(), t.TempDir()
+			composer.Env = append(slices.Clone(oracle.Env), "COMPOSER_TESTS_ARE_RUNNING=1")
+			picoRun.Env = append(slices.Clone(pico.Env), "COMPOSER_TESTS_ARE_RUNNING=1", "PICO_STORE_DIR="+filepath.Join(picoRun.Home, "store"))
+			composer.Stdin, picoRun.Stdin = test.stdin, test.stdin
+			args := append([]string{"init"}, test.args...)
+			want := mustRun(t, composer, composerDir, args)
+			got, err := picoRun.runBinary(context.Background(), picoDir, args...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.ExitCode != want.ExitCode {
+				t.Errorf("exit %d, Composer %d", got.ExitCode, want.ExitCode)
+			}
+			compareOutput(t, "stdout", got.Stdout, picoDir, want.Stdout, composerDir)
+			// An exception draws as Pico's error box, so only its message is compared.
+			if test.failure != "" {
+				if !strings.Contains(strings.Join(strings.Fields(got.Stderr), " "), test.failure) {
+					t.Errorf("stderr has no %q:\n%s", test.failure, got.Stderr)
+				}
+			} else {
+				compareOutput(t, "stderr", got.Stderr, picoDir, want.Stderr, composerDir)
+			}
+			for _, name := range append([]string{"composer.json"}, test.files...) {
+				wantData, wantErr := os.ReadFile(filepath.Join(composerDir, name)) // #nosec G304 -- the test's own directory.
+				gotData, gotErr := os.ReadFile(filepath.Join(picoDir, name))       // #nosec G304 -- the test's own directory.
+				if (wantErr == nil) != (gotErr == nil) {
+					t.Errorf("%s: Pico %v, Composer %v", name, gotErr, wantErr)
+					continue
+				}
+				if name == "composer.json" && wantErr == nil {
+					hashA, _ := lock.ContentHash(wantData)
+					hashB, _ := lock.ContentHash(gotData)
+					if hashA != hashB {
+						t.Errorf("content hash %s, Composer %s\n got %s\nwant %s", hashB, hashA, gotData, wantData)
+					}
+				} else if name != "vendor/autoload.php" && string(gotData) != string(wantData) {
+					t.Errorf("%s:\n got %q\nwant %q", name, gotData, wantData)
+				}
+			}
+		})
 	}
 }
 

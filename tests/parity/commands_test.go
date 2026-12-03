@@ -70,6 +70,9 @@ func TestCommandsMatchComposer(t *testing.T) {
 				}
 			}
 
+			composerOracle.Env = withCaseEnv(composerOracle.Env, c.Env, composerProject)
+			picoOracle.Env = withCaseEnv(picoOracle.Env, c.Env, picoProject)
+
 			for _, args := range c.Before {
 				if result := mustRun(t, composerOracle, composerProject, args); result.ExitCode != 0 {
 					t.Fatalf("composer %v exited %d:\n%s", args, result.ExitCode, result.Stderr)
@@ -79,10 +82,7 @@ func TestCommandsMatchComposer(t *testing.T) {
 					t.Fatalf("pico %v exited %d (%v):\n%s", args, result.ExitCode, err, result.Stderr)
 				}
 			}
-			for name, value := range c.Env {
-				composerOracle.Env = append(slices.Clone(composerOracle.Env), name+"="+value)
-				picoOracle.Env = append(picoOracle.Env, name+"="+value)
-			}
+			composerOracle.Stdin, picoOracle.Stdin = c.Stdin, c.Stdin
 			want := mustRun(t, composerOracle, composerProject, c.Run)
 			got, err := picoOracle.runBinary(context.Background(), picoProject, c.Run...)
 			if err != nil {

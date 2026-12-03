@@ -1,0 +1,13 @@
+{
+    "description": "update -i rejects a name it did not list.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update", "--prefer-lowest", "--no-install"]],
+    "env": {"COMPOSER_TESTS_ARE_RUNNING": "1"},
+    "stdin": "acme/lib,acme/nope\n",
+    "run": ["update", "-i", "--no-install", "acme/lib", "acme/dep"],
+    "expect": {
+        "exit_code": 1,
+        "oracle_output_contains": ["No package named \"acme/nope\" is installed."]
+    }
+}

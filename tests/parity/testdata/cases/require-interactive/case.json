@@ -1,0 +1,27 @@
+{
+    "description": "require without packages asks for them: a search, a listed number with the latest version, then an exact name with a constraint.",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update",
+            "--no-install"
+        ]
+    ],
+    "env": {
+        "COMPOSER_TESTS_ARE_RUNNING": "1"
+    },
+    "stdin": "acme\n0\n\nacme/tool\n0.5.*\n\n",
+    "run": [
+        "require",
+        "--no-install"
+    ],
+    "expect": {
+        "exit_code": 0,
+        "oracle_output_contains": [
+            "Found 3 packages matching acme",
+            "[1] acme/log Abandoned. Use acme/newlog instead.",
+            "Using version ^1.2 for acme/lib"
+        ]
+    }
+}

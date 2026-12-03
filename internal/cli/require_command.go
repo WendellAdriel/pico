@@ -50,9 +50,6 @@ func runRequire(c *Context) error {
 			"--no-suggest does nothing", "Pico doesn't print suggestions here. The option will be removed in a future version."))
 	}
 	args := inputList(in.Argument("packages"))
-	if len(args) == 0 && io.Interactive {
-		return ui.Failure("Pico cannot search for packages interactively yet. Name the packages to require, such as pico require vendor/package.", "Pico can't search for packages yet", "Name the packages to require.").WithTry("pico require vendor/package").Err()
-	}
 
 	file, path, err := c.composerFile()
 	if err != nil {
@@ -127,7 +124,22 @@ func runRequire(c *Context) error {
 	if root.PreferStable {
 		preferredStability = "stable"
 	}
-	pairs, err := discovery.determineRequirements(args, preferredStability, in.OptionBool("no-update"), in.OptionBool("fixed"))
+	var pairs []string
+	if len(args) == 0 && io.Interactive {
+		// Without packages, Composer asks for them, searching the project's repositories.
+		if io.PicksLive() {
+			io.WriteHeader(ui.Header("pico", "require", strings.TrimPrefix(shownManifest(c.Env, file), "./")))
+		}
+		var installed []string
+		if local, localErr := p.Local.Packages(); localErr == nil {
+			for _, pkg := range local {
+				installed = append(installed, pkg.Name())
+			}
+		}
+		pairs, err = discovery.askRequirements(installed, preferredStability)
+	} else {
+		pairs, err = discovery.determineRequirements(args, preferredStability, in.OptionBool("no-update"), in.OptionBool("fixed"))
+	}
 	if err != nil {
 		if r.newlyCreated {
 			r.revert()
@@ -624,6 +636,8 @@ type packageDiscovery struct {
 	set          *resolve.RepositorySet
 	selector     *resolve.VersionSelector
 	filter       platform.Filter
+	// minimumStability is the project's, or the one init asked for. p is nil for init.
+	minimumStability string
 }
 
 func newPackageDiscovery(c *Context, p *project.Project) (*packageDiscovery, error) {
@@ -650,7 +664,8 @@ func newPackageDiscovery(c *Context, p *project.Project) (*packageDiscovery, err
 	if config.Enabled && config.Cooldown.ShouldBlock(policy.ScopeUpdate) {
 		selector.Cooldown = &config.Cooldown
 	}
-	return &packageDiscovery{c: c, p: p, platformRepo: platformRepo, repos: repos, set: set, selector: selector, filter: platformFilter(c.Input)}, nil
+	return &packageDiscovery{c: c, p: p, platformRepo: platformRepo, repos: repos, set: set, selector: selector, filter: platformFilter(c.Input),
+		minimumStability: p.Root.Data().MinimumStability}, nil
 }
 
 // determineRequirements gives each requirement as "name constraint". Without a constraint it is the
@@ -750,7 +765,7 @@ func (d *packageDiscovery) findBestVersionAndName(name, preferredStability strin
 		}
 	}
 
-	minimumStability := d.p.Root.Data().MinimumStability
+	minimumStability := d.minimumStability
 	if !d.filter.IgnoresAll() {
 		candidate, err := s.FindBestCandidate(name, "", preferredStability, platform.IgnoreAll(), 0, nil)
 		if err != nil {
@@ -827,9 +842,11 @@ func (d *packageDiscovery) findSimilar(name string) ([]string, error) {
 	}
 	var similar []scored
 	for _, result := range results {
-		installed, err := d.p.Local.FindPackage(result.Name, nil)
-		if err != nil {
-			return nil, err
+		var installed packages.Interface
+		if d.p != nil {
+			if installed, err = d.p.Local.FindPackage(result.Name, nil); err != nil {
+				return nil, err
+			}
 		}
 		if installed != nil || slices.ContainsFunc(similar, func(s scored) bool { return s.name == result.Name }) {
 			continue

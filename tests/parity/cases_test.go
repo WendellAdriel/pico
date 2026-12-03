@@ -31,15 +31,19 @@ func TestComposerCases(t *testing.T) {
 			oracle := oracle
 			oracle.Home = t.TempDir()
 
-			for _, args := range append(slices.Clone(c.Setup), c.Before...) {
+			for i, args := range append(slices.Clone(c.Setup), c.Before...) {
+				if i == len(c.Setup) {
+					oracle.Env = withCaseEnv(oracle.Env, c.Env, project)
+				}
 				result := mustRun(t, oracle, project, args)
 				if result.ExitCode != 0 {
 					t.Fatalf("setup %v exited %d:\n%s", args, result.ExitCode, result.Stderr)
 				}
 			}
-			for name, value := range c.Env {
-				oracle.Env = append(slices.Clone(oracle.Env), name+"="+value)
+			if len(c.Before) == 0 {
+				oracle.Env = withCaseEnv(oracle.Env, c.Env, project)
 			}
+			oracle.Stdin = c.Stdin
 			result := mustRun(t, oracle, project, c.Run)
 			for _, problem := range c.Expect.Check(result, project, true) {
 				t.Error(problem)
@@ -110,4 +114,13 @@ func TestExpectCheckReportsOnlyRequestedMismatches(t *testing.T) {
 			}
 		})
 	}
+}
+
+// withCaseEnv is env with the case's variables added, {project} replaced by the project folder.
+func withCaseEnv(env []string, caseEnv map[string]string, project string) []string {
+	env = slices.Clone(env)
+	for name, value := range caseEnv {
+		env = append(env, name+"="+strings.ReplaceAll(value, "{project}", project))
+	}
+	return env
 }

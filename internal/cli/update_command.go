@@ -33,10 +33,6 @@ func runUpdate(c *Context) error {
 		io.Notify(ui.Normal, ui.Warning(`<warning>You are using the deprecated option "--no-suggest". It has no effect and will break in Composer 3.</warning>`,
 			"--no-suggest does nothing", "Pico doesn't print suggestions here. The option will be removed in a future version."))
 	}
-	if in.OptionBool("interactive") {
-		return ui.Failure("Pico cannot select packages interactively yet. List the packages to update instead of using --interactive.", "Pico can't pick packages interactively yet", "List the packages to update instead of using --interactive.").Err()
-	}
-
 	facts := project.StartPlatformProbe(c.Ctx, environOf(c.Env), c.Env.Getenv)
 	p, err := c.loadProject("update", false, facts)
 	if err != nil {
@@ -86,6 +82,11 @@ func runUpdate(c *Context) error {
 	}
 	if in.OptionBool("patch-only") {
 		if temporary, err = patchOnlyConstraints(p, temporary); err != nil {
+			return err
+		}
+	}
+	if in.OptionBool("interactive") {
+		if names, err = selectUpdates(c, p, names); err != nil {
 			return err
 		}
 	}

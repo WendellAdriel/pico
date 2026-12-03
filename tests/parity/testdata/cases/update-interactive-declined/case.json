@@ -1,0 +1,14 @@
+{
+    "description": "update -i stops without changes when the selection is not confirmed.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [["update", "--prefer-lowest", "--no-install"]],
+    "env": {"COMPOSER_TESTS_ARE_RUNNING": "1"},
+    "stdin": "acme/lib\nmaybe\nn\n",
+    "run": ["update", "-i", "--no-install"],
+    "expect": {
+        "exit_code": 1,
+        "locked": {"acme/lib": "1.0.0", "acme/dep": "1.0.0"},
+        "oracle_output_contains": ["Please answer yes, y, no, or n.", "Installation aborted."]
+    }
+}

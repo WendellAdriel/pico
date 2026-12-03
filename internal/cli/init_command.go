@@ -34,8 +34,8 @@ var (
 	notAlphanumeric = regexp.MustCompile(`(?i)[^a-z0-9]`)
 )
 
-// runInit converts composer.json into pico.yaml, or builds a new project as Composer's init -n does.
-// Composer's questions come in Phase 12, so an interactive run uses the options and defaults.
+// runInit converts composer.json into pico.yaml, or builds a new project as Composer's init does, asking
+// for its options when interactive.
 func runInit(c *Context) error {
 	cwd := getwd(c.Env)
 	shown := initFiles(c.Env)
@@ -60,9 +60,11 @@ func runInit(c *Context) error {
 	case force:
 		return ui.Failure("There is no "+jsonName+" to convert.", ui.Escape("No "+jsonName+" to convert"), ui.Escape("pico init --force converts "+jsonName+" into "+yamlName+" again.")).Err()
 	}
+	c.IO.Wording = PicoWording
 	if c.IO.Interactive {
-		ui.Report(c.IO, ui.Normal, ui.Note("Pico does not ask init's questions yet, so it uses the options and their defaults, as with -n.",
-			"init's questions are not here yet", "Pico uses the options and their defaults, as with -n."))
+		if err := askInit(c, cwd, shown.YAML); err != nil {
+			return err
+		}
 	}
 	return newProject(c, cwd, files, shown)
 }
@@ -234,18 +236,21 @@ func writeManifests(c *Context, files manifest.Files, yaml, generated []byte) er
 	return config.RecordComposerLock(dir, fsutil.Exists(filepath.Join(dir, "composer.lock")))
 }
 
-// newProject builds composer.json as InitCommand::execute does without -n's questions, then writes it as
-// pico.yaml and the composer.json Pico generates from it.
+// newProject builds composer.json as InitCommand::execute does, from the options or the answers askInit
+// set, then writes it as pico.yaml and the composer.json Pico generates from it.
 func newProject(c *Context, cwd string, files, shown manifest.Files) error {
-	in := c.Input
-	git := gitConfig(c, cwd)
+	in, asked := c.Input, c.IO.Interactive
 	name, _ := in.Option("name").(string)
-	if !in.hasParameterOption([]string{"--name"}, false) || name == "" {
-		name = defaultPackageName(c.Env, cwd, git)
-	}
 	author, hasAuthor := in.Option("author").(string)
-	if !hasAuthor {
-		author, hasAuthor = defaultAuthor(c.Env, git)
+	// InitCommand::initialize: without questions, the defaults fill in the name and the author.
+	if !asked {
+		git := gitConfig(c, cwd)
+		if !in.hasParameterOption([]string{"--name"}, false) || name == "" {
+			name = defaultPackageName(c.Env, cwd, git)
+		}
+		if !hasAuthor {
+			author, hasAuthor = defaultAuthor(c.Env, git)
+		}
 	}
 	if !packageName.MatchString(name) {
 		return ui.Failure("The package name "+name+" is invalid, it should be lowercase and have a vendor name, a forward slash, and a package name, matching: [a-z0-9_.-]+/[a-z0-9_.-]+",
@@ -337,34 +342,99 @@ func newProject(c *Context, cwd string, files, shown manifest.Files) error {
 		return err
 	}
 	drawn := drawsReports(c.IO)
-	if !drawn {
+	yamlName := filepath.Base(files.YAML)
+	yamlPanel := func(view *reportView) {
+		view.textSection(yamlName, escapeAll(strings.Split(strings.TrimRight(string(yaml), "\n"), "\n")))
+	}
+	// Pico's questions show pico.yaml before the confirmation, so the closing report leaves it out.
+	panelShown := asked && c.IO.PicksLive()
+	if asked {
+		if panelShown {
+			view := startReport(c, "init", strings.TrimPrefix(shown.YAML, "./"))
+			yamlPanel(view)
+			view.flush()
+		} else {
+			c.IO.WriteError("")
+			c.IO.WriteError(encoded)
+			c.IO.WriteError("")
+		}
+		write, err := c.IO.Confirm(c.Ctx, ui.Question{Composer: "Do you confirm generation [<comment>yes</comment>]? ", Title: "Write this " + ui.Escape(yamlName) + "?",
+			Choices: []ui.Choice{{Key: "y", Label: "Yes"}, {Key: "n", Label: "No", Note: "nothing is written"}}}, true)
+		if err != nil {
+			return err
+		}
+		if !write {
+			ui.Report(c.IO, ui.Normal, ui.Note("<error>Command aborted</error>", "Nothing was written", "Run pico init again to start over."))
+			return &ExitError{Code: 1}
+		}
+	} else if !drawn {
 		c.IO.WriteError("Writing " + shown.YAML)
 	}
 	if err := writeManifests(c, files, yaml, generated); err != nil {
 		return err
 	}
-	namespace := namespaceFromPackageName(name)
+	if drawn {
+		// The commands init runs next draw under init's header instead of their own.
+		c.IO.WriteHeader(ui.Header("pico", "init", strings.TrimPrefix(shown.YAML, "./")))
+	}
+	hasDependencies := options.Isset("require-dev") || phpjson.Path(options, "require").(*phpjson.Array).Len() > 0
 	if hasAutoload {
 		if err := os.MkdirAll(inDirectory(cwd, autoloadPath), 0o777); err != nil { // #nosec G301 -- Composer's mode; the umask applies.
 			return err
 		}
-		if !drawn {
+		if !hasDependencies {
+			if _, err := c.runNested("dump-autoload"); err != nil {
+				c.IO.WriteError("Could not run dump-autoload.")
+			}
+		}
+	}
+	installed := false
+	if asked {
+		if err := finishInit(c, cwd); err != nil {
+			return err
+		}
+		if hasDependencies {
+			install, err := c.IO.Confirm(c.Ctx, ui.Question{Composer: "Would you like to install dependencies now [<comment>yes</comment>]? ", Title: "Install dependencies now?"}, true)
+			if err != nil {
+				return err
+			}
+			if install {
+				// updateDependencies reports an exception in one line; a failed update has already said why.
+				code, err := c.runNested("update")
+				if err != nil && !errors.As(err, new(*ExitError)) {
+					c.IO.WriteError("Could not update dependencies. Run `composer update` to see more information.")
+				}
+				installed = err == nil && code == 0
+			}
+		}
+	}
+	namespace := namespaceFromPackageName(name)
+	if !drawn {
+		if hasAutoload {
 			c.IO.WriteError(`PSR-4 autoloading configured. Use "<comment>namespace ` + ui.Escape(namespace) + `;</comment>" in ` + ui.Escape(autoloadPath))
 			c.IO.WriteError("Include the Composer autoloader with: <comment>require 'vendor/autoload.php';</comment>")
 		}
+		return nil
 	}
-	if drawn {
-		yamlName := filepath.Base(files.YAML)
-		view := startReport(c, "init", strings.TrimPrefix(shown.YAML, "./"))
-		view.textSection(yamlName, escapeAll(strings.Split(strings.TrimRight(string(yaml), "\n"), "\n")))
-		card := ui.Card{Tone: ui.ToneSuccess, Title: "Created " + ui.Escape(yamlName), Try: []string{"pico require vendor/package", "pico install"}}
-		if hasAutoload {
-			card.Body = []string{ui.Escape("Classes in " + autoloadPath + " use the " + namespace + " namespace. Load them by requiring vendor/autoload.php.")}
-		}
-		view.card(card)
-		view.flush()
+	view := startReport(c, "init", strings.TrimPrefix(shown.YAML, "./"))
+	if !panelShown {
+		yamlPanel(view)
 	}
+	card := ui.Card{Tone: ui.ToneSuccess, Title: "Created " + ui.Escape(yamlName), Try: []string{"pico require vendor/package", "pico install"}}
+	if installed {
+		card.Try[1] = "pico run-script --list"
+	}
+	if hasAutoload {
+		card.Body = []string{ui.Escape("PSR-4 autoloading maps " + namespace + `\ to ` + autoloadPath + ". Include vendor/autoload.php to use it.")}
+	}
+	view.card(card)
+	view.flush()
 	return nil
+}
+
+// runNested runs another command with no arguments, as InitCommand runs update and dump-autoload.
+func (c *Context) runNested(name string) (int, error) {
+	return c.App.runCommand(c.Ctx, c.App.registry.byName[name], nil, false, &Input{tokens: []string{name}}, c.IO, c.Env)
 }
 
 func escapeAll(lines []string) []string {
@@ -377,22 +447,31 @@ func escapeAll(lines []string) []string {
 
 // formatAuthors is InitCommand::formatAuthors: one author parsed from "Name <email>".
 func formatAuthors(author string) (*phpjson.Array, error) {
-	m := authorString.FindStringSubmatch(author)
-	if m == nil {
-		return nil, ui.Failure("Invalid author string.  Must be in the formats: Jane Doe or John Smith <john@example.com>", "The author is not valid",
-			"Write it as Jane Doe or John Smith <john@example.com>.").Err()
+	name, email, err := parseAuthor(author)
+	if err != nil {
+		return nil, err
 	}
 	entry := phpjson.NewArray()
-	entry.SetString("name", strings.TrimSpace(m[1]))
-	if m[2] != "" {
-		if !emailAddress.MatchString(m[2]) {
-			return nil, ui.Failure(`Invalid email "`+m[2]+`"`, "The author's email is not valid", ui.Escape(m[2]+" is not an email address.")).Err()
-		}
-		entry.SetString("email", m[2])
+	entry.SetString("name", name)
+	if email != "" {
+		entry.SetString("email", email)
 	}
 	list := phpjson.NewArray()
 	list.Append(entry)
 	return list, nil
+}
+
+// parseAuthor is InitCommand::parseAuthorString: the name and the email, which may be empty.
+func parseAuthor(author string) (name, email string, err error) {
+	m := authorString.FindStringSubmatch(author)
+	if m == nil {
+		return "", "", ui.Failure("Invalid author string.  Must be in the formats: Jane Doe or John Smith <john@example.com>", "The author is not valid",
+			"Write it as Jane Doe or John Smith <john@example.com>.").Err()
+	}
+	if m[2] != "" && !emailAddress.MatchString(m[2]) {
+		return "", "", ui.Failure(`Invalid email "`+m[2]+`"`, "The author's email is not valid", ui.Escape(m[2]+" is not an email address.")).Err()
+	}
+	return strings.TrimSpace(m[1]), m[2], nil
 }
 
 // namespaceFromPackageName is InitCommand::namespaceFromPackageName: acme/my-app gives Acme\MyApp.
