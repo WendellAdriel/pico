@@ -17,7 +17,7 @@ func TestReleasePublicationRequiresExplicitApprovalAndCleanPushedMain(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, scenario := range []string{"prepare", "publish", "dirty", "wrong remote", "unpushed", "existing tag", "remote tag", "existing release", "changed during build", "declined", "missing asset"} {
+	for _, scenario := range []string{"prepare", "publish", "dirty", "wrong remote", "unpushed", "existing tag", "remote tag", "existing release", "changed during build", "declined", "missing asset", "publish preview"} {
 		t.Run(scenario, func(t *testing.T) {
 			root := t.TempDir()
 			scriptsDir, mockDir := filepath.Join(root, "scripts"), filepath.Join(root, "mocks")
@@ -81,14 +81,18 @@ esac
 					t.Fatal(err)
 				}
 			}
-			args := []string{filepath.Join(scriptsDir, "release.sh"), "v0.1.0"}
+			version := "v0.1.0"
+			if scenario == "publish preview" {
+				version = "v0.2.0-rc.1"
+			}
+			args := []string{filepath.Join(scriptsDir, "release.sh"), version}
 			if scenario != "prepare" {
 				args = append(args, "--publish")
 			}
 			// #nosec G204 -- Only the isolated release-script fixture and fixed test arguments are executed.
 			cmd := exec.CommandContext(t.Context(), "sh", args...)
 			cmd.Env = append(os.Environ(), "PATH="+mockDir+string(os.PathListSeparator)+os.Getenv("PATH"), "TEST_ROOT="+root, "TEST_SCENARIO="+scenario)
-			confirmation := "v0.1.0\n"
+			confirmation := version + "\n"
 			if scenario == "declined" {
 				confirmation = "no\n"
 			}
@@ -99,7 +103,12 @@ esac
 				t.Fatal(readErr)
 			}
 			published := strings.Contains(string(calls), "git tag -a") || strings.Contains(string(calls), "git push") || strings.Contains(string(calls), "gh release create")
-			if scenario == "publish" {
+			if scenario == "publish preview" {
+				// A preview is a GitHub pre-release and never becomes the latest release.
+				if err != nil || !strings.Contains(string(calls), "--draft=false --prerelease --latest=false") || strings.Contains(string(calls), "--draft=false --latest\n") {
+					t.Fatalf("preview publication failed: %v %s\n%s", err, output, calls)
+				}
+			} else if scenario == "publish" {
 				if err != nil || !published || !strings.Contains(string(calls), "--draft=false --latest") {
 					t.Fatalf("mock publication failed: %v %s\n%s", err, output, calls)
 				}

@@ -2,15 +2,15 @@
 set -eu
 
 usage() {
-    echo 'Usage: scripts/release.sh vMAJOR.MINOR.PATCH [--publish]'
+    echo 'Usage: scripts/release.sh vMAJOR.MINOR.PATCH[-beta.N|-rc.N] [--publish]'
     echo 'Without --publish, only local binaries, archives, and checksums are built.'
 }
 if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then usage >&2; exit 1; fi
 version=$1
-case "$version" in *[!v0-9.]*) usage >&2; exit 1 ;; esac
+case "$version" in *[!v0-9.betarc-]*) usage >&2; exit 1 ;; esac
 publish=${2:-}
 if [ -n "$publish" ] && [ "$publish" != --publish ]; then usage >&2; exit 1; fi
-if ! printf '%s\n' "$version" | grep -Eq '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
+if ! printf '%s\n' "$version" | grep -Eq '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(beta|rc)\.[1-9][0-9]*)?$'; then
     usage >&2
     exit 1
 fi
@@ -60,4 +60,8 @@ git push origin "refs/tags/$version"
 # Unquoted on purpose: each release file name, which has no spaces, becomes its own argument.
 gh release create "$version" --repo "$repo" --verify-tag --draft --title "$version" --generate-notes \
     $assets dist/release/checksums.txt LICENSE
-gh release edit "$version" --repo "$repo" --draft=false --latest
+# A preview is a GitHub pre-release: self-update --preview installs it, and it never becomes the latest.
+case "$version" in
+    *-*) gh release edit "$version" --repo "$repo" --draft=false --prerelease --latest=false ;;
+    *) gh release edit "$version" --repo "$repo" --draft=false --latest ;;
+esac

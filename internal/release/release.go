@@ -27,27 +27,49 @@ var Targets = []Target{
 	{"windows", "amd64"}, {"windows", "arm64"},
 }
 
-var stableVersion = lazyregexp.New(`^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
+// releaseVersion matches a stable tag or a preview tag (a GitHub pre-release): vX.Y.Z-beta.N or -rc.N.
+var releaseVersion = lazyregexp.New(`^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-(beta|rc)\.([1-9][0-9]*))?$`)
 
 func ValidVersion(version string) bool {
-	return stableVersion.MatchString(version)
+	return releaseVersion.MatchString(version)
 }
 
-// Compare orders two valid versions numerically, returning -1, 0, or 1.
+// Prerelease reports whether a valid version is a preview, published as a GitHub pre-release.
+func Prerelease(version string) bool {
+	return strings.Contains(version, "-")
+}
+
+// Compare orders two valid versions, returning -1, 0, or 1. A preview comes before its stable release,
+// and beta before rc.
 func Compare(a, b string) int {
-	left, right := strings.Split(strings.TrimPrefix(a, "v"), "."), strings.Split(strings.TrimPrefix(b, "v"), ".")
-	for i := range left {
-		if len(left[i]) != len(right[i]) {
-			if len(left[i]) < len(right[i]) {
-				return -1
-			}
-			return 1
-		}
-		if result := strings.Compare(left[i], right[i]); result != 0 {
+	left, right := releaseVersion.FindStringSubmatch(a)[1:], releaseVersion.FindStringSubmatch(b)[1:]
+	for i := range 3 {
+		if result := compareNumbers(left[i], right[i]); result != 0 {
 			return result
 		}
 	}
-	return 0
+	// A stable release has no stage and sorts after its previews.
+	if left[3] != right[3] {
+		switch {
+		case left[3] == "":
+			return 1
+		case right[3] == "":
+			return -1
+		}
+		return strings.Compare(left[3], right[3])
+	}
+	return compareNumbers(left[4], right[4])
+}
+
+// compareNumbers orders decimal strings without leading zeros by value, however long they are.
+func compareNumbers(a, b string) int {
+	if len(a) != len(b) {
+		if len(a) < len(b) {
+			return -1
+		}
+		return 1
+	}
+	return strings.Compare(a, b)
 }
 
 func AssetName(goos, arch string) (string, error) {

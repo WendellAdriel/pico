@@ -40,7 +40,7 @@ func run() int {
 	assets := flag.Bool("release", false, "also write release binaries, archives, and checksums to dist/release")
 	flag.Parse()
 	if !release.ValidVersion(*version) || flag.NArg() != 0 {
-		_, _ = fmt.Fprintln(os.Stderr, "usage: go run ./tools/build [-version vMAJOR.MINOR.PATCH] [-release]")
+		_, _ = fmt.Fprintln(os.Stderr, "usage: go run ./tools/build [-version vMAJOR.MINOR.PATCH[-beta.N|-rc.N]] [-release]")
 		return 1
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)

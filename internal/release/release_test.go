@@ -2,13 +2,13 @@ package release
 
 import "testing"
 
-func TestValidVersionAcceptsOnlyStableTags(t *testing.T) {
-	for _, version := range []string{"v0.1.0", "v1.10.2", "v999999999999999999999999.0.0"} {
+func TestValidVersionAcceptsStableAndPreviewTags(t *testing.T) {
+	for _, version := range []string{"v0.1.0", "v1.10.2", "v999999999999999999999999.0.0", "v0.3.0-rc.1", "v0.3.0-beta.12"} {
 		if !ValidVersion(version) {
-			t.Errorf("rejected stable version %q", version)
+			t.Errorf("rejected version %q", version)
 		}
 	}
-	for _, version := range []string{"dev", "0.1.0", "v01.0.0", "v1.0.0-beta", "v1.0.0/../../bad", "v1.0"} {
+	for _, version := range []string{"dev", "0.1.0", "v01.0.0", "v1.0.0-beta", "v1.0.0-rc.0", "v1.0.0-rc.01", "v1.0.0-alpha.1", "v1.0.0/../../bad", "v1.0"} {
 		if ValidVersion(version) {
 			t.Errorf("accepted invalid version %q", version)
 		}
@@ -16,7 +16,8 @@ func TestValidVersionAcceptsOnlyStableTags(t *testing.T) {
 }
 
 func TestCompareOrdersVersionsNumerically(t *testing.T) {
-	for _, pair := range [][2]string{{"v0.2.0", "v0.10.0"}, {"v1.9.99", "v2.0.0"}, {"v0.1.2", "v0.1.10"}} {
+	for _, pair := range [][2]string{{"v0.2.0", "v0.10.0"}, {"v1.9.99", "v2.0.0"}, {"v0.1.2", "v0.1.10"},
+		{"v0.3.0-beta.2", "v0.3.0-rc.1"}, {"v0.3.0-rc.2", "v0.3.0-rc.10"}, {"v0.3.0-rc.10", "v0.3.0"}, {"v0.2.9", "v0.3.0-beta.1"}} {
 		if Compare(pair[0], pair[1]) >= 0 || Compare(pair[1], pair[0]) <= 0 || Compare(pair[0], pair[0]) != 0 {
 			t.Errorf("wrong order for %v", pair)
 		}
@@ -57,5 +58,14 @@ func TestReleaseFileNamesAreUniquePerTarget(t *testing.T) {
 	}
 	if _, err := AssetName("freebsd", "amd64"); err == nil {
 		t.Error("accepted an unsupported target")
+	}
+}
+
+func TestPrereleaseMarksPreviewTags(t *testing.T) {
+	if !Prerelease("v0.3.0-rc.1") || !Prerelease("v0.3.0-beta.1") || Prerelease("v0.3.0") {
+		t.Error("Prerelease does not tell preview tags from stable ones")
+	}
+	if _, err := ArchiveName("v0.3.0-rc.1", "linux", "amd64"); err != nil {
+		t.Errorf("rejected a preview archive: %v", err)
 	}
 }
