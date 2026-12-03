@@ -1,0 +1,7 @@
+{
+    "description": "exec --list fails with no binaries in composer.json or bin-dir.",
+    "fixture": "app",
+    "pico": true,
+    "run": ["exec", "--list"],
+    "expect": {"exit_code": 1, "oracle_output_contains": ["No binaries found in composer.json or in bin-dir"]}
+}

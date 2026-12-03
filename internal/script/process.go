@@ -43,6 +43,10 @@ func (d *Dispatcher) run(e *Event, callable, commandline string) error {
 	if code == 0 {
 		return nil
 	}
+	// A binary run with exec reports its own failure; a terminal shows nothing more.
+	if e.Name == ExecEvent && d.IO.DrawsCards() {
+		return &ExecutionError{Code: code, Event: e.Name, Script: callable}
+	}
 	notice := ui.Failure("<error>Script "+callable+" handling the "+e.Name+" event returned with error code "+strconv.Itoa(code)+"</error>",
 		"Script failed with exit code "+strconv.Itoa(code), ui.Escape(callable)+" ran for "+ui.Escape(e.Name)+".")
 	d.IO.Notify(ui.Quiet, d.withOutcome(notice, e))

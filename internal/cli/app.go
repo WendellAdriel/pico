@@ -94,6 +94,8 @@ type App struct {
 	// preloaded holds the project loaded for plugin commands, which the command that runs takes over.
 	preloaded *Context
 	NoScripts bool
+	// initialDir is where the run started, or --working-dir: exec runs binaries there, even under global.
+	initialDir string
 	// reportName is the command a report's header names when another command runs it, as outdated runs show.
 	reportName string
 }
@@ -175,6 +177,7 @@ func New(version, date string) *App {
 	app.registry.byName["repository"].Run = initialized(runRepository)
 	app.registry.byName["bump"].Run = runBump
 	app.registry.byName["global"].Run = runGlobal
+	app.registry.byName["exec"].Run = runExec
 	// GlobalCommand checks its own arguments, after the application has created its home.
 	app.registry.byName["global"].ignoreValidation = true
 	return app
@@ -418,6 +421,9 @@ func (a *App) runComposer(ctx context.Context, input *Input, out *ui.IO, env *En
 		}
 		_ = env.Setenv("COMPOSER_CACHE_DIR", cacheDir)
 	}
+	if a.initialDir == "" {
+		a.initialDir = getwd(env)
+	}
 	dir, workingDir := input.parameterOption([]string{"--working-dir", "-d"}, nil, true).(string)
 	if workingDir {
 		if info, err := env.Stat(dir); err != nil || !info.IsDir() {
@@ -428,6 +434,7 @@ func (a *App) runComposer(ctx context.Context, input *Input, out *ui.IO, env *En
 			return 1, err
 		}
 		cwd, _ := env.Getwd()
+		a.initialDir = cwd
 		if cwd == "" {
 			cwd = dir
 		}

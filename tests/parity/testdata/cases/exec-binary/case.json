@@ -1,0 +1,9 @@
+{
+    "description": "exec runs a vendored binary with its arguments and prints no command line of its own.",
+    "fixture": "scripts",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["install", "--no-scripts"]],
+    "run": ["exec", "lib-tool", "--", "--flag", "two words"],
+    "expect": {"exit_code": 0, "oracle_output_contains": ["lib-tool"]}
+}

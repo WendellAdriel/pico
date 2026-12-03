@@ -1,0 +1,9 @@
+{
+    "description": "exec without a binary and without interaction lists the binaries.",
+    "fixture": "scripts",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["install", "--no-scripts"]],
+    "run": ["exec", "-n"],
+    "expect": {"exit_code": 0, "oracle_output_contains": ["Available binaries:"]}
+}

@@ -98,3 +98,35 @@ func TestInputModelValidates(t *testing.T) {
 		t.Fatalf("done %v, result %q", got.done, got.result)
 	}
 }
+
+// PickFrom lists every item, narrows them as the user types, and returns the one under the cursor.
+func TestPickFromFiltersItsItems(t *testing.T) {
+	items := []PickItem{{Name: "phpstan", Note: "vendor/bin"}, {Name: "pest", Note: "vendor/bin"}, {Name: "console", Note: "project bin"}}
+	var model tea.Model = newPickModelWith(items)
+	if view := ansi.Strip(model.View().Content); !strings.Contains(view, "esc cancel · 3 binaries") || !strings.Contains(view, "console") {
+		t.Fatalf("view:\n%s", view)
+	}
+	model = typeText(model, "P")
+	view := ansi.Strip(model.View().Content)
+	if strings.Contains(view, "console") || !strings.Contains(view, "2 of 3 binaries") {
+		t.Fatalf("filtered view:\n%s", view)
+	}
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	if got := model.(pickModel); !got.done || got.picked != "pest" {
+		t.Fatalf("done %v, picked %q", got.done, got.picked)
+	}
+	model = typeText(newPickModelWith(items), "zzz")
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	if got := model.(pickModel); got.done {
+		t.Fatal("enter with no match must not end the picker")
+	}
+}
+
+// newPickModelWith is PickFrom's model before it runs.
+func newPickModelWith(items []PickItem) pickModel {
+	m := newPickModel(&IO{}, Question{Title: "Binary to run"}, nil)
+	m.fixed, m.action, m.nouns = items, "run", [2]string{"binary", "binaries"}
+	m.results = PickResults{Items: items, Total: len(items)}
+	return m
+}

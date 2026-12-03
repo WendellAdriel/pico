@@ -1,0 +1,8 @@
+{
+    "description": "exec fails like a script when the binary does not exist.",
+    "fixture": "scripts",
+    "pico": true,
+    "setup": [["install", "--no-scripts"]],
+    "run": ["exec", "nope"],
+    "expect": {"exit_code": 127, "oracle_output_contains": ["Script nope handling the __exec_command event returned with error code 127"]}
+}

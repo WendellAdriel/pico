@@ -1,0 +1,9 @@
+{
+    "description": "exec --list prints the bin-dir binaries, then the root's own ones marked local.",
+    "fixture": "scripts",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["install", "--no-scripts"]],
+    "run": ["exec", "--list"],
+    "expect": {"exit_code": 0, "oracle_output_contains": ["Available binaries:", "- lib-tool"]}
+}

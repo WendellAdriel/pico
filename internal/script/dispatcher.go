@@ -307,6 +307,18 @@ func (d *Dispatcher) Dispatch(e *Event) (code int, err error) {
 	return highest, nil
 }
 
+// ExecEvent is the event ExecCommand dispatches with the binary as its only listener.
+const ExecEvent = "__exec_command"
+
+// Exec is ExecCommand's dispatch: the binary runs as the one listener of ExecEvent, with the user's
+// arguments, and prints no "> command" line.
+func (d *Dispatcher) Exec(binary string, args []string) (int, error) {
+	if d.Env.Get("COMPOSER_DEBUG_EVENTS") != "" && phpjson.Truthy(d.Env.Get("COMPOSER_DEBUG_EVENTS")) {
+		d.IO.WriteError("Dispatching <info>" + ExecEvent + "</info> event")
+	}
+	return d.runListener(&Event{Name: ExecEvent, DevMode: true, Args: args, stopped: new(bool)}, binary)
+}
+
 // listener is a plugin listener's index, or -1 and a script's index.
 type listener struct{ plugin, script int }
 
@@ -435,6 +447,8 @@ func (d *Dispatcher) withArgs(command string, args []string) string {
 func (d *Dispatcher) announce(e *Event, exec string) {
 	text := ""
 	switch {
+	case e.Name == ExecEvent:
+		return
 	case d.IO.Verbosity >= ui.Verbose:
 		text = "> " + e.Name + ": " + exec
 	case e.AliasInput == nil:

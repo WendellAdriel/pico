@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -45,6 +46,35 @@ func (o *IO) Pick(ctx context.Context, q Question, search func(query string) (Pi
 	return m.picked, m.err
 }
 
+// PickFrom asks for one of items with a filter the user types, for Pico's design only. All items show
+// until the filter narrows them; action names what enter does and nouns count them (singular, plural).
+// It returns the name picked, "" for Esc, and ErrCanceled for Ctrl-C.
+func (o *IO) PickFrom(ctx context.Context, q Question, items []PickItem, action string, nouns [2]string) (string, error) {
+	defer o.blockedOn(q.Title, KindQuestion)()
+	m := newPickModel(o, q, nil)
+	m.fixed, m.action, m.nouns = items, action, nouns
+	m.results = PickResults{Items: items, Total: len(items)}
+	final, err := o.runPrompt(ctx, m)
+	if err != nil {
+		return "", err
+	}
+	if m := final.(pickModel); !m.canceled {
+		return m.picked, nil
+	}
+	return "", ErrCanceled
+}
+
+// filter lists the fixed items whose name holds query, case-insensitively.
+func (m pickModel) filter(query string) PickResults {
+	var items []PickItem
+	for _, item := range m.fixed {
+		if strings.Contains(strings.ToLower(item.Name), strings.ToLower(query)) {
+			items = append(items, item)
+		}
+	}
+	return PickResults{Items: items, Total: len(items)}
+}
+
 // PicksLive reports whether questions draw in Pico's design, where Pick and PickMany work.
 func (o *IO) PicksLive() bool {
 	return o.Interactive && o.Terminal && o.DrawsCards()
@@ -71,6 +101,10 @@ type pickModel struct {
 	done     bool
 	canceled bool
 	width    int
+	// fixed are PickFrom's items, filtered as the user types instead of searched.
+	fixed  []PickItem
+	action string
+	nouns  [2]string
 }
 
 func newPickModel(o *IO, q Question, search func(string) (PickResults, error)) pickModel {
@@ -124,6 +158,14 @@ func (m pickModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		case "enter":
+			if m.fixed != nil {
+				if items := m.shown(); len(items) > 0 {
+					m.picked = items[m.cursor].Name
+					m.done = true
+					return m, tea.Quit
+				}
+				return m, nil
+			}
 			query := strings.TrimSpace(m.input.Value())
 			switch {
 			case query == "":
@@ -149,6 +191,10 @@ func (m pickModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	m.input, cmd = m.input.Update(msg)
 	if query := strings.TrimSpace(m.input.Value()); m.input.Value() != before {
+		if m.fixed != nil {
+			m.results, m.query, m.cursor = m.filter(query), query, 0
+			return m, cmd
+		}
 		if query == "" {
 			m.results, m.query = PickResults{}, ""
 		}
@@ -164,7 +210,7 @@ func (m pickModel) shown() []PickItem {
 
 func (m pickModel) View() tea.View {
 	ok, canceled, pointer := m.io.marks()
-	if m.canceled {
+	if m.canceled || m.done && m.fixed != nil && m.picked == "" {
 		return tea.NewView(m.render(Indent+"<pico-danger>"+canceled+"</pico-danger> "+m.q.Title+"  <pico-muted>canceled</pico-muted>") + "\n")
 	}
 	if m.done {
@@ -187,6 +233,9 @@ func (m pickModel) View() tea.View {
 	}
 	// The description takes what the name, the note and the frame leave, up to 45 columns.
 	descWidth = min(45, max(0, width-len(Indent)-4-nameWidth-2-2-12))
+	if m.fixed != nil && !slices.ContainsFunc(items, func(item PickItem) bool { return item.Description != "" }) {
+		descWidth = 0
+	}
 	for i, item := range items {
 		desc := ansi.Truncate(item.Description, descWidth, "…")
 		pad := strings.Repeat(" ", nameWidth-ansi.StringWidth(item.Name))
@@ -208,6 +257,10 @@ func (m pickModel) View() tea.View {
 	}
 	query := strings.TrimSpace(m.input.Value())
 	switch {
+	case m.fixed != nil:
+		if len(items) == 0 {
+			lines = append(lines, Indent+"    <pico-muted>no matches</pico-muted>")
+		}
 	case query == "":
 	case m.query != query:
 		lines = append(lines, Indent+"    <pico-muted>searching…</pico-muted>")
@@ -218,7 +271,21 @@ func (m pickModel) View() tea.View {
 	if m.io.ASCII {
 		keys = "up/down move - enter add - esc done"
 	}
-	if m.query == query && query != "" {
+	switch {
+	case m.fixed != nil:
+		keys = "↑↓ move · enter " + m.action + " · esc cancel · "
+		if m.io.ASCII {
+			keys = "up/down move - enter " + m.action + " - esc cancel - "
+		}
+		noun := m.nouns[1]
+		if len(m.fixed) == 1 {
+			noun = m.nouns[0]
+		}
+		if len(items) < len(m.fixed) {
+			keys += strconv.Itoa(len(items)) + " of "
+		}
+		keys += strconv.Itoa(len(m.fixed)) + " " + noun
+	case m.query == query && query != "":
 		keys += " · " + strconv.Itoa(len(items)) + " of " + strconv.Itoa(max(m.results.Total, len(items))) + " matches"
 	}
 	lines = append(lines, "", Indent+"  <pico-muted>"+keys+"</pico-muted>")

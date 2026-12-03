@@ -1,0 +1,11 @@
+{
+    "description": "exec without a binary asks which one to run, by number.",
+    "fixture": "scripts",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["install", "--no-scripts"]],
+    "env": {"COMPOSER_TESTS_ARE_RUNNING": "1"},
+    "stdin": "0\n",
+    "run": ["exec"],
+    "expect": {"exit_code": 0, "oracle_output_contains": ["Binary to run:", "lib-tool"]}
+}
