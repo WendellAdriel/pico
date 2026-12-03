@@ -16,7 +16,10 @@ import (
 // ErrCanceled means the person ended a prompt with Ctrl-C or Esc.
 var ErrCanceled = errors.New("canceled")
 
-var yes = lazyregexp.New(`(?i)^y`)
+var (
+	yes = lazyregexp.New(`(?i)^y(?:es)?$`)
+	no  = lazyregexp.New(`(?i)^no?$`)
+)
 
 // Confirm asks a yes/no question. Without interaction it returns the default, as Composer does.
 func (o *IO) Confirm(ctx context.Context, q Question, fallback bool) (bool, error) {
@@ -35,20 +38,31 @@ func (o *IO) Confirm(ctx context.Context, q Question, fallback bool) (bool, erro
 		answer, err := o.choose(ctx, q, initial)
 		return answer == q.Choices[0].Key, err
 	}
-	answer, err := o.prompt(ctx, q, false)
-	if err != nil {
-		return false, err
+	// Composer's StrictConfirmationQuestion takes yes, y, no or n, and asks again after any other answer.
+	for {
+		answer, err := o.prompt(ctx, q, false)
+		if err != nil {
+			return false, err
+		}
+		if ok, valid := confirmed(answer, fallback); valid {
+			return ok, nil
+		}
+		o.WriteError("<error>Please answer yes, y, no, or n.</error>")
 	}
-	return confirmed(answer, fallback), nil
 }
 
-// confirmed follows Symfony's ConfirmationQuestion: answers starting with "y" mean yes.
-func confirmed(answer string, fallback bool) bool {
-	answer = strings.TrimSpace(answer)
-	if !fallback {
-		return answer != "" && yes.MatchString(answer)
+// confirmed follows Symfony's StrictConfirmationQuestion: yes or y, no or n, any case, and the default for an
+// empty answer. valid is false for any other answer.
+func confirmed(answer string, fallback bool) (ok, valid bool) {
+	switch answer = strings.TrimSpace(answer); {
+	case answer == "":
+		return fallback, true
+	case yes.MatchString(answer):
+		return true, true
+	case no.MatchString(answer):
+		return false, true
 	}
-	return answer == "" || yes.MatchString(answer)
+	return false, false
 }
 
 // Choose asks for one of the choices' keys. Composer's text takes any answer, which the caller validates
@@ -91,6 +105,50 @@ func (o *IO) Ask(ctx context.Context, q Question, fallback string) (string, erro
 		return fallback, nil
 	}
 	return answer, nil
+}
+
+// AskValid asks until validate accepts the answer, as Composer's askAndValidate does. validate gets the
+// trimmed answer, or fallback when the answer is empty, and returns the value to use. Composer's text prints
+// each error and asks again; attempts limits the tries, with 0 for no limit, and the last error is returned
+// once they run out. Pico's design shows the error under the answer until it is fixed. Without
+// interaction it returns fallback as it is.
+func (o *IO) AskValid(ctx context.Context, q Question, fallback string, attempts int, validate func(string) (string, error)) (string, error) {
+	if !o.Interactive {
+		return fallback, nil
+	}
+	defer o.blockedOn(q.Composer, KindQuestion)()
+	if o.picoPrompt(q) {
+		model := newInputModel(o, q, fallback, false)
+		model.validate = validate
+		final, err := o.runPrompt(ctx, model)
+		if err != nil {
+			return "", err
+		}
+		m := final.(inputModel)
+		if m.canceled {
+			return "", ErrCanceled
+		}
+		return m.result, nil
+	}
+	var last error
+	for try := 0; attempts == 0 || try < attempts; try++ {
+		if last != nil {
+			o.WriteError("<error>" + Escape(last.Error()) + "</error>")
+		}
+		answer, err := o.prompt(ctx, q, false)
+		if err != nil {
+			return "", err
+		}
+		if answer = strings.TrimSpace(answer); answer == "" {
+			answer = fallback
+		}
+		value, err := validate(answer)
+		if err == nil {
+			return value, nil
+		}
+		last = err
+	}
+	return "", last
 }
 
 // AskSecret asks for text without echoing it. Without interaction it returns an empty string.
@@ -162,6 +220,18 @@ func (o *IO) flushView() {
 // runPrompt runs an inline prompt on stderr. It never takes the whole screen.
 func (o *IO) runPrompt(ctx context.Context, model tea.Model) (tea.Model, error) {
 	o.flushView()
+	// The question takes the status line's place until it is answered.
+	defer o.Pause()()
+	o.mu.Lock()
+	_, pico := model.(interface{ settled() bool })
+	if pico && !o.headerLast && !o.afterCard {
+		model = gapped{model}
+	}
+	if o.headerLast {
+		o.headerLast = false
+		write(o.Err, "\n")
+	}
+	o.mu.Unlock()
 	program := tea.NewProgram(model,
 		tea.WithContext(ctx),
 		tea.WithInput(o.In),
@@ -169,6 +239,13 @@ func (o *IO) runPrompt(ctx context.Context, model tea.Model) (tea.Model, error) 
 		tea.WithoutSignalHandler(),
 	)
 	final, err := program.Run()
+	if g, ok := final.(gapped); ok {
+		final = g.Model
+	}
+	// The prompt's own line now ends stderr.
+	o.mu.Lock()
+	o.afterCard = false
+	o.mu.Unlock()
 	if err != nil {
 		if errors.Is(err, tea.ErrInterrupted) || errors.Is(err, context.Canceled) {
 			return nil, ErrCanceled

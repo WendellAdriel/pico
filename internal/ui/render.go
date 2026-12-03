@@ -112,6 +112,7 @@ func (v *CommandView) Pause() func() {
 	}
 	v.live.stop()
 	v.live = nil
+	v.endCard()
 	return func() {
 		v.mu.Lock()
 		defer v.mu.Unlock()
@@ -314,7 +315,7 @@ func (v *CommandView) notice(card Card) {
 }
 
 func (v *CommandView) drawCard(card Card) {
-	v.emit("\n" + card.Render(v.io.Width, v.io.ASCII, true) + "\n")
+	v.emit("\n" + v.io.Scoped(card).Render(v.io.Width, v.io.ASCII, true) + "\n")
 	v.afterCard = true
 }
 
@@ -324,8 +325,26 @@ func (v *CommandView) Flush() {
 	defer v.mu.Unlock()
 	v.flush()
 	if len(v.warnings) > 0 {
-		v.emit("")
+		cards := v.warnings
+		v.warnings = nil
+		v.drawCard(mergedWarnings(cards))
 	}
+	// The live status line drops a blank line, so Pause prints it once the line has stopped.
+	if v.live == nil {
+		v.endCard()
+	}
+}
+
+// endCard prints the blank line after a card, for what follows past the view, such as a question.
+func (v *CommandView) endCard() {
+	if !v.afterCard {
+		return
+	}
+	v.print("\n")
+	v.afterCard = false
+	v.io.mu.Lock()
+	v.io.afterCard, v.io.headerLast = true, false
+	v.io.mu.Unlock()
 }
 
 // Replay prints the lines of a recorded no-op install, header included, and closes with the up-to-date
@@ -358,7 +377,7 @@ func (v *CommandView) Close(failed bool) {
 		if v.afterCard {
 			v.print("\n")
 			// A card drawn after the view, such as a revert note, shares this blank line.
-			v.io.afterCard = true
+			v.io.afterCard, v.io.headerLast = true, false
 		}
 		return
 	}
@@ -391,7 +410,14 @@ func (v *CommandView) Close(failed bool) {
 		}
 	}
 	parts = append(parts, "<pico-muted>"+FormatElapsed(v.now().Sub(v.start))+"</pico-muted>")
-	v.write("\n  " + strings.Join(parts, "  <pico-muted>"+v.g.dot+"</pico-muted>  ") + "\n")
+	// A block drawn past the view, such as update's bump, already ends with a blank line.
+	v.io.mu.Lock()
+	lead := "\n"
+	if v.io.afterCard {
+		lead = ""
+	}
+	v.io.mu.Unlock()
+	v.write(lead + "  " + strings.Join(parts, "  <pico-muted>"+v.g.dot+"</pico-muted>  ") + "\n")
 }
 
 // solverProblems draws a failed resolution as one card: each problem in Pico's sentences, then the steps
@@ -594,7 +620,16 @@ func (v *CommandView) emit(formatted string) {
 	}
 	if !v.started {
 		v.started = true
-		formatted = Format("\n"+Header("pico", v.command, v.Detail)+"\n\n", true) + strings.TrimPrefix(formatted, "\n")
+		v.io.mu.Lock()
+		if !v.io.headed {
+			formatted = Format("\n"+Header("pico", v.command, v.Detail)+"\n\n", true) + strings.TrimPrefix(formatted, "\n")
+			// The run has its header, so a report drawn after the view, such as update's bump, adds none.
+			v.io.headed = true
+		} else if !v.io.afterCard && !strings.HasPrefix(formatted, "\n") {
+			// A header printed before the view, such as global's, is followed by a blank line too.
+			formatted = "\n" + formatted
+		}
+		v.io.mu.Unlock()
 	}
 	if v.onLine != nil {
 		v.onLine(formatted)
@@ -603,11 +638,13 @@ func (v *CommandView) emit(formatted string) {
 }
 
 func (v *CommandView) print(formatted string) {
+	v.io.mu.Lock()
+	v.io.afterCard, v.io.headerLast = false, false
 	if v.live != nil {
+		v.io.mu.Unlock()
 		v.live.println(formatted)
 		return
 	}
-	v.io.mu.Lock()
 	defer v.io.mu.Unlock()
 	write(v.io.Err, formatted)
 }

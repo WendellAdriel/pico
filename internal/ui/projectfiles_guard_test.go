@@ -14,6 +14,8 @@ import (
 var dependencyFileMentions = []string{
 	"no composer.json", "its composer.json", "own composer.json", "without composer.json", "composer.lock entries",
 	"current composer.lock", "Converts composer.json into pico.yaml", "pico.yaml or composer.json",
+	// The line init adds to .gitattributes, as Composer writes it.
+	"composer.lock export-ignore",
 }
 
 // Pico's cards name the project's own files through ManifestName and LockName, so a pico.yaml project never

@@ -85,19 +85,45 @@ func TestPromptsWithoutInteractionUseDefaults(t *testing.T) {
 	}
 }
 
+// Confirmations follow Symfony's StrictConfirmationQuestion, as Composer's are.
 func TestConfirmedFollowsSymfony(t *testing.T) {
 	tests := []struct {
-		answer   string
-		fallback bool
-		want     bool
+		answer          string
+		fallback        bool
+		want, wantValid bool
 	}{
-		{"", true, true}, {"", false, false}, {"y", false, true}, {"Yes", false, true},
-		{"n", true, false}, {"maybe", true, false}, {"maybe", false, false},
+		{"", true, true, true}, {"", false, false, true}, {"y", false, true, true}, {"Yes", false, true, true},
+		{"n", true, false, true}, {"NO", true, false, true}, {"yep", true, false, false}, {"maybe", false, false, false},
 	}
 	for _, test := range tests {
-		if got := confirmed(test.answer, test.fallback); got != test.want {
-			t.Errorf("confirmed(%q, %v) = %v", test.answer, test.fallback, got)
+		if got, valid := confirmed(test.answer, test.fallback); got != test.want || valid != test.wantValid {
+			t.Errorf("confirmed(%q, %v) = %v, %v", test.answer, test.fallback, got, valid)
 		}
+	}
+}
+
+// A piped confirmation asks again after an answer that is not yes or no, as Composer does.
+func TestConfirmAsksAgainAfterAnUnclearAnswer(t *testing.T) {
+	var stderr strings.Builder
+	o := &IO{Interactive: true, In: strings.NewReader("maybe\nn\n"), Err: &stderr, Verbosity: Normal}
+	ok, err := o.Confirm(context.Background(), Question{Composer: "Run? "}, true)
+	if err != nil || ok || stderr.String() != "Run? Please answer yes, y, no, or n.\nRun? " {
+		t.Fatalf("confirm gave %v, %v, stderr %q", ok, err, stderr.String())
+	}
+}
+
+// A piped validated question prints each error and asks again, and an empty answer takes the default.
+func TestAskValidAsksUntilValid(t *testing.T) {
+	var stderr strings.Builder
+	o := &IO{Interactive: true, In: strings.NewReader("Bad\n\n"), Err: &stderr, Verbosity: Normal}
+	got, err := o.AskValid(context.Background(), Question{Composer: "Name: "}, "acme/app", 0, func(v string) (string, error) {
+		if !strings.Contains(v, "/") {
+			return "", errors.New("The name " + v + " is invalid")
+		}
+		return v, nil
+	})
+	if err != nil || got != "acme/app" || stderr.String() != "Name: The name Bad is invalid\nName: " {
+		t.Fatalf("got %q, %v, stderr %q", got, err, stderr.String())
 	}
 }
 
@@ -110,5 +136,14 @@ func TestPromptsWithoutATerminalReadALine(t *testing.T) {
 	}
 	if _, err := (&IO{Interactive: true, In: strings.NewReader(""), Err: &stderr}).Ask(context.Background(), Question{Composer: "Name? "}, "x"); !errors.Is(err, ErrAborted) {
 		t.Errorf("EOF gave %v, want ErrAborted", err)
+	}
+}
+
+// A question's body wraps under its own indent instead of at the left edge.
+func TestWrapViewKeepsTheIndent(t *testing.T) {
+	got := wrapView("  ? Title\n    one two three four five", 20)
+	want := "  ? Title\n    one two three\n    four five"
+	if got != want {
+		t.Fatalf("got %q, want %q", got, want)
 	}
 }

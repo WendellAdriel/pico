@@ -83,7 +83,7 @@ func (o *IO) notifyWithoutView(v Verbosity, n Notice) {
 		defer o.mu.Unlock()
 		o.endStatus()
 		o.releaseHeld()
-		o.afterCard = false
+		o.afterCard, o.headerLast = false, false
 		write(o.Err, Format(detailLine(n.Card, o.ASCII), true)+"\n")
 		return
 	}
@@ -133,8 +133,8 @@ func (o *IO) writeCardLocked(card Card) {
 	if o.afterCard {
 		lead = ""
 	}
-	o.afterCard = true
-	write(o.Err, lead+card.Render(o.Width, o.ASCII, true)+"\n\n")
+	o.afterCard, o.headerLast = true, false
+	write(o.Err, lead+o.Scoped(card).Render(o.Width, o.ASCII, true)+"\n\n")
 }
 
 // taggedCard turns a line Composer tags as an error or warning into a card that keeps its text, for

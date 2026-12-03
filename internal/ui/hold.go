@@ -68,6 +68,7 @@ func (o *IO) writeHeaderLocked(header string) {
 		line = ansi.Truncate(line, o.Width-1, "…")
 	}
 	write(o.Out, "\n"+line+"\n")
+	o.headerLast = true
 	o.releaseHeld()
 }
 

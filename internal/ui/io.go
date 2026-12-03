@@ -52,15 +52,50 @@ type IO struct {
 	programStatus  *ProgramStatus
 	// afterCard means stderr ends with a card and the blank line after it.
 	afterCard bool
+	// headerLast means the command's header is the last line printed, which a question keeps a blank
+	// line under.
+	headerLast bool
 	// holding keeps warning cards in held until the command's header prints, and warned holds the
 	// warnings already shown, so a repeated one shows once.
 	holding bool
+	// Global is set while pico global runs a command in COMPOSER_HOME, so cards suggest pico global commands.
+	Global bool
 	// headed is set once WriteHeader printed the command's header.
 	headed bool
 	// pendingHeader prints before the first output unless the command writes its own header first.
 	pendingHeader string
 	held          []Card
 	warned        shownWarnings
+}
+
+// Scoped is card with its Try commands run where the current command runs: through pico global during a
+// global run.
+func (o *IO) Scoped(card Card) Card {
+	if !o.Global || len(card.Try) == 0 {
+		return card
+	}
+	try := make([]string, len(card.Try))
+	for i, step := range card.Try {
+		switch {
+		case strings.HasPrefix(step, "pico global "), strings.HasPrefix(step, "<pico-name>pico global "):
+			try[i] = step
+		case strings.HasPrefix(step, "pico "):
+			try[i] = "pico global " + step[len("pico "):]
+		case strings.HasPrefix(step, "<pico-name>pico "):
+			try[i] = "<pico-name>pico global " + step[len("<pico-name>pico "):]
+		default:
+			try[i] = step
+		}
+	}
+	card.Try = try
+	return card
+}
+
+// Headed reports whether the run printed its header, so a view leaves its own out.
+func (o *IO) Headed() bool {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return o.headed
 }
 
 // Write prints a message line to stdout at normal verbosity.
@@ -85,7 +120,7 @@ func (o *IO) WriteAt(v Verbosity, message string) {
 		defer o.mu.Unlock()
 		o.endStatus()
 		o.releaseHeld()
-		o.afterCard = false
+		o.afterCard, o.headerLast = false, false
 		write(o.Out, Format(message, o.OutDecorated)+"\n")
 	}
 }
@@ -112,7 +147,7 @@ func (o *IO) WriteErrorAt(v Verbosity, message string) {
 	defer o.mu.Unlock()
 	o.endStatus()
 	o.releaseHeld()
-	o.afterCard = false
+	o.afterCard, o.headerLast = false, false
 	write(o.Err, Format(message, o.ErrDecorated)+"\n")
 }
 
@@ -127,7 +162,7 @@ func (o *IO) WriteBlock(text string) {
 	if o.afterCard {
 		lead = ""
 	}
-	o.afterCard = true
+	o.afterCard, o.headerLast = true, false
 	write(o.Out, lead+text+"\n\n")
 }
 
@@ -144,7 +179,7 @@ func (o *IO) WriteErrorInline(message string) {
 		defer o.mu.Unlock()
 		o.endStatus()
 		o.releaseHeld()
-		o.afterCard = false
+		o.afterCard, o.headerLast = false, false
 		write(o.Err, Format(o.reworded(message), o.ErrDecorated))
 	}
 }
@@ -193,6 +228,11 @@ func (o *IO) WriteRaw(data string) {
 		o.mu.Lock()
 		defer o.mu.Unlock()
 		o.releaseHeld()
+		// A card already ends with a blank line, so drawn output that starts with one keeps a single gap.
+		if o.afterCard {
+			data = strings.TrimPrefix(data, "\n")
+		}
+		o.afterCard, o.headerLast = false, false
 		write(o.Out, data)
 	}
 }

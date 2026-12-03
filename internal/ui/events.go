@@ -135,7 +135,7 @@ func (o *IO) Emit(e Event) {
 		defer o.mu.Unlock()
 		o.endStatus()
 		o.releaseHeld()
-		o.afterCard = false
+		o.afterCard, o.headerLast = false, false
 		text := e.Text
 		if o.DrawsCards() && e.Script != "" {
 			mark := "›"
