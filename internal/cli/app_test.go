@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"slices"
 	"strings"
@@ -268,19 +269,28 @@ func TestColorsFollowTheTerminalAndSwitches(t *testing.T) {
 }
 
 func TestGitHubActionsGetAnErrorAnnotation(t *testing.T) {
-	r := runApp(t, []string{"self-update"}, withEnv("GITHUB_ACTIONS", "true"))
-	if !strings.HasPrefix(r.stdout, `::error ::The "self-update" command is not implemented in Pico yet.`) {
+	r := runApp(t, []string{"frobnicate"}, withEnv("GITHUB_ACTIONS", "true"))
+	if !strings.HasPrefix(r.stdout, `::error ::Command "frobnicate" is not defined.`) {
 		t.Errorf("stdout %q", r.stdout)
 	}
-	if r := runApp(t, []string{"self-update"}, withEnv("GITHUB_ACTIONS", "true"), withEnv("COMPOSER_TESTS_ARE_RUNNING", "1")); r.stdout != "" {
+	if r := runApp(t, []string{"frobnicate"}, withEnv("GITHUB_ACTIONS", "true"), withEnv("COMPOSER_TESTS_ARE_RUNNING", "1")); r.stdout != "" {
 		t.Errorf("annotation written during tests: %q", r.stdout)
 	}
 }
 
+// --profile starts each of Composer's lines with the memory in use and the time so far, the closing
+// memory and time line too, as ConsoleIO::enableDebugging does.
 func TestProfileReportsMemoryAndTime(t *testing.T) {
 	r := runApp(t, []string{"--profile", "list", "--raw"})
-	if !strings.Contains(r.stderr, "Memory usage: ") || !strings.Contains(r.stderr, "MiB), time: ") {
+	if !regexp.MustCompile(`(?m)^\[\d+\.\dMiB/\d+\.\d\ds\] Memory usage: [\d.]+MiB \(peak: [\d.]+MiB\), time: [\d.]+s$`).MatchString(r.stderr) {
 		t.Errorf("stderr %q", r.stderr)
+	}
+	dir := t.TempDir()
+	t.Chdir(dir)
+	writeFile(t, filepath.Join(dir, "composer.json"), []byte(`{"name": "acme/app", "description": "An app", "license": "MIT", "require": {}}`))
+	r = runApp(t, []string{"--profile", "validate"}, inDir(dir))
+	if !regexp.MustCompile(`(?m)^\[\d+\.\dMiB/\d+\.\d\ds\] \./composer\.json is valid`).MatchString(r.stdout + r.stderr) {
+		t.Errorf("validate's result lacks the prefix: %q", r.stdout+r.stderr)
 	}
 }
 

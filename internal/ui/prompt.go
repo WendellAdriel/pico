@@ -195,7 +195,12 @@ func (o *IO) prompt(ctx context.Context, q Question, secret bool) (string, error
 	}
 	if !o.Terminal {
 		o.flushView()
-		return o.promptLine(q.Composer)
+		answer, err := o.promptLine(q.Composer)
+		if secret && err == nil {
+			// Symfony's getHiddenResponse ends the line, since a hidden answer's Enter is not echoed.
+			write(o.Err, "\n")
+		}
+		return answer, err
 	}
 	final, err := o.runPrompt(ctx, newPromptModel(Format(q.Composer, o.ErrDecorated), secret))
 	if err != nil {

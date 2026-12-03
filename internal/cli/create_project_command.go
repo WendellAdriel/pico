@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -20,6 +21,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/project"
 	"github.com/WendellAdriel/pico/internal/repository"
 	"github.com/WendellAdriel/pico/internal/resolve"
+	"github.com/WendellAdriel/pico/internal/script"
 	"github.com/WendellAdriel/pico/internal/ui"
 	"github.com/WendellAdriel/pico/internal/version"
 )
@@ -116,10 +118,18 @@ func runCreateProject(c *Context) error {
 		cp.openView()
 	}
 	defer cp.closeView(true)
+	// Composer's signal handler removes the new project's folder when the run is interrupted.
+	defer func() {
+		if cp.madeDir && errors.As(context.Cause(c.Ctx), new(script.SignalCause)) {
+			_ = os.RemoveAll(cp.dir)
+		}
+	}()
 	fromVCS, err := cp.installRoot()
 	if err != nil {
 		return err
 	}
+	// Once the root package is in place, an interrupt keeps the folder, as Composer unregisters its handler.
+	cp.madeDir = false
 	return cp.install(cwd, fromVCS)
 }
 
@@ -127,7 +137,9 @@ func runCreateProject(c *Context) error {
 type projectCreator struct {
 	c *Context
 	// cwd is where the run started, and dir the new project's folder.
-	cwd, dir                 string
+	cwd, dir string
+	// madeDir is set from when dir exists until the root package is in it, so an interrupt then removes it.
+	madeDir                  bool
 	drawn                    bool
 	name, version            string
 	preferSource, preferDist bool
@@ -213,6 +225,7 @@ func (cp *projectCreator) installRoot() (bool, error) {
 	if err := os.MkdirAll(cp.dir, 0o777); err != nil { // #nosec G301 -- Composer's mode; the umask applies.
 		return false, err
 	}
+	cp.madeDir = true
 	// A default branch shows as its branch, not as 9999999-dev.
 	if alias, ok := pkg.(*packages.Alias); ok && pkg.PrettyVersion() == version.DefaultBranchAlias {
 		pkg = alias.AliasOf()

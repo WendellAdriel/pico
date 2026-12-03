@@ -45,9 +45,12 @@ func runRequire(c *Context) error {
 	in, io := c.Input, c.IO
 	io.Wording = PicoWording
 	applyEnvOptions(c)
-	if in.OptionBool("no-suggest") {
-		io.Notify(ui.Normal, ui.Warning(`<warning>You are using the deprecated option "--no-suggest". It has no effect and will break in Composer 3.</warning>`,
-			"--no-suggest does nothing", "Pico doesn't print suggestions here. The option will be removed in a future version."))
+	// Composer's Application loads the project before the command runs, so its warnings come before this one.
+	warnDeprecated := func() {
+		if in.OptionBool("no-suggest") {
+			io.Notify(ui.Normal, ui.Warning(`<warning>You are using the deprecated option "--no-suggest". It has no effect and will break in Composer 3.</warning>`,
+				"--no-suggest does nothing", "Pico doesn't print suggestions here. The option will be removed in a future version."))
+		}
 	}
 	args := inputList(in.Argument("packages"))
 
@@ -59,6 +62,7 @@ func runRequire(c *Context) error {
 	r.newlyCreated = !fsutil.IsFile(path)
 	if r.newlyCreated {
 		if err := os.WriteFile(path, []byte("{\n}\n"), 0o644); err != nil { // #nosec G306 -- composer.json is not secret.
+			warnDeprecated()
 			io.Notify(ui.Normal, ui.Failure("<error>"+file+" could not be created.</error>",
 				"Can't create "+ui.Escape(file), "Check that you can write to this folder."))
 			return &ExitError{Code: 1}
@@ -67,6 +71,7 @@ func runRequire(c *Context) error {
 		ui.SetProjectFiles(projectFiles(c.Env))
 	}
 	if !fsutil.IsReadable(path) {
+		warnDeprecated()
 		io.Notify(ui.Normal, ui.Failure("<error>"+file+" is not readable.</error>",
 			"Can't read "+ui.Escape(file), "Check the file's permissions."))
 		return &ExitError{Code: 1}
@@ -83,6 +88,7 @@ func runRequire(c *Context) error {
 		}
 	}
 	if !isWritable(path) {
+		warnDeprecated()
 		io.Notify(ui.Normal, ui.Failure("<error>"+file+" is not writable.</error>",
 			"Can't write to "+ui.Escape(file), "Check the file's permissions."))
 		return &ExitError{Code: 1}
@@ -105,6 +111,7 @@ func runRequire(c *Context) error {
 				notice.Composer += "\n" + `<error>If your package is not a library, you can explicitly specify the "type" by using "composer config type project".</error>`
 				notice = notice.WithTry("pico config type project")
 			}
+			warnDeprecated()
 			io.Notify(ui.Normal, notice)
 			return &ExitError{Code: 1}
 		}
@@ -112,6 +119,7 @@ func runRequire(c *Context) error {
 
 	r.facts = project.StartPlatformProbe(c.Ctx, environOf(c.Env), c.Env.Getenv)
 	p, err := c.loadProject("require", false, r.facts)
+	warnDeprecated()
 	if err != nil {
 		return err
 	}
@@ -813,6 +821,13 @@ func (d *packageDiscovery) findBestVersionAndName(name, preferredStability strin
 		if slices.Contains(similar, name) {
 			return "", "", ui.Failure("Could not find package "+name+". It was however found via repository search, which indicates a consistency issue with the repository.", ui.Escape("Can't find "+name), "The repository's search lists it, but its metadata doesn't. The repository may be out of sync.").Err()
 		}
+		if d.c.IO.Interactive {
+			picked, err := d.pickSimilar(name, similar)
+			if err != nil {
+				return "", "", err
+			}
+			return d.findBestVersionAndName(picked, preferredStability, fixed)
+		}
 		these := "this"
 		if len(similar) > 1 {
 			these = "one of these"
@@ -827,6 +842,32 @@ func repoName(pkg packages.Interface) string {
 		return repo.Name()
 	}
 	return ""
+}
+
+// pickSimilar asks which similar name was meant, as Composer's one-attempt select does: a listed number or
+// name picks it, and anything else, an empty answer too, fails.
+func (d *packageDiscovery) pickSimilar(name string, similar []string) (string, error) {
+	width := len(strconv.Itoa(len(similar) - 1))
+	lead := []string{composerTagged("error", "Could not find package "+ui.Escape(name)+"."), "Pick one of these or leave empty to abort:"}
+	choices := make([]ui.Choice, len(similar))
+	for i, candidate := range similar {
+		lead = append(lead, fmt.Sprintf("  [<comment>%-*d</comment>] %s", width, i, ui.Escape(candidate)))
+		choices[i] = ui.Choice{Key: strconv.Itoa(i), Label: ui.Escape(candidate)}
+	}
+	answer, err := d.c.IO.Choose(d.c.Ctx, ui.Question{Lead: strings.Join(lead, "\n"), Composer: " > ",
+		Title: ui.Escape("Can't find " + name + ". Did you mean one of these?"), Choices: choices}, "")
+	if err != nil {
+		return "", err
+	}
+	answer = strings.TrimSpace(answer)
+	if i, err := strconv.Atoi(answer); err == nil && i >= 0 && i < len(similar) && strconv.Itoa(i) == answer {
+		return similar[i], nil
+	}
+	if slices.Contains(similar, answer) {
+		return answer, nil
+	}
+	return "", ui.Failure(`Value "`+answer+`" is invalid`, ui.Escape("Pico didn't require "+name),
+		"No package was picked, so "+ui.Escape(ui.ManifestName())+" is unchanged.").Err()
 }
 
 // findSimilar lists up to five names from a repository search, closest first, leaving out installed ones.

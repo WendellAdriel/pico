@@ -1,9 +1,12 @@
 package ui
 
 import (
+	"fmt"
 	"io"
+	"runtime"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/charmbracelet/x/ansi"
 )
@@ -39,6 +42,9 @@ type IO struct {
 	Width       int
 	// View draws dependency commands in Pico's design. Nil prints Composer's lines.
 	View View
+	// ProfileStart is set by --profile: Composer's lines then start with the memory in use and the time
+	// since it, as ConsoleIO::enableDebugging does.
+	ProfileStart time.Time
 
 	// pending holds inline text for the View until its line ends.
 	pending string
@@ -121,16 +127,23 @@ func (o *IO) WriteAt(v Verbosity, message string) {
 		o.endStatus()
 		o.releaseHeld()
 		o.afterCard, o.headerLast = false, false
-		write(o.Out, Format(message, o.OutDecorated)+"\n")
+		write(o.Out, Format(o.profiled(message), o.OutDecorated)+"\n")
 	}
 }
 
 func (o *IO) WriteErrorAt(v Verbosity, message string) {
 	if o.View != nil {
+		if v > o.Verbosity {
+			return
+		}
+		o.mu.Lock()
+		// A line started inline is Composer's narration of a package operation the view already draws,
+		// such as "  - Installing acme/lib (1.0.0): Cloning 1a2b3c", so the view shows it as a detail.
+		if o.pending != "" {
+			message, o.pending, v = o.pending+message, "", max(v, Verbose)
+		}
+		o.mu.Unlock()
 		if v <= o.Verbosity {
-			o.mu.Lock()
-			message, o.pending = o.pending+message, ""
-			o.mu.Unlock()
 			o.View.Message(v, message)
 		}
 		return
@@ -148,7 +161,17 @@ func (o *IO) WriteErrorAt(v Verbosity, message string) {
 	o.endStatus()
 	o.releaseHeld()
 	o.afterCard, o.headerLast = false, false
-	write(o.Err, Format(message, o.ErrDecorated)+"\n")
+	write(o.Err, Format(o.profiled(message), o.ErrDecorated)+"\n")
+}
+
+// profiled starts message with Composer's [memory/time] prefix while --profile is on.
+func (o *IO) profiled(message string) string {
+	if o.ProfileStart.IsZero() {
+		return message
+	}
+	var memory runtime.MemStats
+	runtime.ReadMemStats(&memory)
+	return fmt.Sprintf("[%.1fMiB/%.2fs] %s", float64(memory.HeapAlloc)/1024/1024, time.Since(o.ProfileStart).Seconds(), message)
 }
 
 // WriteBlock prints rendered lines to stdout with a blank line before and after them, as cards are spaced:
@@ -180,7 +203,7 @@ func (o *IO) WriteErrorInline(message string) {
 		o.endStatus()
 		o.releaseHeld()
 		o.afterCard, o.headerLast = false, false
-		write(o.Err, Format(o.reworded(message), o.ErrDecorated))
+		write(o.Err, Format(o.profiled(o.reworded(message)), o.ErrDecorated))
 	}
 }
 

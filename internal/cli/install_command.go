@@ -25,15 +25,19 @@ func runInstall(c *Context) error {
 	in, io := c.Input, c.IO
 	io.Wording = PicoWording
 	applyEnvOptions(c)
-	if in.OptionBool("dev") {
-		io.Notify(ui.Normal, ui.Warning(`<warning>You are using the deprecated option "--dev". It has no effect and will be removed in a future version.</warning>`,
-			"--dev does nothing", "Dev packages install by default. The option will be removed in a future version."))
-	}
-	if in.OptionBool("no-suggest") {
-		io.Notify(ui.Normal, ui.Warning(`<warning>You are using the deprecated option "--no-suggest". It has no effect and will be removed in a future version.</warning>`,
-			"--no-suggest does nothing", "Pico doesn't print suggestions here. The option will be removed in a future version."))
+	// Composer's Application loads the project before the command runs, so its warnings come before these.
+	warnDeprecated := func() {
+		if in.OptionBool("dev") {
+			io.Notify(ui.Normal, ui.Warning(`<warning>You are using the deprecated option "--dev". It has no effect and will be removed in a future version.</warning>`,
+				"--dev does nothing", "Dev packages install by default. The option will be removed in a future version."))
+		}
+		if in.OptionBool("no-suggest") {
+			io.Notify(ui.Normal, ui.Warning(`<warning>You are using the deprecated option "--no-suggest". It has no effect and will be removed in a future version.</warning>`,
+				"--no-suggest does nothing", "Pico doesn't print suggestions here. The option will be removed in a future version."))
+		}
 	}
 	if args := inputList(in.Argument("packages")); len(args) > 0 {
+		warnDeprecated()
 		joined := strings.Join(args, " ")
 		io.Notify(ui.Normal, ui.Failure("<error>Invalid argument "+joined+`. Use "pico require `+joined+`" instead to add packages to your composer.json.</error>`,
 			"install takes no package names", "install sets up what "+ui.Escape(ui.ManifestName())+" and "+ui.Escape(ui.LockName())+" already list. To add a package, require it.").
@@ -41,6 +45,7 @@ func runInstall(c *Context) error {
 		return &ExitError{Code: 1}
 	}
 	if in.OptionBool("no-install") {
+		warnDeprecated()
 		io.Notify(ui.Normal, ui.Failure(`<error>Invalid option "--no-install". Use "pico update --no-install" instead if you are trying to update the composer.lock file.</error>`,
 			"install has no --no-install option", "To update "+ui.Escape(ui.LockName())+" without touching vendor/, run update with it.").WithTry("pico update --no-install"))
 		return &ExitError{Code: 1}
@@ -49,6 +54,7 @@ func runInstall(c *Context) error {
 	frozen := in.OptionBool("frozen")
 	facts := project.StartPlatformProbe(c.Ctx, environOf(c.Env), c.Env.Getenv)
 	p, err := c.loadProject("install", frozen, facts)
+	warnDeprecated()
 	if frozenErr := (*lock.FrozenError)(nil); errors.As(err, &frozenErr) {
 		return &ExitError{Code: lockFileInvalid, Err: err}
 	}

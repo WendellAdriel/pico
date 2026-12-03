@@ -49,6 +49,22 @@ func TestCommandViewDrawsAnInstall(t *testing.T) {
 	}
 }
 
+// A source install's Composer line, started inline, is a detail: hidden at normal verbosity, muted at -v.
+func TestCommandViewKeepsInlineOperationLinesForVerbose(t *testing.T) {
+	for verbosity, want := range map[Verbosity]string{Normal: "", Verbose: "- Installing acme/lib (1.0.0): Cloning 1a2b3c"} {
+		o, view, err := newTestView(false)
+		o.Verbosity = verbosity
+		o.WriteErrorInline("  - Installing <info>acme/lib</info> (<comment>1.0.0</comment>): ")
+		o.WriteErrorAt(Debug, "    Cloning to cache")
+		o.WriteErrorAt(Normal, "Cloning 1a2b3c")
+		view.Close(false)
+		got := ansi.Strip(err.String())
+		if want == "" && strings.Contains(got, "Installing") || want != "" && !strings.Contains(got, want) {
+			t.Errorf("verbosity %d:\n%s", verbosity, got)
+		}
+	}
+}
+
 func TestCommandViewFallsBackToASCII(t *testing.T) {
 	o, view, err := newTestView(true)
 	lockInstall(o)

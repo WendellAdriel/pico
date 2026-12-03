@@ -492,6 +492,9 @@ func (a *App) runComposer(ctx context.Context, input *Input, out *ui.IO, env *En
 	}
 
 	started := time.Now()
+	if input.hasParameterOption([]string{"--profile"}, false) {
+		out.ProfileStart = started
+	}
 	code, err := a.doRun(ctx, input, out, env, running)
 	if tracked != nil {
 		// A failed command may still have changed composer.json, so a failed merge is reported either way.

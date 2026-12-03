@@ -25,6 +25,9 @@ func runUpdate(c *Context) error {
 	in, io := c.Input, c.IO
 	io.Wording = PicoWording
 	applyEnvOptions(c)
+	facts := project.StartPlatformProbe(c.Ctx, environOf(c.Env), c.Env.Getenv)
+	p, err := c.loadProject("update", false, facts)
+	// Composer's Application loads the project before the command runs, so its warnings come first.
 	if in.OptionBool("dev") {
 		io.Notify(ui.Normal, ui.Warning(`<warning>You are using the deprecated option "--dev". It has no effect and will break in Composer 3.</warning>`,
 			"--dev does nothing", "Dev packages update by default. The option will be removed in a future version."))
@@ -33,8 +36,6 @@ func runUpdate(c *Context) error {
 		io.Notify(ui.Normal, ui.Warning(`<warning>You are using the deprecated option "--no-suggest". It has no effect and will break in Composer 3.</warning>`,
 			"--no-suggest does nothing", "Pico doesn't print suggestions here. The option will be removed in a future version."))
 	}
-	facts := project.StartPlatformProbe(c.Ctx, environOf(c.Env), c.Env.Getenv)
-	p, err := c.loadProject("update", false, facts)
 	if err != nil {
 		return err
 	}

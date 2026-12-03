@@ -1,15 +1,22 @@
 package cli
 
 import (
+	"context"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/WendellAdriel/pico/internal/fsutil"
+	"github.com/WendellAdriel/pico/internal/script"
 )
 
 // skeletonRepository writes a path repository holding acme/skeleton 1.0.0 and returns it for --repository.
@@ -48,6 +55,55 @@ func TestCreateProjectDrawsTheRunUnderOneHeader(t *testing.T) {
 	if !fsutil.Exists(filepath.Join(project, "pico.lock")) || fsutil.Exists(filepath.Join(project, "composer.lock")) || fsutil.Exists(filepath.Join(project, "pico.yaml")) {
 		t.Errorf("want pico.lock only, and composer.json kept: %v", listDir(t, project))
 	}
+}
+
+// An interrupt while the root package is placed removes the new folder; once it is in place, the folder
+// stays, as Composer unregisters its signal handler there.
+func TestInterruptedCreateProjectRemovesTheFolderUntilTheRootIsPlaced(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the script uses sleep")
+	}
+	interrupt := func(t *testing.T, repo string, started func(project string) bool) (string, result) {
+		t.Helper()
+		dir := t.TempDir()
+		project := filepath.Join(dir, "app")
+		ctx, cancel := context.WithCancelCause(context.Background())
+		defer cancel(nil)
+		go func() {
+			for !started(project) && ctx.Err() == nil {
+				time.Sleep(20 * time.Millisecond)
+			}
+			cancel(script.SignalCause{Signal: os.Interrupt})
+		}()
+		home := t.TempDir()
+		writeFile(t, filepath.Join(home, "config.json"), []byte(`{"config":{"secure-http":false}}`))
+		r := runAppContext(t, ctx, []string{"create-project", "acme/skeleton", "app", "--repository=" + repo}, startIn(t, dir), withEnv("COMPOSER_HOME", home))
+		return project, r
+	}
+
+	t.Run("while downloading the root", func(t *testing.T) {
+		var downloading atomic.Bool
+		server := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+			downloading.Store(true)
+			<-r.Context().Done()
+		}))
+		defer server.Close()
+		repo := `{"type": "package", "package": {"name": "acme/skeleton", "version": "1.0.0", "type": "project",
+			"dist": {"type": "zip", "url": "` + server.URL + `/skeleton.zip"}}}`
+		project, r := interrupt(t, repo, func(string) bool { return downloading.Load() })
+		if fsutil.Exists(project) {
+			t.Errorf("code %d, %s is still there: %v\n%s", r.code, project, listDir(t, project), r.stderr)
+		}
+	})
+
+	t.Run("in post-create-project-cmd", func(t *testing.T) {
+		repo := skeletonRepository(t, `{"name": "acme/skeleton", "type": "project", "require": {}, "repositories": [{"packagist.org": false}],
+			"scripts": {"post-create-project-cmd": "touch started && sleep 1"}}`)
+		project, r := interrupt(t, repo, func(project string) bool { return fsutil.Exists(filepath.Join(project, "started")) })
+		if !fsutil.Exists(filepath.Join(project, "composer.json")) {
+			t.Errorf("code %d, the project was removed after its root package was placed\n%s", r.code, r.stderr)
+		}
+	})
 }
 
 // After --no-install the card says the dependencies still need installing, and no summary line prints.
