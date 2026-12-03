@@ -38,8 +38,8 @@ func TestProgressViewFitsTheWidth(t *testing.T) {
 		t.Errorf("narrow view %q", view)
 	}
 	m, _ = m.Update(progressDone{})
-	if view := m.View().Content; !strings.HasSuffix(view, "\n") {
-		t.Errorf("finished view %q must end the line", view)
+	if view := m.View().Content; view != "" {
+		t.Errorf("finished view %q must clear the bar for the result line", view)
 	}
 }
 

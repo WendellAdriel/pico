@@ -265,7 +265,7 @@ func TestPTYPicoSecretIsNeverEchoed(t *testing.T) {
 func TestPTYProgressFollowsTheTerminalWidth(t *testing.T) {
 	narrow := startScenario(t, "progress", 24)
 	narrow.waitFor("finished")
-	if text := narrow.text(); strings.Contains(text, "░") || !strings.Contains(text, "100%") {
+	if text := narrow.text(); strings.Contains(text, "░") || !strings.Contains(text, "Downloading   1%") {
 		t.Errorf("a narrow terminal should get the percentage alone: %q", text)
 	}
 

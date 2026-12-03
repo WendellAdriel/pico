@@ -28,6 +28,15 @@ func TestCardDrawsAnErrorWithWhatToTry(t *testing.T) {
 	}
 }
 
+// Body text and Try lines wrap at spaces only, so an option never splits at its hyphens.
+func TestCardKeepsOptionsWhole(t *testing.T) {
+	card := Card{Tone: ToneNote, Title: "Preview", Body: []string{"Previews are GitHub pre-releases. Switching keeps you on the preview channel until you run --stable."}}
+	got := ansi.Strip(card.Render(100, false, true))
+	if !strings.Contains(got, "--stable.") {
+		t.Errorf("--stable was split:\n%s", got)
+	}
+}
+
 func TestCardFitsShortContentAndDrawsEachTone(t *testing.T) {
 	for tone, want := range map[Tone]string{
 		ToneWarning: "  ╭─ ! Warning ──╮\n  │ Slow mirror. │\n  ╰──────────────╯",

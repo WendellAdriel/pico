@@ -85,7 +85,7 @@ func (c Card) Render(width int, ascii, decorated bool) string {
 		}
 		lines = append(lines, tag("pico-heading", "Try"))
 		for _, step := range c.Try {
-			for i, part := range wrapCommand(Format(step, decorated), room-2) {
+			for i, part := range wrapRendered(Format(step, decorated), room-2) {
 				prefix := "  "
 				if i == 0 {
 					prefix = tag(style.border, detail) + " "
@@ -114,24 +114,20 @@ func wrapBullet(text string, width int) []string {
 	return parts
 }
 
-// wrapCommand wraps a Try line at its spaces only, so an option such as --no-dev stays whole.
-func wrapCommand(text string, width int) []string {
-	parts := wrapRendered(strings.ReplaceAll(text, "-", nonBreakingHyphen), width)
-	for i, part := range parts {
-		parts[i] = strings.ReplaceAll(part, nonBreakingHyphen, "-")
-	}
-	return parts
-}
-
 // nonBreakingHyphen takes a hyphen's place while a line wraps, since ansi.Wrap breaks at every hyphen.
 const nonBreakingHyphen = "\u2011"
 
-// wrapRendered wraps styled text to width columns, keeping each line's styles.
+// wrapRendered wraps styled text at its spaces to width columns, keeping each line's styles, so an option
+// such as --no-dev stays whole.
 func wrapRendered(text string, width int) []string {
 	if text == "" {
 		return []string{""}
 	}
-	return strings.Split(ansi.Wrap(text, width, ""), "\n")
+	parts := strings.Split(ansi.Wrap(strings.ReplaceAll(text, "-", nonBreakingHyphen), width, ""), "\n")
+	for i, part := range parts {
+		parts[i] = strings.ReplaceAll(part, nonBreakingHyphen, "-")
+	}
+	return parts
 }
 
 // frameWidth draws rendered lines in a rounded border with the rendered title in its top edge. The inside

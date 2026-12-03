@@ -52,7 +52,7 @@ func (p *Progress) Add(n int64) {
 	p.done.Add(n)
 }
 
-// Finish draws the final state, leaves it in the scrollback, and waits for the renderer to stop.
+// Finish clears the bar, so the caller's result line takes its place, and waits for the renderer to stop.
 func (p *Progress) Finish() {
 	if p.program != nil {
 		p.program.Send(progressDone{})
@@ -94,6 +94,9 @@ func (m progressModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m progressModel) View() tea.View {
+	if m.finished {
+		return tea.NewView("")
+	}
 	done, total := m.progress.done.Load(), m.progress.total
 	percent := 0.0
 	if total > 0 {
@@ -103,9 +106,6 @@ func (m progressModel) View() tea.View {
 	// A narrow terminal gets the text alone rather than a bar that wraps.
 	if m.width >= len(m.progress.label)+20 {
 		line = m.progress.label + " " + m.bar.ViewAs(percent)
-	}
-	if m.finished {
-		line += "\n"
 	}
 	return tea.NewView(line)
 }
