@@ -486,6 +486,9 @@ func sameManifest(original, back []byte) error {
 }
 
 // sameData compares two values, ignoring the order of object keys.
+// SameData reports whether a and b hold the same data, whatever the order of their keys.
+func SameData(a, b phpjson.Value) bool { return sameData(a, b) }
+
 func sameData(a, b phpjson.Value) bool {
 	if a.Kind != b.Kind || len(a.Values) != len(b.Values) {
 		return false

@@ -42,6 +42,9 @@ func runConfig(c *Context) error {
 	if _, err := c.tryProject(); err != nil {
 		return err
 	}
+	if c.Input.OptionBool("convert") {
+		return cmd.convert()
+	}
 	if err := cmd.initialize(); err != nil {
 		return err
 	}

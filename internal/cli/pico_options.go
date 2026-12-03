@@ -3,6 +3,9 @@ package cli
 // picoOptions are the options Pico adds to Composer's commands. Machine formats list them too, after
 // Composer's own.
 var picoOptions = map[string][]Option{
+	"config": {
+		{Name: "convert", Description: "With --global, writes config.yaml from config.json. Pico then writes config.json from config.yaml.", Default: false},
+	},
 	"init": {
 		{Name: "force", Description: "Converts composer.json into pico.yaml again, replacing pico.yaml.", Default: false},
 	},

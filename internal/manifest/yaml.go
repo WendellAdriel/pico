@@ -31,14 +31,16 @@ func encodeYAML(root phpjson.Value) []byte {
 // jsonNumber is the number syntax composer.json can hold.
 var jsonNumber = regexp.MustCompile(`^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][-+]?[0-9]+)?$`)
 
-// fromNode reads YAML into JSON data. Scalars take their YAML types; a number must be written as JSON
-// would write it, so it reads back the same.
-func fromNode(n *yaml.Node) (phpjson.Value, error) {
+func fromNode(n *yaml.Node) (phpjson.Value, error) { return Value(FileName, n) }
+
+// Value reads YAML from file into JSON data. Scalars take their YAML types; a number must be written as
+// JSON would write it, so it reads back the same.
+func Value(file string, n *yaml.Node) (phpjson.Value, error) {
 	switch n.Kind {
 	case yaml.MappingNode:
 		v := phpjson.Value{Kind: '{'}
 		for i := 0; i < len(n.Content); i += 2 {
-			item, err := fromNode(n.Content[i+1])
+			item, err := Value(file, n.Content[i+1])
 			if err != nil {
 				return v, err
 			}
@@ -48,7 +50,7 @@ func fromNode(n *yaml.Node) (phpjson.Value, error) {
 	case yaml.SequenceNode:
 		v := phpjson.Value{Kind: '['}
 		for _, child := range n.Content {
-			item, err := fromNode(child)
+			item, err := Value(file, child)
 			if err != nil {
 				return v, err
 			}
@@ -60,7 +62,7 @@ func fromNode(n *yaml.Node) (phpjson.Value, error) {
 	case "!!bool":
 		var b bool
 		if err := n.Decode(&b); err != nil {
-			return phpjson.Value{}, yamlfile.Errorf(FileName, n, "%s is not a boolean", n.Value)
+			return phpjson.Value{}, yamlfile.Errorf(file, n, "%s is not a boolean", n.Value)
 		}
 		if b {
 			return phpjson.Value{Kind: 't'}, nil
@@ -70,7 +72,7 @@ func fromNode(n *yaml.Node) (phpjson.Value, error) {
 		return phpjson.Value{Kind: 'n'}, nil
 	case "!!int", "!!float":
 		if !jsonNumber.MatchString(n.Value) {
-			return phpjson.Value{}, yamlfile.Errorf(FileName, n, "write %s as a decimal number, or quote it to make it a string", n.Value)
+			return phpjson.Value{}, yamlfile.Errorf(file, n, "write %s as a decimal number, or quote it to make it a string", n.Value)
 		}
 		return phpjson.Value{Kind: '0', Text: n.Value}, nil
 	}

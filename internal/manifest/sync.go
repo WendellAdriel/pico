@@ -141,6 +141,20 @@ func Write(path string, generated []byte, picoLock, storeDir string) error {
 	return nil
 }
 
+// RecordGenerated keeps the digest of a file Pico generated at path, such as the global config.json, under
+// dir.
+func RecordGenerated(dir, path string, generated []byte) { record(dir, path, generated) }
+
+// GeneratedLast reports whether data is the file Pico last generated at path, and whether dir has a record
+// of it at all.
+func GeneratedLast(dir, path string, data []byte) (same, recorded bool) {
+	record, err := os.ReadFile(recordPath(dir, path)) // #nosec G304 -- a path under Pico's data directory.
+	if err != nil {
+		return false, false
+	}
+	return string(record) == lock.TextDigest(data), true
+}
+
 // record keeps the digest of a generated composer.json in the store. It is best effort: without it, a
 // pico.yaml edit in a project without pico.lock counts as a hand edit.
 func record(storeDir, composerJSON string, generated []byte) {

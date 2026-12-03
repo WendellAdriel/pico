@@ -438,6 +438,8 @@ func (a *App) runComposer(ctx context.Context, input *Input, out *ui.IO, env *En
 	// The header comes first on a color terminal, so warnings from loading the project wait for it.
 	out.HoldWarnings()
 	defer out.ReleaseWarnings()
+	a.syncGlobalConfig(out, env, false)
+	defer a.syncGlobalConfig(out, env, true)
 	tracked, err := syncManifest(ctx, env, command, found)
 	if err != nil {
 		return 1, err

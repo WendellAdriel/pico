@@ -31,6 +31,10 @@ func Update(picoYAML, composerJSON []byte) ([]byte, error) {
 // text is a YAML file split into lines, each with its newline.
 type text []string
 
+// Merge carries fresh's entries into original, keeping original's text and comments where an entry is
+// unchanged. It reports false when either file is not a YAML mapping.
+func Merge(original, fresh []byte) ([]byte, bool) { return merge(original, fresh) }
+
 func merge(original, fresh []byte) ([]byte, bool) {
 	origRoot, err := yamlfile.Parse(FileName, original)
 	if err != nil || origRoot == nil || origRoot.Kind != yaml.MappingNode {
