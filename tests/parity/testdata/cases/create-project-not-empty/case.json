@@ -1,0 +1,17 @@
+{
+    "description": "create-project refuses a folder that is not empty and changes nothing.",
+    "fixture": "create-project",
+    "pico": true,
+    "run": [
+        "create-project",
+        "acme/skeleton",
+        "dist",
+        "--repository=repo.json"
+    ],
+    "expect": {
+        "exit_code": 1,
+        "oracle_output_contains": [
+            "is not empty."
+        ]
+    }
+}

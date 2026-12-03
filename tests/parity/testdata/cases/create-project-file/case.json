@@ -1,0 +1,17 @@
+{
+    "description": "create-project refuses a directory that is a file.",
+    "fixture": "create-project",
+    "pico": true,
+    "run": [
+        "create-project",
+        "acme/skeleton",
+        "repo.json",
+        "--repository=repo.json"
+    ],
+    "expect": {
+        "exit_code": 1,
+        "oracle_output_contains": [
+            "it exists as a file."
+        ]
+    }
+}

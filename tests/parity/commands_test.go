@@ -31,8 +31,15 @@ func compareOutput(t *testing.T, stream, got, picoProject, want, composerProject
 	}
 }
 
-// picoOnlyPaths are the files Pico writes and Composer does not (decision 0002).
+// picoOnlyPaths are the files Pico writes and Composer does not (decision 0002), in the project or in a
+// project create-project made in one of its folders.
 var picoOnlyPaths = []string{"pico.lock", "pico.config.yaml", "vendor/.pico"}
+
+// picoOnly reports whether rel is one of picoOnlyPaths, at the root or one folder down.
+func picoOnly(rel string) bool {
+	_, nested, _ := strings.Cut(rel, "/")
+	return slices.Contains(picoOnlyPaths, rel) || slices.Contains(picoOnlyPaths, nested)
+}
 
 // TestCommandsMatchComposer runs each case marked "pico" with Composer and with Pico in two copies of the
 // project. Both must exit the same way and leave the same project tree, apart from Pico's own files.
@@ -123,7 +130,7 @@ func snapshotTree(t *testing.T, root string) map[string]string {
 		if path == root {
 			return nil
 		}
-		if slices.Contains(picoOnlyPaths, rel) {
+		if picoOnly(rel) {
 			if entry.IsDir() {
 				return filepath.SkipDir
 			}

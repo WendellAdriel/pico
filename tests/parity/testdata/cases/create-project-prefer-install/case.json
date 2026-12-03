@@ -1,0 +1,21 @@
+{
+    "description": "Composer's create-project fails after post-root-package-install with --prefer-install, which Pico honors instead (differences).",
+    "fixture": "create-project",
+    "run": [
+        "create-project",
+        "acme/skeleton",
+        "app",
+        "--repository=repo.json",
+        "--prefer-install=dist",
+        "--no-install"
+    ],
+    "expect": {
+        "exit_code": 1,
+        "files": [
+            "app/composer.json"
+        ],
+        "oracle_output_contains": [
+            "--prefer-dist can not be used together with --prefer-install"
+        ]
+    }
+}

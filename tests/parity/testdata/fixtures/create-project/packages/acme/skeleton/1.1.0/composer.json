@@ -1,0 +1,29 @@
+{
+    "name": "acme/skeleton",
+    "description": "A project skeleton.",
+    "type": "project",
+    "require": {
+        "acme/lib": "^1.0"
+    },
+    "require-dev": {
+        "acme/tool": "^1.0"
+    },
+    "repositories": [
+        {"packagist.org": false},
+        {
+            "type": "package",
+            "package": [
+                {"name": "acme/lib", "version": "1.0.0", "dist": {"type": "zip", "url": "../dist/acme-lib-1.0.0.zip"}, "autoload": {"psr-4": {"Acme\\Lib\\": "src/"}}},
+                {"name": "acme/lib", "version": "1.1.0", "dist": {"type": "zip", "url": "../dist/acme-lib-1.1.0.zip"}, "autoload": {"psr-4": {"Acme\\Lib\\": "src/"}}},
+                {"name": "acme/tool", "version": "1.0.0", "dist": {"type": "zip", "url": "../dist/acme-tool-1.0.0.zip"}, "bin": ["bin/tool"]}
+            ]
+        }
+    ],
+    "autoload": {"psr-4": {"App\\": "src/"}},
+    "scripts": {
+        "post-root-package-install": "echo root-package-installed >> trace.log",
+        "post-install-cmd": "echo installed >> trace.log",
+        "post-update-cmd": "echo updated >> trace.log",
+        "post-create-project-cmd": "echo created >> trace.log"
+    }
+}

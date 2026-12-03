@@ -1,0 +1,23 @@
+{
+    "description": "create-project still takes the deprecated --repository-url, and --prefer-dist.",
+    "fixture": "create-project",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "create-project",
+        "acme/skeleton",
+        "app",
+        "--repository-url=repo.json",
+        "--prefer-dist",
+        "--no-install"
+    ],
+    "expect": {
+        "exit_code": 0,
+        "files": [
+            "app/composer.json"
+        ],
+        "oracle_output_contains": [
+            "Installing acme/skeleton (1.1.0)"
+        ]
+    }
+}

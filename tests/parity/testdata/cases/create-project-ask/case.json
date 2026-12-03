@@ -1,0 +1,26 @@
+{
+    "description": "create-project --ask asks for the folder.",
+    "fixture": "create-project",
+    "pico": true,
+    "compare_output": true,
+    "stdin": "web\n",
+    "run": [
+        "create-project",
+        "acme/skeleton",
+        "--ask",
+        "--repository=repo.json",
+        "--no-install"
+    ],
+    "expect": {
+        "exit_code": 0,
+        "files": [
+            "web/composer.json"
+        ],
+        "oracle_output_contains": [
+            "New project directory [skeleton]: "
+        ]
+    },
+    "env": {
+        "COMPOSER_TESTS_ARE_RUNNING": "1"
+    }
+}

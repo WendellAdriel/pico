@@ -1,0 +1,21 @@
+{
+    "description": "create-project takes the version as its third argument.",
+    "fixture": "create-project",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "create-project",
+        "acme/skeleton",
+        "app",
+        "1.0.0",
+        "--repository=repo.json",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 0,
+        "oracle_output_contains": [
+            "Installing acme/skeleton (1.0.0)",
+            "Locking acme/lib (1.0.0)"
+        ]
+    }
+}

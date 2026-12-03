@@ -92,6 +92,11 @@ func (p *Project) trustPlugin(r script.TrustRequest) (bool, error) {
 	return false, blockedPlugin(r.Package, global, where)
 }
 
+// PluginBlockedError is PluginBlockedException: a plugin allow-plugins doesn't allow.
+type PluginBlockedError struct{ error }
+
+func (e *PluginBlockedError) Unwrap() error { return e.error }
+
 // blockedPlugin is PluginBlockedException for a plugin allow-plugins doesn't allow.
 func blockedPlugin(pkg string, global bool, where string) error {
 	command := "config"
@@ -100,10 +105,11 @@ func blockedPlugin(pkg string, global bool, where string) error {
 	}
 	message := pkg + where + " contains a Composer plugin which is blocked by your allow-plugins config. You may add it to the list if you consider it safe.\n" +
 		`You can run "composer ` + command + ` --no-plugins allow-plugins.` + pkg + ` [true|false]" to enable it (true) or disable it explicitly and suppress this exception (false)` + "\nSee https://getcomposer.org/allow-plugins"
-	return ui.Failure(message, ui.Escape(pkg)+" is a plugin allow-plugins doesn't list",
+	err := ui.Failure(message, ui.Escape(pkg)+" is a plugin allow-plugins doesn't list",
 		"Plugins run code during installs, so Pico runs one only when allow-plugins allows it.",
 		"Allow it if you trust it, or set it to false to install it without running it.").
 		WithTry("pico " + command + " --no-plugins allow-plugins." + pkg + " true").Err()
+	return &PluginBlockedError{err}
 }
 
 // askTrust asks whether to trust a plugin, at most six times, as Composer does.

@@ -1,0 +1,8 @@
+{
+    "description": "create-project --no-dev --no-scripts installs no dev packages and runs no scripts.",
+    "fixture": "create-project",
+    "pico": true,
+    "compare_output": true,
+    "run": ["create-project", "acme/skeleton", "app", "--repository=repo.json", "--no-dev", "--no-scripts", "--no-progress"],
+    "expect": {"exit_code": 0, "absent": ["app/trace.log", "app/vendor/acme/tool"], "oracle_output_contains": ["Installing dependencies from lock file"]}
+}

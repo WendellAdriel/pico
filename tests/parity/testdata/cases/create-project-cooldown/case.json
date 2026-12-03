@@ -1,0 +1,7 @@
+{
+    "description": "create-project names the cooldown when every matching version is too recent.",
+    "pico": true,
+    "env": {"COMPOSER_POLICY_COOLDOWN_PERIOD": "7 days"},
+    "run": ["create-project", "acme/future", "app", "--repository=future.json"],
+    "expect": {"exit_code": 1, "oracle_output_contains": ["Cannot use acme/future's latest version 1.0.0 as it is still in the cooldown period"]}
+}

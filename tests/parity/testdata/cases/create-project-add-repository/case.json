@@ -1,0 +1,22 @@
+{
+    "description": "create-project --add-repository writes the --repository entries into the new composer.json; a relative file no longer resolves from the project folder, so the install fails.",
+    "fixture": "create-project",
+    "pico": true,
+    "run": [
+        "create-project",
+        "acme/locked-skeleton",
+        "app",
+        "--repository=repo.json",
+        "--add-repository",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 1,
+        "files": [
+            "app/composer.json"
+        ],
+        "oracle_output_contains": [
+            "The \"repo.json\" file could not be downloaded"
+        ]
+    }
+}

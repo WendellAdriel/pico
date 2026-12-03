@@ -1,0 +1,8 @@
+{
+    "description": "create-project warns about --dev and --no-custom-installers; the latter disables plugins.",
+    "fixture": "create-project",
+    "pico": true,
+    "compare_output": true,
+    "run": ["create-project", "acme/skeleton", "app", "--repository=repo.json", "--dev", "--no-custom-installers", "--no-install"],
+    "expect": {"exit_code": 0, "oracle_output_contains": ["deprecated option \"dev\"", "deprecated option \"no-custom-installers\"", "Plugins have been disabled."]}
+}

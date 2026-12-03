@@ -1,0 +1,8 @@
+{
+    "description": "create-project without a package installs the project in the working directory.",
+    "fixture": "versions",
+    "pico": true,
+    "compare_output": true,
+    "run": ["create-project", "--no-progress"],
+    "expect": {"exit_code": 0, "files": ["vendor/autoload.php", "composer.lock"]}
+}

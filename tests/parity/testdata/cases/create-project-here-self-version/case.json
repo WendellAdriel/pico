@@ -1,0 +1,7 @@
+{
+    "description": "create-project without a package still writes the version in place of self.version constraints.",
+    "pico": true,
+    "compare_output": true,
+    "run": ["create-project", "--no-install"],
+    "expect": {"exit_code": 0}
+}

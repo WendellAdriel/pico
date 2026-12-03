@@ -1,0 +1,23 @@
+{
+    "description": "create-project installs from the composer.lock the package ships, which Pico imports into pico.lock.",
+    "fixture": "create-project",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "create-project",
+        "acme/locked-skeleton",
+        "app",
+        "--repository=repo.json",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 0,
+        "files": [
+            "app/vendor/acme/lib/src/Lib.php"
+        ],
+        "oracle_output_contains": [
+            "Installing dependencies from lock file",
+            "Installing acme/lib (1.0.0)"
+        ]
+    }
+}

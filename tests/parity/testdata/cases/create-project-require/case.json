@@ -1,0 +1,21 @@
+{
+    "description": "create-project --require adds the package to the new composer.json, removes the composer.lock it ships, and updates.",
+    "fixture": "create-project",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "create-project",
+        "acme/locked-skeleton",
+        "app",
+        "--repository=repo.json",
+        "--require=acme/lib:1.1.0",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 0,
+        "oracle_output_contains": [
+            "Updating dependencies",
+            "Locking acme/lib (1.1.0)"
+        ]
+    }
+}

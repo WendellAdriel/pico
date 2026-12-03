@@ -1,0 +1,8 @@
+{
+    "description": "create-project --stability allows a less stable version of the package.",
+    "fixture": "create-project",
+    "pico": true,
+    "compare_output": true,
+    "run": ["create-project", "acme/skeleton", "app", "--stability=beta", "--repository=repo.json", "--no-progress"],
+    "expect": {"exit_code": 0, "oracle_output_contains": ["Installing acme/skeleton (2.0.0-beta1)"]}
+}

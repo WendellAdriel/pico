@@ -440,6 +440,14 @@ func (v *CommandView) solverProblems(e Event) {
 	v.drawCard(card)
 }
 
+// Step prints a done step, for a command that reports steps of its own around the ones it runs.
+func (v *CommandView) Step(text string) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	v.flush()
+	v.step(text)
+}
+
 func (v *CommandView) step(text string) {
 	v.commitPending()
 	v.line("  <pico-success>" + v.g.ok + "</pico-success> " + Escape(text))

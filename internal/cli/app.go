@@ -179,6 +179,7 @@ func New(version, date string) *App {
 	app.registry.byName["global"].Run = runGlobal
 	app.registry.byName["exec"].Run = runExec
 	app.registry.byName["archive"].Run = runArchive
+	app.registry.byName["create-project"].Run = runCreateProject
 	// GlobalCommand checks its own arguments, after the application has created its home.
 	app.registry.byName["global"].ignoreValidation = true
 	return app

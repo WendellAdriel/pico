@@ -1,0 +1,24 @@
+{
+    "description": "create-project places the latest stable version from --repository, runs post-root-package-install, updates since the project has no lock, then post-create-project-cmd. The skeleton ships pico.config.yaml with composer-lock: true so the tree check sees composer.lock; the pico.lock-only default is covered by TestCreateProjectDrawsTheRunUnderOneHeader.",
+    "fixture": "create-project",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "create-project",
+        "acme/skeleton",
+        "app",
+        "--repository=repo.json",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 0,
+        "files": [
+            "app/vendor/acme/lib/src/Lib.php",
+            "app/composer.lock",
+            "app/trace.log"
+        ],
+        "oracle_output_contains": [
+            "Created project in"
+        ]
+    }
+}

@@ -1,0 +1,17 @@
+{
+    "description": "create-project fails when no repository has the package.",
+    "fixture": "create-project",
+    "pico": true,
+    "run": [
+        "create-project",
+        "acme/missing",
+        "app",
+        "--repository=repo.json"
+    ],
+    "expect": {
+        "exit_code": 1,
+        "oracle_output_contains": [
+            "Could not find package acme/missing with stability stable."
+        ]
+    }
+}

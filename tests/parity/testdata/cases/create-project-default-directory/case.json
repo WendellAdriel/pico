@@ -1,0 +1,8 @@
+{
+    "description": "create-project without a directory creates a folder named after the package.",
+    "fixture": "create-project",
+    "pico": true,
+    "compare_output": true,
+    "run": ["create-project", "acme/skeleton", "--repository=repo.json", "--no-install"],
+    "expect": {"exit_code": 0, "files": ["skeleton/composer.json"], "oracle_output_contains": ["project at \"./skeleton\""]}
+}

@@ -1,0 +1,8 @@
+{
+    "description": "create-project --no-install places the package and runs its two events; with no VCS history left, self.version constraints become the package's version.",
+    "fixture": "create-project",
+    "pico": true,
+    "compare_output": true,
+    "run": ["create-project", "acme/skeleton:1.0.0", "app", "--repository=repo.json", "--no-install"],
+    "expect": {"exit_code": 0, "files": ["app/composer.json", "app/trace.log"], "absent": ["app/vendor", "app/composer.lock"], "oracle_output_contains": ["Installing acme/skeleton (1.0.0)"]}
+}
