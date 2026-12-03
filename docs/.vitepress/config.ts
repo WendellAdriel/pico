@@ -40,6 +40,7 @@ export default defineConfig({
         text: 'Commands',
         items: [
           { text: 'init', link: '/commands/init' },
+          { text: 'create-project', link: '/commands/create-project' },
           { text: 'install', link: '/commands/install' },
           { text: 'update', link: '/commands/update' },
           { text: 'require', link: '/commands/require' },
@@ -65,6 +66,8 @@ export default defineConfig({
           { text: 'auth-export', link: '/commands/auth-export' },
           { text: 'completion', link: '/commands/completion' },
           { text: 'run-script', link: '/commands/run-script' },
+          { text: 'exec', link: '/commands/exec' },
+          { text: 'archive', link: '/commands/archive' },
           { text: 'patch and patch-commit', link: '/commands/patch' },
         ],
       },
