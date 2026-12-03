@@ -15,19 +15,17 @@ Pico is in early development and has no release yet. Today you can use it for th
 - Composer plugins and the installers they add run as in Composer, once `allow-plugins` allows them. See [Plugins](/plugins).
 - `pico audit` checks the installed packages against security advisories, updates audit the new lock, and the `policy` setting blocks insecure, abandoned or too recent versions during resolution, as in Composer.
 - Install, update and reinstall apply the patches cweagans/composer-patches reads, and `pico patch` makes new ones. See [patch](/commands/patch).
-- `pico config` reads and changes settings, credentials, repositories, and `composer.json` properties in the same files as Composer. See [Configuration](/configuration).
+- `pico config` reads and changes settings, credentials, repositories, and `composer.json` properties in the same files as Composer, and `pico global` runs any command in the global project. See [Configuration](/configuration) and [global](/commands/global).
+- `pico init`, `pico create-project`, `pico bump`, `pico outdated`, `pico search`, `pico depends` and `pico prohibits`, and the other inspection commands work against Packagist and your own repositories. See the command pages in the sidebar.
+- Packages install from Git, Mercurial, Subversion, Fossil and Perforce repositories, from path repositories, and from archives.
+- `pico self-update` updates Pico itself from its GitHub releases. See [self-update](/commands/self-update).
 - Every Composer 2.11.3 command, alias, argument, and option is registered, and `pico list` and `pico help COMMAND` show them. The global options work as in Composer: `--working-dir`, `--no-interaction`, `--quiet`, `--verbose`, `--ansi` and `--no-ansi`, `--no-cache`, `--profile`, `--help`, and `--version`.
 
 ## Not supported yet
 
-Pico stops with an error instead of doing part of the work, so a missing feature never looks like a success.
-
-- **Mercurial, Subversion, Fossil and Perforce.** Repositories and sources of these types stop with an error. Git, path and archive packages work.
-- **Some options.** `update --interactive`, `update --bump-after-update`, the interactive package search of `require`, and the `--latest`, `--outdated`, `--all` and `--available` modes of `show` stop with an error.
-- **Other commands.** `outdated`, `search`, `why`, `create-project` and the other commands not listed above stop with an error and exit code 1.
 - **macOS and Windows.** Pico builds for both, but it is only tested on Linux so far.
 
-Until Pico has what your project needs, keep Composer at hand. The [compatibility page](/compatibility) has the status of each Composer feature.
+Until Pico is tested on your system, keep Composer at hand. The [compatibility page](/compatibility) has the status of each Composer feature.
 
 ## Differences from Composer
 
