@@ -1,0 +1,7 @@
+{
+    "description": "bump refuses a lock that no longer matches composer.json with exit code 2.",
+    "fixture": "bump", "pico": true, "compare_output": true,
+    "setup": [["update", "--no-install"], ["require", "acme/lib:^1.1", "--no-update"]],
+    "run": ["bump"],
+    "expect": {"exit_code": 2, "oracle_output_contains": ["The lock file is not up to date with the latest changes in composer.json."]}
+}

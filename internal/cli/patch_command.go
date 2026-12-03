@@ -101,6 +101,10 @@ func shellWord(s string) string {
 // shortPath is displayPath, with the home directory written as ~ for a path outside the project.
 func shortPath(c *Context, path string) string {
 	shown := displayPath(c, path)
+	// The working directory itself reads better by its name than as ".".
+	if shown == "." {
+		shown = path
+	}
 	home, _ := c.Env.Getenv("HOME")
 	if home != "" && filepath.IsAbs(shown) {
 		if rel, err := filepath.Rel(home, shown); err == nil && filepath.IsLocal(rel) {

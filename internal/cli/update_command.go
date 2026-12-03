@@ -45,9 +45,6 @@ func runUpdate(c *Context) error {
 	if err := c.commandEvent(p); err != nil {
 		return err
 	}
-	if bump, given := in.options["bump-after-update"]; given && bump != false || phpjson.Truthy(configValue(p, "bump-after-update")) {
-		return ui.Failure("Pico cannot bump requirements yet. Run the update without --bump-after-update and turn the bump-after-update setting off.", "Pico can't bump requirements yet", "Run update without --bump-after-update and turn the bump-after-update setting off.").Err()
-	}
 
 	names := inputList(in.Argument("packages"))
 	reqs, err := formatRequirements(inputList(in.Option("with")))
@@ -142,7 +139,38 @@ func runUpdate(c *Context) error {
 	if code != 0 {
 		return &ExitError{Code: code}
 	}
-	return nil
+	if in.OptionBool("lock") {
+		return nil
+	}
+	return bumpAfterUpdate(c, p)
+}
+
+// bumpAfterUpdate runs bump on the packages the update installed or updated when --bump-after-update or
+// the bump-after-update setting asks for it: dev and no-dev keep to one section, any other value bumps both.
+func bumpAfterUpdate(c *Context, p *project.Project) error {
+	mode, given := c.Input.options["bump-after-update"]
+	if !given || mode == false {
+		mode = configValue(p, "bump-after-update")
+	}
+	updated := p.UpdatedPackages()
+	if mode == false || len(updated) == 0 {
+		return nil
+	}
+	if !drawsReports(c.IO) {
+		c.IO.WriteError("<info>Bumping dependencies</info>")
+	} else if view, ok := c.IO.View.(interface{ Flush() }); ok {
+		// The update's lines print first, under its header, then the bump draws below them as bump does
+		// on its own, and the update's summary closes the run.
+		view.Flush()
+		resume := c.IO.Pause()
+		c.IO.View = nil
+		defer func() {
+			c.IO.View = view.(ui.View)
+			resume()
+		}()
+	}
+	return bump(c, p, bumpRun{devOnly: mode == "dev", noDevOnly: mode == "no-dev", dryRun: c.Input.OptionBool("dry-run"),
+		filter: updated, devHint: "--bump-after-update=dev"})
 }
 
 func configValue(p *project.Project, key string) any {

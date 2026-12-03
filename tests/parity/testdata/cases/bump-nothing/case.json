@@ -1,0 +1,7 @@
+{
+    "description": "bump a second time finds nothing to raise.",
+    "fixture": "bump", "pico": true, "compare_output": true,
+    "setup": [["update", "--no-install"], ["bump"]],
+    "run": ["bump"],
+    "expect": {"exit_code": 0}
+}

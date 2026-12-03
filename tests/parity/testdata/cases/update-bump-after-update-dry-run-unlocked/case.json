@@ -1,0 +1,6 @@
+{
+    "description": "update --dry-run --bump-after-update without a lock fails as Composer does: it reads a lock the dry run never wrote.",
+    "fixture": "bump", "pico": true,
+    "run": ["update", "--dry-run", "--bump-after-update"],
+    "expect": {"exit_code": 1}
+}

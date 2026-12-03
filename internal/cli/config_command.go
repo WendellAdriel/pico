@@ -57,6 +57,14 @@ func (cmd *configCommand) home() string {
 	return phpjson.ToString(home)
 }
 
+// shownFile is the file a header names: pico.yaml in a pico.yaml project, the global file from home.
+func (cmd *configCommand) shownFile() string {
+	if cmd.global() {
+		return shortPath(cmd.c, cmd.configFile.Path)
+	}
+	return strings.TrimPrefix(shownManifest(cmd.c.Env, cmd.configFile.Path), "./")
+}
+
 // initializeConfigFile is BaseConfigCommand::initialize: the composer.json or config.json to change.
 func (cmd *configCommand) initializeConfigFile() error {
 	in, env := cmd.c.Input, cmd.c.Env

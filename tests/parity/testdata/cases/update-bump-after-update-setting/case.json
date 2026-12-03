@@ -1,0 +1,7 @@
+{
+    "description": "The bump-after-update setting set to no-dev bumps require after an update, and warns that the project is a library.",
+    "fixture": "bump", "pico": true, "compare_output": true,
+    "setup": [["update", "--no-install", "--prefer-lowest"], ["config", "bump-after-update", "no-dev"]],
+    "run": ["update", "--no-install"],
+    "expect": {"exit_code": 0}
+}

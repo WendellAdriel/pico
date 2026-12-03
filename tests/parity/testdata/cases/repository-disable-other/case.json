@@ -1,0 +1,6 @@
+{
+    "description": "repo disable refuses any repository but packagist.org.",
+    "fixture": "app", "pico": true,
+    "run": ["repo", "disable", "baz"],
+    "expect": {"exit_code": 1, "oracle_output_contains": ["Only packagist.org can be enabled/disabled using this command."]}
+}

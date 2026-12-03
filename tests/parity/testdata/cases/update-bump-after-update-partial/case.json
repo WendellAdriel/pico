@@ -1,0 +1,7 @@
+{
+    "description": "update of one package with --bump-after-update bumps only the package it updated.",
+    "fixture": "bump", "pico": true, "compare_output": true,
+    "setup": [["update", "--no-install"], ["require", "acme/log:~2.0.0", "--no-update"], ["update", "--no-install", "--lock"]],
+    "run": ["update", "acme/lib", "--no-install", "--bump-after-update"],
+    "expect": {"exit_code": 0}
+}

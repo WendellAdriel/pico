@@ -1,0 +1,7 @@
+{
+    "description": "global runs repo add in COMPOSER_HOME, creating the home and its composer.json.",
+    "fixture": "app", "pico": true, "compare_output": true,
+    "env": {"COMPOSER_HOME": "{project}/home"},
+    "run": ["global", "repo", "add", "acme", "vcs", "https://example.org/acme"],
+    "expect": {"exit_code": 0, "files": ["home/composer.json"]}
+}

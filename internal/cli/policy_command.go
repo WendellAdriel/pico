@@ -83,10 +83,10 @@ func runPolicy(c *Context) error {
 		existingURL, _ := entry.GetString("url")
 		if existingType == sourceType && existingURL == sourceURL {
 			if drawsReports(c.IO) {
-				view := startReport(c, "policy", "add-source · "+cmd.configFile.Path)
+				view := startReport(c, "policy", "add-source · "+cmd.shownFile())
 				view.section(name, policySourceRows(sources, -1))
 				view.card(ui.Card{Tone: ui.ToneNote, Title: "Policy " + ui.Escape(name) + " already has this source",
-					Body: []string{ui.Escape(cmd.configFile.Path) + " is unchanged."}})
+					Body: []string{ui.Escape(cmd.shownFile()) + " is unchanged."}})
 				view.flush()
 				return nil
 			}
@@ -98,7 +98,7 @@ func runPolicy(c *Context) error {
 	if err := cmd.configSource.AddConfigSetting("policy."+name+".sources", sources); err != nil || !drawsReports(c.IO) {
 		return err
 	}
-	view := startReport(c, "policy", "add-source · "+cmd.configFile.Path)
+	view := startReport(c, "policy", "add-source · "+cmd.shownFile())
 	view.section(name, policySourceRows(sources, sources.Len()-1))
 	view.card(ui.Card{Tone: ui.ToneSuccess, Title: "Source added to policy " + ui.Escape(name), Try: []string{"pico audit"}})
 	view.flush()

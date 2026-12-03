@@ -135,7 +135,7 @@ func (r *reportView) flush() {
 		}
 	}
 	for _, card := range r.cards {
-		out = append(out, "", card.Render(r.width+len(ui.Indent), r.io.ASCII, decorated))
+		out = append(out, "", r.io.Scoped(card).Render(r.width+len(ui.Indent), r.io.ASCII, decorated))
 	}
 	if len(out) > 0 {
 		r.io.WriteBlock(strings.Join(out[1:], "\n"))

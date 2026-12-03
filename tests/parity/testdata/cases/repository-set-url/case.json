@@ -1,0 +1,7 @@
+{
+    "description": "repo set-url changes the URL of a named repository, and get-url prints it.",
+    "fixture": "app", "pico": true, "compare_output": true,
+    "before": [["repo", "add", "baz", "vcs", "https://example.org/baz"], ["repo", "set-url", "baz", "https://git.example.org/baz"]],
+    "run": ["repo", "get-url", "baz"],
+    "expect": {"exit_code": 0}
+}

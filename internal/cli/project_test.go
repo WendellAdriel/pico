@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
@@ -57,16 +59,21 @@ func TestParentComposerJSONNeedsConsentWithoutInteraction(t *testing.T) {
 	if filepath.Base(*cwd) != "sub" {
 		t.Errorf("changed directory to %s", *cwd)
 	}
-	want := "No project here. Found one in " + project + ": run interactively, or set use-parent-dir to true."
+	want := "No composer.json in current directory, to use the one at " + project + " run interactively or set config.use-parent-dir to true"
 	if !strings.Contains(r.stderr, want) {
 		t.Errorf("stderr %q", r.stderr)
+	}
+	option, _ = inProject(t, "")
+	r = runApp(t, []string{"validate", "-n"}, option, withTerminals(), withEnv("TERM", "xterm-256color"), withEnv("COLUMNS", "200"))
+	if !strings.Contains(ansi.Strip(r.stderr), "No project here. Found one in ") {
+		t.Errorf("terminal stderr %q", r.stderr)
 	}
 }
 
 func TestParentComposerJSONIsUsedWhenConfigured(t *testing.T) {
 	option, cwd := inProject(t, `{"config": {"use-parent-dir": true}}`)
 	r := runApp(t, []string{"validate"}, option)
-	if !strings.Contains(r.stderr, "Using the project in ") {
+	if !strings.Contains(r.stderr, "No composer.json in current directory, changing working directory to ") {
 		t.Errorf("stderr %q", r.stderr)
 	}
 	// The command ran in the project, then Pico went back to where it started.
@@ -88,7 +95,7 @@ func TestParentComposerJSONIsIgnoredWhenDisabledOrNotNeeded(t *testing.T) {
 	} {
 		option, _ := inProject(t, tc.config)
 		r := runApp(t, tc.args, option)
-		if strings.Contains(r.stderr, "No project here") {
+		if strings.Contains(r.stderr, "No composer.json in current directory") {
 			t.Errorf("%v: stderr %q", tc.args, r.stderr)
 		}
 	}

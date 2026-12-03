@@ -1,0 +1,6 @@
+{
+    "description": "repo remove packagist removes the entry and disables packagist.org again.",
+    "fixture": "app", "pico": true, "compare_output": true,
+    "run": ["repo", "rm", "packagist"],
+    "expect": {"exit_code": 0}
+}

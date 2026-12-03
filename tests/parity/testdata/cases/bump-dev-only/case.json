@@ -1,0 +1,7 @@
+{
+    "description": "bump -D only raises require-dev and skips the library warning.",
+    "fixture": "bump", "pico": true, "compare_output": true,
+    "setup": [["update", "--no-install"]],
+    "run": ["bump", "-D"],
+    "expect": {"exit_code": 0}
+}

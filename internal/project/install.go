@@ -235,8 +235,17 @@ func (p *Project) newInstaller(executor *lockedExecutor, o InstallOptions, u *Up
 		i.TemporaryConstraints, i.AdditionalFixedRepository = plugin.TemporaryConstraints, plugin.AdditionalFixedRepository
 	}
 	// A lock this run resolves is checked before it is written.
-	i.CheckSolution = func(*resolve.LockTransaction) error {
+	i.CheckSolution = func(transaction *resolve.LockTransaction) error {
 		p.resolved = true
+		p.updated = nil
+		for _, op := range transaction.Operations() {
+			switch op := op.(type) {
+			case resolve.InstallOperation:
+				p.updated = append(p.updated, op.Package.Name())
+			case resolve.UpdateOperation:
+				p.updated = append(p.updated, op.Target.Name())
+			}
+		}
 		return nil
 	}
 	// Classes are parsed as each archive is unpacked, so the dump finds most of them ready.

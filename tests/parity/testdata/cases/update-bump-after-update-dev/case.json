@@ -1,0 +1,7 @@
+{
+    "description": "update --bump-after-update=dev only bumps require-dev, so nothing changes here.",
+    "fixture": "bump", "pico": true, "compare_output": true,
+    "setup": [["update", "--no-install", "--prefer-lowest"]],
+    "run": ["update", "--no-install", "--bump-after-update=dev"],
+    "expect": {"exit_code": 0}
+}

@@ -1,0 +1,9 @@
+{
+    "description": "clearcache --gc garbage-collects each cache and leaves cache-dir itself alone.",
+    "fixture": "clear-cache",
+    "pico": true,
+    "compare_output": true,
+    "env": {"COMPOSER_CACHE_DIR": "cache"},
+    "run": ["clearcache", "--gc"],
+    "expect": {"exit_code": 0}
+}

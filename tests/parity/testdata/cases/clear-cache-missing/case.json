@@ -1,0 +1,9 @@
+{
+    "description": "clear-cache reports caches whose directory does not exist yet.",
+    "fixture": "app",
+    "pico": true,
+    "compare_output": true,
+    "env": {"COMPOSER_CACHE_DIR": "cache"},
+    "run": ["clear-cache"],
+    "expect": {"exit_code": 0}
+}

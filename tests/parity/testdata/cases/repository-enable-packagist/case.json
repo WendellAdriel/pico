@@ -1,0 +1,6 @@
+{
+    "description": "repo enable packagist.org removes the entry that disables it.",
+    "fixture": "app", "pico": true, "compare_output": true,
+    "run": ["repo", "enable", "packagist.org"],
+    "expect": {"exit_code": 0}
+}

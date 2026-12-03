@@ -56,7 +56,7 @@ func (p *Project) ResolvedPackages() ([]packages.Interface, error) {
 }
 
 // UpdateLockHash records composer.json's new content hash in the lock files the last update wrote, with
-// extra stability flags, keeping the files' modification times as Composer does.
+// extra stability flags unless nil, keeping the files' modification times as Composer does.
 func (p *Project) UpdateLockHash(stabilityFlags *phpjson.Array) error {
 	if p.locker == nil {
 		return nil
@@ -74,7 +74,11 @@ func (p *Project) UpdateLockHash(stabilityFlags *phpjson.Array) error {
 			mtimes[path] = info.ModTime()
 		}
 	}
-	if err := p.locker.UpdateHash(contents, func(data *phpjson.Array) { lock.SetStabilityFlags(data, stabilityFlags) }); err != nil {
+	var process func(*phpjson.Array)
+	if stabilityFlags != nil {
+		process = func(data *phpjson.Array) { lock.SetStabilityFlags(data, stabilityFlags) }
+	}
+	if err := p.locker.UpdateHash(contents, process); err != nil {
 		return err
 	}
 	for path, mtime := range mtimes {
@@ -82,6 +86,10 @@ func (p *Project) UpdateLockHash(stabilityFlags *phpjson.Array) error {
 	}
 	return nil
 }
+
+// UpdatedPackages names the packages the last update's lock installs or updates, as bump-after-update
+// reads them from the lock transaction.
+func (p *Project) UpdatedPackages() []string { return p.updated }
 
 // Resolved reports whether the last update resolved its requirements, so a failure came after that.
 func (p *Project) Resolved() bool { return p.resolved }

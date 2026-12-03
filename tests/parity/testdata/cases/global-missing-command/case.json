@@ -1,0 +1,7 @@
+{
+    "description": "global without a command fails for the missing argument.",
+    "fixture": "app", "pico": true,
+    "env": {"COMPOSER_HOME": "{project}/home"},
+    "run": ["global"],
+    "expect": {"exit_code": 1, "oracle_output_contains": ["Not enough arguments (missing: \"command-name\")."]}
+}

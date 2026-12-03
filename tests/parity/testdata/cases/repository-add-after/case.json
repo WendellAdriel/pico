@@ -1,0 +1,6 @@
+{
+    "description": "repo add --after puts a vcs repository after the disabled packagist.org entry.",
+    "fixture": "app", "pico": true, "compare_output": true,
+    "run": ["repo", "add", "baz", "vcs", "https://example.org/baz", "--after", "packagist.org"],
+    "expect": {"exit_code": 0}
+}

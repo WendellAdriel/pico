@@ -98,6 +98,8 @@ type Project struct {
 	quiet      bool
 	// resolved is set once an update's solution passed Pico's checks, so a later failure is in the install.
 	resolved bool
+	// updated names the packages the last resolved lock installs or updates.
+	updated []string
 	// autoloadMemo is the cache the last autoload dump used.
 	autoloadMemo *classmap.Cache
 	// scripts and scriptHost are the event dispatcher and its PHP host, created when first needed.

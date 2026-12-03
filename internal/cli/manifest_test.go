@@ -225,7 +225,7 @@ func TestCommandsFromASubdirectoryEditPicoYAML(t *testing.T) {
 			return os.Chdir(to)
 		}
 	}
-	if r := runApp(t, []string{"config", "sort-packages", "true"}, fromSub); r.code != 0 || !strings.Contains(r.stderr, "Using the project in") {
+	if r := runApp(t, []string{"config", "sort-packages", "true"}, fromSub); r.code != 0 || !strings.Contains(r.stderr, "changing working directory to") {
 		t.Fatalf("config from sub: code %d\n%s", r.code, r.stderr)
 	}
 	if yaml := string(readTestFile(t, filepath.Join(dir, "pico.yaml"))); !strings.Contains(yaml, "  sort-packages: true\n") {

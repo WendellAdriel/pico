@@ -1,0 +1,6 @@
+{
+    "description": "repo refuses an unknown action.",
+    "fixture": "app", "pico": true,
+    "run": ["repo", "bogus"],
+    "expect": {"exit_code": 1, "oracle_output_contains": ["Unknown action \"bogus\". Use list, add, remove"]}
+}

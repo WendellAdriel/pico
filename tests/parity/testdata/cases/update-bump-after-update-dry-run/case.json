@@ -1,0 +1,7 @@
+{
+    "description": "update --dry-run --bump-after-update shows the bump of the lock it would write and exits 1, writing nothing.",
+    "fixture": "bump", "pico": true, "compare_output": true,
+    "setup": [["update", "--no-install", "--prefer-lowest"]],
+    "run": ["update", "--dry-run", "--bump-after-update"],
+    "expect": {"exit_code": 1}
+}

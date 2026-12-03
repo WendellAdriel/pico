@@ -171,6 +171,12 @@ func New(version, date string) *App {
 	app.registry.byName["run-script"].Run = runRunScript
 	app.registry.byName["audit"].Run = runAudit
 	app.registry.byName["policy"].Run = initialized(runPolicy)
+	app.registry.byName["clear-cache"].Run = runClearCache
+	app.registry.byName["repository"].Run = initialized(runRepository)
+	app.registry.byName["bump"].Run = runBump
+	app.registry.byName["global"].Run = runGlobal
+	// GlobalCommand checks its own arguments, after the application has created its home.
+	app.registry.byName["global"].ignoreValidation = true
 	return app
 }
 

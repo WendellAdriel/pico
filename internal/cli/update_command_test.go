@@ -6,6 +6,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/charmbracelet/x/ansi"
 )
 
 // The cases of Composer's VersionParserTest::provideParseNameVersionPairsData, plus the separators.
@@ -100,32 +102,6 @@ func TestUpdateAudits(t *testing.T) {
 	}
 }
 
-// Options Pico cannot carry out yet fail before any change instead of being ignored.
-func TestUpdateRejectsWhatItCannotDoYet(t *testing.T) {
-	tests := []struct {
-		name     string
-		manifest map[string]any
-		args     []string
-		message  string
-	}{
-		{"interactive", nil, []string{"-i"}, "Pico cannot select packages interactively yet"},
-		{"bump option", nil, []string{"--bump-after-update"}, "Pico cannot bump requirements yet"},
-		{"bump setting", map[string]any{"config": map[string]any{"bump-after-update": true}}, nil, "Pico cannot bump requirements yet"},
-	}
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			dir := installProject(t, test.manifest, "library")
-			r := runApp(t, append([]string{"update"}, test.args...), inDir(dir))
-			if r.code != 1 || !strings.Contains(oneLine(r.stderr), test.message) {
-				t.Fatalf("code %d\n%s", r.code, r.stderr)
-			}
-			if _, err := os.Stat(filepath.Join(dir, "pico.lock")); err == nil {
-				t.Error("pico.lock was written")
-			}
-		})
-	}
-}
-
 // A new project's first update writes pico.lock only, and records that choice in pico.config.yaml (decision 0002).
 func TestUpdateOfANewProjectWritesPicoLockOnly(t *testing.T) {
 	dir := installProject(t, nil, "library")
@@ -148,3 +124,26 @@ func TestUpdateOfANewProjectWritesPicoLockOnly(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// On a color terminal, the bump after an update draws under the update's one header and before its
+// summary line.
+func TestUpdateDrawsTheBumpUnderItsHeader(t *testing.T) {
+	dir := installProject(t, map[string]any{"require": map[string]any{"acme/lib": ">=0.5"}}, "library")
+	if err := os.Remove(filepath.Join(dir, "composer.lock")); err != nil {
+		t.Fatal(err)
+	}
+	r := runApp(t, []string{"update", "--bump-after-update"}, inDir(dir), withTerminals(), withOneStream(), withEnv("TERM", "xterm-256color"))
+	got := ansi.Strip(r.stdout)
+	if r.code != 0 || strings.Count(got, "  pico  ") != 1 {
+		t.Fatalf("code %d, want one header in:\n%s", r.code, got)
+	}
+	last := -1
+	for _, want := range []string{"pico  update", "acme/app is a library", "Constraints", "1 constraint bumped", "1 installed"} {
+		at := strings.Index(got, want)
+		if at <= last {
+			t.Fatalf("want %q after the previous part in:\n%s", want, got)
+		}
+		last = at
+	}
+}
+

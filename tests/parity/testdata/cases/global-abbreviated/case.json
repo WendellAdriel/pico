@@ -1,0 +1,8 @@
+{
+    "description": "glob is global: it lists the home project repositories, not the current project ones.",
+    "fixture": "app", "pico": true, "compare_output": true,
+    "env": {"COMPOSER_HOME": "{project}/home"},
+    "before": [["global", "repo", "add", "acme", "vcs", "https://example.org/acme"]],
+    "run": ["glob", "repo", "list"],
+    "expect": {"exit_code": 0}
+}

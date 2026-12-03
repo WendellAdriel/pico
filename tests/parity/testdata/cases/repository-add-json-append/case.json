@@ -1,0 +1,6 @@
+{
+    "description": "repository add takes the repository as JSON and --append puts it last.",
+    "fixture": "app", "pico": true, "compare_output": true,
+    "run": ["repository", "add", "zips", "{\"type\": \"artifact\", \"url\": \"dist\"}", "--append"],
+    "expect": {"exit_code": 0}
+}

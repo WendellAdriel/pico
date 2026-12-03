@@ -84,22 +84,33 @@ func (a *App) useParentProject(ctx context.Context, input *Input, out *ui.IO, en
 		if _, err := env.Stat(dir + "/" + composerFile); err != nil {
 			continue
 		}
+		drawn := out.DrawsReports()
 		if useParent != true && !out.Interactive {
-			out.WriteError(" <pico-warning>!</pico-warning> No project here. Found one in <pico-name>" + ui.Escape(dir) + "</pico-name>: run interactively, or set use-parent-dir to true.")
+			if drawn {
+				out.WriteError(" <pico-warning>!</pico-warning> No project here. Found one in <pico-name>" + ui.Escape(dir) + "</pico-name>: run interactively, or set use-parent-dir to true.")
+			} else {
+				out.WriteError("<info>No composer.json in current directory, to use the one at " + dir + " run interactively or set config.use-parent-dir to true</info>")
+			}
 			return "", nil
 		}
 		if useParent != true {
 			use, err := out.Confirm(ctx, ui.Question{
-				Composer: " <pico-accent>?</pico-accent> No project here. Use the one in <pico-name>" + ui.Escape(dir) + "</pico-name>? <pico-muted>(Y/n)</pico-muted> ",
+				Composer: "<info>No composer.json in current directory, do you want to use the one at " + dir + "?</info> [<comment>y,n</comment>]? ",
 				Title:    "Use the project in <pico-name>" + ui.Escape(dir) + "</pico-name>?",
 				Body:     "There's no pico.yaml or composer.json in this directory.",
 			}, true)
 			if err != nil || !use {
 				return "", err
 			}
-			out.WriteError(` <pico-muted>Tip: run "pico config --global use-parent-dir true" to always use the parent directory.</pico-muted>`)
-		} else {
+			if drawn {
+				out.WriteError(` <pico-muted>Tip: run "pico config --global use-parent-dir true" to always use the parent directory.</pico-muted>`)
+			} else {
+				out.WriteError(`<info>Always want to use the parent dir? Use "composer config --global use-parent-dir true" to change the default.</info>`)
+			}
+		} else if drawn {
 			out.WriteError(" <pico-accent>›</pico-accent> Using the project in <pico-name>" + ui.Escape(dir) + "</pico-name>")
+		} else {
+			out.WriteError("<info>No composer.json in current directory, changing working directory to " + dir + "</info>")
 		}
 		if err := env.Chdir(dir); err != nil {
 			return "", err

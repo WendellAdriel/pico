@@ -1,0 +1,7 @@
+{
+    "description": "bump -R with a package name only raises that package in require.",
+    "fixture": "bump", "pico": true, "compare_output": true,
+    "setup": [["update", "--no-install"]],
+    "run": ["bump", "-R", "acme/lib:^1"],
+    "expect": {"exit_code": 0}
+}

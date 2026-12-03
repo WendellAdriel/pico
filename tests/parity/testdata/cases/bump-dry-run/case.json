@@ -1,0 +1,7 @@
+{
+    "description": "bump --dry-run lists the changes, writes nothing and exits 1.",
+    "fixture": "bump", "pico": true, "compare_output": true,
+    "setup": [["update", "--no-install"]],
+    "run": ["bump", "--dry-run"],
+    "expect": {"exit_code": 1}
+}

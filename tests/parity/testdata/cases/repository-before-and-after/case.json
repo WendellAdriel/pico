@@ -1,0 +1,6 @@
+{
+    "description": "repo add refuses --before together with --after.",
+    "fixture": "app", "pico": true,
+    "run": ["repo", "add", "baz", "vcs", "https://example.org/baz", "--before", "a", "--after", "b"],
+    "expect": {"exit_code": 1, "oracle_output_contains": ["You can not combine --before and --after"]}
+}

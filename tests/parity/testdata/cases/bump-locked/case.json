@@ -1,0 +1,7 @@
+{
+    "description": "bump raises each requirement to its locked version, warns that the project is a library and refreshes the lock hash.",
+    "fixture": "bump", "pico": true, "compare_output": true,
+    "setup": [["update", "--no-install"]],
+    "run": ["bump"],
+    "expect": {"exit_code": 0}
+}

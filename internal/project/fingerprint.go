@@ -132,7 +132,7 @@ func (p *Project) installInputs(o InstallOptions) (string, error) {
 	}
 	out := p.IO
 	write(string(options), fmt.Sprint(out.Verbosity, out.OutDecorated, out.ErrDecorated, out.Interactive, out.Terminal,
-		out.ASCII, out.ErrTerminal, out.Width))
+		out.ASCII, out.ErrTerminal, out.Width, out.Headed()))
 	write(stableEnviron(p.Environ)...)
 	for _, value := range []any{p.Config.Raw(), p.Manifest, packages.Dump(p.Root)} {
 		encoded, err := phpjson.Encode(value, 0)

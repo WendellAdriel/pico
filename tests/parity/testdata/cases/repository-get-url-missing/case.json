@@ -1,0 +1,6 @@
+{
+    "description": "repo get-url fails for a repository that is not defined.",
+    "fixture": "app", "pico": true,
+    "run": ["repo", "get-url", "nope"],
+    "expect": {"exit_code": 1, "oracle_output_contains": ["There is no nope repository defined"]}
+}

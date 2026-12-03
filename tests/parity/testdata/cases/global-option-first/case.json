@@ -1,0 +1,7 @@
+{
+    "description": "global keeps options before the inner command and drops only the global word.",
+    "fixture": "app", "pico": true, "compare_output": true,
+    "env": {"COMPOSER_HOME": "{project}/home"},
+    "run": ["--no-plugins", "global", "repo", "add", "glob", "vcs", "https://example.org/glob"],
+    "expect": {"exit_code": 0}
+}

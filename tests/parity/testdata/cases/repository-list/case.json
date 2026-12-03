@@ -1,0 +1,6 @@
+{
+    "description": "repo list prints each repository, a package repository as its JSON and packagist.org as disabled.",
+    "fixture": "app", "pico": true, "compare_output": true,
+    "run": ["repo", "list"],
+    "expect": {"exit_code": 0}
+}

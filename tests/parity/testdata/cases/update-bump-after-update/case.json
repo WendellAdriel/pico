@@ -1,0 +1,7 @@
+{
+    "description": "update --bump-after-update bumps the packages the update changed, here acme/lib.",
+    "fixture": "bump", "pico": true, "compare_output": true,
+    "setup": [["update", "--no-install", "--prefer-lowest"]],
+    "run": ["update", "--no-install", "--bump-after-update"],
+    "expect": {"exit_code": 0}
+}
