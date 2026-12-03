@@ -112,7 +112,7 @@ func (p *Project) PlatformRepository() (*repository.Platform, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
-	return platformRepo, resolve.PHPRelease(facts.PHPVersionID), nil
+	return platformRepo, resolve.PHPRelease(facts), nil
 }
 
 func configArray(p *Project, key string) (*phpjson.Array, error) {

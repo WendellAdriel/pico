@@ -246,8 +246,12 @@ func transformVersion(v, prettyVersion, stability string) string {
 	return "^" + v
 }
 
-// PHPRelease formats a PHP_VERSION_ID as major.minor.release.
-func PHPRelease(versionID int64) string {
+// PHPRelease is the probed PHP's major.minor.release, empty when no PHP was found.
+func PHPRelease(facts *platform.Facts) string {
+	if facts == nil {
+		return ""
+	}
+	versionID := facts.PHPVersionID
 	return strconv.FormatInt(versionID/10000, 10) + "." + strconv.FormatInt(versionID/100%100, 10) + "." + strconv.FormatInt(versionID%100, 10)
 }
 

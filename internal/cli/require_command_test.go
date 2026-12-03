@@ -101,6 +101,15 @@ func TestRequireRecordsTheGuessedConstraintInTheLock(t *testing.T) {
 	}
 }
 
+// Without PHP, only config.platform describes the platform, so require still picks a version.
+func TestRequireWorksWithoutPHP(t *testing.T) {
+	dir := installProject(t, map[string]any{}, "library")
+	r := runApp(t, []string{"require", "acme/lib"}, inDir(dir), withEnv("PHP_BINARY", filepath.Join(dir, "no-php")))
+	if r.code != 0 || !strings.Contains(r.stderr, "Using version ^1.0 for acme/lib") {
+		t.Fatalf("code %d\n%s", r.code, r.stderr)
+	}
+}
+
 // remove drops the allow-plugins entries named like the removed package, or the whole setting when
 // nothing else is left in it.
 func TestRemoveDropsItsAllowPluginsEntries(t *testing.T) {

@@ -54,6 +54,7 @@ func (r *Repository) IsDisabled(name string) bool {
 }
 
 // New builds the platform repository from probed facts and config.platform overrides, which may be nil.
+// Nil facts mean no PHP was found, so only config.platform describes the platform.
 func New(facts *Facts, overrides *phpjson.Array) (*Repository, error) {
 	r := &Repository{overrides: map[string]override{}, libraries: map[string]bool{}}
 	// Overrides are keyed by lowercase name: a later spelling replaces an earlier one in its place.
@@ -113,6 +114,9 @@ func (r *Repository) initialize(facts *Facts) error {
 		if err := r.add(newPackage(p.name, normalized, p.version, p.description)); err != nil {
 			return err
 		}
+	}
+	if facts == nil {
+		return nil
 	}
 
 	rt := phpRuntime{facts}

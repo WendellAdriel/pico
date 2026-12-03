@@ -973,11 +973,7 @@ func (i *Installer) createPlatformRepo(forUpdate bool) (*repository.Platform, er
 			return nil, err
 		}
 	}
-	facts := i.PlatformFacts
-	if facts == nil {
-		facts = &platform.Facts{Constants: phpjson.NewArray()}
-	}
-	repo, err := platform.New(facts, overrides)
+	repo, err := platform.New(i.PlatformFacts, overrides)
 	if err != nil {
 		return nil, err
 	}

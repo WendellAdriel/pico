@@ -277,7 +277,7 @@ func newInitDiscovery(c *Context, cwd, stability string) (*packageDiscovery, err
 	if err != nil {
 		return nil, err
 	}
-	selector.PHPVersion = resolve.PHPRelease(facts.PHPVersionID)
+	selector.PHPVersion = resolve.PHPRelease(facts)
 	return &packageDiscovery{c: c, platformRepo: platformRepo, repos: composite, set: set, selector: selector, filter: platform.IgnoreNothing(), minimumStability: minimum}, nil
 }
 
