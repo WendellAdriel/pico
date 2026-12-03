@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# Prepares an Amp orb with the toolchain CI uses: Go from go.mod, PHP 8.5, the pinned quality tools,
+# the docs dependencies, the pinned Composer PHAR, and a checkout of the pinned Composer source.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$repo_root"
+
+step() {
+	printf '\n==> %s\n' "$1"
+	SECONDS=0
+}
+done_step() { printf '    done in %ss\n' "$SECONDS"; }
+
+php_version=8.5
+govulncheck_version=v1.9.0
+go_version="$(awk '$1 == "go" { print $2; exit }' go.mod)"
+golangci_version="$(cat .golangci-lint-version)"
+gohawk_version="$(cat .gohawk-version)"
+composer_source="$repo_root/.cache/composer-source"
+composer_commit="$(jq -r .commit tests/parity/COMPOSER_PIN.json)"
+
+step "PHP $php_version"
+php_packages=("php$php_version-cli" "php$php_version-zip" "php$php_version-mbstring" "php$php_version-xml" "php$php_version-curl" unzip)
+missing=()
+for package in "${php_packages[@]}"; do
+	dpkg-query -W -f='${Status}' "$package" 2>/dev/null | grep -q 'install ok installed' || missing+=("$package")
+done
+if ((${#missing[@]})); then
+	if [[ ! -f /etc/apt/sources.list.d/sury-php.list ]]; then
+		sudo curl --fail --silent --show-error --location --compressed \
+			--output /usr/share/keyrings/sury-php.gpg https://packages.sury.org/php/apt.gpg
+		echo "deb [signed-by=/usr/share/keyrings/sury-php.gpg] https://packages.sury.org/php/ $(. /etc/os-release && echo "$VERSION_CODENAME") main" |
+			sudo tee /etc/apt/sources.list.d/sury-php.list >/dev/null
+	fi
+	sudo apt-get update -qq
+	sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${missing[@]}"
+fi
+php --version | head -1
+done_step
+
+step "Go $go_version"
+go_root=/usr/local/go
+if [[ "$("$go_root/bin/go" env GOVERSION 2>/dev/null)" != "go$go_version" ]]; then
+	archive="go$go_version.linux-amd64.tar.gz"
+	expected="$(curl --fail --silent --show-error --location --compressed 'https://go.dev/dl/?mode=json&include=all' |
+		jq -r --arg f "$archive" '.[].files[] | select(.filename == $f) | .sha256')"
+	tmp="$(mktemp -d)"
+	curl --fail --silent --show-error --location --output "$tmp/$archive" "https://go.dev/dl/$archive"
+	echo "$expected  $tmp/$archive" | sha256sum --check --strict --quiet
+	sudo rm -rf "$go_root"
+	sudo tar -C /usr/local -xzf "$tmp/$archive"
+	rm -rf "$tmp"
+fi
+export PATH="$go_root/bin:$HOME/go/bin:$PATH"
+go version
+done_step
+
+step "golangci-lint $golangci_version"
+if [[ "$(golangci-lint version --short 2>/dev/null)" != "$golangci_version" ]]; then
+	archive="golangci-lint-$golangci_version-linux-amd64.tar.gz"
+	base="https://github.com/golangci/golangci-lint/releases/download/v$golangci_version"
+	tmp="$(mktemp -d)"
+	curl --fail --silent --show-error --location --output "$tmp/$archive" "$base/$archive"
+	curl --fail --silent --show-error --location --compressed --output "$tmp/checksums.txt" "$base/golangci-lint-$golangci_version-checksums.txt"
+	(cd "$tmp" && grep "  $archive$" checksums.txt | sha256sum --check --strict --quiet)
+	tar -C "$tmp" -xzf "$tmp/$archive"
+	mkdir -p "$HOME/go/bin"
+	install -m 0755 "$tmp/golangci-lint-$golangci_version-linux-amd64/golangci-lint" "$HOME/go/bin/golangci-lint"
+	rm -rf "$tmp"
+fi
+done_step
+
+# go version -m reports the module version a binary was built from, so a warm run skips the build.
+installed_version() { go version -m "$1" 2>/dev/null | awk '$1 == "mod" { print $3; exit }'; }
+
+step "govulncheck $govulncheck_version and gohawk $gohawk_version"
+[[ "$(installed_version "$HOME/go/bin/govulncheck")" == "$govulncheck_version" ]] ||
+	go install "golang.org/x/vuln/cmd/govulncheck@$govulncheck_version"
+[[ "$(installed_version "$HOME/go/bin/gohawk")" == "$gohawk_version" ]] ||
+	go install "github.com/kojah/gohawk@$gohawk_version"
+done_step
+
+step "Go modules and test build cache"
+go mod download
+go test -count=1 -run '^$' ./... >/dev/null
+done_step
+
+step "Docs dependencies"
+bun install --frozen-lockfile
+done_step
+
+step "Pinned Composer PHAR"
+# The same path and checksum tests/parity.EnsurePhar uses, so tests find it without downloading.
+phar=".cache/oracle/composer-$(jq -r .version tests/parity/COMPOSER_PIN.json).phar"
+phar_sha256="$(jq -r .phar_sha256 tests/parity/COMPOSER_PIN.json)"
+if ! echo "$phar_sha256  $phar" | sha256sum --check --strict --status 2>/dev/null; then
+	mkdir -p .cache/oracle
+	curl --fail --silent --show-error --location --compressed --output "$phar.partial" "$(jq -r .phar_url tests/parity/COMPOSER_PIN.json)"
+	echo "$phar_sha256  $phar.partial" | sha256sum --check --strict --quiet
+	mv "$phar.partial" "$phar"
+fi
+done_step
+
+step "Pinned Composer source $composer_commit"
+if ! git -C "$composer_source" cat-file -e "$composer_commit^{commit}" 2>/dev/null; then
+	git init --quiet "$composer_source"
+	git -C "$composer_source" fetch --quiet --depth 1 https://github.com/composer/composer.git "$composer_commit"
+	git -C "$composer_source" checkout --quiet FETCH_HEAD
+fi
+done_step
+
+step "Login shell environment"
+profile_marker="# pico orb toolchain"
+if ! grep -Fqx "$profile_marker" "$HOME/.bash_profile" 2>/dev/null; then
+	cat >>"$HOME/.bash_profile" <<EOF
+
+$profile_marker
+export PATH="$go_root/bin:\$HOME/go/bin:\$PATH"
+export COMPOSER_SOURCE="$composer_source"
+EOF
+fi
+done_step
