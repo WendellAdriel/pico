@@ -20,8 +20,8 @@
     {
         "name": "fossil",
         "phase": 12,
-        "status": "missing",
-        "notes": "Detected as Composer detects it and reported as not supported yet (TestDeferredDriverSupportsMatchComposer, TestDetectedDeferredDriverIsUnsupported)."
+        "status": "done",
+        "notes": "Reads tags and branches as FossilDriver does, cloning remotes into cache-repo-dir and opening them in cache-vcs-dir (TestFossilRepositoryMatchesComposer). Installs, updates, status and reinstall match Composer (TestVCSSourcesMatchComposer/fossil). As in Composer, fossil 2.26's `fossil info` succeeds in any folder, so a local `vcs` repository of another kind that comes after fossil in the driver order, such as svn, is read as fossil."
     },
     {
         "name": "git",
@@ -50,8 +50,8 @@
     {
         "name": "hg",
         "phase": 12,
-        "status": "missing",
-        "notes": "Detected as Composer detects it and reported as not supported yet (TestDeferredDriverSupportsMatchComposer, TestDetectedDeferredDriverIsUnsupported)."
+        "status": "done",
+        "notes": "Reads tags, named branches and bookmarks as HgDriver does, cloning remotes into cache-vcs-dir (TestHgRepositoryMatchesComposer). Installs, updates, status and reinstall match Composer (TestVCSSourcesMatchComposer/hg)."
     },
     {
         "name": "package",
@@ -81,19 +81,19 @@
     {
         "name": "perforce",
         "phase": 12,
-        "status": "missing",
-        "notes": "Detected as Composer detects it and reported as not supported yet (TestDeferredDriverSupportsMatchComposer, TestDetectedDeferredDriverIsUnsupported)."
+        "status": "done",
+        "notes": "Logs in, connects a client and reads labels and the depot's last change as PerforceDriver does (TestPerforceRepositoryMatchesComposer). As in Composer 2.11.3, composer.json is read through `p4 print`, whose header line makes it invalid JSON, so no package loads from a perforce VCS repository; ports must be [tcp|ssl:][host:]port. A package repository's perforce source installs, reinstalls and reports status as Composer does for a stream depot (TestVCSSourcesMatchComposer/perforce)."
     },
     {
         "name": "svn",
         "phase": 12,
-        "status": "missing",
-        "notes": "Detected as Composer detects it and reported as not supported yet (TestDeferredDriverSupportsMatchComposer, TestDetectedDeferredDriverIsUnsupported)."
+        "status": "done",
+        "notes": "Reads trunk, branches and tags, custom layouts, package-path and @revision identifiers as SvnDriver does, with credentials from http-basic or the URL (TestSvnRepositoryMatchesComposer, TestSvnCommandCarriesCredentials). Installs, updates, status and reinstall match Composer (TestVCSSourcesMatchComposer/svn). A missing svn shows a card naming it on a color terminal (TestMissingVCSToolInPicoWords)."
     },
     {
         "name": "vcs",
         "phase": 9,
-        "status": "partial",
-        "notes": "Picks the driver in Composer's order and loads tags and branches as Composer's VcsRepository does (TestVCSRepositoryMatchesComposer and the driver tests). Mercurial, Subversion, Fossil and Perforce repositories are detected and reported as not supported until phase 12."
+        "status": "done",
+        "notes": "Picks the driver in Composer's order and loads tags and branches as Composer's VcsRepository does, for git and the hosted drivers (TestVCSRepositoryMatchesComposer and the driver tests) and for svn, hg, fossil and perforce (TestSvnRepositoryMatchesComposer, TestHgRepositoryMatchesComposer, TestFossilRepositoryMatchesComposer, TestPerforceRepositoryMatchesComposer, TestDriverSupportsMatchComposer)."
     }
 ]

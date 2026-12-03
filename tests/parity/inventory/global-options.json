@@ -44,8 +44,8 @@
     {
         "name": "--profile",
         "phase": 2,
-        "status": "partial",
-        "notes": "Pico prints the closing time and memory line with its own figures, where peak is the memory taken from the system. Composer also prefixes each stderr line with the memory and time so far, which Pico does not yet do."
+        "status": "done",
+        "notes": "Starts each of Composer's lines with the memory in use and the time so far, and ends with the memory and time line, as Composer does (TestProfileReportsMemoryAndTime). The figures are Go's, listed under deliberate differences."
     },
     {
         "name": "--quiet",

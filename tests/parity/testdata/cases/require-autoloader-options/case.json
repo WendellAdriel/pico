@@ -1,0 +1,23 @@
+{
+    "description": "require writes an authoritative class map with an APCu prefix.",
+    "fixture": "app",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "run": [
+        "require",
+        "--dev",
+        "acme/tool:^2.0",
+        "--classmap-authoritative",
+        "--apcu-autoloader-prefix=acme",
+        "--no-audit",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

@@ -1,0 +1,26 @@
+{
+    "description": "Interactively, an empty answer to the similar names question aborts.",
+    "fixture": "versions",
+    "pico": true,
+    "setup": [
+        [
+            "update",
+            "--no-install"
+        ]
+    ],
+    "env": {
+        "COMPOSER_TESTS_ARE_RUNNING": "1"
+    },
+    "stdin": "\n",
+    "run": [
+        "require",
+        "acme/li",
+        "--no-install"
+    ],
+    "expect": {
+        "exit_code": 1,
+        "oracle_output_contains": [
+            "Value \"\" is invalid"
+        ]
+    }
+}

@@ -1,0 +1,13 @@
+{
+    "description": "A shell script sees PHP_BINARY set to the PHP that runs @php.",
+    "fixture": "scripts",
+    "pico": true,
+    "run": [
+        "run-script",
+        "php-binary"
+    ],
+    "expect": {
+        "exit_code": 0,
+        "files": ["trace.log"]
+    }
+}

@@ -238,6 +238,12 @@ var configCases = []configCase{
 			{"config", "sort-packages", "true"},
 			{"config", "http-basic.example.org", "u", "p"},
 		}},
+	{name: "policy files", files: map[string]string{"project/composer.json": sampleProject, "project/other.json": sampleProject}, steps: [][]string{
+		{"policy", "--global", "add-source", "my-list", "url", "https://example.org/one.json"},
+		{"policy", "-g", "add-source", "my-list", "url", "https://example.org/two.json"},
+		{"policy", "--file", "other.json", "add-source", "my-list", "url", "https://example.org/three.json"},
+		{"policy", "-f", "missing.json", "add-source", "my-list", "url", "https://example.org/four.json"},
+	}},
 	{name: "no project", files: map[string]string{"project/.keep": ""}, steps: [][]string{
 		{"config", "vendor-dir"},
 		{"config", "--list"},

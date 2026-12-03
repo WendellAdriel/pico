@@ -8,8 +8,13 @@
     {
         "name": "abandoned",
         "phase": 12,
-        "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12."
+        "status": "done",
+        "cases": [
+            "manifest-metadata",
+            "manifest-metadata-package",
+            "manifest-metadata-validate"
+        ],
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Kept on the root package and on locked packages as Composer keeps them: the lock, show --self, show of a package and validate match Composer (each listed case)."
     },
     {
         "name": "archive",
@@ -25,8 +30,13 @@
     {
         "name": "authors",
         "phase": 12,
-        "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12."
+        "status": "done",
+        "cases": [
+            "manifest-metadata",
+            "manifest-metadata-package",
+            "manifest-metadata-validate"
+        ],
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Kept on the root package and on locked packages as Composer keeps them: the lock, show --self, show of a package and validate match Composer (each listed case)."
     },
     {
         "name": "autoload",
@@ -67,8 +77,13 @@
     {
         "name": "description",
         "phase": 12,
-        "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 12."
+        "status": "done",
+        "cases": [
+            "manifest-metadata",
+            "manifest-metadata-package",
+            "manifest-metadata-validate"
+        ],
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Kept on the root package and on locked packages as Composer keeps them: the lock, show --self, show of a package and validate match Composer (each listed case)."
     },
     {
         "name": "dist",
@@ -85,14 +100,24 @@
     {
         "name": "funding",
         "phase": 12,
-        "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12."
+        "status": "done",
+        "cases": [
+            "manifest-metadata",
+            "manifest-metadata-package",
+            "manifest-metadata-validate"
+        ],
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Kept on the root package and on locked packages as Composer keeps them: the lock, show --self, show of a package and validate match Composer (each listed case)."
     },
     {
         "name": "homepage",
         "phase": 12,
-        "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 12."
+        "status": "done",
+        "cases": [
+            "manifest-metadata",
+            "manifest-metadata-package",
+            "manifest-metadata-validate"
+        ],
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Kept on the root package and on locked packages as Composer keeps them: the lock, show --self, show of a package and validate match Composer (each listed case)."
     },
     {
         "name": "include-path",
@@ -103,14 +128,24 @@
     {
         "name": "keywords",
         "phase": 12,
-        "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 12."
+        "status": "done",
+        "cases": [
+            "manifest-metadata",
+            "manifest-metadata-package",
+            "manifest-metadata-validate"
+        ],
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Kept on the root package and on locked packages as Composer keeps them: the lock, show --self, show of a package and validate match Composer (each listed case)."
     },
     {
         "name": "license",
         "phase": 12,
-        "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 12."
+        "status": "done",
+        "cases": [
+            "manifest-metadata",
+            "manifest-metadata-package",
+            "manifest-metadata-validate"
+        ],
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Kept on the root package and on locked packages as Composer keeps them: the lock, show --self, show of a package and validate match Composer (each listed case)."
     },
     {
         "name": "minimum-stability",
@@ -127,14 +162,19 @@
     {
         "name": "non-feature-branches",
         "phase": 9,
-        "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Used for root version guessing as Composer uses it (TestGuesserMatchesComposer), except that patterns needing PCRE-only syntax, such as lookarounds or backreferences, are reported as errors (TestGuesserRejectsPatternsRE2CannotUse). Mercurial checkouts are guessed the same way (TestGuesserMatchesComposer)."
+        "status": "done",
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Used for root version guessing as Composer uses it (TestGuesserMatchesComposer), except that patterns needing PCRE-only syntax, such as lookarounds or backreferences, are reported as errors (TestGuesserRejectsPatternsRE2CannotUse). Mercurial checkouts are guessed the same way (TestGuesserMatchesComposer). The PCRE-only patterns are listed under deliberate differences."
     },
     {
         "name": "php-ext",
         "phase": 12,
-        "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12."
+        "status": "done",
+        "cases": [
+            "manifest-metadata",
+            "manifest-metadata-package",
+            "manifest-metadata-validate"
+        ],
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). On a root package that is not a C extension, validate reports it as Composer does, and packages of type php-ext stay out of resolution (each listed case)."
     },
     {
         "name": "prefer-stable",
@@ -151,8 +191,13 @@
     {
         "name": "readme",
         "phase": 12,
-        "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12."
+        "status": "done",
+        "cases": [
+            "manifest-metadata",
+            "manifest-metadata-package",
+            "manifest-metadata-validate"
+        ],
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Kept on the root package and on locked packages as Composer keeps them: the lock, show --self, show of a package and validate match Composer (each listed case)."
     },
     {
         "name": "replace",
@@ -181,7 +226,7 @@
     {
         "name": "scripts",
         "phase": 10,
-        "status": "partial",
+        "status": "done",
         "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Each script that is not an event becomes a command, and the events run them (scripts-install, scripts-alias). A script naming a command class without a namespace runs as a shell command, and `list` and `help` show the default description of a command-class script, whose own description `run-script --list` shows."
     },
     {
@@ -217,8 +262,13 @@
     {
         "name": "support",
         "phase": 12,
-        "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12."
+        "status": "done",
+        "cases": [
+            "manifest-metadata",
+            "manifest-metadata-package",
+            "manifest-metadata-validate"
+        ],
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Kept on the root package and on locked packages as Composer keeps them: the lock, show --self, show of a package and validate match Composer (each listed case)."
     },
     {
         "name": "target-dir",
@@ -229,8 +279,13 @@
     {
         "name": "time",
         "phase": 12,
-        "status": "partial",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12."
+        "status": "done",
+        "cases": [
+            "manifest-metadata",
+            "manifest-metadata-package",
+            "manifest-metadata-validate"
+        ],
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Kept on the root package and on locked packages as Composer keeps them: the lock, show --self, show of a package and validate match Composer (each listed case)."
     },
     {
         "name": "type",

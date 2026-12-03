@@ -1,0 +1,25 @@
+{
+    "description": "require --no-suggest warns that it has no effect.",
+    "fixture": "app",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "run": [
+        "require",
+        "--dev",
+        "acme/tool:^2.0",
+        "--no-suggest",
+        "--no-audit",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 0,
+        "oracle_output_contains": [
+            "You are using the deprecated option \"--no-suggest\". It has no effect and will break in Composer 3."
+        ]
+    }
+}

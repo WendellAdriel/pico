@@ -1,0 +1,17 @@
+{
+    "description": "validate of a root package with every metadata key: php-ext on a project is an error.",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update",
+            "--no-progress"
+        ]
+    ],
+    "run": [
+        "validate"
+    ],
+    "expect": {
+        "exit_code": 2
+    }
+}

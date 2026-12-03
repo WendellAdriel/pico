@@ -1,0 +1,19 @@
+{
+    "description": "show --latest --ignore-platform-req=php offers versions that need a newer PHP.",
+    "fixture": "outdated",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "run": [
+        "show",
+        "--latest",
+        "--ignore-platform-req=php"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

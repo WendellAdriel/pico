@@ -1,0 +1,19 @@
+{
+    "description": "outdated --locked reads the lock instead of vendor.",
+    "fixture": "outdated",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update",
+            "--no-install"
+        ]
+    ],
+    "run": [
+        "outdated",
+        "--locked"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

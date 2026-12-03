@@ -1,0 +1,23 @@
+{
+    "description": "remove --no-blocking keeps the versions with advisories it updates.",
+    "fixture": "audit-blocking",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update",
+            "--no-blocking",
+            "--no-audit"
+        ]
+    ],
+    "run": [
+        "remove",
+        "acme/lib",
+        "--no-blocking",
+        "--no-audit",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

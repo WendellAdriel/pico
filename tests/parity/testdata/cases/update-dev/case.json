@@ -1,0 +1,20 @@
+{
+    "description": "update --dev is accepted with its deprecation.",
+    "fixture": "app",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update",
+            "--no-install"
+        ]
+    ],
+    "run": [
+        "update",
+        "--dev",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

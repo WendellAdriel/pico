@@ -1,0 +1,14 @@
+{
+    "description": "repo add with a type and no URL fails and leaves composer.json alone.",
+    "fixture": "app",
+    "pico": true,
+    "run": [
+        "repo",
+        "add",
+        "bad",
+        "vcs"
+    ],
+    "expect": {
+        "exit_code": 1
+    }
+}

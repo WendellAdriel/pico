@@ -8,17 +8,17 @@ Pico is compared against Composer 2.11.3 (commit `e4a580d4d41edb0eb5a470f441c978
 
 | Area | Items | Done | Partial | Missing | Not implemented by design |
 | --- | --- | --- | --- | --- | --- |
-| Commands | 37 | 33 | 3 | 1 | 0 |
-| Command aliases | 16 | 12 | 0 | 4 | 0 |
-| Command arguments | 41 | 36 | 0 | 5 | 0 |
-| Command options | 298 | 273 | 14 | 11 | 0 |
-| Global options | 11 | 10 | 1 | 0 | 0 |
-| composer.json properties | 39 | 26 | 13 | 0 | 0 |
-| Config keys | 61 | 49 | 12 | 0 | 0 |
-| Environment variables | 90 | 78 | 1 | 9 | 2 |
+| Commands | 37 | 37 | 0 | 0 | 0 |
+| Command aliases | 16 | 16 | 0 | 0 | 0 |
+| Command arguments | 41 | 41 | 0 | 0 | 0 |
+| Command options | 298 | 298 | 0 | 0 | 0 |
+| Global options | 11 | 11 | 0 | 0 | 0 |
+| composer.json properties | 39 | 39 | 0 | 0 | 0 |
+| Config keys | 61 | 61 | 0 | 0 | 0 |
+| Environment variables | 90 | 85 | 0 | 3 | 2 |
 | composer.lock properties | 13 | 13 | 0 | 0 | 0 |
-| Repository types | 15 | 9 | 1 | 4 | 1 |
-| Downloaders | 13 | 9 | 0 | 4 | 0 |
+| Repository types | 15 | 14 | 0 | 0 | 1 |
+| Downloaders | 13 | 13 | 0 | 0 | 0 |
 | Installers | 4 | 4 | 0 | 0 | 0 |
 | Events | 25 | 25 | 0 | 0 | 0 |
 | Runtime API | 34 | 34 | 0 | 0 | 0 |
@@ -72,13 +72,19 @@ These outputs differ from Composer on purpose.
 | Completing `global COMMAND` | Rebuilds the subcommand's input from text that carries the cursor marker, so the word being completed contains a `\|` and the cursor moves to the third word. | Completes the word under the cursor as the subcommand would in `COMPOSER_HOME`, so `pico global show <TAB>` suggests the globally installed packages. |
 | `archive --format=tar.bz2` | Needs PHP's bz2 extension; without it the archive fails with "Can not compress to tar.bz2 format". | Writes tar.bz2 on every system with a built-in bzip2 encoder. |
 | `create-project --prefer-install=dist` or `=source` | Places the package and runs post-root-package-install, then stops with "--prefer-dist can not be used together with --prefer-install" (or `--prefer-source`): reading the option the first time turns on `--prefer-dist` or `--prefer-source`, and the second read refuses both together. | Fetches the package and installs its dependencies the way `--prefer-install` asks. |
+| `self-update` | Downloads composer.phar from getcomposer.org, checks its signature with Composer's public keys, keeps backups as `<data-dir>/<date>-<version>-old.phar` and the channel in `COMPOSER_HOME/update-channel`. | Downloads Pico's binary from its GitHub releases and checks it against the release's checksums.txt. Backups are `<data-dir>/pico/<version>-old` and the channel is `<data-dir>/pico/update-channel`, so Composer's own install is never touched. Messages name Pico and its tags. |
+| `self-update --snapshot`, `--1`, `--2`, `--2.2`, `--update-keys` | Switch to Composer's snapshot channel or a major line, or ask for new signing keys. | Fail with exit code 1: Pico publishes stable releases and previews only, and has no signing keys. |
+| `COMPOSER_SELF_UPDATE_TARGET` | The file self-update replaces. | Ignored, so a setting meant for composer.phar never makes Pico overwrite it. `PICO_SELF_UPDATE_TARGET` names the file instead. |
+| `update -v` of an svn package between two revisions | Switches the checkout, then fails reading the commit log: it passes svn log an empty URL, which svn rejects (E200007). | Switches the checkout and shows the commit log. |
+| `--profile` memory figures | PHP's memory_get_usage() in each line's prefix and in the closing line, and memory_get_peak_usage() as the peak. | The Go heap in use in each line's prefix and in the closing line, and the memory Pico took from the system as the peak. |
+| `non-feature-branches` patterns that need PCRE-only syntax | Matches them with PCRE, including lookarounds and backreferences. | Reports the pattern as an error: Go's regular expressions have no lookarounds or backreferences. Other patterns match as in Composer. |
 
 ## Commands
 
 | Name | Status | Notes |
 | --- | --- | --- |
 | `_complete` | done |  |
-| `about` | done | Describes Pico: its name, version and links, with the version banner on a color terminal. |
+| `about` | done | Describes Pico: its name, version and links, with the version banner on a color terminal. Compared piped with Composer (TestCLIMatchesComposer). |
 | `archive` | done | Archives compared by their entries (snapshotTree). Color terminal: TestArchiveDrawsThePanel; file names: TestArchiveFileNamesFollowComposer; every format round-trips: TestWriteRoundTripsEveryFormat. |
 | `audit` | done | Piped or with `--no-ansi`, stdout matches Composer's, Symfony tables included. In a color terminal, the table and summary formats show Pico's layout. |
 | `browse` | done |  |
@@ -87,7 +93,7 @@ These outputs differ from Composer on purpose.
 | `clear-cache` | done | Clears or garbage-collects Composer's caches with Composer's lines and exit code (each listed case, aliases clearcache and cc included). Pico's store is not a cache and stays. On a color terminal, a Caches panel shows the space each cache freed (TestClearCacheDrawsTheCaches). |
 | `completion` | done |  |
 | `config` | done | Stdout, exit codes and written files match Composer in TestConfigMatchesComposer. Error messages use Pico's wording and layout. |
-| `create-project` | done | The project keeps composer.json and the lock rules of decision 0002: a composer.lock the package ships is imported into pico.lock with composer-lock on; without one Pico writes pico.lock only (TestCreateProjectDrawsTheRunUnderOneHeader). Without a package it installs the project in the working directory. |
+| `create-project` | done | The project keeps composer.json and the lock rules of decision 0002: a composer.lock the package ships is imported into pico.lock with composer-lock on; without one Pico writes pico.lock only (TestCreateProjectDrawsTheRunUnderOneHeader). Without a package it installs the project in the working directory. An interrupt before the root package is in place removes the new folder, as Composer's signal handler does (TestInterruptedCreateProjectRemovesTheFolderUntilTheRootIsPlaced). |
 | `depends` | done |  |
 | `diagnose` | done | Keeps Composer's project, platform, git, network, proxy, GitHub and disk checks and exit codes. Checks Pico's version instead of Composer's, drops pubkeys, the self-audit and the OpenSSL, curl and zip lines, and adds the PHP for scripts and the store (TestDiagnoseReportsTheProjectAndExitsOneAfterAWarning). |
 | `dump-autoload` | done | Writes the same autoloader as Composer for the installed packages (each listed case), warns and exits 1 when an installed package is missing (TestDumpAutoloadReportsMissingPackages), and reuses an unchanged dump through the autoload cache. Runs pre-autoload-dump and post-autoload-dump with the optimize flag (scripts-dump-autoload). Loads the installed plugins and dispatches the command event; an untrusted plugin stops it (TestDumpAutoloadBlocksUntrustedPlugins). |
@@ -104,15 +110,15 @@ These outputs differ from Composer on purpose.
 | `prohibits` | done |  |
 | `reinstall` | done | Uninstalls the packages chosen by name pattern or --type, installs them again in dependency order and dumps the autoloader as Composer does (each listed case). A file edited in vendor/ comes back in every store mode (TestReinstallRestoresEditedFiles). Applies a package's patches again, as composer-patches does (patches-reinstall). Runs pre-install-cmd, the package events and post-install-cmd as Composer does (scripts-reinstall). Loads the installed plugins and dispatches the command event; an untrusted plugin stops it (TestReinstallBlocksUntrustedPlugins). |
 | `remove` | done | Edits composer.json, updates and installs with Composer's results, removes allow-plugins entries, and restores composer.json when the update fails (each listed case, TestRemoveDropsItsAllowPluginsEntries, TestRequireAndRemoveRestoreFilesWhenTheyStop). Runs scripts as update does (scripts-remove). Deactivates the loaded plugins before it loads the project again, as Composer does (plugins-remove). Removes a package composer-patches 1.x patched (patches-v1-remove). |
-| `repository` | done | Lists, adds, removes, enables and disables repositories and sets or prints their URL with Composer's file edits and messages (each listed case). On a color terminal list draws a Repositories panel and the edits show the file's repositories with the change marked (TestRepositoryDrawsTheList, TestRepositoryDrawsTheAddition). get-url prints the URL alone either way. |
-| `require` | partial | Edits composer.json, updates and installs with Composer's results, picks the recommended constraint, and restores the files when the update fails (each listed case). Asking whether a dev-tagged package belongs in require-dev works as in Composer. Without package names it asks for them, with Composer's questions when piped (require-interactive) and a live search on a color terminal. A misspelled name lists Composer's suggestions without offering to pick one. Runs scripts as update does, and a failing pre-update-cmd restores the files (TestRequireAndRemoveRestoreFilesWhenTheyStop). Deactivates the loaded plugins before it loads the project again, as Composer does (plugins-require). A plugin can silence the package suggestions, as symfony/flex does (plugins-suggest-quiet). |
+| `repository` | done | Lists, adds, removes, enables and disables repositories and sets or prints their URL with Composer's file edits and messages (each listed case). An invalid repository fails without touching composer.json (repository-add-invalid-json, repository-add-missing-url, repository-add-no-type). On a color terminal list draws a Repositories panel and the edits show the file's repositories with the change marked (TestRepositoryDrawsTheList, TestRepositoryDrawsTheAddition). get-url prints the URL alone either way. |
+| `require` | done | Edits composer.json, updates and installs with Composer's results, picks the recommended constraint, and restores the files when the update fails (each listed case). Asking whether a dev-tagged package belongs in require-dev works as in Composer. Without package names it asks for them, with Composer's questions when piped (require-interactive) and a live search on a color terminal. A misspelled name lists Composer's suggestions, and interactively offers them to pick from (require-similar-pick, require-similar-abort). Runs scripts as update does, and a failing pre-update-cmd restores the files (TestRequireAndRemoveRestoreFilesWhenTheyStop). Deactivates the loaded plugins before it loads the project again, as Composer does (plugins-require). A plugin can silence the package suggestions, as symfony/flex does (plugins-suggest-quiet). |
 | `run-script` | done | Runs a root package script with Composer's dispatcher rules: arguments, @putenv, @php, @composer, references, PHP callbacks and command classes, process timeout and exit codes (each listed case). Lists the scripts with their descriptions and asks which one to run when the script is left out. |
 | `search` | done |  |
-| `self-update` | missing | Will update Pico itself, not composer.phar. |
-| `show` | partial | Lists and details the installed, locked, platform and root packages, and draws their trees, with the same text, JSON and exit codes as Composer (each listed case, which also cover wildcards, --direct, --no-dev, --path and descriptions cut to the terminal width with mbstring's widths, TestMBWidthMatchesPHP). --latest, --outdated, --all and --available need remote metadata and are rejected until phase 12 (TestShowRejectsRemoteModes). --locked reads pico.lock without composer.lock (TestShowLockedReadsPicoLock). |
+| `self-update` | done | Updates Pico's own binary from its GitHub releases, checked against checksums.txt, never composer.phar (TestSelfUpdateReplacesTheBinaryAndRollsBack, TestSelfUpdateFollowsTheChannelAndVersion, internal/selfupdate tests). |
+| `show` | done | Lists and details the installed, locked, platform and root packages, and draws their trees, with the same text, JSON and exit codes as Composer (each listed case, which also cover wildcards, --direct, --no-dev, --path and descriptions cut to the terminal width with mbstring's widths, TestMBWidthMatchesPHP). --latest, --outdated, --all and --available read remote metadata as Composer does (the show-latest-*, show-outdated-*, show-all-* and show-available-* cases). --locked reads pico.lock without composer.lock (TestShowLockedReadsPicoLock). |
 | `status` | done |  |
 | `suggests` | done |  |
-| `update` | partial | Updates with Composer's results: each listed case runs Composer and Pico in two copies of a project and compares exit codes and the whole tree (TestCommandsMatchComposer). A new project gets pico.lock only, as decision 0002 sets (TestUpdateOfANewProjectWritesPicoLockOnly). Runs the root package's scripts at Composer's lifecycle points (scripts-update, scripts-update-changes). Runs trusted plugins in the bridge host with Composer's event order, and applies cweagans/composer-patches 2's patches itself (patches-update), asks which packages to update with --interactive (update-interactive), and audits as Composer does. An install a plugin starts runs as a new install of the project with the plugin's settings (plugins-nested-*), and composer-patches 1.x runs as a plugin (patches-v1-update). |
+| `update` | done | Updates with Composer's results: each listed case runs Composer and Pico in two copies of a project and compares exit codes and the whole tree (TestCommandsMatchComposer). A new project gets pico.lock only, as decision 0002 sets (TestUpdateOfANewProjectWritesPicoLockOnly). Runs the root package's scripts at Composer's lifecycle points (scripts-update, scripts-update-changes). Runs trusted plugins in the bridge host with Composer's event order, and applies cweagans/composer-patches 2's patches itself (patches-update), asks which packages to update with --interactive (update-interactive), and audits as Composer does. An install a plugin starts runs as a new install of the project with the plugin's settings (plugins-nested-*), and composer-patches 1.x runs as a plugin (patches-v1-update). |
 | `validate` | done | Prints the same results, warnings and exit codes as Composer, output included (each listed case). ConfigValidator, the SPDX license checks and the loader's warnings are compared with Composer's PHP on many manifests (TestValidateMatchesComposer, TestValidSPDXLicenseMatchesComposer, TestValidatingLoaderMatchesComposer). Without composer.lock it checks pico.lock (TestValidateChecksPicoLock). |
 
 ## Command aliases
@@ -120,21 +126,21 @@ These outputs differ from Composer on purpose.
 | Name | Status | Notes |
 | --- | --- | --- |
 | `browse home` | done |  |
-| `clear-cache cc` | missing |  |
-| `clear-cache clearcache` | missing |  |
+| `clear-cache cc` | done |  |
+| `clear-cache clearcache` | done |  |
 | `depends why` | done |  |
 | `dump-autoload dumpautoload` | done | Resolves to dump-autoload (dump-autoload-authoritative, TestCLIMatchesComposer). |
 | `install i` | done | Resolves to install (TestCLIMatchesComposer, TestFindResolvesNamesAliasesAndAbbreviations). |
 | `prohibits why-not` | done |  |
 | `remove rm` | done | Resolves to remove (TestCLIMatchesComposer, TestFindResolvesNamesAliasesAndAbbreviations). |
 | `remove uninstall` | done | Resolves to remove (TestCLIMatchesComposer, TestFindResolvesNamesAliasesAndAbbreviations). |
-| `repository repo` | missing |  |
+| `repository repo` | done |  |
 | `require r` | done | Resolves to require (TestCLIMatchesComposer, TestFindResolvesNamesAliasesAndAbbreviations). Pico also accepts add. |
 | `run-script run` | done |  |
-| `self-update selfupdate` | missing |  |
+| `self-update selfupdate` | done | Runs self-update (TestSelfUpdateNotesANewerPreview). |
 | `show info` | done | Resolves to show (show-abandoned). |
 | `update u` | done | Resolves to update (TestCLIMatchesComposer, TestFindResolvesNamesAliasesAndAbbreviations). |
-| `update upgrade` | done | Updates dependencies, as in Composer. It never updates Pico itself. |
+| `update upgrade` | done | Updates dependencies, as in Composer. It never updates Pico itself. Resolves to update (TestFindResolvesNamesAliasesAndAbbreviations). |
 
 ## Command arguments
 
@@ -167,15 +173,15 @@ These outputs differ from Composer on purpose.
 | `prohibits <version>` | done |  |
 | `reinstall <packages>` | done | Exact names, wildcards, patterns that match nothing, and the missing-argument error (reinstall, reinstall-pattern, reinstall-unmatched, reinstall-no-packages). |
 | `remove <packages>` | done | Exact names, case-insensitive wildcards, names composer.json does not require, and the missing-argument error (remove-package, remove-wildcard, remove-not-required, remove-missing-packages). |
-| `repository <action>` | missing |  |
-| `repository <arg1>` | missing |  |
-| `repository <arg2>` | missing |  |
-| `repository <name>` | missing |  |
+| `repository <action>` | done |  |
+| `repository <arg1>` | done |  |
+| `repository <arg2>` | done |  |
+| `repository <name>` | done |  |
 | `require <packages>` | done | Names with or without constraints, inline aliases quoted as one argument, and Composer's errors for unknown packages (require-package, require-constraint, require-several, require-unknown-package, require-separate-alias). |
 | `run-script <args>` | done |  |
 | `run-script <script>` | done |  |
 | `search <tokens>` | done |  |
-| `self-update <version>` | missing |  |
+| `self-update <version>` | done | A Pico release tag, with or without the v (TestSelfUpdateFollowsTheChannelAndVersion); a commit SHA fails as in Composer (TestSelfUpdateRejectsComposerOnlyOptions). |
 | `show <package>` | done | Shows one package, or filters the list by a wildcard name (show-package, show-direct, show-not-found). |
 | `show <version>` | done | Picks the version matching the constraint (show-version). |
 | `suggests <packages>` | done |  |
@@ -210,18 +216,18 @@ These outputs differ from Composer on purpose.
 | `check-platform-reqs --lock` | done | Compared with Composer by check-platform-reqs-lock and check-platform-reqs-nothing. |
 | `check-platform-reqs --no-dev` | done | Compared with Composer by check-platform-reqs-no-dev and check-platform-reqs-lock. |
 | `clear-cache --gc` | done |  |
-| `completion --debug` | done | Tails the completion debug log, as Symfony does. |
-| `config --absolute` | done |  |
-| `config --append` | done |  |
+| `completion --debug` | done | Tails the completion debug log, as Symfony does, until interrupted (TestCompletionDebugFollowsTheLog). |
+| `config --absolute` | done | Each step compared with Composer, output and files (TestConfigMatchesComposer). |
+| `config --append` | done | Each step compared with Composer, output and files (TestConfigMatchesComposer). |
 | `config --auth` | done | Opens $EDITOR or the first editor found, as Composer does (TestConfigEditorOpensTheConfigOrAuthFile). |
 | `config --editor` | done | Opens $EDITOR or the first editor found, as Composer does (TestConfigEditorOpensTheConfigOrAuthFile). |
-| `config --file` | done |  |
-| `config --global` | done |  |
-| `config --json` | done |  |
-| `config --list` | done |  |
-| `config --merge` | done |  |
-| `config --source` | done |  |
-| `config --unset` | done |  |
+| `config --file` | done | Each step compared with Composer, output and files (TestConfigMatchesComposer). |
+| `config --global` | done | Each step compared with Composer, output and files (TestConfigMatchesComposer). |
+| `config --json` | done | Each step compared with Composer, output and files (TestConfigMatchesComposer). |
+| `config --list` | done | Each step compared with Composer, output and files (TestConfigMatchesComposer). |
+| `config --merge` | done | Each step compared with Composer, output and files (TestConfigMatchesComposer). |
+| `config --source` | done | Each step compared with Composer, output and files (TestConfigMatchesComposer). |
+| `config --unset` | done | Each step compared with Composer, output and files (TestConfigMatchesComposer). |
 | `create-project --add-repository` | done |  |
 | `create-project --ask` | done |  |
 | `create-project --audit-format` | done |  |
@@ -263,8 +269,8 @@ These outputs differ from Composer on purpose.
 | `dump-autoload --strict-psr` | done | Exits 1 on PSR violations, and fails without an optimized autoloader as Composer does (dump-autoload-strict-psr-unoptimized). |
 | `exec --list` | done |  |
 | `fund --format` | done |  |
-| `help --format` | done |  |
-| `help --raw` | done |  |
+| `help --format` | done | json, xml and md compared with Composer (TestCLIMatchesComposer). |
+| `help --raw` | done | Compared with Composer (TestCLIMatchesComposer). |
 | `init --author` | done | As init -n writes it (TestInitStartsANewProjectLikeComposer). |
 | `init --autoload` | done | As init -n writes it (TestInitStartsANewProjectLikeComposer). |
 | `init --description` | done | As init -n writes it (TestInitStartsANewProjectLikeComposer). |
@@ -294,17 +300,17 @@ These outputs differ from Composer on purpose.
 | `install --no-security-blocking` | done | Deprecated alias of --no-blocking. Turns off every dependency policy's blocking for the run. |
 | `install --no-suggest` | done | Accepted with a deprecation warning, as in Composer (TestInstallMisuseMessages). |
 | `install --optimize-autoloader` | done | Optimizes the autoloader through the same path as --classmap-authoritative, which install-authoritative compares with Composer. |
-| `install --prefer-dist` | partial | Chooses dist over source as DownloadManager does (TestInstallSourcesMatchComposer). Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12. |
-| `install --prefer-install` | partial | Chooses source or dist as DownloadManager does (TestInstallSourcesMatchComposer). Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12. |
-| `install --prefer-source` | partial | Installs git sources as DownloadManager chooses them (TestInstallSourcesMatchComposer). Mercurial, Subversion, Fossil and Perforce sources come in phase 12. |
+| `install --prefer-dist` | done | Chooses dist over source as DownloadManager does (TestInstallSourcesMatchComposer). Git, path, archive, Subversion, Mercurial, Fossil and Perforce sources install (TestVCSSourcesMatchComposer). |
+| `install --prefer-install` | done | Chooses source or dist as DownloadManager does (TestInstallSourcesMatchComposer). Git, path, archive, Subversion, Mercurial, Fossil and Perforce sources install (TestVCSSourcesMatchComposer). |
+| `install --prefer-source` | done | Installs git, Subversion, Mercurial, Fossil and Perforce sources as DownloadManager chooses them (TestInstallSourcesMatchComposer, TestVCSSourcesMatchComposer). |
 | `install --strict-psr-autoloader` | done | Exits 6 when PSR mappings are violated, and errors without an optimized autoloader as Composer does. |
-| `install --verbose` | partial | Shows the operations and details Composer's Installer shows at each level. Output is human text, not compared byte for byte (decision 0001). |
+| `install --verbose` | done | Shows the operations and details Composer's Installer shows at -v and -vv, byte for byte when piped (each listed case). -vvv adds Composer's debug lines about PHP itself, which are not compared (decision 0001). |
 | `licenses --format` | done |  |
 | `licenses --locked` | done |  |
 | `licenses --no-dev` | done |  |
-| `list --format` | done |  |
-| `list --raw` | done |  |
-| `list --short` | done |  |
+| `list --format` | done | json, xml and md compared with Composer (TestCLIMatchesComposer). |
+| `list --raw` | done | Compared with Composer (TestCLIMatchesComposer). |
+| `list --short` | done | Compared with Composer in each format (TestCLIMatchesComposer). |
 | `outdated --all` | done |  |
 | `outdated --cooldown-period` | done | Passed to show as Composer's outdated passes it. |
 | `outdated --direct` | done |  |
@@ -320,8 +326,8 @@ These outputs differ from Composer on purpose.
 | `outdated --patch-only` | done |  |
 | `outdated --sort-by-age` | done | Passed to show as Composer's outdated passes it. |
 | `outdated --strict` | done |  |
-| `policy --file` | done | Shares config's file handling (BaseConfigCommand). |
-| `policy --global` | done | Shares config's file handling (BaseConfigCommand). |
+| `policy --file` | done | Shares config's file handling (BaseConfigCommand). Compared with Composer, output and files (TestConfigMatchesComposer/policy_files). |
+| `policy --global` | done | Shares config's file handling (BaseConfigCommand). Compared with Composer, output and files (TestConfigMatchesComposer/policy_files). |
 | `prohibits --locked` | done | Shares the lookup of depends --locked (depends-locked). |
 | `prohibits --recursive` | done | Shares the lookup of depends --recursive (depends-recursive). |
 | `prohibits --tree` | done |  |
@@ -333,13 +339,13 @@ These outputs differ from Composer on purpose.
 | `reinstall --no-autoloader` | done | Compared with Composer by reinstall-no-autoloader. |
 | `reinstall --no-progress` | done | Accepted, and set by --no-ansi as in Composer. Pico draws no install progress bar to hide. |
 | `reinstall --optimize-autoloader` | done | Compared with Composer by reinstall-optimize. |
-| `reinstall --prefer-dist` | partial | Chooses source or dist as install does (TestInstallSourcesMatchComposer). Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12. |
-| `reinstall --prefer-install` | partial | Chooses source or dist as install does (TestInstallSourcesMatchComposer). Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12. |
-| `reinstall --prefer-source` | partial | Installs git sources as install does (TestInstallSourcesMatchComposer). Mercurial, Subversion, Fossil and Perforce sources come in phase 12. |
+| `reinstall --prefer-dist` | done | Chooses source or dist as install does (TestInstallSourcesMatchComposer). Git, path, archive, Subversion, Mercurial, Fossil and Perforce sources install (TestVCSSourcesMatchComposer). |
+| `reinstall --prefer-install` | done | Chooses source or dist as install does (TestInstallSourcesMatchComposer). Git, path, archive, Subversion, Mercurial, Fossil and Perforce sources install (TestVCSSourcesMatchComposer). |
+| `reinstall --prefer-source` | done | Installs git, Subversion, Mercurial, Fossil and Perforce sources as install does (TestInstallSourcesMatchComposer, TestVCSSourcesMatchComposer). |
 | `reinstall --type` | done | Exact types, a type nothing has, and the error with package names (reinstall-type, reinstall-type-unmatched, reinstall-names-and-type). |
 | `remove --apcu-autoloader` | done | Shares install's autoloader options (installOptions), which install-authoritative compares with Composer. |
 | `remove --apcu-autoloader-prefix` | done | Shares install's autoloader options (installOptions), which install-authoritative compares with Composer. |
-| `remove --audit-format` | done |  |
+| `remove --audit-format` | done | Compared with Composer in the linked cases. |
 | `remove --classmap-authoritative` | done | Shares install's autoloader options (installOptions), which install-authoritative compares with Composer. |
 | `remove --dev` | done | Removes from require-dev (remove-dev). Without it, a require-dev package stays unless confirmed interactively, and remove exits 2 (remove-from-other-section). |
 | `remove --dry-run` | done | Compared with Composer by remove-dry-run. |
@@ -367,7 +373,7 @@ These outputs differ from Composer on purpose.
 | `repository --global` | done | Covered by TestRepositoryEditsTheGlobalConfigAndAnotherFile. |
 | `require --apcu-autoloader` | done | Shares install's autoloader options (installOptions), which install-authoritative compares with Composer. |
 | `require --apcu-autoloader-prefix` | done | Shares install's autoloader options (installOptions), which install-authoritative compares with Composer. |
-| `require --audit-format` | done |  |
+| `require --audit-format` | done | Compared with Composer in the linked cases. |
 | `require --classmap-authoritative` | done | Shares install's autoloader options (installOptions), which install-authoritative compares with Composer. |
 | `require --dev` | done | Compared with Composer by require-dev and require-fixed-dev. |
 | `require --dry-run` | done | Compared with Composer by require-dry-run. |
@@ -384,10 +390,10 @@ These outputs differ from Composer on purpose.
 | `require --no-suggest` | done | Accepted with Composer's deprecation warning. |
 | `require --no-update` | done | Picks the constraint at once and only edits composer.json (require-no-update). |
 | `require --optimize-autoloader` | done | Shares install's autoloader options (installOptions), which install-authoritative compares with Composer. |
-| `require --prefer-dist` | partial | Shares install's choice of dist or source. Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12. |
-| `require --prefer-install` | partial | Shares install's choice of dist or source. Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12. |
+| `require --prefer-dist` | done | Shares install's choice of dist or source. Git, path, archive, Subversion, Mercurial, Fossil and Perforce sources install (TestVCSSourcesMatchComposer). |
+| `require --prefer-install` | done | Shares install's choice of dist or source. Git, path, archive, Subversion, Mercurial, Fossil and Perforce sources install (TestVCSSourcesMatchComposer). |
 | `require --prefer-lowest` | done | Passed to the update as update --prefer-lowest is (update-prefer-lowest). |
-| `require --prefer-source` | partial | Shares install's choice of dist or source. Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12. |
+| `require --prefer-source` | done | Shares install's choice of dist or source. Git, path, archive, Subversion, Mercurial, Fossil and Perforce sources install (TestVCSSourcesMatchComposer). |
 | `require --prefer-stable` | done | Passed to the solver policy and the lock as Composer does. |
 | `require --sort-packages` | done | Compared with Composer by require-sort-packages. |
 | `require --update-no-dev` | done | Compared with Composer by require-update-no-dev. |
@@ -403,17 +409,17 @@ These outputs differ from Composer on purpose.
 | `search --only-name` | done |  |
 | `search --only-vendor` | done |  |
 | `search --type` | done |  |
-| `self-update --1` | missing |  |
-| `self-update --2` | missing |  |
-| `self-update --2.2` | missing |  |
-| `self-update --clean-backups` | missing |  |
-| `self-update --no-progress` | missing |  |
-| `self-update --preview` | missing |  |
-| `self-update --rollback` | missing |  |
-| `self-update --set-channel-only` | missing |  |
-| `self-update --snapshot` | missing |  |
-| `self-update --stable` | missing |  |
-| `self-update --update-keys` | missing |  |
+| `self-update --1` | done | Pico has no Composer major lines: fails with exit 1 (TestSelfUpdateRejectsComposerOnlyOptions). Listed under differences. |
+| `self-update --2` | done | Pico has no Composer major lines: fails with exit 1 (TestSelfUpdateRejectsComposerOnlyOptions). Listed under differences. |
+| `self-update --2.2` | done | Pico has no LTS line: fails with exit 1 (TestSelfUpdateRejectsComposerOnlyOptions). Listed under differences. |
+| `self-update --clean-backups` | done | Removes older backups, keeping the newest when already current (TestCleanBackupsKeepsTheOneAsked). |
+| `self-update --no-progress` | done | Hides the download progress bar on a terminal (TestSelfUpdateDrawsPicosDesign). |
+| `self-update --preview` | done | Stores the preview channel, which also takes GitHub pre-releases (TestSelfUpdateFollowsTheChannelAndVersion). |
+| `self-update --rollback` | done | Restores the newest backup in Pico's folder of data-dir after checking it against its release's checksums.txt (TestSelfUpdateReplacesTheBinaryAndRollsBack). |
+| `self-update --set-channel-only` | done | Stores the channel and exits (TestSelfUpdateFollowsTheChannelAndVersion). |
+| `self-update --snapshot` | done | Pico has no snapshot builds: fails with exit 1 and names the channels it has (TestSelfUpdateRejectsComposerOnlyOptions). Listed under differences. |
+| `self-update --stable` | done | Stores the stable channel in Pico's folder of data-dir, never COMPOSER_HOME (TestTheChannelLivesInPicosFolder). |
+| `self-update --update-keys` | done | Pico releases have no signing keys; they are checked against checksums.txt. Fails with exit 1 (TestSelfUpdateRejectsComposerOnlyOptions). Listed under differences. |
 | `show --all` | done |  |
 | `show --available` | done |  |
 | `show --cooldown-period` | done |  |
@@ -466,14 +472,14 @@ These outputs differ from Composer on purpose.
 | `update --no-suggest` | done | Accepted with Composer's deprecation warning. |
 | `update --optimize-autoloader` | done | Shares install's autoloader options (installOptions), which install-authoritative compares with Composer. |
 | `update --patch-only` | done | Compared with Composer by update-patch-only. |
-| `update --prefer-dist` | partial | Shares install's choice of dist or source. Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12. |
-| `update --prefer-install` | partial | Shares install's choice of dist or source. Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12. |
+| `update --prefer-dist` | done | Shares install's choice of dist or source. Git, path, archive, Subversion, Mercurial, Fossil and Perforce sources install (TestVCSSourcesMatchComposer). |
+| `update --prefer-install` | done | Shares install's choice of dist or source. Git, path, archive, Subversion, Mercurial, Fossil and Perforce sources install (TestVCSSourcesMatchComposer). |
 | `update --prefer-lowest` | done | Compared with Composer by update-prefer-lowest. |
-| `update --prefer-source` | partial | Shares install's choice of dist or source. Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12. |
+| `update --prefer-source` | done | Shares install's choice of dist or source. Git, path, archive, Subversion, Mercurial, Fossil and Perforce sources install (TestVCSSourcesMatchComposer). |
 | `update --prefer-stable` | done | Passed to the solver policy and the lock as Composer does. |
 | `update --root-reqs` | done | Compared with Composer by update-root-reqs. |
 | `update --strict-psr-autoloader` | done | Shares install's option: exits 6 on PSR violations. |
-| `update --verbose` | partial | Shows the operations and details Composer's Installer shows at each level. Output is human text, not compared byte for byte (decision 0001). |
+| `update --verbose` | done | Shows the operations and details Composer's Installer shows at -v and -vv, byte for byte when piped (each listed case). -vvv adds Composer's debug lines about PHP itself, which are not compared (decision 0001). |
 | `update --with` | done | Compared with Composer by update-with-constraint, update-shorthand-constraint and update-with-conflict. |
 | `update --with-all-dependencies` | done | Passed to the solver as Request::UPDATE_LISTED_WITH_TRANSITIVE_DEPS. The solver side is tested in phase 6. |
 | `update --with-dependencies` | done | Compared with Composer by update-with-dependencies. |
@@ -495,7 +501,7 @@ These outputs differ from Composer on purpose.
 | `--no-interaction` | done |  |
 | `--no-plugins` | done | Leaves local and global plugins inactive; root scripts still run. |
 | `--no-scripts` | done | Skips every root package script, as Composer does (each listed case). |
-| `--profile` | partial | Pico prints the closing time and memory line with its own figures, where peak is the memory taken from the system. Composer also prefixes each stderr line with the memory and time so far, which Pico does not yet do. |
+| `--profile` | done | Starts each of Composer's lines with the memory in use and the time so far, and ends with the memory and time line, as Composer does (TestProfileReportsMemoryAndTime). The figures are Go's, listed under deliberate differences. |
 | `--quiet` | done |  |
 | `--verbose` | done | Errors at -v and above show the message block without the PHP exception class and trace. |
 | `--version` | done | Prints one stdout line, "Pico version VERSION DATE", and no PHP line on stderr (decision 0003). |
@@ -506,42 +512,42 @@ These outputs differ from Composer on purpose.
 | Name | Status | Notes |
 | --- | --- | --- |
 | `_comment` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Composer ignores it otherwise. |
-| `abandoned` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
+| `abandoned` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Kept on the root package and on locked packages as Composer keeps them: the lock, show --self, show of a package and validate match Composer (each listed case). |
 | `archive` | done | archive.name and archive.exclude of the root and of a fetched package. |
-| `authors` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
+| `authors` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Kept on the root package and on locked packages as Composer keeps them: the lock, show --self, show of a package and validate match Composer (each listed case). |
 | `autoload` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). PSR-4, PSR-0, classmap, files and exclude-from-classmap generate the same autoload files as Composer, and PHP loads through them (TestDumpMatchesComposer, TestDumpMatchesComposerOnProjects, TestDumpedAutoloaderLoadsClasses). install, update, require and remove read it, and their parity cases compare the result with Composer's. |
 | `autoload-dev` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Merged into the root autoload in dev mode, as AutoloadGenerator does (TestDumpMatchesComposer, TestDumpedAutoloaderLoadsClasses). install, update, require and remove read it, and their parity cases compare the result with Composer's. |
 | `bin` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Installed as BinaryInstaller installs it (TestInstallMatchesComposer, TestInstalledProjectRunsInPHP). install, update, require and remove read it, and their parity cases compare the result with Composer's. |
 | `config` | done | Merged over the global config with Composer's precedence, and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). |
 | `conflict` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Applied by the native solver as Composer's rules apply it (TestInstallerFixtures, TestSolverMatchesComposer). install, update, require and remove read it, and their parity cases compare the result with Composer's. |
 | `default-branch` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). VCS repositories mark the default branch on the packages they load as Composer does (TestVCSRepositoryMatchesComposer). install, update, require and remove read it, and their parity cases compare the result with Composer's. |
-| `description` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 12. |
+| `description` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Kept on the root package and on locked packages as Composer keeps them: the lock, show --self, show of a package and validate match Composer (each listed case). |
 | `dist` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). VCS repositories fill it on the packages they load as Composer does (TestVCSRepositoryMatchesComposer). Downloaded, checked against shasum, extracted and stored as the dist downloaders do (TestFetchImportsIntoTheStoreOnce, TestShasumMismatchFailsLikeComposer). install, update, require and remove read it, and their parity cases compare the result with Composer's. |
 | `extra` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). `branch-alias` aliases the root package as Composer does (plugins-pool-root-alias). Plugins read it from the root package (patches-v1-update), and Pico applies `patches` itself (patches-install, patches-update). |
-| `funding` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
-| `homepage` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 12. |
+| `funding` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Kept on the root package and on locked packages as Composer keeps them: the lock, show --self, show of a package and validate match Composer (each listed case). |
+| `homepage` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Kept on the root package and on locked packages as Composer keeps them: the lock, show --self, show of a package and validate match Composer (each listed case). |
 | `include-path` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Written to include_paths.php (TestDumpMatchesComposer). install, update, require and remove read it, and their parity cases compare the result with Composer's. |
-| `keywords` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 12. |
-| `license` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Takes effect in phase 12. |
+| `keywords` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Kept on the root package and on locked packages as Composer keeps them: the lock, show --self, show of a package and validate match Composer (each listed case). |
+| `license` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Kept on the root package and on locked packages as Composer keeps them: the lock, show --self, show of a package and validate match Composer (each listed case). |
 | `minimum-stability` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Filters the pool as Composer's PoolBuilder filters it (TestInstallerFixtures, TestPoolBuilderFixtures, TestSolverMatchesComposer). install, update, require and remove read it, and their parity cases compare the result with Composer's. |
 | `name` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Loaded and checked as Composer's RootPackageLoader does (TestRootLoaderMatchesComposer). Used for the root package during resolution as in Composer (TestInstallerFixtures). install, update, require and remove read it, and their parity cases compare the result with Composer's. |
-| `non-feature-branches` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Used for root version guessing as Composer uses it (TestGuesserMatchesComposer), except that patterns needing PCRE-only syntax, such as lookarounds or backreferences, are reported as errors (TestGuesserRejectsPatternsRE2CannotUse). Mercurial checkouts are guessed the same way (TestGuesserMatchesComposer). |
-| `php-ext` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
+| `non-feature-branches` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Used for root version guessing as Composer uses it (TestGuesserMatchesComposer), except that patterns needing PCRE-only syntax, such as lookarounds or backreferences, are reported as errors (TestGuesserRejectsPatternsRE2CannotUse). Mercurial checkouts are guessed the same way (TestGuesserMatchesComposer). The PCRE-only patterns are listed under deliberate differences. |
+| `php-ext` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). On a root package that is not a C extension, validate reports it as Composer does, and packages of type php-ext stay out of resolution (each listed case). |
 | `prefer-stable` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Orders candidates as Composer's DefaultPolicy orders them (TestInstallerFixtures, TestPolicySelectNewest, TestSolverMatchesComposer). install, update, require and remove read it, and their parity cases compare the result with Composer's. |
 | `provide` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Applied by the native solver as Composer's rules apply it (TestInstallerFixtures, TestSolverMatchesComposer). install, update, require and remove read it, and their parity cases compare the result with Composer's. |
-| `readme` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
+| `readme` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Kept on the root package and on locked packages as Composer keeps them: the lock, show --self, show of a package and validate match Composer (each listed case). |
 | `replace` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Applied by the native solver as Composer's rules apply it (TestInstallerFixtures, TestSolverMatchesComposer). install, update, require and remove read it, and their parity cases compare the result with Composer's. |
 | `repositories` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Turned into repositories as Composer's RepositoryFactory and RepositoryManager do (TestRepositoryManagerMatchesComposer). install, update, require and remove read it, and their parity cases compare the result with Composer's. |
 | `require` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with stability flags, references, inline aliases and self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Resolved by the native solver as Composer's Installer resolves it (TestInstallerFixtures, TestSolverMatchesComposer). install, update, require and remove read it, and their parity cases compare the result with Composer's. |
 | `require-dev` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Loaded into the root package's links as Composer's RootPackageLoader loads them, with stability flags, references, inline aliases and self.version (TestRootLoaderMatchesComposer, TestLoaderMatchesComposer). Resolved by the native solver as Composer's Installer resolves it, and split from the non-dev packages as in Composer (TestInstallerFixtures, TestSolverMatchesComposer). install, update, require and remove read it, and their parity cases compare the result with Composer's. |
-| `scripts` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Each script that is not an event becomes a command, and the events run them (scripts-install, scripts-alias). A script naming a command class without a namespace runs as a shell command, and `list` and `help` show the default description of a command-class script, whose own description `run-script --list` shows. |
+| `scripts` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Each script that is not an event becomes a command, and the events run them (scripts-install, scripts-alias). A script naming a command class without a namespace runs as a shell command, and `list` and `help` show the default description of a command-class script, whose own description `run-script --list` shows. |
 | `scripts-aliases` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Adds the aliases to the script's command (scripts-alias, TestPicoYAMLScriptsRunAsCommands). |
 | `scripts-descriptions` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Describes the script's command in list, help and run-script --list (scripts-list). |
 | `source` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). VCS repositories fill it on the packages they load as Composer does (TestVCSRepositoryMatchesComposer). Git sources are cloned and updated as GitDownloader does, and chosen over dist as DownloadManager chooses (TestGitInstallAndUpdate, TestInstallSourcesMatchComposer). install, update, require and remove read it, and their parity cases compare the result with Composer's. |
 | `suggest` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). install, update, require and remove read it, and their parity cases compare the result with Composer's. |
-| `support` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
+| `support` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Kept on the root package and on locked packages as Composer keeps them: the lock, show --self, show of a package and validate match Composer (each listed case). |
 | `target-dir` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Applied to install paths and to PSR-0 and classmap autoloading, including the root package's loader (TestDumpMatchesComposer, TestDumpedAutoloaderLoadsClasses). install, update, require and remove read it, and their parity cases compare the result with Composer's. |
-| `time` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
+| `time` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Kept on the root package and on locked packages as Composer keeps them: the lock, show --self, show of a package and validate match Composer (each listed case). |
 | `type` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Metapackages get no install path, as in Composer (TestExecuteMatchesComposer). install, update, require and remove read it, and their parity cases compare the result with Composer's. |
 | `version` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Loaded as Composer's RootPackageLoader loads it, falling back to COMPOSER_ROOT_VERSION and the git, fossil or svn checkout (TestRootLoaderMatchesComposer, TestGuesserMatchesComposer). Used for the root package during resolution, including self.version links, as in Composer (TestInstallerFixtures). install, update, require and remove read it, and their parity cases compare the result with Composer's. |
 
@@ -560,7 +566,7 @@ These outputs differ from Composer on purpose.
 | `bin-compat` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Picks the proxies BinaryInstaller writes, including .bat proxies for full (TestInstallMatchesComposer). The dependency commands read it from the loaded configuration. |
 | `bin-dir` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Receives the binary proxies and links BinaryInstaller writes, and is removed when it empties (TestInstallMatchesComposer, TestRemoveDeletesProxiesAndEmptyBinDir). The dependency commands read it from the loaded configuration. |
 | `bitbucket-expose-hostname` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Composer 2.11.3 stores this setting but nothing reads it, so Pico does the same. |
-| `bitbucket-oauth` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer). The prompt that creates and stores a token is not compared with Composer yet. |
+| `bitbucket-oauth` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer). The prompt prints Composer's lines with Pico's name and writes the same auth.json, for good and rejected answers (TestAuthPromptsMatchComposer). |
 | `bump-after-update` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). An update with it on bumps the packages it locked (update-bump-after-update-setting). |
 | `cache-dir` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). The repository and VCS caches live under it by default (TestRepositoryManagerMatchesComposer). The dependency commands read it from the loaded configuration. |
 | `cache-files-dir` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Holds downloaded archives under Composer's cache keys, so Composer and Pico share it. Pico's extracted packages live in a separate store (TestDownloadStoresInTheFilesCache, TestCachedFileWithAnotherShasumIsDownloadedAgain). The dependency commands read it from the loaded configuration. |
@@ -571,25 +577,25 @@ These outputs differ from Composer on purpose.
 | `cache-ttl` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Composer reads it as the default of cache-files-ttl for downloaded files. The dependency commands read it from the loaded configuration. |
 | `cache-vcs-dir` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Holds git mirrors with Composer's folder names (TestVCSRepositoryMatchesComposer). The dependency commands read it from the loaded configuration. |
 | `cafile` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Used to verify TLS connections (TestGitHubDriverMatchesComposer and the other hosted driver tests). The dependency commands read it from the loaded configuration. |
-| `capath` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Used to verify TLS connections; not compared with Composer yet. |
+| `capath` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). cafile and capath trust the certificates they hold, an unreadable one fails with Composer's message, and disable-tls drops both and warns (TestTLSSettingsChooseTheTrustedCertificates). |
 | `classmap-authoritative` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Scans PSR folders into the class map and loads classes only from it (TestDumpMatchesComposer, TestDumpedAutoloaderLoadsClasses). Read by install, update, require, remove, dump-autoload and reinstall. |
 | `client-certificate` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Applied as Composer's AuthHelper applies it (TestAuthHeadersMatchComposer). The dependency commands read it from the loaded configuration. |
 | `custom-headers` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent in their configured order, and rejected with Composer's warning when they are not a list of header strings (TestAuthHeadersMatchComposer). The dependency commands read it from the loaded configuration. |
 | `data-dir` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Pico keeps the hash of the config.json it writes from the global config.yaml in data-dir/pico, never in the store (TestGlobalConfigYAML). Self-update backups use the same directory in 12.4. |
-| `disable-tls` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Turns off TLS verification as in Composer; not compared with Composer yet. |
+| `disable-tls` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). cafile and capath trust the certificates they hold, an unreadable one fails with Composer's message, and disable-tls drops both and warns (TestTLSSettingsChooseTheTrustedCertificates). |
 | `discard-changes` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Applied to git checkouts with local changes on update and uninstall (TestGitCleanChangesFollowsDiscardChanges, TestGitStashSurvivesUpdate, TestGitUnpushedChanges). The dependency commands read it from the loaded configuration. |
 | `forgejo-domains` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Selects the Forgejo driver as in Composer (TestForgejoDriverMatchesComposer). The dependency commands read it from the loaded configuration. |
-| `forgejo-token` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as HTTP basic credentials, as Composer sends it (TestAuthHeadersMatchComposer). The prompt that stores a token is not compared with Composer yet. |
+| `forgejo-token` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as HTTP basic credentials, as Composer sends it (TestAuthHeadersMatchComposer). The prompt prints Composer's lines with Pico's name and writes the same auth.json, for good and rejected answers (TestAuthPromptsMatchComposer). |
 | `github-domains` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Selects the GitHub driver and GitHub authentication as in Composer (TestGitHubDriverMatchesComposer, TestURLMatchesComposer). The dependency commands read it from the loaded configuration. |
-| `github-expose-hostname` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Read when Pico asks for a new GitHub token; that prompt is not compared with Composer yet. |
-| `github-oauth` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer). The prompt that creates and stores a token is not compared with Composer yet. |
-| `github-protocols` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Read when git commands run against GitHub URLs; not compared with Composer yet. |
+| `github-expose-hostname` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). The prompt prints Composer's lines with Pico's name and writes the same auth.json, for good and rejected answers (TestAuthPromptsMatchComposer). |
+| `github-oauth` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer). The prompt prints Composer's lines with Pico's name and writes the same auth.json, for good and rejected answers (TestAuthPromptsMatchComposer). |
+| `github-protocols` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Clones GitHub URLs over the listed protocols only, as Composer does (TestGitHubDriverMatchesComposer). |
 | `gitlab-domains` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Selects the GitLab driver and GitLab authentication as in Composer (TestGitLabDriverMatchesComposer, TestURLMatchesComposer). The dependency commands read it from the loaded configuration. |
-| `gitlab-oauth` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer). The prompt that creates and stores a token is not compared with Composer yet. |
+| `gitlab-oauth` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer). The prompt prints Composer's lines with Pico's name and writes the same auth.json, for good and rejected answers (TestAuthPromptsMatchComposer). |
 | `gitlab-protocol` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Picks the clone URL as Composer does (TestGitLabDriverMatchesComposer). The dependency commands read it from the loaded configuration. |
 | `gitlab-token` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer, TestGitLabTokenFromConfig). The dependency commands read it from the loaded configuration. |
 | `htaccess-protect` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Pico writes the .htaccess files Composer writes. |
-| `http-basic` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer). Saving credentials entered at a prompt is not compared with Composer yet. |
+| `http-basic` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer). The prompt prints Composer's lines with Pico's name and writes the same auth.json, for good and rejected answers (TestAuthPromptsMatchComposer). |
 | `lock` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). With it off, loading a project warns that composer.lock is present but ignored, validate checks no lock, and install and update write no lock file, as in Composer (validate-lock-disabled, install-lock-disabled, update-lock-disabled). |
 | `notify-on-install` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). install, update, require and remove post installed packages to their notification-url as InstallationManager does (TestInstallNotifiesInstalls). They share the installer that sends them. |
 | `optimize-autoloader` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Scans PSR-0 and PSR-4 folders into the class map with Composer's PSR violation warnings (TestDumpMatchesComposer, TestDumpMatchesComposerOnProjects). Read by install, update, require, remove, dump-autoload and reinstall. |
@@ -600,13 +606,13 @@ These outputs differ from Composer on purpose.
 | `prepend-autoloader` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sets the prepend argument of the generated autoloader's registration (TestDumpMatchesComposer). The dependency commands read it from the loaded configuration. |
 | `process-timeout` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Limits each script process as Composer does (scripts-timeout). |
 | `secure-http` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Plain http URLs are refused with Composer's message (TestSecureHTTPRejectsPlainURLs, TestGitLabDriverMatchesComposer). The dependency commands read it from the loaded configuration. |
-| `secure-svn-domains` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 12. |
+| `secure-svn-domains` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). With secure-http on, svn:// URLs are allowed for these hosts only (TestSecureHTTPRejectsPlainURLs, TestSvnRepositoryMatchesComposer). |
 | `sort-packages` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sorts the require section as require --sort-packages does (require-sort-packages, TestRequireRecordsTheGuessedConstraintInTheLock). |
 | `source-fallback` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Parsed only, as in Composer 2.11.3, which reads it nowhere. The dependency commands read it from the loaded configuration. |
-| `store-auths` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Read when Pico asks for credentials (TestUnauthorizedAsksForCredentialsAndRetries); saving them to auth.json is not compared with Composer yet. |
+| `store-auths` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Read when Pico asks for credentials (TestUnauthorizedAsksForCredentialsAndRetries). true saves them to auth.json, false doesn't, and prompt asks first, with Composer's lines and the same auth.json (TestAuthPromptsMatchComposer). |
 | `strict-psr-autoloader` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). The dump returns the PSR violations the command turns into exit code 6 (TestDumpMatchesComposer). Read by install, update, require, remove and dump-autoload. |
 | `update-with-minimal-changes` | done | Resolved with Composer's defaults, merging, environment overrides and sources (TestFactoryMatchesComposer, TestConfigMatchesComposer), and turns on --minimal-changes as UpdateCommand does. |
-| `use-github-api` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Read by the GitHub driver; not compared with Composer yet. |
+| `use-github-api` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Turned off, the GitHub driver reads the repository with git, as Composer does (TestGitHubDriverMatchesComposer). |
 | `use-include-path` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Makes the generated autoloader search the include path (TestDumpMatchesComposer). The dependency commands read it from the loaded configuration. |
 | `use-parent-dir` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Pico looks for composer.json in parent directories as Composer does. |
 | `vendor-dir` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Packages, installed.json, installed.php and the autoload files are written under it, with paths in the generated code relative to it (TestExecuteMatchesComposer, TestDumpMatchesComposer, TestDumpMatchesComposerOnProjects). The dependency commands read it from the loaded configuration. |
@@ -635,10 +641,10 @@ These outputs differ from Composer on purpose.
 | `COMPOSER_CAPATH` | done | Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer). |
 | `COMPOSER_DATA_DIR` | done | Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer). |
 | `COMPOSER_DEBUG_EVENTS` | done | Reports each event Pico dispatches, plugin events such as init and pre-command-run included. |
-| `COMPOSER_DEFAULT_AUTHOR` | missing |  |
-| `COMPOSER_DEFAULT_EMAIL` | missing |  |
-| `COMPOSER_DEFAULT_LICENSE` | missing |  |
-| `COMPOSER_DEFAULT_VENDOR` | missing |  |
+| `COMPOSER_DEFAULT_AUTHOR` | done | Fills init's author with COMPOSER_DEFAULT_EMAIL, with and without questions (TestInitStartsANewProjectLikeComposer, TestInitAsksLikeComposer). |
+| `COMPOSER_DEFAULT_EMAIL` | done | Fills init's author email (TestInitStartsANewProjectLikeComposer, TestInitAsksLikeComposer). |
+| `COMPOSER_DEFAULT_LICENSE` | done | The default answer to init's license question; init -n ignores it, as Composer does (TestInitAsksLikeComposer). |
+| `COMPOSER_DEFAULT_VENDOR` | done | The vendor of init's default package name (TestInitStartsANewProjectLikeComposer, TestInitAsksLikeComposer). |
 | `COMPOSER_DEV_MODE` | done | Set for scripts as Composer sets it. |
 | `COMPOSER_DISABLE_NETWORK` | done | Network requests fail with Composer's 499 error while local files still load, and git skips remote updates (TestDisabledNetwork). The dependency commands read it. |
 | `COMPOSER_DISABLE_XDEBUG_WARN` | missing | Controls Composer's own PHP process. Its meaning for Pico is not decided yet. |
@@ -649,10 +655,10 @@ These outputs differ from Composer on purpose.
 | `COMPOSER_HTTP_STALL_TIMEOUT` | done | Stalled transfers fail after the timeout as in Composer (TestStalledTransferFails). The dependency commands read it. |
 | `COMPOSER_IGNORE_PLATFORM_REQ` | done | Sets --ignore-platform-req for every command that has the option, with Composer's warning where it prints one (TestInstallReadsOptionsFromTheEnvironment). |
 | `COMPOSER_IGNORE_PLATFORM_REQS` | done | Sets --ignore-platform-reqs for every command that has the option, with Composer's warning where it prints one (TestInstallReadsOptionsFromTheEnvironment). |
-| `COMPOSER_IPRESOLVE` | partial | Restricts connections to IPv4 or IPv6 as Composer does; not compared with Composer yet. |
+| `COMPOSER_IPRESOLVE` | done | Restricts connections to IPv4 or IPv6 as Composer's CURLOPT_IPRESOLVE does (TestIPResolveKeepsToOneIPVersion). |
 | `COMPOSER_MAX_PARALLEL_HTTP` | done | Limits parallel requests, clamped to 1-50 as in Composer (TestParallelRequestsStayWithinMaxJobs). The default is 50, where Composer uses 12 (TestMaxJobsDefaultsTo50). The dependency commands read it. |
 | `COMPOSER_MAX_PARALLEL_PROCESSES` | done | Bounds the xz and rar extraction tools running at once, read as ProcessExecutor reads it: 10 by default, kept between 1 and 50 (TestMaxProcessesFollowsComposer). Pico runs git one command at a time and unzips natively, so nothing else needs bounding. |
-| `COMPOSER_MEMORY_LIMIT` | missing | Controls Composer's own PHP process. Its meaning for Pico is not decided yet. |
+| `COMPOSER_MEMORY_LIMIT` | missing | Pico already applies it to the PHP that runs @php scripts, as bin/composer does (scripts-php); Composer's own process does not exist in Pico. Decided in phase 16. |
 | `COMPOSER_MINIMAL_CHANGES` | done | Sets --minimal-changes through the shared environment options, which TestInstallReadsOptionsFromTheEnvironment covers for COMPOSER_NO_DEV. |
 | `COMPOSER_MIRROR_PATH_REPOS` | done | Makes path packages mirror instead of symlink, as PathDownloader does (TestPathInstallMatchesComposer). The dependency commands read it. |
 | `COMPOSER_NO_AUDIT` | done | Sets --no-audit (TestUpdateAudits). |
@@ -674,7 +680,7 @@ These outputs differ from Composer on purpose.
 | `COMPOSER_ROOT_VERSION` | done | Read as Composer's RootPackageLoader reads it (TestRootLoaderMatchesComposer). |
 | `COMPOSER_RUNTIME_ENV` | done | `virtualbox` makes file operations wait 200 ms, as Platform::workaroundFilesystemIssues does (TestVirtualBoxGuestMatchesComposer). The dependency commands read it. |
 | `COMPOSER_SECURITY_BLOCKING_ABANDONED` | done | Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer). |
-| `COMPOSER_SELF_UPDATE_TARGET` | missing | Will apply to Pico's own binary, not composer.phar. |
+| `COMPOSER_SELF_UPDATE_TARGET` | done | Ignored on purpose: it names Composer's PHAR, so Pico reads PICO_SELF_UPDATE_TARGET instead (TestTargetFollowsPicoSettingOnly, TestSelfUpdateReplacesTheBinaryAndRollsBack). Listed under differences. |
 | `COMPOSER_SKIP_SCRIPTS` | done | Skips the listed events' scripts. |
 | `COMPOSER_TERMINAL_STATUS` | done | Picks the OSC 7501 and 9;4 status protocols as Composer's TerminalStatusPolicy does, with the same payloads, prompts reported as blocked, and the exit code as done, error or idle (TestProgramStatusMatchesComposer, TestProgramStatusWrites, TestTerminalStatus). Set to off for child processes while a command runs. Pico reports no progress percentages, because it draws no progress bar. |
 | `COMPOSER_TESTS_ARE_RUNNING` | internal | Used only by Composer's own test suite. |
@@ -696,7 +702,7 @@ These outputs differ from Composer on purpose.
 | `LANGUAGE` | done | Set to C for git commands as Composer's Git::cleanEnv does. The dependency commands read it. |
 | `LOCALAPPDATA` | done | Cache directory on Windows (TestWindowsHomeCacheAndDataDirectories). |
 | `NO_PROXY` | done | Matched as Composer's NoProxyPattern matches it (TestNoProxyMatchesComposer, TestProxiesMatchComposer). The dependency commands read it. |
-| `PHP_BINARY` | missing |  |
+| `PHP_BINARY` | done |  |
 | `SHELL_VERBOSITY` | done |  |
 | `SUDO_UID` | done | Pico clears that user's sudo credentials when running as root (TestRootAbortsListWithoutInteraction). |
 | `USERPROFILE` | done | User directory on Windows (TestWindowsHomeCacheAndDataDirectories). |
@@ -731,33 +737,33 @@ These outputs differ from Composer on purpose.
 | `artifact` | done | Reads zip and tar archives as Composer's ArtifactRepository does (TestArtifactRepositoryMatchesComposer, TestArchiveComposerJSONMatchesComposer). The dependency commands load packages from it. |
 | `bitbucket` | done | Reads repositories through the Bitbucket API as Composer's BitbucketDriver does (TestBitbucketDriverMatchesComposer). The dependency commands load packages from it. |
 | `composer` | done | Reads v1 and v2 metadata, provider listings, includes and partial packages as Composer's ComposerRepository does (TestComposerRepositoryV2MatchesComposer, TestComposerRepositoryV1MatchesComposer, TestComposerRepositoryProvidersMatchComposer, TestComposerRepositoryPartialPackagesMatchComposer). The dependency commands load packages from it. |
-| `fossil` | missing | Detected as Composer detects it and reported as not supported yet (TestDeferredDriverSupportsMatchComposer, TestDetectedDeferredDriverIsUnsupported). |
+| `fossil` | done | Reads tags and branches as FossilDriver does, cloning remotes into cache-repo-dir and opening them in cache-vcs-dir (TestFossilRepositoryMatchesComposer). Installs, updates, status and reinstall match Composer (TestVCSSourcesMatchComposer/fossil). As in Composer, fossil 2.26's `fossil info` succeeds in any folder, so a local `vcs` repository of another kind that comes after fossil in the driver order, such as svn, is read as fossil. |
 | `git` | done | Reads local and remote git repositories as Composer's GitDriver does (TestVCSRepositoryMatchesComposer). The dependency commands load packages from it. |
 | `git-bitbucket` | done | Reads repositories through the Bitbucket API as Composer's BitbucketDriver does (TestBitbucketDriverMatchesComposer). The dependency commands load packages from it. |
 | `github` | done | Reads repositories through the GitHub API, with the git fallback, as Composer's GitHubDriver does (TestGitHubDriverMatchesComposer). The dependency commands load packages from it. |
 | `gitlab` | done | Reads repositories through the GitLab API, with the git fallback, as Composer's GitLabDriver does (TestGitLabDriverMatchesComposer). The dependency commands load packages from it. |
-| `hg` | missing | Detected as Composer detects it and reported as not supported yet (TestDeferredDriverSupportsMatchComposer, TestDetectedDeferredDriverIsUnsupported). |
+| `hg` | done | Reads tags, named branches and bookmarks as HgDriver does, cloning remotes into cache-vcs-dir (TestHgRepositoryMatchesComposer). Installs, updates, status and reinstall match Composer (TestVCSSourcesMatchComposer/hg). |
 | `package` | done | Loads inline packages as Composer's PackageRepository does (TestLocalRepositoriesMatchComposer, TestRepositoryManagerMatchesComposer). The dependency commands load packages from it. |
 | `path` | done | Loads local packages as Composer's PathRepository does (TestLocalRepositoriesMatchComposer). The dependency commands load packages from it. |
 | `pear` | rejected-in-composer | Composer 2 rejects PEAR repositories. Pico rejects them the same way. |
-| `perforce` | missing | Detected as Composer detects it and reported as not supported yet (TestDeferredDriverSupportsMatchComposer, TestDetectedDeferredDriverIsUnsupported). |
-| `svn` | missing | Detected as Composer detects it and reported as not supported yet (TestDeferredDriverSupportsMatchComposer, TestDetectedDeferredDriverIsUnsupported). |
-| `vcs` | partial | Picks the driver in Composer's order and loads tags and branches as Composer's VcsRepository does (TestVCSRepositoryMatchesComposer and the driver tests). Mercurial, Subversion, Fossil and Perforce repositories are detected and reported as not supported until phase 12. |
+| `perforce` | done | Logs in, connects a client and reads labels and the depot's last change as PerforceDriver does (TestPerforceRepositoryMatchesComposer). As in Composer 2.11.3, composer.json is read through `p4 print`, whose header line makes it invalid JSON, so no package loads from a perforce VCS repository; ports must be [tcp\|ssl:][host:]port. A package repository's perforce source installs, reinstalls and reports status as Composer does for a stream depot (TestVCSSourcesMatchComposer/perforce). |
+| `svn` | done | Reads trunk, branches and tags, custom layouts, package-path and @revision identifiers as SvnDriver does, with credentials from http-basic or the URL (TestSvnRepositoryMatchesComposer, TestSvnCommandCarriesCredentials). Installs, updates, status and reinstall match Composer (TestVCSSourcesMatchComposer/svn). A missing svn shows a card naming it on a color terminal (TestMissingVCSToolInPicoWords). |
+| `vcs` | done | Picks the driver in Composer's order and loads tags and branches as Composer's VcsRepository does, for git and the hosted drivers (TestVCSRepositoryMatchesComposer and the driver tests) and for svn, hg, fossil and perforce (TestSvnRepositoryMatchesComposer, TestHgRepositoryMatchesComposer, TestFossilRepositoryMatchesComposer, TestPerforceRepositoryMatchesComposer, TestDriverSupportsMatchComposer). |
 
 ## Downloaders
 
 | Name | Status | Notes |
 | --- | --- | --- |
 | `file` | done | Copied as FileDownloader copies it, keeping the URL's file name (TestFileDistKeepsTheURLsFileName). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). install, update, require, remove and reinstall fetch packages through it. |
-| `fossil` | missing |  |
+| `fossil` | done | `fossil clone` into `<path>.fossil` beside the package, opened in it, and updated with fossil pull and up; local changes from fossil changes stop an update (TestFossilInstallUpdateAndLocalChanges, TestVCSSourcesMatchComposer/fossil). |
 | `git` | done | Private checkouts cloned from the cache-vcs-dir mirror, then updated, checked for local and unpushed changes, and cleaned as GitDownloader does with discard-changes and its prompts (TestGitInstallAndUpdate, TestGitInstallErrors, TestGitLocalChanges, TestGitCleanChangesFollowsDiscardChanges, TestGitStashSurvivesUpdate, TestGitCleanChangesAsks, TestGitUnpushedChanges, TestFetchRefOrSyncMirror). install, update, require, remove and reinstall fetch packages through it. |
 | `gzip` | done | Extracted natively into one file named as GzipDownloader names it (TestGzipWritesOneFileNamedAfterTheURL). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). install, update, require, remove and reinstall fetch packages through it. |
-| `hg` | missing |  |
+| `hg` | done | hg clone and hg up, hg pull on update, local changes from hg st stopping an update, and references starting with a dash refused (TestHgInstallUpdateAndLocalChanges, TestHgRejectsDashReferencesAndNamesAMissingTool, TestVCSSourcesMatchComposer/hg). |
 | `path` | done | Symlinks, junctions or mirrors the package as PathDownloader does, honoring transport-options and COMPOSER_MIRROR_PATH_REPOS, and never copies it into the store (TestPathInstallMatchesComposer, TestPathRemoveKeepsTheSource, TestExecuteMatchesComposer). install, update, require, remove and reinstall fetch packages through it. |
-| `perforce` | missing |  |
+| `perforce` | done | A client for the reference's stream, synced at its label and deleted again; local changes are never checked, as Composer says (TestPerforceDownloaderLocalChangesAndDashReferences, TestVCSSourcesMatchComposer/perforce). As in Composer, a classic depot's client view keeps the @label and syncs nothing. |
 | `phar` | done | Read by Pico's own phar reader, which checks the signature and each entry's CRC as PHP does, with PHP's error text (TestPharMatchesPHP, FuzzPhar). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). install, update, require, remove and reinstall fetch packages through it. |
 | `rar` | done | Extracted with `unrar x` as RarDownloader does, with Composer's error when the tool is missing, and the output is checked against the same limits and path rules (TestMissingToolFailsLikeComposer). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). install, update, require, remove and reinstall fetch packages through it. |
-| `svn` | missing |  |
+| `svn` | done | svn co and svn switch at the reference, local changes from svn status with Composer's discard prompt and discard-changes, and references starting with a dash refused (TestSvnInstallUpdateAndLocalChanges, TestSvnDiscardChangesSetting, TestSvnRejectsDashReferences, TestVCSSourcesMatchComposer/svn). |
 | `tar` | done | Extracted natively, plain or compressed with gzip or bzip2, writing what PharData writes (TestTarFollowsPharData, TestTarMatchesPharData, TestTarRejectsTraversal, FuzzTar). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). install, update, require, remove and reinstall fetch packages through it. |
 | `xz` | done | Extracted with `tar -xJf` as XzDownloader does, and the output is checked against the same limits and path rules (TestXzUsesTarAndChecksItsOutput, TestMissingToolFailsLikeComposer). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). install, update, require, remove and reinstall fetch packages through it. |
 | `zip` | done | Downloaded with FileDownloader's cache, shasum checks, retries and mirrors (TestDownloadStoresInTheFilesCache, TestShasumMismatchFailsLikeComposer, TestTruncatedZipIsRetried). Extracted natively with ZipDownloader's checks and error text, and entries that leave the package, archive bombs and oversized archives are rejected (TestZipExtractsFilesModesAndContainedLinks, TestZipBombMatchesComposer, TestZipOpenErrorsMatchComposer, TestValidateZipFindsTruncatedDownloads, TestUnsafeEntriesAreRejected, TestLimits, FuzzZip). Imported into Pico's shared store by tree hash and materialized as private clones or copies (TestImportSharesFilesAcrossPackages, TestMaterializedFilesArePrivate, TestFetchImportsIntoTheStoreOnce). install, update, require, remove and reinstall fetch packages through it. |

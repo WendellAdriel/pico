@@ -134,4 +134,11 @@ func TestGitHubDriverMatchesComposer(t *testing.T) {
 		return map[string]any{"home": filepath.Join(base, prefix+"home"), "cache-vcs-dir": filepath.Join(base, prefix+"vcs"),
 			"cache-repo-dir": filepath.Join(base, prefix+"repo"), "cafile": h.CAFile, "github-domains": []string{"github.com", "ghe.example"}}
 	})
+	// Without the API, the driver clones over the protocols github-protocols allows: acme/private only
+	// over ssh, and acme/lib not at all, since the fake ssh host doesn't serve it.
+	noAPI := []string{`{"type":"vcs","url":"https://github.com/acme/private"}`, `{"type":"vcs","url":"https://github.com/acme/lib"}`}
+	compareVCS(t, noAPI, environ, func(prefix string) map[string]any {
+		return map[string]any{"home": filepath.Join(base, prefix+"noapi-home"), "cache-vcs-dir": filepath.Join(base, prefix+"noapi-vcs"),
+			"cache-repo-dir": filepath.Join(base, prefix+"noapi-repo"), "cafile": h.CAFile, "use-github-api": false, "github-protocols": []string{"ssh"}}
+	})
 }

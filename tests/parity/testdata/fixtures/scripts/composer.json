@@ -125,6 +125,7 @@
             "exit 3",
             "echo after >> trace.log"
         ],
+        "php-binary": "test -x \"$PHP_BINARY\" && echo php-binary is set >> trace.log",
         "php-limit": "@php -r \"file_put_contents('trace.log', ini_get('memory_limit').PHP_EOL, FILE_APPEND);\"",
         "plain": "composer show --name-only >> trace.log",
         "throws": "App\\Trace::fail",

@@ -1,0 +1,14 @@
+{
+    "description": "repo add with broken JSON fails and leaves composer.json alone.",
+    "fixture": "app",
+    "pico": true,
+    "run": [
+        "repo",
+        "add",
+        "bad",
+        "{\"type\": \"vcs\", \"url\":"
+    ],
+    "expect": {
+        "exit_code": 1
+    }
+}

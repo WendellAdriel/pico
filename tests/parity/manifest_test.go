@@ -18,21 +18,35 @@ import (
 func TestInitStartsANewProjectLikeComposer(t *testing.T) {
 	oracle := pinnedOracle(t)
 	pico := Oracle{PHP: buildPico(t), Home: t.TempDir(), Env: oracle.Env}
-	cases := [][]string{
-		{"--name", "acme/app", "--author", "Jane Doe <jane@example.com>", "--require", "acme/lib:^1.0"},
-		{"--name", "acme/app", "--author", "Jane Doe", "--description", "An app", "--type", "project", "--homepage", "https://x.test",
-			"--require-dev", "acme/t:^2", "--stability", "dev", "--license", "MIT", "--repository", "https://repo.test", "--autoload", "src/"},
-		{"--name", "acme/my_cool-app", "--author", "Jane Doe <jane@example.com>", "--autoload", "lib/", "--repository", `{"type":"vcs","url":"https://g.test/x"}`},
-		{"--name", "Bad/Name"},
-		{"--name", "acme/app", "--require", "acme/lib"},
+	defaults := []string{"COMPOSER_DEFAULT_VENDOR=acme", "COMPOSER_DEFAULT_AUTHOR=Jane Doe", "COMPOSER_DEFAULT_EMAIL=jane@example.com", "COMPOSER_DEFAULT_LICENSE=MIT"}
+	cases := []struct {
+		options, env []string
+	}{
+		{options: []string{"--name", "acme/app", "--author", "Jane Doe <jane@example.com>", "--require", "acme/lib:^1.0"}},
+		{options: []string{"--name", "acme/app", "--author", "Jane Doe", "--description", "An app", "--type", "project", "--homepage", "https://x.test",
+			"--require-dev", "acme/t:^2", "--stability", "dev", "--license", "MIT", "--repository", "https://repo.test", "--autoload", "src/"}},
+		{options: []string{"--name", "acme/my_cool-app", "--author", "Jane Doe <jane@example.com>", "--autoload", "lib/", "--repository", `{"type":"vcs","url":"https://g.test/x"}`}},
+		{options: []string{"--name", "Bad/Name"}},
+		{options: []string{"--name", "acme/app", "--require", "acme/lib"}},
+		// The COMPOSER_DEFAULT_* variables fill the name's vendor, the author and the license.
+		{env: defaults},
 	}
-	for _, options := range cases {
+	for _, test := range cases {
+		options := test.options
 		args := append([]string{"init", "-n"}, options...)
-		composerDir, picoDir := t.TempDir(), t.TempDir()
-		composer := oracle
+		// Both projects sit in a folder named app, since init -n names the package after its folder.
+		composerDir, picoDir := filepath.Join(t.TempDir(), "app"), filepath.Join(t.TempDir(), "app")
+		for _, dir := range []string{composerDir, picoDir} {
+			if err := os.Mkdir(dir, 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
+		composer, picoRun := oracle, pico
 		composer.Home = t.TempDir()
+		composer.Env = append(slices.Clone(oracle.Env), test.env...)
+		picoRun.Env = append(slices.Clone(pico.Env), test.env...)
 		want := mustRun(t, composer, composerDir, args)
-		got, err := pico.runBinary(context.Background(), picoDir, args...)
+		got, err := picoRun.runBinary(context.Background(), picoDir, args...)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -115,13 +129,17 @@ func TestInitAsksLikeComposer(t *testing.T) {
 		failure string
 		git     bool
 		files   []string
+		env     []string
 	}{
 		// A search with a listed number, a typed name with its constraint, strict yes/no answers.
-		{"dependencies", "Bad/Name\nacme/app\nAn app\nn\nbeta\nproject\nMIT\nyes\nacme\n0\n\n\nmaybe\nyes\nacme/tool\n^0.5\n\n\nyes\nn\n", repos, "", false, nil},
-		{"declined", "acme/app\n\nJane Doe <jane@example.com>\n\n\n\nn\nn\nn\nno\n", repos, "", false, nil},
-		{"bad-license", "acme/app\n\nn\n\n\nNOT-A-LICENSE\n", repos, "Invalid license provided: NOT-A-LICENSE.", false, nil},
-		{"git-files", "acme/app\n\nn\nnope\n\n\n\nn\nn\nlib\nn\n\nyes\nyes\n", repos, "", true, []string{".gitignore", ".gitattributes"}},
-		{"dump-autoload", "\n\nn\n\nlibrary\n\nn\nn\n\n\n", []string{"--name", "acme/app"}, "", false, []string{"vendor/autoload.php"}},
+		{"dependencies", "Bad/Name\nacme/app\nAn app\nn\nbeta\nproject\nMIT\nyes\nacme\n0\n\n\nmaybe\nyes\nacme/tool\n^0.5\n\n\nyes\nn\n", repos, "", false, nil, nil},
+		{"declined", "acme/app\n\nJane Doe <jane@example.com>\n\n\n\nn\nn\nn\nno\n", repos, "", false, nil, nil},
+		{"bad-license", "acme/app\n\nn\n\n\nNOT-A-LICENSE\n", repos, "Invalid license provided: NOT-A-LICENSE.", false, nil, nil},
+		{"git-files", "acme/app\n\nn\nnope\n\n\n\nn\nn\nlib\nn\n\nyes\nyes\n", repos, "", true, []string{".gitignore", ".gitattributes"}, nil},
+		{"dump-autoload", "\n\nn\n\nlibrary\n\nn\nn\n\n\n", []string{"--name", "acme/app"}, "", false, []string{"vendor/autoload.php"}, nil},
+		// Every default answer: the COMPOSER_DEFAULT_* variables fill the vendor, the author and the license.
+		{"default-env", "\n\n\n\n\n\nn\nn\n\n\n", nil, "", false, nil,
+			[]string{"COMPOSER_DEFAULT_VENDOR=acme", "COMPOSER_DEFAULT_AUTHOR=Jane Doe", "COMPOSER_DEFAULT_EMAIL=jane@example.com", "COMPOSER_DEFAULT_LICENSE=MIT"}},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -134,8 +152,8 @@ func TestInitAsksLikeComposer(t *testing.T) {
 			}
 			composer, picoRun := oracle, pico
 			composer.Home, picoRun.Home = t.TempDir(), t.TempDir()
-			composer.Env = append(slices.Clone(oracle.Env), "COMPOSER_TESTS_ARE_RUNNING=1")
-			picoRun.Env = append(slices.Clone(pico.Env), "COMPOSER_TESTS_ARE_RUNNING=1", "PICO_STORE_DIR="+filepath.Join(picoRun.Home, "store"))
+			composer.Env = append(slices.Clone(oracle.Env), append([]string{"COMPOSER_TESTS_ARE_RUNNING=1"}, test.env...)...)
+			picoRun.Env = append(slices.Clone(pico.Env), append([]string{"COMPOSER_TESTS_ARE_RUNNING=1", "PICO_STORE_DIR=" + filepath.Join(picoRun.Home, "store")}, test.env...)...)
 			composer.Stdin, picoRun.Stdin = test.stdin, test.stdin
 			args := append([]string{"init"}, test.args...)
 			want := mustRun(t, composer, composerDir, args)

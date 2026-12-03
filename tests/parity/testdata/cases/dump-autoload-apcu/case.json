@@ -1,0 +1,18 @@
+{
+    "description": "--apcu adds the APCu cache to the autoloader.",
+    "fixture": "app",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "run": [
+        "dump-autoload",
+        "--apcu"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

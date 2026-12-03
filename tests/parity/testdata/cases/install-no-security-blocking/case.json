@@ -1,0 +1,22 @@
+{
+    "description": "install takes the deprecated --no-security-blocking.",
+    "fixture": "audit-blocking",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update",
+            "--no-blocking",
+            "--no-audit",
+            "--no-install"
+        ]
+    ],
+    "run": [
+        "install",
+        "--no-security-blocking",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

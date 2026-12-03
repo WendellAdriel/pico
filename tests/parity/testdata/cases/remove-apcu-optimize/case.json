@@ -1,0 +1,23 @@
+{
+    "description": "remove -o --apcu-autoloader writes an optimized autoloader with the APCu cache.",
+    "fixture": "app",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "run": [
+        "remove",
+        "--dev",
+        "acme/tool",
+        "-o",
+        "--apcu-autoloader",
+        "--no-audit",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

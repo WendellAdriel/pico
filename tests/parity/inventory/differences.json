@@ -228,5 +228,35 @@
         "behavior": "`create-project --prefer-install=dist` or `=source`",
         "composer": "Places the package and runs post-root-package-install, then stops with \"--prefer-dist can not be used together with --prefer-install\" (or `--prefer-source`): reading the option the first time turns on `--prefer-dist` or `--prefer-source`, and the second read refuses both together.",
         "pico": "Fetches the package and installs its dependencies the way `--prefer-install` asks."
+    },
+    {
+        "behavior": "`self-update`",
+        "composer": "Downloads composer.phar from getcomposer.org, checks its signature with Composer's public keys, keeps backups as `<data-dir>/<date>-<version>-old.phar` and the channel in `COMPOSER_HOME/update-channel`.",
+        "pico": "Downloads Pico's binary from its GitHub releases and checks it against the release's checksums.txt. Backups are `<data-dir>/pico/<version>-old` and the channel is `<data-dir>/pico/update-channel`, so Composer's own install is never touched. Messages name Pico and its tags."
+    },
+    {
+        "behavior": "`self-update --snapshot`, `--1`, `--2`, `--2.2`, `--update-keys`",
+        "composer": "Switch to Composer's snapshot channel or a major line, or ask for new signing keys.",
+        "pico": "Fail with exit code 1: Pico publishes stable releases and previews only, and has no signing keys."
+    },
+    {
+        "behavior": "`COMPOSER_SELF_UPDATE_TARGET`",
+        "composer": "The file self-update replaces.",
+        "pico": "Ignored, so a setting meant for composer.phar never makes Pico overwrite it. `PICO_SELF_UPDATE_TARGET` names the file instead."
+    },
+    {
+        "behavior": "`update -v` of an svn package between two revisions",
+        "composer": "Switches the checkout, then fails reading the commit log: it passes svn log an empty URL, which svn rejects (E200007).",
+        "pico": "Switches the checkout and shows the commit log."
+    },
+    {
+        "behavior": "`--profile` memory figures",
+        "composer": "PHP's memory_get_usage() in each line's prefix and in the closing line, and memory_get_peak_usage() as the peak.",
+        "pico": "The Go heap in use in each line's prefix and in the closing line, and the memory Pico took from the system as the peak."
+    },
+    {
+        "behavior": "`non-feature-branches` patterns that need PCRE-only syntax",
+        "composer": "Matches them with PCRE, including lookarounds and backreferences.",
+        "pico": "Reports the pattern as an error: Go's regular expressions have no lookarounds or backreferences. Other patterns match as in Composer."
     }
 ]

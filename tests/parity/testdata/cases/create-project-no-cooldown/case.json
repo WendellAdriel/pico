@@ -1,0 +1,24 @@
+{
+    "description": "--no-cooldown picks the release the cooldown would hold back.",
+    "fixture": "create-project",
+    "pico": true,
+    "compare_output": true,
+    "env": {
+        "COMPOSER_POLICY_COOLDOWN_PERIOD": "7 days"
+    },
+    "run": [
+        "create-project",
+        "acme/skeleton",
+        "app",
+        "--repository={\"type\":\"package\",\"package\":[{\"name\":\"acme/skeleton\",\"version\":\"1.0.0\",\"type\":\"project\",\"time\":\"2020-01-01T00:00:00+00:00\",\"dist\":{\"type\":\"zip\",\"url\":\"dist/acme-skeleton-1.0.0.zip\"}},{\"name\":\"acme/skeleton\",\"version\":\"1.1.0\",\"type\":\"project\",\"time\":\"2099-01-01T00:00:00+00:00\",\"dist\":{\"type\":\"zip\",\"url\":\"dist/acme-skeleton-1.1.0.zip\"}}]}",
+        "--no-install",
+        "--no-cooldown",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 0,
+        "files": [
+            "app/composer.json"
+        ]
+    }
+}

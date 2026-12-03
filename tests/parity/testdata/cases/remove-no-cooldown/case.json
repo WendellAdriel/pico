@@ -1,0 +1,24 @@
+{
+    "description": "remove --no-cooldown removes a package still in the cooldown period.",
+    "fixture": "cooldown",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "require",
+            "acme/new",
+            "--no-cooldown",
+            "--no-audit"
+        ]
+    ],
+    "run": [
+        "remove",
+        "acme/new",
+        "--no-cooldown",
+        "--no-audit",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

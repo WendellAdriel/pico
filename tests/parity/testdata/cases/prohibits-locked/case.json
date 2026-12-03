@@ -1,0 +1,21 @@
+{
+    "description": "prohibits --locked reads the lock.",
+    "fixture": "depends",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update",
+            "--no-install"
+        ]
+    ],
+    "run": [
+        "prohibits",
+        "--locked",
+        "acme/http",
+        "2.0"
+    ],
+    "expect": {
+        "exit_code": 1
+    }
+}

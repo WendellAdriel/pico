@@ -129,22 +129,26 @@
     {
         "name": "COMPOSER_DEFAULT_AUTHOR",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Fills init's author with COMPOSER_DEFAULT_EMAIL, with and without questions (TestInitStartsANewProjectLikeComposer, TestInitAsksLikeComposer)."
     },
     {
         "name": "COMPOSER_DEFAULT_EMAIL",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Fills init's author email (TestInitStartsANewProjectLikeComposer, TestInitAsksLikeComposer)."
     },
     {
         "name": "COMPOSER_DEFAULT_LICENSE",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "The default answer to init's license question; init -n ignores it, as Composer does (TestInitAsksLikeComposer)."
     },
     {
         "name": "COMPOSER_DEFAULT_VENDOR",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "The vendor of init's default package name (TestInitStartsANewProjectLikeComposer, TestInitAsksLikeComposer)."
     },
     {
         "name": "COMPOSER_DEV_MODE",
@@ -214,8 +218,8 @@
     {
         "name": "COMPOSER_IPRESOLVE",
         "phase": 9,
-        "status": "partial",
-        "notes": "Restricts connections to IPv4 or IPv6 as Composer does; not compared with Composer yet."
+        "status": "done",
+        "notes": "Restricts connections to IPv4 or IPv6 as Composer's CURLOPT_IPRESOLVE does (TestIPResolveKeepsToOneIPVersion)."
     },
     {
         "name": "COMPOSER_MAX_PARALLEL_HTTP",
@@ -233,7 +237,7 @@
         "name": "COMPOSER_MEMORY_LIMIT",
         "phase": 16,
         "status": "missing",
-        "notes": "Controls Composer's own PHP process. Its meaning for Pico is not decided yet."
+        "notes": "Pico already applies it to the PHP that runs @php scripts, as bin/composer does (scripts-php); Composer's own process does not exist in Pico. Decided in phase 16."
     },
     {
         "name": "COMPOSER_MINIMAL_CHANGES",
@@ -366,8 +370,8 @@
     {
         "name": "COMPOSER_SELF_UPDATE_TARGET",
         "phase": 12,
-        "status": "missing",
-        "notes": "Will apply to Pico's own binary, not composer.phar."
+        "status": "done",
+        "notes": "Ignored on purpose: it names Composer's PHAR, so Pico reads PICO_SELF_UPDATE_TARGET instead (TestTargetFollowsPicoSettingOnly, TestSelfUpdateReplacesTheBinaryAndRollsBack). Listed under differences."
     },
     {
         "name": "COMPOSER_SKIP_SCRIPTS",
@@ -501,7 +505,10 @@
     {
         "name": "PHP_BINARY",
         "phase": 10,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "scripts-php-binary"
+        ]
     },
     {
         "name": "SHELL_VERBOSITY",

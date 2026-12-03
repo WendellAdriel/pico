@@ -236,17 +236,19 @@
         "name": "completion --debug",
         "phase": 12,
         "status": "done",
-        "notes": "Tails the completion debug log, as Symfony does."
+        "notes": "Tails the completion debug log, as Symfony does, until interrupted (TestCompletionDebugFollowsTheLog)."
     },
     {
         "name": "config --absolute",
         "phase": 3,
-        "status": "done"
+        "status": "done",
+        "notes": "Each step compared with Composer, output and files (TestConfigMatchesComposer)."
     },
     {
         "name": "config --append",
         "phase": 3,
-        "status": "done"
+        "status": "done",
+        "notes": "Each step compared with Composer, output and files (TestConfigMatchesComposer)."
     },
     {
         "name": "config --auth",
@@ -263,37 +265,44 @@
     {
         "name": "config --file",
         "phase": 3,
-        "status": "done"
+        "status": "done",
+        "notes": "Each step compared with Composer, output and files (TestConfigMatchesComposer)."
     },
     {
         "name": "config --global",
         "phase": 3,
-        "status": "done"
+        "status": "done",
+        "notes": "Each step compared with Composer, output and files (TestConfigMatchesComposer)."
     },
     {
         "name": "config --json",
         "phase": 3,
-        "status": "done"
+        "status": "done",
+        "notes": "Each step compared with Composer, output and files (TestConfigMatchesComposer)."
     },
     {
         "name": "config --list",
         "phase": 3,
-        "status": "done"
+        "status": "done",
+        "notes": "Each step compared with Composer, output and files (TestConfigMatchesComposer)."
     },
     {
         "name": "config --merge",
         "phase": 3,
-        "status": "done"
+        "status": "done",
+        "notes": "Each step compared with Composer, output and files (TestConfigMatchesComposer)."
     },
     {
         "name": "config --source",
         "phase": 3,
-        "status": "done"
+        "status": "done",
+        "notes": "Each step compared with Composer, output and files (TestConfigMatchesComposer)."
     },
     {
         "name": "config --unset",
         "phase": 3,
-        "status": "done"
+        "status": "done",
+        "notes": "Each step compared with Composer, output and files (TestConfigMatchesComposer)."
     },
     {
         "name": "create-project --add-repository",
@@ -331,6 +340,9 @@
         "name": "create-project --ignore-platform-req",
         "phase": 12,
         "status": "done",
+        "cases": [
+            "create-project-platform-and-http"
+        ],
         "notes": "Read as install does, for the version pick and the install."
     },
     {
@@ -359,12 +371,18 @@
         "name": "create-project --no-blocking",
         "phase": 12,
         "status": "done",
+        "cases": [
+            "create-project-no-blocking"
+        ],
         "notes": "Turns the policy blocking off for the version pick and the install, as install does."
     },
     {
         "name": "create-project --no-cooldown",
         "phase": 12,
         "status": "done",
+        "cases": [
+            "create-project-no-cooldown"
+        ],
         "notes": "Turns the cooldown off for the version pick and the install, as install does."
     },
     {
@@ -412,12 +430,18 @@
         "name": "create-project --no-secure-http",
         "phase": 12,
         "status": "done",
+        "cases": [
+            "create-project-platform-and-http"
+        ],
         "notes": "Turns secure-http off while the package is fetched, as Composer does."
     },
     {
         "name": "create-project --no-security-blocking",
         "phase": 12,
         "status": "done",
+        "cases": [
+            "create-project-no-security-blocking"
+        ],
         "notes": "The deprecated spelling of --no-blocking."
     },
     {
@@ -511,6 +535,9 @@
         "name": "dump-autoload --apcu",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "dump-autoload-apcu"
+        ],
         "notes": "Compared with Composer through --apcu-prefix (dump-autoload-authoritative), which takes the same path."
     },
     {
@@ -628,12 +655,14 @@
     {
         "name": "help --format",
         "phase": 2,
-        "status": "done"
+        "status": "done",
+        "notes": "json, xml and md compared with Composer (TestCLIMatchesComposer)."
     },
     {
         "name": "help --raw",
         "phase": 2,
-        "status": "done"
+        "status": "done",
+        "notes": "Compared with Composer (TestCLIMatchesComposer)."
     },
     {
         "name": "init --author",
@@ -705,6 +734,9 @@
         "name": "install --apcu-autoloader",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "install-apcu-autoloader"
+        ],
         "notes": "Turns on the APCu autoloader through the same path as --apcu-autoloader-prefix, which install-authoritative compares with Composer."
     },
     {
@@ -800,6 +832,9 @@
         "name": "install --no-blocking",
         "phase": 11,
         "status": "done",
+        "cases": [
+            "install-no-blocking"
+        ],
         "notes": "Turns off every dependency policy's blocking for the run."
     },
     {
@@ -821,12 +856,20 @@
         "name": "install --no-progress",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "install-abandoned-markup",
+            "install-audit",
+            "install-audit-json"
+        ],
         "notes": "Accepted, and set by --no-ansi as in Composer. Pico draws no install progress bar to hide."
     },
     {
         "name": "install --no-security-blocking",
         "phase": 11,
         "status": "done",
+        "cases": [
+            "install-no-security-blocking"
+        ],
         "notes": "Deprecated alias of --no-blocking. Turns off every dependency policy's blocking for the run."
     },
     {
@@ -839,25 +882,28 @@
         "name": "install --optimize-autoloader",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "install-strict-psr-autoloader"
+        ],
         "notes": "Optimizes the autoloader through the same path as --classmap-authoritative, which install-authoritative compares with Composer."
     },
     {
         "name": "install --prefer-dist",
         "phase": 9,
-        "status": "partial",
-        "notes": "Chooses dist over source as DownloadManager does (TestInstallSourcesMatchComposer). Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12."
+        "status": "done",
+        "notes": "Chooses dist over source as DownloadManager does (TestInstallSourcesMatchComposer). Git, path, archive, Subversion, Mercurial, Fossil and Perforce sources install (TestVCSSourcesMatchComposer)."
     },
     {
         "name": "install --prefer-install",
         "phase": 9,
-        "status": "partial",
-        "notes": "Chooses source or dist as DownloadManager does (TestInstallSourcesMatchComposer). Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12."
+        "status": "done",
+        "notes": "Chooses source or dist as DownloadManager does (TestInstallSourcesMatchComposer). Git, path, archive, Subversion, Mercurial, Fossil and Perforce sources install (TestVCSSourcesMatchComposer)."
     },
     {
         "name": "install --prefer-source",
         "phase": 9,
-        "status": "partial",
-        "notes": "Installs git sources as DownloadManager chooses them (TestInstallSourcesMatchComposer). Mercurial, Subversion, Fossil and Perforce sources come in phase 12."
+        "status": "done",
+        "notes": "Installs git, Subversion, Mercurial, Fossil and Perforce sources as DownloadManager chooses them (TestInstallSourcesMatchComposer, TestVCSSourcesMatchComposer)."
     },
     {
         "name": "install --strict-psr-autoloader",
@@ -871,8 +917,12 @@
     {
         "name": "install --verbose",
         "phase": 9,
-        "status": "partial",
-        "notes": "Shows the operations and details Composer's Installer shows at each level. Output is human text, not compared byte for byte (decision 0001)."
+        "status": "done",
+        "cases": [
+            "install-verbose",
+            "install-very-verbose"
+        ],
+        "notes": "Shows the operations and details Composer's Installer shows at -v and -vv, byte for byte when piped (each listed case). -vvv adds Composer's debug lines about PHP itself, which are not compared (decision 0001)."
     },
     {
         "name": "licenses --format",
@@ -905,17 +955,20 @@
     {
         "name": "list --format",
         "phase": 2,
-        "status": "done"
+        "status": "done",
+        "notes": "json, xml and md compared with Composer (TestCLIMatchesComposer)."
     },
     {
         "name": "list --raw",
         "phase": 2,
-        "status": "done"
+        "status": "done",
+        "notes": "Compared with Composer (TestCLIMatchesComposer)."
     },
     {
         "name": "list --short",
         "phase": 2,
-        "status": "done"
+        "status": "done",
+        "notes": "Compared with Composer in each format (TestCLIMatchesComposer)."
     },
     {
         "name": "outdated --all",
@@ -964,18 +1017,27 @@
         "name": "outdated --ignore-platform-req",
         "phase": 12,
         "status": "done",
+        "cases": [
+            "outdated-ignore-platform-req"
+        ],
         "notes": "Passed to show as Composer's outdated passes it."
     },
     {
         "name": "outdated --ignore-platform-reqs",
         "phase": 12,
         "status": "done",
+        "cases": [
+            "outdated-ignore-platform-reqs"
+        ],
         "notes": "Passed to show as Composer's outdated passes it."
     },
     {
         "name": "outdated --locked",
         "phase": 12,
         "status": "done",
+        "cases": [
+            "outdated-locked"
+        ],
         "notes": "Passed to show as Composer's outdated passes it."
     },
     {
@@ -1000,6 +1062,9 @@
         "name": "outdated --no-dev",
         "phase": 12,
         "status": "done",
+        "cases": [
+            "outdated-no-dev"
+        ],
         "notes": "Passed to show as Composer's outdated passes it."
     },
     {
@@ -1044,24 +1109,30 @@
         "name": "policy --file",
         "phase": 11,
         "status": "done",
-        "notes": "Shares config's file handling (BaseConfigCommand)."
+        "notes": "Shares config's file handling (BaseConfigCommand). Compared with Composer, output and files (TestConfigMatchesComposer/policy_files)."
     },
     {
         "name": "policy --global",
         "phase": 11,
         "status": "done",
-        "notes": "Shares config's file handling (BaseConfigCommand)."
+        "notes": "Shares config's file handling (BaseConfigCommand). Compared with Composer, output and files (TestConfigMatchesComposer/policy_files)."
     },
     {
         "name": "prohibits --locked",
         "phase": 12,
         "status": "done",
+        "cases": [
+            "prohibits-locked"
+        ],
         "notes": "Shares the lookup of depends --locked (depends-locked)."
     },
     {
         "name": "prohibits --recursive",
         "phase": 12,
         "status": "done",
+        "cases": [
+            "prohibits-recursive"
+        ],
         "notes": "Shares the lookup of depends --recursive (depends-recursive)."
     },
     {
@@ -1076,18 +1147,27 @@
         "name": "reinstall --apcu-autoloader",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "reinstall-apcu-autoloader"
+        ],
         "notes": "Shares install's autoloader options, which install-authoritative compares with Composer."
     },
     {
         "name": "reinstall --apcu-autoloader-prefix",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "reinstall-autoloader-options"
+        ],
         "notes": "Shares install's autoloader options, which install-authoritative compares with Composer."
     },
     {
         "name": "reinstall --classmap-authoritative",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "reinstall-autoloader-options"
+        ],
         "notes": "Shares install's autoloader options, which install-authoritative compares with Composer."
     },
     {
@@ -1121,6 +1201,9 @@
         "name": "reinstall --no-progress",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "reinstall-autoloader-options"
+        ],
         "notes": "Accepted, and set by --no-ansi as in Composer. Pico draws no install progress bar to hide."
     },
     {
@@ -1135,20 +1218,20 @@
     {
         "name": "reinstall --prefer-dist",
         "phase": 9,
-        "status": "partial",
-        "notes": "Chooses source or dist as install does (TestInstallSourcesMatchComposer). Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12."
+        "status": "done",
+        "notes": "Chooses source or dist as install does (TestInstallSourcesMatchComposer). Git, path, archive, Subversion, Mercurial, Fossil and Perforce sources install (TestVCSSourcesMatchComposer)."
     },
     {
         "name": "reinstall --prefer-install",
         "phase": 9,
-        "status": "partial",
-        "notes": "Chooses source or dist as install does (TestInstallSourcesMatchComposer). Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12."
+        "status": "done",
+        "notes": "Chooses source or dist as install does (TestInstallSourcesMatchComposer). Git, path, archive, Subversion, Mercurial, Fossil and Perforce sources install (TestVCSSourcesMatchComposer)."
     },
     {
         "name": "reinstall --prefer-source",
         "phase": 9,
-        "status": "partial",
-        "notes": "Installs git sources as install does (TestInstallSourcesMatchComposer). Mercurial, Subversion, Fossil and Perforce sources come in phase 12."
+        "status": "done",
+        "notes": "Installs git, Subversion, Mercurial, Fossil and Perforce sources as install does (TestInstallSourcesMatchComposer, TestVCSSourcesMatchComposer)."
     },
     {
         "name": "reinstall --type",
@@ -1165,23 +1248,36 @@
         "name": "remove --apcu-autoloader",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "remove-apcu-optimize"
+        ],
         "notes": "Shares install's autoloader options (installOptions), which install-authoritative compares with Composer."
     },
     {
         "name": "remove --apcu-autoloader-prefix",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "remove-autoloader-options"
+        ],
         "notes": "Shares install's autoloader options (installOptions), which install-authoritative compares with Composer."
     },
     {
         "name": "remove --audit-format",
         "phase": 11,
-        "status": "done"
+        "status": "done",
+        "cases": [
+            "remove-audit-format"
+        ],
+        "notes": "Compared with Composer in the linked cases."
     },
     {
         "name": "remove --classmap-authoritative",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "remove-autoloader-options"
+        ],
         "notes": "Shares install's autoloader options (installOptions), which install-authoritative compares with Composer."
     },
     {
@@ -1240,12 +1336,18 @@
         "name": "remove --no-blocking",
         "phase": 11,
         "status": "done",
+        "cases": [
+            "remove-no-blocking"
+        ],
         "notes": "Turns off every dependency policy's blocking for the run."
     },
     {
         "name": "remove --no-cooldown",
         "phase": 11,
         "status": "done",
+        "cases": [
+            "remove-no-cooldown"
+        ],
         "notes": "Turns off the cooldown policy's blocking for the run; other policies still block."
     },
     {
@@ -1261,12 +1363,20 @@
         "name": "remove --no-progress",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "patches-v1-remove",
+            "plugins-installer-remove",
+            "plugins-remove"
+        ],
         "notes": "Accepted, and set by --no-ansi as in Composer. Pico draws no install progress bar to hide."
     },
     {
         "name": "remove --no-security-blocking",
         "phase": 11,
         "status": "done",
+        "cases": [
+            "remove-no-security-blocking"
+        ],
         "notes": "Deprecated alias of --no-blocking. Turns off every dependency policy's blocking for the run."
     },
     {
@@ -1291,6 +1401,9 @@
         "name": "remove --optimize-autoloader",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "remove-apcu-optimize"
+        ],
         "notes": "Shares install's autoloader options (installOptions), which install-authoritative compares with Composer."
     },
     {
@@ -1325,6 +1438,9 @@
         "name": "remove --update-with-dependencies",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "remove-update-with-dependencies"
+        ],
         "notes": "Accepted with Composer's deprecation warning. It is the default."
     },
     {
@@ -1377,23 +1493,36 @@
         "name": "require --apcu-autoloader",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "require-apcu-optimize"
+        ],
         "notes": "Shares install's autoloader options (installOptions), which install-authoritative compares with Composer."
     },
     {
         "name": "require --apcu-autoloader-prefix",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "require-autoloader-options"
+        ],
         "notes": "Shares install's autoloader options (installOptions), which install-authoritative compares with Composer."
     },
     {
         "name": "require --audit-format",
         "phase": 11,
-        "status": "done"
+        "status": "done",
+        "cases": [
+            "require-audit-format"
+        ],
+        "notes": "Compared with Composer in the linked cases."
     },
     {
         "name": "require --classmap-authoritative",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "require-autoloader-options"
+        ],
         "notes": "Shares install's autoloader options (installOptions), which install-authoritative compares with Composer."
     },
     {
@@ -1462,6 +1591,10 @@
         "name": "require --no-blocking",
         "phase": 11,
         "status": "done",
+        "cases": [
+            "require-audit-format",
+            "require-no-blocking"
+        ],
         "notes": "Turns off every dependency policy's blocking for the run."
     },
     {
@@ -1486,18 +1619,29 @@
         "name": "require --no-progress",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "plugins-download-options",
+            "plugins-pool-dev-alias",
+            "plugins-require"
+        ],
         "notes": "Accepted, and set by --no-ansi as in Composer. Pico draws no install progress bar to hide."
     },
     {
         "name": "require --no-security-blocking",
         "phase": 11,
         "status": "done",
+        "cases": [
+            "require-no-security-blocking"
+        ],
         "notes": "Deprecated alias of --no-blocking. Turns off every dependency policy's blocking for the run."
     },
     {
         "name": "require --no-suggest",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "require-no-suggest"
+        ],
         "notes": "Accepted with Composer's deprecation warning."
     },
     {
@@ -1513,19 +1657,22 @@
         "name": "require --optimize-autoloader",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "require-apcu-optimize"
+        ],
         "notes": "Shares install's autoloader options (installOptions), which install-authoritative compares with Composer."
     },
     {
         "name": "require --prefer-dist",
         "phase": 9,
-        "status": "partial",
-        "notes": "Shares install's choice of dist or source. Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12."
+        "status": "done",
+        "notes": "Shares install's choice of dist or source. Git, path, archive, Subversion, Mercurial, Fossil and Perforce sources install (TestVCSSourcesMatchComposer)."
     },
     {
         "name": "require --prefer-install",
         "phase": 9,
-        "status": "partial",
-        "notes": "Shares install's choice of dist or source. Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12."
+        "status": "done",
+        "notes": "Shares install's choice of dist or source. Git, path, archive, Subversion, Mercurial, Fossil and Perforce sources install (TestVCSSourcesMatchComposer)."
     },
     {
         "name": "require --prefer-lowest",
@@ -1539,8 +1686,8 @@
     {
         "name": "require --prefer-source",
         "phase": 9,
-        "status": "partial",
-        "notes": "Shares install's choice of dist or source. Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12."
+        "status": "done",
+        "notes": "Shares install's choice of dist or source. Git, path, archive, Subversion, Mercurial, Fossil and Perforce sources install (TestVCSSourcesMatchComposer)."
     },
     {
         "name": "require --prefer-stable",
@@ -1675,57 +1822,68 @@
     {
         "name": "self-update --1",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Pico has no Composer major lines: fails with exit 1 (TestSelfUpdateRejectsComposerOnlyOptions). Listed under differences."
     },
     {
         "name": "self-update --2",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Pico has no Composer major lines: fails with exit 1 (TestSelfUpdateRejectsComposerOnlyOptions). Listed under differences."
     },
     {
         "name": "self-update --2.2",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Pico has no LTS line: fails with exit 1 (TestSelfUpdateRejectsComposerOnlyOptions). Listed under differences."
     },
     {
         "name": "self-update --clean-backups",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Removes older backups, keeping the newest when already current (TestCleanBackupsKeepsTheOneAsked)."
     },
     {
         "name": "self-update --no-progress",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Hides the download progress bar on a terminal (TestSelfUpdateDrawsPicosDesign)."
     },
     {
         "name": "self-update --preview",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Stores the preview channel, which also takes GitHub pre-releases (TestSelfUpdateFollowsTheChannelAndVersion)."
     },
     {
         "name": "self-update --rollback",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Restores the newest backup in Pico's folder of data-dir after checking it against its release's checksums.txt (TestSelfUpdateReplacesTheBinaryAndRollsBack)."
     },
     {
         "name": "self-update --set-channel-only",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Stores the channel and exits (TestSelfUpdateFollowsTheChannelAndVersion)."
     },
     {
         "name": "self-update --snapshot",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Pico has no snapshot builds: fails with exit 1 and names the channels it has (TestSelfUpdateRejectsComposerOnlyOptions). Listed under differences."
     },
     {
         "name": "self-update --stable",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Stores the stable channel in Pico's folder of data-dir, never COMPOSER_HOME (TestTheChannelLivesInPicosFolder)."
     },
     {
         "name": "self-update --update-keys",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Pico releases have no signing keys; they are checked against checksums.txt. Fails with exit 1 (TestSelfUpdateRejectsComposerOnlyOptions). Listed under differences."
     },
     {
         "name": "show --all",
@@ -1790,12 +1948,18 @@
         "name": "show --ignore-platform-req",
         "phase": 12,
         "status": "done",
+        "cases": [
+            "show-latest-ignore-platform-req"
+        ],
         "notes": "Filters the latest-version lookup as Composer does."
     },
     {
         "name": "show --ignore-platform-reqs",
         "phase": 12,
         "status": "done",
+        "cases": [
+            "show-latest-ignore-platform-reqs"
+        ],
         "notes": "Filters the latest-version lookup as Composer does."
     },
     {
@@ -2001,12 +2165,18 @@
         "name": "update --apcu-autoloader",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "update-apcu-autoloader"
+        ],
         "notes": "Shares install's autoloader options (installOptions), which install-authoritative compares with Composer."
     },
     {
         "name": "update --apcu-autoloader-prefix",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "update-autoloader-options"
+        ],
         "notes": "Shares install's autoloader options (installOptions), which install-authoritative compares with Composer."
     },
     {
@@ -2034,12 +2204,18 @@
         "name": "update --classmap-authoritative",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "update-autoloader-options"
+        ],
         "notes": "Shares install's autoloader options (installOptions), which install-authoritative compares with Composer."
     },
     {
         "name": "update --dev",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "update-dev"
+        ],
         "notes": "Accepted with Composer's deprecation warning."
     },
     {
@@ -2114,6 +2290,10 @@
         "name": "update --no-autoloader",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "dump-autoload-strict-ambiguous",
+            "dump-autoload-strict-psr"
+        ],
         "notes": "Shares install's option, which install-no-autoloader compares with Composer."
     },
     {
@@ -2129,6 +2309,9 @@
         "name": "update --no-cooldown",
         "phase": 11,
         "status": "done",
+        "cases": [
+            "update-no-cooldown"
+        ],
         "notes": "Turns off the cooldown policy's blocking for the run; other policies still block."
     },
     {
@@ -2153,6 +2336,11 @@
         "name": "update --no-progress",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "patches-v1-update",
+            "plugins-installer-dev-update",
+            "plugins-installer-update"
+        ],
         "notes": "Accepted, and set by --no-ansi as in Composer. Pico draws no install progress bar to hide."
     },
     {
@@ -2168,12 +2356,18 @@
         "name": "update --no-suggest",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "update-no-suggest"
+        ],
         "notes": "Accepted with Composer's deprecation warning."
     },
     {
         "name": "update --optimize-autoloader",
         "phase": 9,
         "status": "done",
+        "cases": [
+            "update-strict-psr-autoloader"
+        ],
         "notes": "Shares install's autoloader options (installOptions), which install-authoritative compares with Composer."
     },
     {
@@ -2188,14 +2382,14 @@
     {
         "name": "update --prefer-dist",
         "phase": 9,
-        "status": "partial",
-        "notes": "Shares install's choice of dist or source. Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12."
+        "status": "done",
+        "notes": "Shares install's choice of dist or source. Git, path, archive, Subversion, Mercurial, Fossil and Perforce sources install (TestVCSSourcesMatchComposer)."
     },
     {
         "name": "update --prefer-install",
         "phase": 9,
-        "status": "partial",
-        "notes": "Shares install's choice of dist or source. Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12."
+        "status": "done",
+        "notes": "Shares install's choice of dist or source. Git, path, archive, Subversion, Mercurial, Fossil and Perforce sources install (TestVCSSourcesMatchComposer)."
     },
     {
         "name": "update --prefer-lowest",
@@ -2209,8 +2403,8 @@
     {
         "name": "update --prefer-source",
         "phase": 9,
-        "status": "partial",
-        "notes": "Shares install's choice of dist or source. Git, path and archive sources install; Mercurial, Subversion, Fossil and Perforce come in phase 12."
+        "status": "done",
+        "notes": "Shares install's choice of dist or source. Git, path, archive, Subversion, Mercurial, Fossil and Perforce sources install (TestVCSSourcesMatchComposer)."
     },
     {
         "name": "update --prefer-stable",
@@ -2242,8 +2436,12 @@
     {
         "name": "update --verbose",
         "phase": 9,
-        "status": "partial",
-        "notes": "Shows the operations and details Composer's Installer shows at each level. Output is human text, not compared byte for byte (decision 0001)."
+        "status": "done",
+        "cases": [
+            "update-verbose",
+            "update-very-verbose"
+        ],
+        "notes": "Shows the operations and details Composer's Installer shows at -v and -vv, byte for byte when piped (each listed case). -vvv adds Composer's debug lines about PHP itself, which are not compared (decision 0001)."
     },
     {
         "name": "update --with",

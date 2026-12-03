@@ -1,0 +1,22 @@
+{
+    "description": "install --no-blocking installs a lock with advisories.",
+    "fixture": "audit-blocking",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update",
+            "--no-blocking",
+            "--no-audit",
+            "--no-install"
+        ]
+    ],
+    "run": [
+        "install",
+        "--no-blocking",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

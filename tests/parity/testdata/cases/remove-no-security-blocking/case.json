@@ -1,0 +1,23 @@
+{
+    "description": "remove takes the deprecated --no-security-blocking.",
+    "fixture": "audit-blocking",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update",
+            "--no-blocking",
+            "--no-audit"
+        ]
+    ],
+    "run": [
+        "remove",
+        "acme/lib",
+        "--no-security-blocking",
+        "--no-audit",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

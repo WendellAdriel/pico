@@ -1,0 +1,18 @@
+{
+    "description": "Every metadata key of the root and of a locked package: the lock written and show --self.",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update",
+            "--no-progress"
+        ]
+    ],
+    "run": [
+        "show",
+        "--self"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

@@ -1,0 +1,21 @@
+{
+    "description": "reinstall writes an authoritative class map with an APCu prefix.",
+    "fixture": "app",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "run": [
+        "reinstall",
+        "acme/lib",
+        "--classmap-authoritative",
+        "--apcu-autoloader-prefix=acme",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

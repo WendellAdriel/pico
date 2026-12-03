@@ -8,7 +8,8 @@
     {
         "name": "fossil",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "`fossil clone` into `<path>.fossil` beside the package, opened in it, and updated with fossil pull and up; local changes from fossil changes stop an update (TestFossilInstallUpdateAndLocalChanges, TestVCSSourcesMatchComposer/fossil)."
     },
     {
         "name": "git",
@@ -25,7 +26,8 @@
     {
         "name": "hg",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "hg clone and hg up, hg pull on update, local changes from hg st stopping an update, and references starting with a dash refused (TestHgInstallUpdateAndLocalChanges, TestHgRejectsDashReferencesAndNamesAMissingTool, TestVCSSourcesMatchComposer/hg)."
     },
     {
         "name": "path",
@@ -36,7 +38,8 @@
     {
         "name": "perforce",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "A client for the reference's stream, synced at its label and deleted again; local changes are never checked, as Composer says (TestPerforceDownloaderLocalChangesAndDashReferences, TestVCSSourcesMatchComposer/perforce). As in Composer, a classic depot's client view keeps the @label and syncs nothing."
     },
     {
         "name": "phar",
@@ -53,7 +56,8 @@
     {
         "name": "svn",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "svn co and svn switch at the reference, local changes from svn status with Composer's discard prompt and discard-changes, and references starting with a dash refused (TestSvnInstallUpdateAndLocalChanges, TestSvnDiscardChangesSetting, TestSvnRejectsDashReferences, TestVCSSourcesMatchComposer/svn)."
     },
     {
         "name": "tar",

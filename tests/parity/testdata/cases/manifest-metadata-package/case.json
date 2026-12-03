@@ -1,0 +1,18 @@
+{
+    "description": "show of a package with every metadata key.",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update",
+            "--no-progress"
+        ]
+    ],
+    "run": [
+        "show",
+        "acme/meta"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

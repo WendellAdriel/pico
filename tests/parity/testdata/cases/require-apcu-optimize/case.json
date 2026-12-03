@@ -1,0 +1,23 @@
+{
+    "description": "require -o --apcu-autoloader writes an optimized autoloader with the APCu cache.",
+    "fixture": "app",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "run": [
+        "require",
+        "--dev",
+        "acme/tool:^2.0",
+        "-o",
+        "--apcu-autoloader",
+        "--no-audit",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

@@ -1,0 +1,102 @@
+{
+    "name": "acme/app",
+    "type": "project",
+    "description": "Every metadata key Composer reads",
+    "keywords": [
+        "meta",
+        "parity"
+    ],
+    "homepage": "https://example.org/meta",
+    "readme": "README.md",
+    "time": "2024-02-03 04:05:06",
+    "license": [
+        "MIT",
+        "GPL-3.0-or-later"
+    ],
+    "authors": [
+        {
+            "name": "Ada",
+            "email": "ada@example.org",
+            "homepage": "https://example.org/ada",
+            "role": "Developer"
+        }
+    ],
+    "support": {
+        "issues": "https://example.org/meta/issues",
+        "source": "https://example.org/meta/src",
+        "docs": "https://example.org/meta/docs"
+    },
+    "funding": [
+        {
+            "type": "github",
+            "url": "https://github.com/sponsors/ada"
+        }
+    ],
+    "abandoned": "acme/next",
+    "php-ext": {
+        "extension-name": "meta",
+        "priority": 80,
+        "support-zts": false
+    },
+    "repositories": [
+        {
+            "packagist.org": false
+        },
+        {
+            "type": "package",
+            "package": [
+                {
+                    "name": "acme/meta",
+                    "version": "1.2.0",
+                    "type": "metapackage",
+                    "description": "Every metadata key Composer reads",
+                    "keywords": [
+                        "meta",
+                        "parity"
+                    ],
+                    "homepage": "https://example.org/meta",
+                    "readme": "README.md",
+                    "time": "2024-02-03 04:05:06",
+                    "license": [
+                        "MIT",
+                        "GPL-3.0-or-later"
+                    ],
+                    "authors": [
+                        {
+                            "name": "Ada",
+                            "email": "ada@example.org",
+                            "homepage": "https://example.org/ada",
+                            "role": "Developer"
+                        }
+                    ],
+                    "support": {
+                        "issues": "https://example.org/meta/issues",
+                        "source": "https://example.org/meta/src",
+                        "docs": "https://example.org/meta/docs"
+                    },
+                    "funding": [
+                        {
+                            "type": "github",
+                            "url": "https://github.com/sponsors/ada"
+                        }
+                    ],
+                    "abandoned": "acme/next"
+                },
+                {
+                    "name": "acme/ext",
+                    "version": "1.0.0",
+                    "type": "php-ext",
+                    "description": "A C extension",
+                    "php-ext": {
+                        "extension-name": "meta",
+                        "priority": 80,
+                        "support-zts": false
+                    }
+                }
+            ]
+        }
+    ],
+    "require": {
+        "acme/meta": "^1.2"
+    }
+}

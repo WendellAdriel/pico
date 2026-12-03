@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -157,6 +158,9 @@ func snapshotTree(t *testing.T, root string) map[string]string {
 			if err != nil {
 				return err
 			}
+			if rel == "vendor/composer/autoload_real.php" {
+				content = randomApcuPrefix.ReplaceAll(content, []byte("setApcuPrefix('<random>')"))
+			}
 			tree[rel] = fmt.Sprintf("%o %s", info.Mode().Perm(), content)
 		}
 		return nil
@@ -166,6 +170,10 @@ func snapshotTree(t *testing.T, root string) map[string]string {
 	}
 	return tree
 }
+
+// randomApcuPrefix is the prefix the autoloader generator picks with bin2hex(random_bytes(10)) when
+// none is given, which differs on every run.
+var randomApcuPrefix = regexp.MustCompile(`setApcuPrefix\('[0-9a-f]{20}'\)`)
 
 // archiveKind is the extraction type of an archive the archive command writes, or "" for another file.
 func archiveKind(name string) string {

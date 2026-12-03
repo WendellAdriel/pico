@@ -10,12 +10,18 @@
     {
         "name": "clear-cache cc",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "clear-cache-filled"
+        ]
     },
     {
         "name": "clear-cache clearcache",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "clear-cache-gc"
+        ]
     },
     {
         "name": "depends why",
@@ -63,7 +69,10 @@
     {
         "name": "repository repo",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "repository-list"
+        ]
     },
     {
         "name": "require r",
@@ -82,7 +91,8 @@
     {
         "name": "self-update selfupdate",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Runs self-update (TestSelfUpdateNotesANewerPreview)."
     },
     {
         "name": "show info",
@@ -103,6 +113,6 @@
         "name": "update upgrade",
         "phase": 9,
         "status": "done",
-        "notes": "Updates dependencies, as in Composer. It never updates Pico itself."
+        "notes": "Updates dependencies, as in Composer. It never updates Pico itself. Resolves to update (TestFindResolvesNamesAliasesAndAbbreviations)."
     }
 ]

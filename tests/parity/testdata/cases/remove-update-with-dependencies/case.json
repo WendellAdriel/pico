@@ -1,0 +1,25 @@
+{
+    "description": "remove -w warns that it is the default.",
+    "fixture": "app",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "run": [
+        "remove",
+        "--dev",
+        "acme/tool",
+        "-w",
+        "--no-audit",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 0,
+        "oracle_output_contains": [
+            "You are using the deprecated option \"update-with-dependencies\"."
+        ]
+    }
+}

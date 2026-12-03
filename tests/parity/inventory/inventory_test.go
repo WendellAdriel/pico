@@ -2,9 +2,12 @@ package inventory
 
 import (
 	"context"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/WendellAdriel/pico/tests/parity"
@@ -72,6 +75,58 @@ func TestRowCasesExist(t *testing.T) {
 	}
 }
 
+var testName = regexp.MustCompile(`\bTest[A-Z]\w*`)
+
+// TestDoneRowsNameTheirEvidence keeps the Phase 12 exit gate honest: every done command, alias and option
+// links a parity case or names the Go test that covers it, and every test a row names exists.
+func TestDoneRowsNameTheirEvidence(t *testing.T) {
+	root, _, err := Pinned()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := map[string]bool{}
+	err = filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() && path != root && (strings.HasPrefix(entry.Name(), ".") || entry.Name() == "node_modules") {
+			return filepath.SkipDir
+		}
+		if !strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		source, err := os.ReadFile(path) // #nosec G304 G122 -- the repository's own test files.
+		if err != nil {
+			return err
+		}
+		for _, match := range regexp.MustCompile(`(?m)^func (Test\w+)\(`).FindAllSubmatch(source, -1) {
+			tests[string(match[1])] = true
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := Load(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, area := range Areas {
+		for _, row := range rows[area] {
+			named := testName.FindAllString(row.Notes, -1)
+			for _, name := range named {
+				if !tests[name] {
+					t.Errorf("%s %q names %s, which does not exist", area, row.Name, name)
+				}
+			}
+			evidenced := area == "commands" || area == "command-aliases" || area == "command-options"
+			if evidenced && row.Status == "done" && len(row.Cases) == 0 && len(named) == 0 {
+				t.Errorf("%s %q is done but links no case and names no test", area, row.Name)
+			}
+		}
+	}
+}
+
 func TestCompatibilityPageIsCurrent(t *testing.T) {
 	root, pin, err := Pinned()
 	if err != nil {
@@ -91,5 +146,24 @@ func TestCompatibilityPageIsCurrent(t *testing.T) {
 	}
 	if string(page) != CompatibilityPage(pin, rows, differences) {
 		t.Fatal("docs/compatibility.md is out of date (run: go run ./tests/parity/inventory/cmd/inventory docs)")
+	}
+}
+
+// finishedPhase is the last phase whose rows must all be built: Phase 12's exit gate.
+const finishedPhase = 12
+
+// TestFinishedPhasesHaveNoOpenRows is the exit gate of the finished phases: every row they own is done,
+// internal, rejected in Composer, or moved to a later phase with an approved reason.
+func TestFinishedPhasesHaveNoOpenRows(t *testing.T) {
+	rows, err := Load(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, area := range Areas {
+		for _, row := range rows[area] {
+			if row.Phase <= finishedPhase && (row.Status == "missing" || row.Status == "partial") {
+				t.Errorf("%s %q (phase %d) is %s", area, row.Name, row.Phase, row.Status)
+			}
+		}
 	}
 }

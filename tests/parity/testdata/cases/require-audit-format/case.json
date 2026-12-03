@@ -1,0 +1,24 @@
+{
+    "description": "require audits the new lock in the format asked.",
+    "fixture": "audit",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update",
+            "--no-blocking",
+            "--no-audit",
+            "--no-install"
+        ]
+    ],
+    "run": [
+        "require",
+        "acme/lib:^1.0",
+        "--no-blocking",
+        "--audit-format=json",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

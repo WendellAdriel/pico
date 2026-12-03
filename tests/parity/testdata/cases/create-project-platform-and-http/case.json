@@ -1,0 +1,21 @@
+{
+    "description": "--ignore-platform-req and --no-secure-http apply to the version pick and the install.",
+    "fixture": "create-project",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "create-project",
+        "acme/skeleton",
+        "app",
+        "--repository=repo.json",
+        "--ignore-platform-req=php",
+        "--no-secure-http",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 0,
+        "files": [
+            "app/vendor/acme/lib/src/Lib.php"
+        ]
+    }
+}

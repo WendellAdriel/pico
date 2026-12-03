@@ -1,0 +1,28 @@
+{
+    "description": "require --no-blocking picks a version with advisories.",
+    "fixture": "audit-blocking",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update",
+            "--no-blocking",
+            "--no-audit",
+            "--no-install"
+        ]
+    ],
+    "run": [
+        "require",
+        "acme/lib:^1.0",
+        "--no-blocking",
+        "--no-audit",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 0,
+        "locked": {
+            "acme/lib": "1.0.0",
+            "acme/dep": "1.0.3"
+        }
+    }
+}

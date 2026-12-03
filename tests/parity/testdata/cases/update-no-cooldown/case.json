@@ -1,0 +1,25 @@
+{
+    "description": "update --no-cooldown takes the release the cooldown held back.",
+    "fixture": "cooldown",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "require",
+            "acme/fresh:^1.0",
+            "--no-audit"
+        ]
+    ],
+    "run": [
+        "update",
+        "--no-cooldown",
+        "--no-audit",
+        "--no-progress"
+    ],
+    "expect": {
+        "exit_code": 0,
+        "locked": {
+            "acme/fresh": "1.1.0"
+        }
+    }
+}

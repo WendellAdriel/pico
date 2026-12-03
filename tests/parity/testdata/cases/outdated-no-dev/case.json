@@ -1,0 +1,18 @@
+{
+    "description": "outdated --no-dev leaves out the dev packages.",
+    "fixture": "outdated",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "run": [
+        "outdated",
+        "--no-dev"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

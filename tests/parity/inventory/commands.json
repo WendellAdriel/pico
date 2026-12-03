@@ -16,7 +16,7 @@
         "name": "about",
         "phase": 12,
         "status": "done",
-        "notes": "Describes Pico: its name, version and links, with the version banner on a color terminal."
+        "notes": "Describes Pico: its name, version and links, with the version banner on a color terminal. Compared piped with Composer (TestCLIMatchesComposer)."
     },
     {
         "name": "archive",
@@ -136,7 +136,7 @@
             "create-project-here-self-version",
             "create-project-cooldown"
         ],
-        "notes": "The project keeps composer.json and the lock rules of decision 0002: a composer.lock the package ships is imported into pico.lock with composer-lock on; without one Pico writes pico.lock only (TestCreateProjectDrawsTheRunUnderOneHeader). Without a package it installs the project in the working directory."
+        "notes": "The project keeps composer.json and the lock rules of decision 0002: a composer.lock the package ships is imported into pico.lock with composer-lock on; without one Pico writes pico.lock only (TestCreateProjectDrawsTheRunUnderOneHeader). Without a package it installs the project in the working directory. An interrupt before the root package is in place removes the new folder, as Composer's signal handler does (TestInterruptedCreateProjectRemovesTheFolderUntilTheRootIsPlaced)."
     },
     {
         "name": "depends",
@@ -370,15 +370,17 @@
             "repository-enable-packagist",
             "repository-disable-other",
             "repository-before-and-after",
-            "repository-unknown-action"
+            "repository-unknown-action",
+            "repository-add-invalid-json",
+            "repository-add-missing-url",
+            "repository-add-no-type"
         ],
-        "notes": "Lists, adds, removes, enables and disables repositories and sets or prints their URL with Composer's file edits and messages (each listed case). On a color terminal list draws a Repositories panel and the edits show the file's repositories with the change marked (TestRepositoryDrawsTheList, TestRepositoryDrawsTheAddition). get-url prints the URL alone either way."
+        "notes": "Lists, adds, removes, enables and disables repositories and sets or prints their URL with Composer's file edits and messages (each listed case). An invalid repository fails without touching composer.json (repository-add-invalid-json, repository-add-missing-url, repository-add-no-type). On a color terminal list draws a Repositories panel and the edits show the file's repositories with the change marked (TestRepositoryDrawsTheList, TestRepositoryDrawsTheAddition). get-url prints the URL alone either way."
     },
     {
         "name": "require",
         "phase": 9,
-        "status": "partial",
-        "notes": "Edits composer.json, updates and installs with Composer's results, picks the recommended constraint, and restores the files when the update fails (each listed case). Asking whether a dev-tagged package belongs in require-dev works as in Composer. Without package names it asks for them, with Composer's questions when piped (require-interactive) and a live search on a color terminal. A misspelled name lists Composer's suggestions without offering to pick one. Runs scripts as update does, and a failing pre-update-cmd restores the files (TestRequireAndRemoveRestoreFilesWhenTheyStop). Deactivates the loaded plugins before it loads the project again, as Composer does (plugins-require). A plugin can silence the package suggestions, as symfony/flex does (plugins-suggest-quiet).",
+        "status": "done",
         "cases": [
             "require-interactive",
             "require-package",
@@ -400,8 +402,11 @@
             "plugins-require",
             "plugins-download-options",
             "plugins-suggest-quiet",
-            "plugins-pool-dev-alias"
-        ]
+            "plugins-pool-dev-alias",
+            "require-similar-pick",
+            "require-similar-abort"
+        ],
+        "notes": "Edits composer.json, updates and installs with Composer's results, picks the recommended constraint, and restores the files when the update fails (each listed case). Asking whether a dev-tagged package belongs in require-dev works as in Composer. Without package names it asks for them, with Composer's questions when piped (require-interactive) and a live search on a color terminal. A misspelled name lists Composer's suggestions, and interactively offers them to pick from (require-similar-pick, require-similar-abort). Runs scripts as update does, and a failing pre-update-cmd restores the files (TestRequireAndRemoveRestoreFilesWhenTheyStop). Deactivates the loaded plugins before it loads the project again, as Composer does (plugins-require). A plugin can silence the package suggestions, as symfony/flex does (plugins-suggest-quiet)."
     },
     {
         "name": "run-script",
@@ -438,14 +443,13 @@
     {
         "name": "self-update",
         "phase": 12,
-        "status": "missing",
-        "notes": "Will update Pico itself, not composer.phar."
+        "status": "done",
+        "notes": "Updates Pico's own binary from its GitHub releases, checked against checksums.txt, never composer.phar (TestSelfUpdateReplacesTheBinaryAndRollsBack, TestSelfUpdateFollowsTheChannelAndVersion, internal/selfupdate tests)."
     },
     {
         "name": "show",
         "phase": 9,
-        "status": "partial",
-        "notes": "Lists and details the installed, locked, platform and root packages, and draws their trees, with the same text, JSON and exit codes as Composer (each listed case, which also cover wildcards, --direct, --no-dev, --path and descriptions cut to the terminal width with mbstring's widths, TestMBWidthMatchesPHP). --latest, --outdated, --all and --available need remote metadata and are rejected until phase 12 (TestShowRejectsRemoteModes). --locked reads pico.lock without composer.lock (TestShowLockedReadsPicoLock).",
+        "status": "done",
         "cases": [
             "show",
             "show-json",
@@ -471,7 +475,8 @@
             "show-after-install",
             "show-platform",
             "show-platform-json"
-        ]
+        ],
+        "notes": "Lists and details the installed, locked, platform and root packages, and draws their trees, with the same text, JSON and exit codes as Composer (each listed case, which also cover wildcards, --direct, --no-dev, --path and descriptions cut to the terminal width with mbstring's widths, TestMBWidthMatchesPHP). --latest, --outdated, --all and --available read remote metadata as Composer does (the show-latest-*, show-outdated-*, show-all-* and show-available-* cases). --locked reads pico.lock without composer.lock (TestShowLockedReadsPicoLock)."
     },
     {
         "name": "status",
@@ -500,7 +505,7 @@
     {
         "name": "update",
         "phase": 9,
-        "status": "partial",
+        "status": "done",
         "cases": [
             "selected-update",
             "solver-failure",

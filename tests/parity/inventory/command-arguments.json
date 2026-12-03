@@ -246,22 +246,40 @@
     {
         "name": "repository <action>",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "repository-list",
+            "repository-unknown-action",
+            "repository-enable-packagist"
+        ]
     },
     {
         "name": "repository <arg1>",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "repository-add-after",
+            "repository-add-json-append"
+        ]
     },
     {
         "name": "repository <arg2>",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "repository-add-after",
+            "repository-before-and-after"
+        ]
     },
     {
         "name": "repository <name>",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "repository-add-after",
+            "repository-get-url-missing",
+            "repository-disable-other"
+        ]
     },
     {
         "name": "require <packages>",
@@ -309,7 +327,8 @@
     {
         "name": "self-update <version>",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "A Pico release tag, with or without the v (TestSelfUpdateFollowsTheChannelAndVersion); a commit SHA fails as in Composer (TestSelfUpdateRejectsComposerOnlyOptions)."
     },
     {
         "name": "show <package>",

@@ -1,0 +1,24 @@
+{
+    "description": "Interactively, an unknown package offers the similar names to pick from, and the pick is required.",
+    "fixture": "versions",
+    "pico": true,
+    "compare_output": true,
+    "setup": [
+        [
+            "update",
+            "--no-install"
+        ]
+    ],
+    "env": {
+        "COMPOSER_TESTS_ARE_RUNNING": "1"
+    },
+    "stdin": "0\n",
+    "run": [
+        "require",
+        "acme/li",
+        "--no-install"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}
