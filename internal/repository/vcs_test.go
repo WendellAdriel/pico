@@ -2,7 +2,6 @@ package repository
 
 import (
 	"context"
-	"errors"
 	"io"
 	"net/http/cgi" // #nosec G504 -- serves git http-backend to tests only.
 	"net/http/httptest"
@@ -277,22 +276,6 @@ func trimRight(s string) string {
 		s = s[:len(s)-1]
 	}
 	return s
-}
-
-// Repositories that only a Phase 12 driver detects fail as unsupported, not as "No driver found".
-func TestDetectedDeferredDriverIsUnsupported(t *testing.T) {
-	config := composerconfig.New(func(string) (string, bool) { return "", false }, false, t.TempDir())
-	env := &vcs.Env{IO: &quietIO{}, Config: config, Environ: []string{"PATH="}}
-	for url, typ := range map[string]string{"https://x.kilnhg.com/r": "hg", "svn://host/r": "svn", "https://chiselapp.com/u/r": "fossil"} {
-		repo, err := NewVCS(t.Context(), mustDecode(t, `{"type":"vcs","url":"`+url+`"}`), env, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		_, err = repo.Driver()
-		if unsupported := (*UnsupportedDriverError)(nil); !errors.As(err, &unsupported) || unsupported.Type != typ {
-			t.Errorf("%s: got %v, want unsupported %s", url, err, typ)
-		}
-	}
 }
 
 func firstDifference(a, b string) int {

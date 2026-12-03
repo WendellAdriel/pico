@@ -19,7 +19,7 @@ import (
 )
 
 // DriverType is one entry of VcsRepository's driver list: how to build a driver and whether it
-// handles a URL. New is nil for drivers Pico does not have yet.
+// handles a URL.
 type DriverType struct {
 	Name string
 	// Class groups types that share one Composer driver class; a repository names its driver by the
@@ -29,9 +29,7 @@ type DriverType struct {
 	Supports func(ctx context.Context, env *vcs.Env, url string, deep bool) (bool, error)
 }
 
-// DriverTypes is Composer's driver order; svn comes last as no check identifies it for sure. The
-// hg, perforce, fossil and svn drivers come with Phase 12; until then they only detect their
-// repositories, which then fail with UnsupportedDriverError.
+// DriverTypes is Composer's driver order; svn comes last as no check identifies it for sure.
 var DriverTypes = []DriverType{
 	{Name: "github", New: func(ctx context.Context, env *vcs.Env, c *phpjson.Array) vcs.Driver {
 		return vcs.NewGitHubDriver(ctx, env, c)
@@ -47,21 +45,22 @@ var DriverTypes = []DriverType{
 	{Name: "git", New: func(ctx context.Context, env *vcs.Env, c *phpjson.Array) vcs.Driver {
 		return vcs.NewGitDriver(ctx, env, c)
 	}, Supports: vcs.SupportsGit},
-	{Name: "hg", Supports: vcs.SupportsHg},
-	{Name: "perforce", Supports: vcs.SupportsPerforce},
-	{Name: "fossil", Supports: vcs.SupportsFossil},
-	{Name: "svn", Supports: vcs.SupportsSvn},
+	{Name: "hg", New: func(ctx context.Context, env *vcs.Env, c *phpjson.Array) vcs.Driver {
+		return vcs.NewHgDriver(ctx, env, c)
+	}, Supports: vcs.SupportsHg},
+	{Name: "perforce", New: func(ctx context.Context, env *vcs.Env, c *phpjson.Array) vcs.Driver {
+		return vcs.NewPerforceDriver(ctx, env, c)
+	}, Supports: vcs.SupportsPerforce},
+	{Name: "fossil", New: func(ctx context.Context, env *vcs.Env, c *phpjson.Array) vcs.Driver {
+		return vcs.NewFossilDriver(ctx, env, c)
+	}, Supports: vcs.SupportsFossil},
+	{Name: "svn", New: func(ctx context.Context, env *vcs.Env, c *phpjson.Array) vcs.Driver {
+		return vcs.NewSvnDriver(ctx, env, c)
+	}, Supports: vcs.SupportsSvn},
 }
 
 func newBitbucket(ctx context.Context, env *vcs.Env, c *phpjson.Array) vcs.Driver {
 	return vcs.NewBitbucketDriver(ctx, env, c)
-}
-
-// UnsupportedDriverError reports a VCS type Pico cannot read yet.
-type UnsupportedDriverError struct{ Type string }
-
-func (e *UnsupportedDriverError) Error() string {
-	return `Pico does not support "` + e.Type + `" VCS repositories yet`
 }
 
 // VCS is VcsRepository: the package versions of a repository's tags and branches.
@@ -166,9 +165,6 @@ func (r *VCS) Driver() (vcs.Driver, error) {
 		return r.driver, nil
 	}
 	start := func(t DriverType) (vcs.Driver, error) {
-		if t.New == nil {
-			return nil, &UnsupportedDriverError{t.Name}
-		}
 		driver := t.New(r.ctx, r.env, r.repoConfig)
 		if err := driver.Initialize(r.ctx); err != nil {
 			return nil, err

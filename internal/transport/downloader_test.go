@@ -384,6 +384,14 @@ func TestSecureHTTPRejectsPlainURLs(t *testing.T) {
 	if err == nil || err.Error() != want {
 		t.Fatalf("got %v", err)
 	}
+	f = newFixture(t, Settings{SecureHTTP: true, SecureSVNDomains: []string{"svn.example.com"}}, nil, nil)
+	if err := f.downloader.ProhibitURL("svn://svn.example.com/repo", SSLOptions{}); err != nil {
+		t.Errorf("a secure-svn-domains host: %v", err)
+	}
+	want = "Your configuration does not allow connections to svn://other.example.com/repo. See https://getcomposer.org/doc/06-config.md#secure-svn-domains for details."
+	if err := f.downloader.ProhibitURL("svn://other.example.com/repo", SSLOptions{}); err == nil || err.Error() != want {
+		t.Errorf("another svn host: %v", err)
+	}
 }
 
 func TestMaxFileSize(t *testing.T) {

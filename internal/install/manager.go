@@ -16,6 +16,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/binary"
 	"github.com/WendellAdriel/pico/internal/download"
 	"github.com/WendellAdriel/pico/internal/packages"
+	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/repository"
 	"github.com/WendellAdriel/pico/internal/resolve"
 	"github.com/WendellAdriel/pico/internal/store"
@@ -43,8 +44,9 @@ type Manager struct {
 	Mode     store.Mode
 	auto     store.Mode
 	autoOnce sync.Once
-	// Git serves source installs.
-	Git *vcs.GitDownloader
+	// Git serves git source installs, and Sources the other VCS types by source type.
+	Git     *vcs.GitDownloader
+	Sources map[string]vcs.SourceDownloader
 	// Integrity is the lock's integrity value for each package name, checked when that locked version's
 	// dist is fetched.
 	Integrity map[string]Integrity
@@ -79,8 +81,8 @@ type Manager struct {
 	// patches records which packages' files carry which patches.
 	patches *patchState
 	notify  notifications
-	// gitMu runs git downloads one at a time, and entriesMu guards Entries while downloads run.
-	gitMu, entriesMu sync.Mutex
+	// sourceMu runs VCS downloads one at a time, and entriesMu guards Entries while downloads run.
+	sourceMu, entriesMu sync.Mutex
 }
 
 // InstallPath is LibraryInstaller::getInstallPath, or "" for a metapackage, which has no files.
@@ -312,11 +314,11 @@ func (m *Manager) Place(pkg packages.Interface, dir string) error {
 	if err := m.download(m.context(), nil, resolve.InstallOperation{Package: pkg}); err != nil {
 		return err
 	}
-	switch kindOf(pkg) {
-	case "path":
+	if isSource(pkg) {
+		return m.source(kindOf(pkg)).Install(m.context(), sourceOf(pkg), dir)
+	}
+	if kindOf(pkg) == "path" {
 		return m.path.install(pkg, dir, dir, true)
-	case "git":
-		return m.Git.Install(m.context(), sourceOf(pkg), dir)
 	}
 	m.showOperation(resolve.InstallOperation{Package: pkg}, archiveAppendix(pkg))
 	entry := m.Entries[pkg.Name()]
@@ -395,7 +397,7 @@ func (m *Manager) fetchStored(operations []resolve.Operation) []resolve.Operatio
 		}
 		dist := "dist"
 		pkg.Data().InstallationSource = &dist
-		if kind := kindOf(pkg); kind == "path" || kind == "git" || kind == "source" {
+		if kindOf(pkg) == "path" || isSource(pkg) {
 			continue
 		}
 		wg.Go(func() {
@@ -416,19 +418,18 @@ func (m *Manager) fetchStored(operations []resolve.Operation) []resolve.Operatio
 
 func (m *Manager) fetch(ctx context.Context, pkg packages.Interface) error {
 	path, _ := m.InstallPath(pkg)
-	switch kindOf(pkg) {
-	case "path":
-		return m.path.check(pkg, path)
-	case "git":
-		if m.Git == nil {
-			return errors.New("git source installs are not configured")
+	if isSource(pkg) {
+		source := m.source(kindOf(pkg))
+		if source == nil {
+			return fmt.Errorf("Unknown downloader type: %s. Available types: git, svn, fossil, hg, perforce, zip, rar, tar, gzip, xz, phar, file, path.", stringOf(pkg.Data().SourceType))
 		}
-		// Git commands share mirrors in the VCS cache, so they run one at a time.
-		m.gitMu.Lock()
-		defer m.gitMu.Unlock()
-		return m.Git.Download(ctx, sourceOf(pkg))
-	case "source":
-		return fmt.Errorf("Unknown downloader type: %s. Available types: git, path, zip, tar, gzip, xz, phar, rar.", stringOf(pkg.Data().SourceType))
+		// VCS commands share mirrors in the VCS cache, so they run one at a time.
+		m.sourceMu.Lock()
+		defer m.sourceMu.Unlock()
+		return source.Download(ctx, sourceOf(pkg))
+	}
+	if kindOf(pkg) == "path" {
+		return m.path.check(pkg, path)
 	}
 	if m.Store == nil || m.Dists == nil {
 		return errors.New("dist installs are not configured")
@@ -452,17 +453,30 @@ func (m *Manager) fetch(ctx context.Context, pkg packages.Interface) error {
 	return nil
 }
 
-// kindOf names the downloader for the package's installation source: git, path, source for another
-// VCS, or the dist type for an archive from the store.
+// kindOf names the downloader for the package's installation source: the VCS type for a source
+// install, or the dist type, such as path or an archive from the store.
 func kindOf(pkg packages.Interface) string {
 	data := pkg.Data()
-	if stringOf(data.InstallationSource) == "source" {
-		if stringOf(data.SourceType) == "git" {
-			return "git"
-		}
-		return "source"
+	if isSource(pkg) {
+		return stringOf(data.SourceType)
 	}
 	return stringOf(data.DistType)
+}
+
+// isSource reports a package installed from its VCS source.
+func isSource(pkg packages.Interface) bool {
+	return stringOf(pkg.Data().InstallationSource) == "source"
+}
+
+// source is the downloader for a VCS type, nil when Pico has none.
+func (m *Manager) source(kind string) vcs.SourceDownloader {
+	if kind == "git" {
+		if m.Git == nil {
+			return nil
+		}
+		return m.Git
+	}
+	return m.Sources[kind]
 }
 
 // PluginInstaller is the plugin side of PluginInstaller: Pico places the files, the host runs the plugin.
@@ -771,19 +785,21 @@ func (m *Manager) uninstall(local resolve.LocalRepository, pkg packages.Interfac
 // installCode places a package. Git clones and store copies land in the staging area first, and path
 // packages are linked or mirrored there, so the package appears all at once.
 func (m *Manager) installCode(pkg packages.Interface, path string, output bool) error {
-	switch kindOf(pkg) {
-	case "path":
-		if m.path.present(pkg, path) {
-			return m.path.install(pkg, path, "", output)
-		}
-		return m.staged(path, func(stage string) error { return m.path.install(pkg, path, stage, output) })
-	case "git":
+	if isSource(pkg) {
 		return m.staged(path, func(stage string) error {
-			if err := m.Git.Install(m.context(), sourceOf(pkg), stage); err != nil {
+			source := sourceOf(pkg)
+			source.Path = path
+			if err := m.source(kindOf(pkg)).Install(m.context(), source, stage); err != nil {
 				return err
 			}
 			return m.patch(pkg, stage)
 		})
+	}
+	if kindOf(pkg) == "path" {
+		if m.path.present(pkg, path) {
+			return m.path.install(pkg, path, "", output)
+		}
+		return m.staged(path, func(stage string) error { return m.path.install(pkg, path, stage, output) })
 	}
 	if output {
 		m.showOperation(resolve.InstallOperation{Package: pkg}, archiveAppendix(pkg))
@@ -909,15 +925,16 @@ func (m *Manager) updateCode(op resolve.UpdateOperation) error {
 	initialKind, targetKind := kindOf(initial), kindOf(target)
 	// A patched checkout is cloned again rather than updated in place, so a patch that fails leaves the
 	// previous version as it was, and the old patches are not taken for local changes.
-	if initialKind != targetKind || (targetKind == "git" && (m.patchDigest(target) != "" || m.carriesPatches(initial))) {
+	if initialKind != targetKind || (isSource(target) && (m.patchDigest(target) != "" || m.carriesPatches(initial))) {
 		if err := m.removeCode(initial, targetPath, true); err != nil {
 			return err
 		}
 		return m.installCode(target, targetPath, true)
 	}
-	switch targetKind {
-	case "git":
+	if isSource(target) {
 		return m.updateSource(op, targetPath)
+	}
+	switch targetKind {
 	case "path":
 		appendix, err := m.path.appendix(target, targetPath)
 		if err != nil {
@@ -930,34 +947,30 @@ func (m *Manager) updateCode(op resolve.UpdateOperation) error {
 	return m.installCode(target, targetPath, false)
 }
 
-// updateSource updates a git checkout in place, keeping local changes as Composer does.
+// updateSource updates a VCS checkout in place, keeping local changes as Composer does.
 func (m *Manager) updateSource(op resolve.UpdateOperation, path string) error {
 	ctx := m.context()
+	source := m.source(kindOf(op.Target))
 	initial, target := sourceOf(op.Initial), sourceOf(op.Target)
 	target.UpdateLine = op.Show(false)
-	if err := m.Git.Prepare(ctx, "update", target, path); err != nil {
+	if err := source.Prepare(ctx, "update", target, path); err != nil {
 		return err
 	}
-	if err := m.Git.Update(ctx, initial, target, path); err != nil {
+	if err := source.Update(ctx, initial, target, path); err != nil {
 		return err
 	}
-	return m.Git.Cleanup(ctx, "update", path)
+	return source.Cleanup(ctx, "update", path)
 }
 
 // removeCode is DownloadManager::remove. The files move to the transaction area and go once the
 // operation is recorded.
 func (m *Manager) removeCode(pkg packages.Interface, path string, output bool) error {
-	switch kindOf(pkg) {
-	case "path":
-		if isJunction(path) || m.path.present(pkg, path) {
-			return m.path.remove(pkg, path, output)
-		}
-	case "git":
-		// Pico's own patches are not local changes to ask about.
-		if m.carriesPatches(pkg) {
-			break
-		}
-		if err := m.Git.Prepare(m.context(), "uninstall", sourceOf(pkg), path); err != nil {
+	if kindOf(pkg) == "path" && (isJunction(path) || m.path.present(pkg, path)) {
+		return m.path.remove(pkg, path, output)
+	}
+	// Pico's own patches are not local changes to ask about.
+	if source := m.source(kindOf(pkg)); isSource(pkg) && source != nil && !m.carriesPatches(pkg) {
+		if err := source.Prepare(m.context(), "uninstall", sourceOf(pkg), path); err != nil {
 			return err
 		}
 	}
@@ -1013,8 +1026,18 @@ func sourceOf(pkg packages.Interface) vcs.SourcePackage {
 		Name: pkg.Name(), PrettyName: pkg.PrettyName(), PrettyVersion: pkg.PrettyVersion(),
 		FullPrettyVersion: resolve.FullPrettyVersion(pkg, true, resolve.DisplaySourceRefIfDev), Dev: pkg.IsDev(),
 		URLs: data.SourceURLs(), SourceURL: stringOf(data.SourceURL), Reference: stringOf(data.SourceReference),
-		SingleUseClone: singleUse,
+		SingleUseClone: singleUse, NoSvnAuthCache: noSvnAuthCache(pkg),
 	}
+}
+
+// noSvnAuthCache is the package's VCS repository setting svn-cache-credentials to false.
+func noSvnAuthCache(pkg packages.Interface) bool {
+	repo, ok := pkg.Repository().(*repository.VCS)
+	if !ok {
+		return false
+	}
+	value, set := repo.Config().GetString("svn-cache-credentials")
+	return set && !phpjson.Truthy(value)
 }
 
 func stringOf(s *string) string {

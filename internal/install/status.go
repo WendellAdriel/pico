@@ -14,18 +14,22 @@ import (
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
-// ReportsChanges is whether the package's downloader is a ChangeReportInterface: git, path and the
-// archive types. Another VCS has no downloader in Pico yet.
-func ReportsChanges(pkg packages.Interface) bool {
-	kind := kindOf(pkg)
-	return kind != "source" && kind != ""
+// ReportsChanges is whether the package's downloader is a ChangeReportInterface: the VCS types, path
+// and the archive types.
+func (m *Manager) ReportsChanges(pkg packages.Interface) bool {
+	if isSource(pkg) {
+		return m.source(kindOf(pkg)) != nil
+	}
+	return kindOf(pkg) != ""
 }
 
 // VcsCapable is whether the package's downloader is a VcsCapableDownloaderInterface, whose checkout
-// status reads with a version guess: git sources and path packages.
-func VcsCapable(pkg packages.Interface) bool {
-	kind := kindOf(pkg)
-	return kind == "git" || kind == "path"
+// status reads with a version guess: VCS sources and path packages.
+func (m *Manager) VcsCapable(pkg packages.Interface) bool {
+	if isSource(pkg) {
+		return m.source(kindOf(pkg)) != nil
+	}
+	return kindOf(pkg) == "path"
 }
 
 // IsPathSymlink is status's check for a path package linked to its source, which is no change.
@@ -52,9 +56,10 @@ func IsPathSymlink(pkg packages.Interface, path string) bool {
 func (m *Manager) LocalChanges(pkg packages.Interface, path string, debug bool) (string, error) {
 	var changes string
 	var err error
+	if isSource(pkg) {
+		return m.source(kindOf(pkg)).LocalChanges(m.context(), path)
+	}
 	switch kindOf(pkg) {
-	case "git":
-		return m.Git.LocalChanges(m.context(), path)
 	case "path":
 		changes, err = m.pathChanges(pkg, path)
 	default:

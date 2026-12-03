@@ -83,11 +83,13 @@ type Settings struct {
 	CAFile    string
 	CAPath    string
 	// DisableTLS is the disable-tls setting.
-	DisableTLS    bool
-	SecureHTTP    bool
-	GitHubDomains []string
-	GitLabDomains []string
-	UserAgent     string
+	DisableTLS bool
+	SecureHTTP bool
+	// SecureSVNDomains are the hosts secure-http still allows over svn://.
+	SecureSVNDomains []string
+	GitHubDomains    []string
+	GitLabDomains    []string
+	UserAgent        string
 }
 
 // defaultMaxJobs is 50, Composer's cap, where Composer defaults to 12: a 259-package cold install from
@@ -128,7 +130,7 @@ func SettingsFrom(config *composerconfig.Config, getenv func(string) (string, bo
 		s.CAFile = phpjson.ToString(get("cafile"))
 		s.CAPath = phpjson.ToString(get("capath"))
 	}
-	for key, target := range map[string]*[]string{"github-domains": &s.GitHubDomains, "gitlab-domains": &s.GitLabDomains} {
+	for key, target := range map[string]*[]string{"github-domains": &s.GitHubDomains, "gitlab-domains": &s.GitLabDomains, "secure-svn-domains": &s.SecureSVNDomains} {
 		if arr, ok := get(key).(*phpjson.Array); ok {
 			for _, v := range arr.Values() {
 				*target = append(*target, phpjson.ToString(v))
@@ -906,6 +908,9 @@ func (d *Downloader) ProhibitURL(rawURL string, ssl SSLOptions) error {
 	if slices.Contains([]string{"http", "git", "ftp", "svn"}, scheme) {
 		if d.settings.SecureHTTP {
 			if scheme == "svn" {
+				if slices.Contains(d.settings.SecureSVNDomains, host) {
+					return nil
+				}
 				return &TransportError{Message: "Your configuration does not allow connections to " + Sanitize(rawURL) + ". See https://getcomposer.org/doc/06-config.md#secure-svn-domains for details."}
 			}
 			return &TransportError{Message: "Your configuration does not allow connections to " + Sanitize(rawURL) + ". See https://getcomposer.org/doc/06-config.md#secure-http for details."}

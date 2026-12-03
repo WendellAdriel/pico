@@ -271,6 +271,8 @@ func (p *Project) CreateInstallers() (*Installers, error) {
 		Workers:          runtime.NumCPU(),
 		Mode:             mode,
 		Git:              vcs.NewGitDownloader(p.Ctx, p.Repos.VCSEnv()),
+		Sources: map[string]vcs.SourceDownloader{"svn": vcs.NewSvnDownloader(p.Repos.VCSEnv()), "hg": vcs.NewHgDownloader(p.Repos.VCSEnv()),
+			"fossil": vcs.NewFossilDownloader(p.Repos.VCSEnv()), "perforce": vcs.NewPerforceDownloader(p.Repos.VCSEnv())},
 	}
 	if p.pluginRun != nil && !p.pluginRun.Disabled {
 		m.Dists.PreFileDownload, m.Dists.PostFileDownload = p.preFileDownload, p.postFileDownload

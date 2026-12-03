@@ -102,6 +102,8 @@ pico config repositories.packagist.org false
 
 New repositories go first, so Pico checks them before the others. `--append` puts the repository last instead. Setting `packagist.org` to `false` turns Packagist off.
 
+A `vcs` repository reads the packages from a Git, Mercurial, Subversion or Fossil repository, and Pico picks the tool from the URL, as Composer does. The types `git`, `hg`, `svn`, `fossil` and `perforce` name the tool yourself. Pico runs the tool's own command, such as `svn` or `p4`, so it must be installed. When it is missing, Pico says which one to install.
+
 ## Global settings in YAML
 
 ```shell

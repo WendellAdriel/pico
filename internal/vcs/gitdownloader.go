@@ -18,7 +18,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
-// SourcePackage is what a git source install reads from a package.
+// SourcePackage is what a source install reads from a package.
 type SourcePackage struct {
 	Name, PrettyName  string
 	PrettyVersion     string
@@ -30,6 +30,11 @@ type SourcePackage struct {
 	Reference string
 	// SingleUseClone is the git.single_use_clone transport option.
 	SingleUseClone bool
+	// Path is the package's final install path, where a fossil clone sits beside it while Pico fills a
+	// staging folder.
+	Path string
+	// NoSvnAuthCache is the repository's svn-cache-credentials set to false.
+	NoSvnAuthCache bool
 	// UpdateLine is UpdateOperation::format for the update that moves to this package, when there is one.
 	UpdateLine string
 }
@@ -53,36 +58,22 @@ func NewGitDownloader(ctx context.Context, env *Env) *GitDownloader {
 
 func (d *GitDownloader) write(message string) { d.env.IO.WriteErrorAt(ui.Normal, message) }
 
-// writeInline leaves the line open when the IO can, as writeError($message, false) does.
-func (d *GitDownloader) writeInline(message string) {
-	if inline, ok := d.env.IO.(interface{ WriteErrorInline(string) }); ok {
-		inline.WriteErrorInline(message)
-		return
-	}
-	d.write(message)
-}
+func (d *GitDownloader) writeInline(message string) { writeInline(d.env, message) }
 
 func (d *GitDownloader) mirrorPath(rawURL string) string {
 	dir, _ := d.env.Config.Get("cache-vcs-dir", 0)
 	return phpjson.ToString(dir) + "/" + cache.DirName(transport.Sanitize(rawURL)) + "/"
 }
 
-// eachURL is VcsDownloader's loop over source URLs: the next one is tried when one fails.
 func (d *GitDownloader) eachURL(pkg SourcePackage, try func(url string) error) error {
-	if pkg.Reference == "" {
-		return &ArgumentError{"Package " + pkg.PrettyName + " is missing reference information"}
-	}
-	urls := prepareURLs(pkg.URLs)
-	for i, u := range urls {
-		err := try(u)
-		if err == nil {
-			return nil
-		}
-		if i == len(urls)-1 {
-			return err
-		}
-		d.env.IO.WriteErrorAt(ui.Debug, "Failed: "+err.Error())
-		d.write("    Failed, trying the next URL")
+	return eachURL(d.env, pkg, try)
+}
+
+// checkReference is assertValidReference: a reference starting with a dash could be read as an option
+// of the VCS command (7d519e57e).
+func checkReference(reference string) error {
+	if strings.HasPrefix(reference, "-") {
+		return &RuntimeError{"Invalid source reference detected. Reference must not start with a -, given: " + reference}
 	}
 	return nil
 }
@@ -128,6 +119,9 @@ func (d *GitDownloader) Download(ctx context.Context, pkg SourcePackage) error {
 		}
 		d.write("  - Syncing <info>" + pkg.Name + "</info> (<comment>" + pkg.FullPrettyVersion + "</comment>) into cache")
 		d.env.IO.WriteErrorAt(ui.Debug, "    Cloning to cache at "+mirror)
+		if err := checkReference(pkg.Reference); err != nil {
+			return err
+		}
 		ok, err := d.git.FetchRefOrSyncMirror(ctx, u, mirror, pkg.Reference, pkg.PrettyVersion)
 		if err != nil {
 			return err
@@ -192,6 +186,9 @@ func (d *GitDownloader) Install(ctx context.Context, pkg SourcePackage, path str
 
 func (d *GitDownloader) install(ctx context.Context, pkg SourcePackage, path, u string) error {
 	ref := pkg.Reference
+	if err := checkReference(ref); err != nil {
+		return err
+	}
 	var commands [][]string
 	var message string
 	if d.cached[u+" "+ref] {
@@ -238,10 +235,16 @@ func (d *GitDownloader) Update(ctx context.Context, initial, target SourcePackag
 	}
 	d.writeInline("  - " + line + ": ")
 	err := d.eachURL(target, func(u string) error { return d.update(ctx, target, path, u) })
-	if err == nil && hasGitMetadata(path) {
-		d.writeCommitLogs(ctx, initial.Reference, target.Reference, path)
+	if err == nil && verbose(d.env.IO) && hasGitMetadata(path) {
+		return d.writeCommitLogs(ctx, initial.Reference, target.Reference, path)
 	}
 	return err
+}
+
+// verbose is isVerbose. An IO other than the terminal's takes every message, so it counts as verbose.
+func verbose(io transport.IO) bool {
+	terminal, ok := io.(transport.TerminalIO)
+	return !ok || terminal.Verbosity >= ui.Verbose
 }
 
 func (d *GitDownloader) update(ctx context.Context, target SourcePackage, path, u string) error {
@@ -249,6 +252,9 @@ func (d *GitDownloader) update(ctx context.Context, target SourcePackage, path, 
 		return &RuntimeError{"The .git directory is missing from " + path + ", see https://getcomposer.org/commit-deps for more information"}
 	}
 	ref := target.Reference
+	if err := checkReference(ref); err != nil {
+		return err
+	}
 	remote := "%url%"
 	message := "Checking out " + shortHash(ref)
 	if d.cached[u+" "+ref] {
@@ -304,11 +310,17 @@ var (
 // updateToCommit checks out reference: as a remote branch when it names one, as the branch the pretty
 // version names reset to a commit, or as the reference itself.
 func (d *GitDownloader) updateToCommit(ctx context.Context, pkg SourcePackage, path, reference string) error {
+	if err := checkReference(reference); err != nil {
+		return err
+	}
 	var force []string
 	if d.discarded[path] || d.stashed[path] {
 		force = []string{"-f"}
 	}
 	branch := devAffixes.ReplaceAllString(pkg.PrettyVersion, "")
+	if strings.HasPrefix(branch, "-") {
+		return &RuntimeError{"Invalid branch name detected. Branch must not start with a -, given: " + branch}
+	}
 	run := func(args ...string) bool {
 		_, ok := d.git.execute(ctx, path, args...)
 		return ok
@@ -370,7 +382,12 @@ func (d *GitDownloader) setPushURL(ctx context.Context, path, u string) {
 	d.git.execute(ctx, path, "git", "remote", "set-url", "--push", "origin", "--", push)
 }
 
-func (d *GitDownloader) writeCommitLogs(ctx context.Context, from, to, path string) {
+func (d *GitDownloader) writeCommitLogs(ctx context.Context, from, to, path string) error {
+	for _, reference := range []string{from, to} {
+		if err := checkReference(reference); err != nil {
+			return err
+		}
+	}
 	logs := func(a, b string) string {
 		args := d.git.git.RevListCommand(append([]string{"--format=%h - %an: %s", a + ".." + b}, d.git.git.NoShowSignatureFlags()...)...)
 		out, ok := d.git.execute(ctx, path, args...)
@@ -384,7 +401,7 @@ func (d *GitDownloader) writeCommitLogs(ctx context.Context, from, to, path stri
 		message, text = "Rolling back changes:", logs(to, from)
 	}
 	if strings.TrimSpace(text) == "" {
-		return
+		return nil
 	}
 	lines := strings.Split(text, "\n")
 	for i, line := range lines {
@@ -392,6 +409,7 @@ func (d *GitDownloader) writeCommitLogs(ctx context.Context, from, to, path stri
 	}
 	d.env.IO.WriteErrorAt(ui.Verbose, "    "+message)
 	d.env.IO.WriteErrorAt(ui.Verbose, strings.Join(lines, "\n"))
+	return nil
 }
 
 func shortHash(ref string) string {

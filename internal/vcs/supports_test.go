@@ -11,7 +11,7 @@ import (
 
 // Stub VCS binaries: each succeeds only for the inputs the test marks with "ok", and svn prints the
 // credential errors that count as a repository.
-var deferredStubs = map[string]string{
+var supportStubs = map[string]string{
 	"hg":     "case \"$1\" in summary) [ -d .hg ];; identify) case \"$3\" in *hgok*) exit 0;; esac; exit 1;; *) exit 1;; esac\n",
 	"fossil": "[ \"$1\" = info ] && [ -f .fslckout ]\n",
 	"svn": "case \"$4\" in *svnok*) exit 0;; *svnauth*) echo 'svn: E170001: Authentication Failed' >&2;; " +
@@ -19,7 +19,7 @@ var deferredStubs = map[string]string{
 	"p4": "case \"$2\" in *p4ok*) exit 0;; esac; exit 1\n",
 }
 
-func TestDeferredDriverSupportsMatchComposer(t *testing.T) {
+func TestDriverSupportsMatchComposer(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the stub binaries are shell scripts")
 	}
@@ -33,7 +33,7 @@ func TestDeferredDriverSupportsMatchComposer(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(base, "fossilrepo", ".fslckout"), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for name, script := range deferredStubs {
+	for name, script := range supportStubs {
 		if err := os.WriteFile(filepath.Join(bin, name), []byte("#!/bin/sh\n"+script), 0o700); err != nil { // #nosec G306 -- test executables.
 			t.Fatal(err)
 		}

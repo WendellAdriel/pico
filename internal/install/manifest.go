@@ -1,6 +1,7 @@
 package install
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -8,6 +9,7 @@ import (
 	"path/filepath"
 
 	"github.com/WendellAdriel/pico/internal/packages"
+	"github.com/WendellAdriel/pico/internal/vcs"
 )
 
 // Manifest returns a locked package's own composer.json before it is installed: from the store for a
@@ -22,13 +24,14 @@ func (m *Manager) Manifest(pkg packages.Interface) ([]byte, error) {
 		}
 		return readOptional(filepath.Join(url, "composer.json"))
 	case "":
-		if stringOf(pkg.Data().SourceType) != "git" || m.Git == nil {
+		reader, ok := m.source(stringOf(pkg.Data().SourceType)).(sourceFileReader)
+		if !ok {
 			return nil, fmt.Errorf("%s has no dist, and Pico cannot read a source-only package's composer.json without composer.lock yet", pkg.PrettyName())
 		}
 		path, _ := m.InstallPath(pkg)
-		m.gitMu.Lock()
-		defer m.gitMu.Unlock()
-		return m.Git.FileAt(m.context(), sourceOf(pkg), "composer.json", path)
+		m.sourceMu.Lock()
+		defer m.sourceMu.Unlock()
+		return reader.FileAt(m.context(), sourceOf(pkg), "composer.json", path)
 	}
 	if m.Store == nil || m.Dists == nil {
 		return nil, errors.New("dist installs are not configured")
@@ -42,6 +45,11 @@ func (m *Manager) Manifest(pkg packages.Interface) ([]byte, error) {
 		return nil, nil
 	}
 	return data, err
+}
+
+// sourceFileReader reads a file at a source package's reference without installing it.
+type sourceFileReader interface {
+	FileAt(ctx context.Context, pkg vcs.SourcePackage, file, path string) ([]byte, error)
 }
 
 func readOptional(path string) ([]byte, error) {

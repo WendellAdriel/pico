@@ -70,7 +70,7 @@ func (p *Project) Status(debug bool) (*StatusReport, error) {
 		if path == "" {
 			continue
 		}
-		if install.ReportsChanges(pkg) {
+		if m.ReportsChanges(pkg) {
 			if isSymlink(path) && !install.IsPathSymlink(pkg, path) {
 				report.setChange(path, path+" is a symbolic link.")
 			}
@@ -82,7 +82,7 @@ func (p *Project) Status(debug bool) (*StatusReport, error) {
 				report.setChange(path, changes)
 			}
 		}
-		if install.VcsCapable(pkg) {
+		if m.VcsCapable(pkg) {
 			change, err := p.versionChange(guesser, pkg, path)
 			if err != nil {
 				return nil, err

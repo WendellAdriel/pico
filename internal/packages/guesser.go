@@ -275,7 +275,8 @@ func (r *vcs) featureVersion(config *phpjson.Array, v string, branches []string,
 	var candidates []candidate
 	for i, name := range branches {
 		candidateVersion := remotePrefix.ReplaceAllString(name, "")
-		if name == branch {
+		// A branch name starting with a dash could be read as an option of the command (7d519e57e).
+		if name == branch || strings.HasPrefix(name, "-") {
 			continue
 		}
 		if feature, err := r.isFeatureBranch(config, candidateVersion); err != nil || feature {
