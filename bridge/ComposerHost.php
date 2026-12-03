@@ -191,7 +191,10 @@ final class ComposerHost
             $generator = $composer->getAutoloadGenerator();
             $packageMap = $generator->buildPackageMap($composer->getInstallationManager(), $composer->getPackage(), []);
             $map = $generator->parseAutoloads($packageMap, $composer->getPackage());
-            $generator->createLoader($map, $composer->getConfig()->get('vendor-dir'))->register(false);
+            $vendorDir = $composer->getConfig()->get('vendor-dir');
+            // The loader makes InstalledVersions include installed.php, so its checked data goes first.
+            SafeInstalledVersions::prime($vendorDir);
+            $generator->createLoader($map, $vendorDir)->register(false);
         }
         $class = $params['class'];
         if (!class_exists($class) || !is_subclass_of($class, SymfonyCommand::class)) {

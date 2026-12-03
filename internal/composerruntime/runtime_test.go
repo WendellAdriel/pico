@@ -65,3 +65,23 @@ func TestFactoryLoadsProjectsThroughPico(t *testing.T) {
 		t.Error("Factory.php still reads config.json itself")
 	}
 }
+
+// The runtime checks installed.php before running it, as Composer's e9fcd9bf9 does.
+func TestRuntimeChecksInstalledPHP(t *testing.T) {
+	paths, err := Install(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for file, want := range map[string]string{
+		"src/Composer/Repository/FilesystemRepository.php": `return \Pico\Bridge\SafeInstalledVersions::load($path);`,
+		"src/Composer/Plugin/PluginManager.php":            `\Pico\Bridge\SafeInstalledVersions::prime($vendorDir);`,
+	} {
+		source, err := os.ReadFile(filepath.Join(paths.Composer, filepath.FromSlash(file)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(source), want) {
+			t.Errorf("%s lacks %s", file, want)
+		}
+	}
+}

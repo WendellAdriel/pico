@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -134,4 +135,52 @@ func pluginsFixture(t *testing.T) Case {
 	}
 	t.Fatal("the plugins-command case is missing")
 	return Case{}
+}
+
+// A tampered vendor/composer/installed.php never runs when plugins load: Pico checks it as Composer's
+// e9fcd9bf9 does (unreleased after 2.11.3), so InstalledVersions sees an empty project instead.
+func TestPluginsNeverRunATamperedInstalledPHP(t *testing.T) {
+	oracle := pinnedOracle(t)
+	project := t.TempDir()
+	if err := pluginsFixture(t).Prepare(project); err != nil {
+		t.Fatal(err)
+	}
+	setup := oracle
+	setup.Home = t.TempDir()
+	if result := mustRun(t, setup, project, []string{"install"}); result.ExitCode != 0 {
+		t.Fatalf("composer install exited %d:\n%s", result.ExitCode, result.Stderr)
+	}
+	pico := Oracle{PHP: buildPico(t), Home: t.TempDir(), Env: append(slices.Clone(oracle.Env), "ACME_INSTALLED_VERSIONS=1")}
+	// installed lists the packages the plugin saw, from its "acme installed: " line.
+	installed := func() []string {
+		t.Helper()
+		got, err := pico.runBinary(context.Background(), project, "show", "-p", "php")
+		if err != nil || got.ExitCode != 0 {
+			t.Fatalf("pico show exited %d (%v):\n%s%s", got.ExitCode, err, got.Stdout, got.Stderr)
+		}
+		for line := range strings.Lines(got.Stdout) {
+			if list, ok := strings.CutPrefix(strings.TrimSpace(line), "acme installed: "); ok {
+				return strings.Split(list, ",")
+			}
+		}
+		t.Fatalf("the plugin listed no packages:\n%s", got.Stdout)
+		return nil
+	}
+	if !slices.Contains(installed(), "acme/plugin") {
+		t.Fatal("InstalledVersions lacks acme/plugin before the file is tampered with")
+	}
+
+	installedPHP := filepath.Join(project, "vendor", "composer", "installed.php")
+	data := readFile(t, filepath.Dir(installedPHP), "installed.php")
+	tampered := strings.Replace(string(data), "<?php", "<?php file_put_contents(__DIR__.'/ran', 'x');", 1)
+	if err := os.WriteFile(installedPHP, []byte(tampered), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	seen := installed()
+	if _, err := os.Stat(filepath.Join(project, "vendor", "composer", "ran")); err == nil {
+		t.Error("the tampered installed.php ran")
+	}
+	if slices.Contains(seen, "acme/plugin") {
+		t.Errorf("InstalledVersions read the tampered file: %v", seen)
+	}
 }

@@ -44,11 +44,37 @@ var removed = []string{
 	"src/Composer/DependencyResolver/SolverProblemsException.php",
 }
 
-// picoFactory replaces the Factory methods that load a project, so a plugin's call builds from what Go loads.
-var picoFactory = map[string]string{
-	"public static function createConfig(": "return \\Pico\\Bridge\\PicoFactory::createConfig($io, $cwd);",
-	"public function createComposer(":      "return \\Pico\\Bridge\\PicoFactory::createComposer($io, $localConfig, $disablePlugins, $cwd, $fullLoad, $disableScripts);",
+// patches gives methods of the runtime's Composer classes new bodies that call Pico, by file.
+var patches = map[string]map[string]string{
+	// The Factory methods that load a project, so a plugin's call builds from what Go loads.
+	"src/Composer/Factory.php": {
+		"public static function createConfig(": "return \\Pico\\Bridge\\PicoFactory::createConfig($io, $cwd);",
+		"public function createComposer(":      "return \\Pico\\Bridge\\PicoFactory::createComposer($io, $localConfig, $disablePlugins, $cwd, $fullLoad, $disableScripts);",
+	},
+	// installed.php is checked before it runs, as Composer's e9fcd9bf9 does (unreleased after 2.11.3).
+	"src/Composer/Repository/FilesystemRepository.php": {
+		"public static function safelyLoadInstalledVersions(": "return \\Pico\\Bridge\\SafeInstalledVersions::load($path);",
+	},
+	"src/Composer/Plugin/PluginManager.php": {
+		"private function registerAutoloads(": registerAutoloads,
+	},
 }
+
+// registerAutoloads is PluginManager::registerAutoloads with e9fcd9bf9's priming of InstalledVersions.
+const registerAutoloads = `$generator = $this->composer->getAutoloadGenerator();
+$map = $generator->parseAutoloads($autoloads, $rootPackage);
+$vendorDir = $this->composer->getConfig()->get('vendor-dir');
+\Pico\Bridge\SafeInstalledVersions::prime($vendorDir);
+$classLoader = $generator->createLoader($map, $vendorDir);
+$classLoader->register(false);
+foreach ($map['files'] as $fileIdentifier => $file) {
+    // Composer skips laminas/laminas-zendframework-bridge:src/autoload.php (composer/composer#10349).
+    if ($fileIdentifier === '7e9bd612cc444b3eed788ebbe46263a0') {
+        continue;
+    }
+    \Composer\Autoload\composerRequire($fileIdentifier, $file);
+}
+return $classLoader;`
 
 func main() {
 	if err := run(); err != nil {
@@ -83,8 +109,10 @@ func run() error {
 			return err
 		}
 	}
-	if err := patchFactory(filepath.Join(dir, "src", "Composer", "Factory.php")); err != nil {
-		return err
+	for file, methods := range patches {
+		if err := patch(filepath.Join(dir, filepath.FromSlash(file)), methods); err != nil {
+			return err
+		}
 	}
 	target := filepath.Join(root, "internal", "composerruntime", "composer.tar.gz")
 	if err := writeTarball(dir, target); err != nil {
@@ -159,16 +187,16 @@ func addFile(tw *tar.Writer, dir, file string) error {
 	return err
 }
 
-// patchFactory gives each method in picoFactory a one-line body that calls Pico.
-func patchFactory(path string) error {
+// patch gives each method in methods, keyed by its signature, a new body.
+func patch(path string, methods map[string]string) error {
 	data, err := os.ReadFile(path) // #nosec G304 -- a file of the extracted PHAR.
 	if err != nil {
 		return err
 	}
 	source := string(data)
-	for signature, body := range picoFactory {
+	for signature, body := range methods {
 		if source, err = replaceBody(source, signature, body); err != nil {
-			return err
+			return fmt.Errorf("%s: %w", filepath.Base(path), err)
 		}
 	}
 	return os.WriteFile(path, []byte(source), 0o644) // #nosec G306 G703 -- a file of the extracted PHAR.
@@ -178,7 +206,7 @@ func patchFactory(path string) error {
 func replaceBody(source, signature, body string) (string, error) {
 	start := strings.Index(source, signature)
 	if start < 0 {
-		return "", fmt.Errorf("Factory.php has no %q", signature)
+		return "", fmt.Errorf("no %q", signature)
 	}
 	open := start + strings.IndexByte(source[start:], '{')
 	depth := 0
@@ -199,7 +227,7 @@ func replaceBody(source, signature, body string) (string, error) {
 			}
 		}
 	}
-	return "", fmt.Errorf("Factory.php: %q has no closing brace", signature)
+	return "", fmt.Errorf("%q has no closing brace", signature)
 }
 
 // closingQuote is the index of the quote that ends the PHP string starting at i.

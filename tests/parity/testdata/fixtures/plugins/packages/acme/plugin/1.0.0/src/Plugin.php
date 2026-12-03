@@ -30,6 +30,9 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable
         $this->composer = $composer;
         $io->write('acme/plugin activated');
         $this->traceLock('activate');
+        if (getenv('ACME_INSTALLED_VERSIONS')) {
+            $io->write('acme installed: '.implode(',', \Composer\InstalledVersions::getInstalledPackages()));
+        }
         foreach (debug_backtrace() as $trace) {
             if (isset($trace['object'], $trace['args'][0]) && $trace['object'] instanceof \Composer\Console\Application
                 && $trace['args'][0] instanceof \Symfony\Component\Console\Input\ArgvInput) {
