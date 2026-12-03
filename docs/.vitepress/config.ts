@@ -65,6 +65,7 @@ export default defineConfig({
           { text: 'global', link: '/commands/global' },
           { text: 'auth-export', link: '/commands/auth-export' },
           { text: 'completion', link: '/commands/completion' },
+          { text: 'self-update', link: '/commands/self-update' },
           { text: 'run-script', link: '/commands/run-script' },
           { text: 'exec', link: '/commands/exec' },
           { text: 'archive', link: '/commands/archive' },

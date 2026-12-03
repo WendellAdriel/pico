@@ -117,21 +117,6 @@ func (e *ExitError) Unwrap() error {
 	return e.Err
 }
 
-// NotImplementedError is returned for a Composer command that Pico does not run yet.
-type NotImplementedError struct {
-	Command string
-}
-
-func (e *NotImplementedError) Error() string {
-	return fmt.Sprintf(`The "%s" command is not implemented in Pico yet.`, e.Command)
-}
-
-func (e *NotImplementedError) Card() ui.Card {
-	return ui.Card{Tone: ui.ToneError, Title: "Pico can't run " + ui.Escape(e.Command) + " yet", Body: []string{
-		"Pico adds commands a few at a time, and this one isn't ready yet.",
-	}}
-}
-
 // New builds the application with every Composer 2.11.3 command. version has no "v" prefix.
 func New(version, date string) *App {
 	commands := make([]*Command, 0, len(composerCommands)+len(picoCommands))
@@ -180,6 +165,7 @@ func New(version, date string) *App {
 	app.registry.byName["exec"].Run = runExec
 	app.registry.byName["archive"].Run = runArchive
 	app.registry.byName["create-project"].Run = runCreateProject
+	app.registry.byName["self-update"].Run = runSelfUpdate
 	// GlobalCommand checks its own arguments, after the application has created its home.
 	app.registry.byName["global"].ignoreValidation = true
 	return app
@@ -630,9 +616,6 @@ func (a *App) runCommand(ctx context.Context, command, helpTarget *Command, defa
 	}
 	if err := input.validate(); err != nil && !command.ignoreValidation {
 		return 1, err
-	}
-	if command.Run == nil {
-		return 1, &NotImplementedError{Command: command.Name}
 	}
 	c := &Context{Ctx: ctx, IO: out, Input: input, App: a, Command: command, Env: env}
 	if pre := a.preloaded; pre != nil {

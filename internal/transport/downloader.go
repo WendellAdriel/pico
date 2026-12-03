@@ -264,6 +264,9 @@ func (d *Downloader) Get(ctx context.Context, rawURL string, opts Options) (*Res
 	return d.run(ctx, rawURL, opts, "")
 }
 
+// PartialPath is where Copy writes the file to while it downloads, so a caller can watch it grow.
+func PartialPath(to string) string { return to + "~" }
+
 // Copy downloads url to the file to. The file appears only when the download succeeds.
 func (d *Downloader) Copy(ctx context.Context, rawURL, to string, opts Options) (*Response, error) {
 	return d.run(ctx, rawURL, opts, to)
@@ -347,7 +350,7 @@ func (d *Downloader) run(ctx context.Context, rawURL string, opts Options, copyT
 		next, err := d.handle(ctx, &a, opts, copyTo, resp)
 		if err != nil || !next {
 			if err != nil && copyTo != "" {
-				_ = os.Remove(copyTo + "~")
+				_ = os.Remove(PartialPath(copyTo))
 			}
 			return resp, err
 		}
@@ -421,7 +424,7 @@ func (d *Downloader) handle(ctx context.Context, a *attempt, opts Options, copyT
 		}
 	}
 	if copyTo != "" {
-		if err := os.Rename(copyTo+"~", copyTo); err != nil {
+		if err := os.Rename(PartialPath(copyTo), copyTo); err != nil {
 			return false, err
 		}
 	}
@@ -775,13 +778,13 @@ func (d *Downloader) send(ctx context.Context, a *attempt, opts Options, copyTo 
 		if opts.MaxFileSize > 0 {
 			reader = io.LimitReader(reader, opts.MaxFileSize+1)
 		}
-		written, err := writeFile(copyTo+"~", reader)
+		written, err := writeFile(PartialPath(copyTo), reader)
 		if err == nil && opts.MaxFileSize > 0 && written > opts.MaxFileSize {
-			_ = os.Remove(copyTo + "~")
+			_ = os.Remove(PartialPath(copyTo))
 			return nil, nil, &TransportError{Message: fmt.Sprintf("Maximum allowed download size reached. Downloaded %d of allowed %d bytes for %s", written, opts.MaxFileSize, Sanitize(a.url)), MaxFileSizeExceeded: true}
 		}
 		if err != nil {
-			_ = os.Remove(copyTo + "~")
+			_ = os.Remove(PartialPath(copyTo))
 			if fail := d.classify(a, err, stall); fail.retryable || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 				return nil, fail, nil
 			}

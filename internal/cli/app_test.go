@@ -157,16 +157,21 @@ func TestErrorBoxesWrapTheRewordedText(t *testing.T) {
 	}
 }
 
-func TestUnbuiltCommandsRefuseToRun(t *testing.T) {
-	r := runApp(t, []string{"self-update"})
-	if r.code != 1 || !strings.Contains(r.stderr, `The "self-update" command is not implemented in Pico yet.`) {
-		t.Fatalf("code %d, stderr %q", r.code, r.stderr)
+// Every command Pico lists runs: Composer's 2.11.3 commands, the inherited ones and Pico's own.
+func TestEveryCommandHasAHandler(t *testing.T) {
+	app := New("1.2.3", "2026-11-09 12:00:00")
+	for name, command := range app.registry.byName {
+		if command.Run == nil {
+			t.Errorf("%s has no handler", name)
+		}
 	}
-	if !strings.Contains(r.stderr, "\n Usage: pico self-update ") {
-		t.Errorf("missing the self-update synopsis: %q", r.stderr)
+	for _, name := range []string{"help", "list", "completion", "_complete", "self-update"} {
+		if app.registry.byName[name] == nil {
+			t.Errorf("%s is not registered", name)
+		}
 	}
 	if r := runApp(t, []string{"global"}); !strings.Contains(r.stderr, `Not enough arguments (missing: "command-name").`) {
-		t.Errorf("arguments are not validated before the not-implemented error: %q", r.stderr)
+		t.Errorf("global's arguments are not validated: %q", r.stderr)
 	}
 }
 
@@ -419,13 +424,12 @@ func TestCommonErrorsInPicoWords(t *testing.T) {
 		title, composer string
 	}{
 		{[]string{"install", "--bogus"}, "There's no --bogus option", `The "--bogus" option does not exist.`},
-		{[]string{"self-update", "foo"}, "Pico can't run self-update yet", `The "self-update" command is not implemented in Pico yet.`},
 		{[]string{"frobnicate"}, "Pico has no frobnicate command", `Command "frobnicate" is not defined.`},
 		{[]string{"install", "--frozen"}, "The lock files are out of date", "cannot be used for a frozen install"},
 		{[]string{"install"}, "composer.json isn't valid JSON", "does not contain valid JSON"},
 		{[]string{"install"}, "No pico.yaml here", "could not find a composer.json file"},
 	}
-	dirs := []string{"", "", "", noLock, badJSON, t.TempDir()}
+	dirs := []string{"", "", noLock, badJSON, t.TempDir()}
 	for i, c := range cases {
 		if dirs[i] != "" {
 			t.Chdir(dirs[i])
