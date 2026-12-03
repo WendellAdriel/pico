@@ -1,0 +1,8 @@
+{
+    "description": "archive writes the root package as a tar named by archive.name, with .gitattributes and archive.exclude applied, between the archive scripts.",
+    "fixture": "archive",
+    "pico": true,
+    "compare_output": true,
+    "run": ["archive"],
+    "expect": {"exit_code": 0, "oracle_output_contains": ["Created: ", "app-build-1.2.0.tar"]}
+}

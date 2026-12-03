@@ -1,0 +1,8 @@
+{
+    "description": "With several matching versions archive takes the best one and names the alternatives; the package's archive.name names the file.",
+    "fixture": "archive",
+    "pico": true,
+    "compare_output": true,
+    "run": ["archive", "acme/lib", "--dir=dist/out"],
+    "expect": {"exit_code": 0, "oracle_output_contains": ["Found multiple matches, selected acme/lib 1.1.0.", "lib-custom-1.1.0.tar"]}
+}

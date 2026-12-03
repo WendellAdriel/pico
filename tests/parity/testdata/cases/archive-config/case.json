@@ -1,0 +1,9 @@
+{
+    "description": "archive-format and archive-dir set the format and folder when no option does.",
+    "fixture": "archive",
+    "pico": true,
+    "compare_output": true,
+    "before": [["config", "archive-format", "zip"], ["config", "archive-dir", "build"]],
+    "run": ["archive"],
+    "expect": {"exit_code": 0, "oracle_output_contains": ["Creating the archive into \"build\".", "build/app-build-1.2.0.zip"]}
+}

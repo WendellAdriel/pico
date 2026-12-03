@@ -1,0 +1,7 @@
+{
+    "description": "An empty --dir fails instead of falling back to archive-dir.",
+    "fixture": "archive",
+    "pico": true,
+    "run": ["archive", "-f", "zip", "--dir="],
+    "expect": {"exit_code": 1, "oracle_output_contains": ["does not exist and could not be created"]}
+}

@@ -269,15 +269,7 @@ func (m *Manager) downloadAll(local resolve.LocalRepository, operations []resolv
 }
 
 func (m *Manager) prepare() error {
-	if m.Getenv == nil {
-		m.Getenv = os.LookupEnv
-	}
-	if m.Workers < 1 {
-		m.Workers = 1
-	}
-	m.path = &pathDownloader{io: m.IO, cwd: m.Cwd, getenv: m.Getenv}
-	m.Entries = map[string]*store.Entry{}
-	m.prepared = map[string]string{}
+	m.prepareDownloads()
 	if m.DownloadOnly {
 		return nil
 	}
@@ -293,6 +285,45 @@ func (m *Manager) prepare() error {
 		m.VendorDir = real
 	}
 	m.tx, err = openTransaction(filepath.Join(m.VendorDir, "composer"))
+	return err
+}
+
+// prepareDownloads sets up what fetching packages needs, without touching vendor/.
+func (m *Manager) prepareDownloads() {
+	if m.Getenv == nil {
+		m.Getenv = os.LookupEnv
+	}
+	if m.Workers < 1 {
+		m.Workers = 1
+	}
+	m.path = &pathDownloader{io: m.IO, cwd: m.Cwd, getenv: m.Getenv}
+	m.Entries = map[string]*store.Entry{}
+	m.prepared = map[string]string{}
+}
+
+// Place is DownloadManager's download and install of one package into dir, outside vendor/, as archive
+// does: dir must not exist yet. A dist is copied out of the store, a git source cloned, a path package
+// linked or mirrored. No package events run and no patches apply.
+func (m *Manager) Place(pkg packages.Interface, dir string) error {
+	m.prepareDownloads()
+	if m.Mode == "" || m.Mode == store.Hardlink {
+		m.Mode = store.CloneOrCopy()
+	}
+	if err := m.download(m.context(), nil, resolve.InstallOperation{Package: pkg}); err != nil {
+		return err
+	}
+	switch kindOf(pkg) {
+	case "path":
+		return m.path.install(pkg, dir, dir, true)
+	case "git":
+		return m.Git.Install(m.context(), sourceOf(pkg), dir)
+	}
+	m.showOperation(resolve.InstallOperation{Package: pkg}, archiveAppendix(pkg))
+	entry := m.Entries[pkg.Name()]
+	if entry == nil {
+		return fmt.Errorf("%s was not downloaded", pkg.PrettyName())
+	}
+	_, err := m.Store.Materialize(entry, dir, m.Mode, m.Workers)
 	return err
 }
 

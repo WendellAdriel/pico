@@ -17,19 +17,30 @@ var vcsDirs = map[string]bool{".svn": true, "_svn": true, "CVS": true, "_darcs":
 // relative to source: files and links not excluded by .gitattributes, and directories only when empty.
 // Links resolving outside source are left out, and linked directories are not walked.
 func Files(source string) ([]string, error) {
+	kept, _, err := ArchiveFiles(source, nil, false)
+	return kept, err
+}
+
+// ArchiveFiles is ArchivableFilesFinder: what Files keeps, with composer.json's archive excludes applied
+// after .gitattributes, or with neither when ignoreFilters is set. excluded counts the files left out,
+// outside version control folders.
+func ArchiveFiles(source string, excludes []string, ignoreFilters bool) (kept []string, excluded int, err error) {
 	real, err := filepath.EvalSymlinks(source)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	if real, err = filepath.Abs(real); err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	sources := fsutil.NormalizePath(real)
-	filter, err := GitFilter(real)
-	if err != nil {
-		return nil, err
+	var filters []*Filter
+	if !ignoreFilters {
+		git, err := GitFilter(real)
+		if err != nil {
+			return nil, 0, err
+		}
+		filters = []*Filter{git, ComposerFilter(excludes)}
 	}
-	var kept []string
 	err = filepath.WalkDir(real, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -45,17 +56,20 @@ func Files(source string) ([]string, error) {
 			}
 			return nil
 		}
-		if keep(path, entry, isDir, sources, filter) {
+		switch {
+		case keep(path, entry, isDir, sources, filters):
 			rel, _ := filepath.Rel(real, path)
 			kept = append(kept, rel)
+		case !isDir:
+			excluded++
 		}
 		return nil
 	})
 	sort.Strings(kept)
-	return kept, err
+	return kept, excluded, err
 }
 
-func keep(path string, entry fs.DirEntry, isDir bool, sources string, filter *Filter) bool {
+func keep(path string, entry fs.DirEntry, isDir bool, sources string, filters []*Filter) bool {
 	resolved, err := filepath.EvalSymlinks(path)
 	if err != nil {
 		return false
@@ -64,7 +78,11 @@ func keep(path string, entry fs.DirEntry, isDir bool, sources string, filter *Fi
 	if entry.Type()&fs.ModeSymlink != 0 && !strings.HasPrefix(resolved, sources) {
 		return false
 	}
-	if filter.Exclude(strings.TrimPrefix(resolved, sources), false) {
+	excluded := false
+	for _, filter := range filters {
+		excluded = filter.Exclude(strings.TrimPrefix(resolved, sources), excluded)
+	}
+	if excluded {
 		return false
 	}
 	if !isDir {

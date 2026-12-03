@@ -1,0 +1,7 @@
+{
+    "description": "An unknown format fails before anything is written.",
+    "fixture": "archive",
+    "pico": true,
+    "run": ["archive", "-f", "rar"],
+    "expect": {"exit_code": 1, "oracle_output_contains": ["No archiver found to support rar format"]}
+}

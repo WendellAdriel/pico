@@ -1,0 +1,7 @@
+{
+    "description": "An empty --format fails instead of falling back to archive-format.",
+    "fixture": "archive",
+    "pico": true,
+    "run": ["archive", "--format="],
+    "expect": {"exit_code": 1, "oracle_output_contains": ["Format must be specified"]}
+}

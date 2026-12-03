@@ -1,0 +1,8 @@
+{
+    "description": "--file names the archive, a tar.gz here.",
+    "fixture": "archive",
+    "pico": true,
+    "compare_output": true,
+    "run": ["archive", "-f", "tar.gz", "--file=release"],
+    "expect": {"exit_code": 0, "oracle_output_contains": ["release.tar.gz"]}
+}

@@ -1,0 +1,8 @@
+{
+    "description": "--format zip and --dir write the archive into a new folder.",
+    "fixture": "archive",
+    "pico": true,
+    "compare_output": true,
+    "run": ["archive", "--format=zip", "--dir=build/out"],
+    "expect": {"exit_code": 0, "oracle_output_contains": ["build/out/app-build-1.2.0.zip"]}
+}

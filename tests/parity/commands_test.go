@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/WendellAdriel/pico/internal/archive"
 	"github.com/WendellAdriel/pico/internal/cli"
 )
 
@@ -141,6 +142,9 @@ func snapshotTree(t *testing.T, root string) map[string]string {
 			tree[rel] = "link " + filepath.ToSlash(target)
 		case entry.IsDir():
 			tree[rel] = "dir"
+		case archiveKind(rel) != "":
+			// An archive's bytes depend on the writer (PharData or Pico), so its entries are compared.
+			tree[rel] = fmt.Sprintf("%o archive %v", info.Mode().Perm(), archiveEntries(t, path, archiveKind(rel)))
 		default:
 			content, err := os.ReadFile(path) // #nosec G304 G122 -- a test project.
 			if err != nil {
@@ -154,6 +158,27 @@ func snapshotTree(t *testing.T, root string) map[string]string {
 		t.Fatal(err)
 	}
 	return tree
+}
+
+// archiveKind is the extraction type of an archive the archive command writes, or "" for another file.
+func archiveKind(name string) string {
+	switch {
+	case strings.HasSuffix(name, ".zip"):
+		return "zip"
+	case strings.HasSuffix(name, ".tar"), strings.HasSuffix(name, ".tar.gz"), strings.HasSuffix(name, ".tar.bz2"):
+		return "tar"
+	}
+	return ""
+}
+
+// archiveEntries extracts an archive and describes what it holds as snapshotTree does.
+func archiveEntries(t *testing.T, path, kind string) map[string]string {
+	t.Helper()
+	dir := t.TempDir()
+	if err := archive.Extract(context.Background(), archive.Request{Package: "archive", Type: kind, File: path, Dir: dir, Limits: archive.DefaultLimits}); err != nil {
+		return map[string]string{"error": err.Error()}
+	}
+	return snapshotTree(t, dir)
 }
 
 func compareTrees(t *testing.T, got, want map[string]string) {

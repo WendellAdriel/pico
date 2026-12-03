@@ -1,0 +1,22 @@
+{
+    "name": "acme/app",
+    "version": "1.2.0",
+    "repositories": [
+        {"packagist.org": false},
+        {
+            "type": "package",
+            "package": [
+                {"name": "acme/lib", "version": "1.0.0", "dist": {"type": "zip", "url": "dist/acme-lib-1.0.0.zip"}, "autoload": {"psr-4": {"Acme\\Lib\\": "src/"}}},
+                {"name": "acme/lib", "version": "1.1.0", "dist": {"type": "zip", "url": "dist/acme-lib-1.1.0.zip"}, "autoload": {"psr-4": {"Acme\\Lib\\": "src/"}}}
+            ]
+        }
+    ],
+    "archive": {
+        "name": "app-build",
+        "exclude": ["/src/Internal", "!/src/Internal/Keep.php"]
+    },
+    "scripts": {
+        "pre-archive-cmd": "echo pre-archive >> trace.log",
+        "post-archive-cmd": "echo post-archive >> trace.log"
+    }
+}

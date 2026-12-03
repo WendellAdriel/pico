@@ -1,0 +1,8 @@
+{
+    "description": "archive with a version fetches that package and applies the archive.exclude of its own composer.json.",
+    "fixture": "archive",
+    "pico": true,
+    "compare_output": true,
+    "run": ["archive", "acme/lib", "1.0.0", "-f", "zip"],
+    "expect": {"exit_code": 0, "oracle_output_contains": ["Found an exact match acme/lib 1.0.0.", "acme-lib-1.0.0.zip"]}
+}

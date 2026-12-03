@@ -1,0 +1,8 @@
+{
+    "description": "archive fails when no repository has the package.",
+    "fixture": "archive",
+    "pico": true,
+    "compare_output": true,
+    "run": ["archive", "acme/nope"],
+    "expect": {"exit_code": 1, "oracle_output_contains": ["Could not find a package matching acme/nope."]}
+}

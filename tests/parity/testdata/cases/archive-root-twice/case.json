@@ -1,0 +1,9 @@
+{
+    "description": "A second archive into the project leaves the first one out and overwrites its own file.",
+    "fixture": "archive",
+    "pico": true,
+    "compare_output": true,
+    "before": [["archive", "-f", "zip"]],
+    "run": ["archive", "-f", "zip"],
+    "expect": {"exit_code": 0, "oracle_output_contains": ["app-build-1.2.0.zip"]}
+}

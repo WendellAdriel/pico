@@ -67,6 +67,15 @@ func closedByDelimiter(body string) bool {
 	return true
 }
 
+// ComposerFilter holds composer.json's archive excludes, like ComposerExcludeFilter.
+func ComposerFilter(rules []string) *Filter {
+	filter := &Filter{}
+	for _, rule := range rules {
+		filter.add(rule)
+	}
+	return filter
+}
+
 // GitFilter reads the export-ignore attributes of source/.gitattributes, like GitExcludeFilter.
 func GitFilter(source string) (*Filter, error) {
 	filter := &Filter{}
