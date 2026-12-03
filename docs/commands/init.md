@@ -31,7 +31,7 @@ Credentials written in `composer.json`, such as `config.http-basic`, move to `pi
 pico init --name acme/app --require laravel/framework:^13.0 --autoload src/
 ```
 
-In a folder without `composer.json`, `pico init` builds the project from the options as `composer init -n` does, and writes `pico.yaml` and `composer.json`:
+In a folder without `composer.json`, `pico init` builds the project from the options, and writes `pico.yaml` and `composer.json`. With `-n` it uses the options and their defaults. Otherwise it asks for each value, with the option as the default:
 
 | Option | Effect |
 | --- | --- |
@@ -48,7 +48,36 @@ In a folder without `composer.json`, `pico init` builds the project from the opt
 
 The options only apply to a new project, so `pico init` refuses them when `composer.json` exists.
 
-In a terminal, Pico shows the `pico.yaml` it wrote and what to run next:
+With `--autoload` and no dependencies, Pico writes the autoloader as `pico dump-autoload` does.
+
+## Questions
+
+Without `-n`, `pico init` asks for the package name, description, author, minimum stability, type and license, then offers to search for dependencies and dev dependencies, and asks for the autoload folder. A color terminal searches as you type, as [`pico require`](/commands/require#searching-for-packages) does:
+
+```text
+  pico  init  pico.yaml
+
+  ✓ Package name  acme/app
+  ✓ Description  Billing service
+  ✓ Author  Jane Doe <jane@example.com>
+  ✓ Minimum stability  stable
+  ✓ Package type  project
+  ✓ License  MIT
+
+  ? Add dependencies now?
+    Search for packages to require. You can add more later with pico require.
+
+    › Yes  search and pick packages
+      No   start with no dependencies
+```
+
+Pico then shows the `pico.yaml` it is about to write and asks before writing it. Inside a Git repository, it offers to add `vendor/` to `.gitignore` and, for a library, to mark `composer.lock` `export-ignore` in `.gitattributes`. With dependencies, it offers to install them, as `pico update` does.
+
+Piped, Pico asks Composer's questions in Composer's order, so a script that answers `composer init` answers `pico init` too.
+
+## Terminal output
+
+With `-n` in a terminal, Pico shows the `pico.yaml` it wrote and what to run next:
 
 ```text
   pico  init  pico.yaml
@@ -68,8 +97,3 @@ In a terminal, Pico shows the `pico.yaml` it wrote and what to run next:
 ```
 
 Piped, or with `--no-ansi`, it prints `Writing ./pico.yaml` as Composer does.
-
-## Not supported yet
-
-- **Questions.** Without `-n`, Composer asks for each value. Pico doesn't ask yet: it uses the options and their defaults, and says so.
-- **`dump-autoload` after `--autoload`.** Composer writes the autoloader for a new project without dependencies. Run `pico dump-autoload` after `pico init`.

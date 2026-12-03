@@ -40,6 +40,8 @@ pico update --with acme/lib:1.0.*
 | `--no-install` | Write the lock files and leave `vendor/` alone. |
 | `--no-dev` | Lock `require-dev` packages but don't install them. |
 | `--dry-run` | Show what would change and write nothing. |
+| `--interactive`, `-i` | Pick the packages to update from the ones with newer versions. A color terminal shows checkboxes, with the updates that stay within the installed major version checked. |
+| `--bump-after-update` | Raise the lower bounds of the packages the update changed, as [`pico bump`](/commands/bump) does. `dev` or `no-dev` keeps to one section. |
 
 `pico update --help` lists every option. The autoloader, platform and install options work as in [`pico install`](/commands/install).
 
@@ -54,4 +56,3 @@ The update runs the project's `pre-update-cmd`, package, autoload and `post-upda
 ## Not supported yet
 
 - **Plugins.** See [Plugins](/plugins) for what plugins can do and the few things that still stop the update.
-- **`--interactive` and `--bump-after-update`.** Both fail before any change. So does an update with the `bump-after-update` setting on.

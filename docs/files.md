@@ -189,7 +189,7 @@ git.example.com:
 | `certificate` | `client-certificate` |
 | `headers` | `custom-headers` |
 
-Pico reads `pico.auth.yaml` where Composer reads the project's `auth.json`: after the global `auth.json` and before `COMPOSER_AUTH`. When both project files exist, Pico reads `pico.auth.yaml` and warns that it ignores `auth.json`.
+Pico reads `pico.auth.yaml` where Composer reads the project's `auth.json`: after the global `auth.json` and before `COMPOSER_AUTH`. When both project files exist, Pico reads `pico.auth.yaml` and warns that it ignores `auth.json`, unless `auth.json` came from [`pico auth-export`](/commands/auth-export) and still matches.
 
 In a `pico.yaml` project, `pico config` saves credentials here and never prints them:
 

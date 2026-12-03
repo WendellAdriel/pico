@@ -23,6 +23,10 @@ pico require "acme/lib 2.0.*"
 
 `--fixed` writes the exact version instead, such as `2.1.3`. It works for `require-dev`, or for a `composer.json` with `"type": "project"`.
 
+## Searching for packages
+
+Without package names in an interactive terminal, Pico asks for them. A color terminal searches as you type: pick a result, then confirm its constraint, which starts as the recommended one. An empty search ends the list. Piped input answers Composer's questions instead.
+
 ## Where the requirement goes
 
 `--dev` adds the package to `require-dev`. A package already in the other section moves to the one you asked for, with a warning first. In an interactive terminal Pico asks before it moves it, and it offers `--dev` when every package you named is tagged as a development tool.
@@ -56,5 +60,5 @@ If the update cannot resolve the new requirement, Pico puts `composer.json` and 
 
 ## Not supported yet
 
-- **Package search.** Without package names in an interactive terminal, Composer asks which packages to search for. Pico stops with an error instead. For a misspelled name, Pico lists the similar names Composer suggests but does not offer to pick one.
+- **Picking a similar name.** For a misspelled name, Pico lists the similar names Composer suggests but does not offer to pick one.
 - **Plugins.** These work as in [`pico update`](/commands/update#not-supported-yet). When a plugin stops the update, `composer.json` and the lock files are restored.

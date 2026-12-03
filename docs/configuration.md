@@ -102,6 +102,41 @@ pico config repositories.packagist.org false
 
 New repositories go first, so Pico checks them before the others. `--append` puts the repository last instead. Setting `packagist.org` to `false` turns Packagist off.
 
+## Global settings in YAML
+
+```shell
+pico config --global --convert
+```
+
+`--convert` writes `config.yaml` next to your global `config.json`, with the settings at the top level and comments allowed:
+
+```text
+  pico  config  --global --convert · ~/.config/composer
+
+  ╭─ config.yaml ──────────────────────────────────────────────╮
+  │ # Global settings. Pico writes config.json from this file. │
+  │ process-timeout: 600                                       │
+  │ sort-packages: true                                        │
+  │ preferred-install:                                         │
+  │   acme/*: source                                           │
+  │   "*": dist                                                │
+  ╰────────────────────────────────────────────────────────────╯
+
+  ╭─ ✓ Created config.yaml ────────────────────────────────────────────────────────────────────╮
+  │ From now on Pico writes config.json from config.yaml before each command. Changes Composer │
+  │ makes to config.json are merged back into config.yaml.                                     │
+  │                                                                                            │
+  │ Try                                                                                        │
+  │ › pico config --global --list                                                              │
+  ╰────────────────────────────────────────────────────────────────────────────────────────────╯
+```
+
+From then on, `config.yaml` is the file to edit. Before each command, Pico writes `config.json` from it, so Composer on the same machine sees the same settings. When `config.json` changed since Pico last wrote it, for example through `composer config -g`, Pico first merges that change into `config.yaml`, keeps your comments, and says which settings it merged. `pico config --global KEY VALUE` keeps both files in step.
+
+Pico remembers what it last wrote to `config.json` in a `pico` folder inside `data-dir` (`COMPOSER_DATA_DIR` overrides it). If that record is missing, `config.yaml` wins.
+
+Pico never creates `config.yaml` on its own, so a home you share with Composer changes only when you run `--convert`. The global `auth.json` stays as it is.
+
 ## Open the file in an editor
 
 ```shell
