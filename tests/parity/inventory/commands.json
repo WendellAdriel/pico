@@ -58,7 +58,16 @@
     {
         "name": "bump",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "bump-locked",
+            "bump-dry-run",
+            "bump-dev-only",
+            "bump-no-dev-only-filter",
+            "bump-stale-lock",
+            "bump-nothing"
+        ],
+        "notes": "Raises each requirement's lower bound to the locked version with Composer's constraint rules (TestBumpRequirementMatchesComposer runs Composer's VersionBumper cases), edits composer.json and refreshes the lock's content hash (each listed case). Reads the installed packages when there is no lock (TestBumpReadsInstalledPackagesWithoutALock). On a color terminal it draws a Constraints panel and the library warning as a card (TestBumpDrawsTheConstraints, TestBumpDrawsTheLibraryWarning)."
     },
     {
         "name": "check-platform-reqs",
@@ -78,7 +87,13 @@
     {
         "name": "clear-cache",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "clear-cache-missing",
+            "clear-cache-filled",
+            "clear-cache-gc"
+        ],
+        "notes": "Clears or garbage-collects Composer's caches with Composer's lines and exit code (each listed case, aliases clearcache and cc included). Pico's store is not a cache and stays. On a color terminal, a Caches panel shows the space each cache freed (TestClearCacheDrawsTheCaches)."
     },
     {
         "name": "completion",
@@ -158,7 +173,14 @@
     {
         "name": "global",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "global-repository-add",
+            "global-abbreviated",
+            "global-option-first",
+            "global-missing-command"
+        ],
+        "notes": "Changes to COMPOSER_HOME, creating it, and runs the rest of the command line there without COMPOSER, keeping options before the inner command and taking any start of the word global (each listed case; TestGlobalRunsTheCommandInHome, TestGlobalAbbreviationIgnoresComposerVariable). On a color terminal one header names the home and the inner command, and Try lines read pico global (TestGlobalHeaderNamesTheHome)."
     },
     {
         "name": "help",
@@ -169,8 +191,8 @@
     {
         "name": "init",
         "phase": 12,
-        "status": "partial",
-        "notes": "Converts composer.json into pico.yaml, or writes a new project as init -n does (TestInitStartsANewProjectLikeComposer). The questions Composer asks without -n come in phase 12; until then an interactive run uses the options and their defaults."
+        "status": "done",
+        "notes": "Converts composer.json into pico.yaml, or writes a new project as init -n does (TestInitStartsANewProjectLikeComposer). Without -n it asks Composer's questions in Composer's words when piped, with the package search, the confirmation, the .gitignore and .gitattributes offers and dump-autoload (TestInitAsksLikeComposer), and Pico's questions on a color terminal."
     },
     {
         "name": "install",
@@ -305,14 +327,28 @@
     {
         "name": "repository",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "repository-list",
+            "repository-add-after",
+            "repository-add-json-append",
+            "repository-set-url",
+            "repository-get-url-missing",
+            "repository-remove-packagist",
+            "repository-enable-packagist",
+            "repository-disable-other",
+            "repository-before-and-after",
+            "repository-unknown-action"
+        ],
+        "notes": "Lists, adds, removes, enables and disables repositories and sets or prints their URL with Composer's file edits and messages (each listed case). On a color terminal list draws a Repositories panel and the edits show the file's repositories with the change marked (TestRepositoryDrawsTheList, TestRepositoryDrawsTheAddition). get-url prints the URL alone either way."
     },
     {
         "name": "require",
         "phase": 9,
         "status": "partial",
-        "notes": "Edits composer.json, updates and installs with Composer's results, picks the recommended constraint, and restores the files when the update fails (each listed case). Asking whether a dev-tagged package belongs in require-dev works as in Composer. The interactive package search is rejected with an error until Pico has the package picker, and a misspelled name lists Composer's suggestions without offering to pick one. Runs scripts as update does, and a failing pre-update-cmd restores the files (TestRequireAndRemoveRestoreFilesWhenTheyStop). Deactivates the loaded plugins before it loads the project again, as Composer does (plugins-require). A plugin can silence the package suggestions, as symfony/flex does (plugins-suggest-quiet).",
+        "notes": "Edits composer.json, updates and installs with Composer's results, picks the recommended constraint, and restores the files when the update fails (each listed case). Asking whether a dev-tagged package belongs in require-dev works as in Composer. Without package names it asks for them, with Composer's questions when piped (require-interactive) and a live search on a color terminal. A misspelled name lists Composer's suggestions without offering to pick one. Runs scripts as update does, and a failing pre-update-cmd restores the files (TestRequireAndRemoveRestoreFilesWhenTheyStop). Deactivates the loaded plugins before it loads the project again, as Composer does (plugins-require). A plugin can silence the package suggestions, as symfony/flex does (plugins-suggest-quiet).",
         "cases": [
+            "require-interactive",
             "require-package",
             "require-constraint",
             "require-dev",
@@ -482,7 +518,7 @@
             "plugins-nested-clone-no-blocking",
             "plugins-nested-create-env-no-blocking"
         ],
-        "notes": "Updates with Composer's results: each listed case runs Composer and Pico in two copies of a project and compares exit codes and the whole tree (TestCommandsMatchComposer). A new project gets pico.lock only, as decision 0002 sets (TestUpdateOfANewProjectWritesPicoLockOnly). Runs the root package's scripts at Composer's lifecycle points (scripts-update, scripts-update-changes). Runs trusted plugins in the bridge host with Composer's event order, and applies cweagans/composer-patches 2's patches itself (patches-update), rejects --interactive and bump-after-update, and audits as Composer does. An install a plugin starts runs as a new install of the project with the plugin's settings (plugins-nested-*), and composer-patches 1.x runs as a plugin (patches-v1-update)."
+        "notes": "Updates with Composer's results: each listed case runs Composer and Pico in two copies of a project and compares exit codes and the whole tree (TestCommandsMatchComposer). A new project gets pico.lock only, as decision 0002 sets (TestUpdateOfANewProjectWritesPicoLockOnly). Runs the root package's scripts at Composer's lifecycle points (scripts-update, scripts-update-changes). Runs trusted plugins in the bridge host with Composer's event order, and applies cweagans/composer-patches 2's patches itself (patches-update), asks which packages to update with --interactive (update-interactive), and audits as Composer does. An install a plugin starts runs as a new install of the project with the plugin's settings (plugins-nested-*), and composer-patches 1.x runs as a plugin (patches-v1-update)."
     },
     {
         "name": "validate",

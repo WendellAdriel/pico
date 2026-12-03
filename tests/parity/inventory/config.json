@@ -78,8 +78,11 @@
     {
         "name": "bump-after-update",
         "phase": 9,
-        "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). An update with it on fails before any change until the bump command exists (TestUpdateRejectsWhatItCannotDoYet)."
+        "status": "done",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). An update with it on bumps the packages it locked (update-bump-after-update-setting).",
+        "cases": [
+            "update-bump-after-update-setting"
+        ]
     },
     {
         "name": "cache-dir",
@@ -162,8 +165,8 @@
     {
         "name": "data-dir",
         "phase": 12,
-        "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 12."
+        "status": "done",
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Pico keeps the hash of the config.json it writes from the global config.yaml in data-dir/pico, never in the store (TestGlobalConfigYAML). Self-update backups use the same directory in 12.4."
     },
     {
         "name": "disable-tls",

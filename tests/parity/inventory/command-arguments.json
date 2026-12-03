@@ -25,7 +25,11 @@
     {
         "name": "bump <packages>",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "bump-no-dev-only-filter",
+            "update-bump-after-update-partial"
+        ]
     },
     {
         "name": "completion <shell>",
@@ -87,12 +91,20 @@
     {
         "name": "global <args>",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "global-repository-add",
+            "global-option-first"
+        ]
     },
     {
         "name": "global <command-name>",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "global-repository-add",
+            "global-missing-command"
+        ]
     },
     {
         "name": "help <command_name>",

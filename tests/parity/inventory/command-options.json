@@ -156,17 +156,26 @@
     {
         "name": "bump --dev-only",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "bump-dev-only"
+        ]
     },
     {
         "name": "bump --dry-run",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "bump-dry-run"
+        ]
     },
     {
         "name": "bump --no-dev-only",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "bump-no-dev-only-filter"
+        ]
     },
     {
         "name": "check-platform-reqs --format",
@@ -200,7 +209,10 @@
     {
         "name": "clear-cache --gc",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "clear-cache-gc"
+        ]
     },
     {
         "name": "completion --debug",
@@ -1243,27 +1255,39 @@
     {
         "name": "repository --after",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "repository-add-after"
+        ]
     },
     {
         "name": "repository --append",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "repository-add-json-append"
+        ]
     },
     {
         "name": "repository --before",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "repository-before-and-after"
+        ],
+        "notes": "Inserting before a repository is covered by TestRepositoryAddBefore."
     },
     {
         "name": "repository --file",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Covered by TestRepositoryEditsTheGlobalConfigAndAnotherFile."
     },
     {
         "name": "repository --global",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Covered by TestRepositoryEditsTheGlobalConfigAndAnotherFile."
     },
     {
         "name": "require --apcu-autoloader",
@@ -1912,8 +1936,15 @@
     {
         "name": "update --bump-after-update",
         "phase": 12,
-        "status": "missing",
-        "notes": "Rejected with an error before any change until the bump command exists (TestUpdateRejectsWhatItCannotDoYet)."
+        "status": "done",
+        "notes": "Bumps only the packages the update changed, reading the lock the update resolved, also in a project that keeps only pico.lock. A dry run without a lock fails as Composer does, reading a lock it never wrote (update-bump-after-update-dry-run-unlocked).",
+        "cases": [
+            "update-bump-after-update",
+            "update-bump-after-update-dev",
+            "update-bump-after-update-partial",
+            "update-bump-after-update-dry-run",
+            "update-bump-after-update-dry-run-unlocked"
+        ]
     },
     {
         "name": "update --classmap-authoritative",
@@ -1959,8 +1990,14 @@
     {
         "name": "update --interactive",
         "phase": 12,
-        "status": "missing",
-        "notes": "Rejected with an error before any change until Pico has the interactive package picker (TestUpdateRejectsWhatItCannotDoYet)."
+        "status": "done",
+        "cases": [
+            "update-interactive",
+            "update-interactive-declined",
+            "update-interactive-no-interaction",
+            "update-interactive-unknown"
+        ],
+        "notes": "Composer's questions when piped; checkboxes on a color terminal, with the caret-compatible updates checked (TestUpdateKindChecksOnlyCaretCompatibleUpdates)."
     },
     {
         "name": "update --lock",

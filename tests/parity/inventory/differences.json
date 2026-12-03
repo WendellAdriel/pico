@@ -125,6 +125,16 @@
         "pico": "`patch` copies an installed package into `vendor/.pico/patch` to edit. `patch-commit` writes the edits to `patches/<vendor>-<name>.patch`, adds that file to `patches.json`, which composer-patches also reads, and reinstalls the package with it."
     },
     {
+        "behavior": "Global `config.yaml`",
+        "composer": "Reads and writes the global settings in `COMPOSER_HOME/config.json` only.",
+        "pico": "`pico config --global --convert` writes `config.yaml` from `config.json`. Once it exists, Pico writes `config.json` from it before each command and merges outside changes to `config.json` back into it, keeping its comments. Without `--convert`, Pico never creates it."
+    },
+    {
+        "behavior": "`pico auth-export`",
+        "composer": "Has no such command, and reads the project's credentials from `auth.json` only.",
+        "pico": "Writes the project's `auth.json` from `pico.auth.yaml`, so Composer can authenticate in a `pico.yaml` project. It makes the file readable by its owner only, adds it to `.gitignore`, and never prints a secret. It refuses to drop credentials only `auth.json` holds. While `auth.json` matches `pico.auth.yaml`, Pico doesn't warn that it ignores `auth.json`."
+    },
+    {
         "behavior": "Installs that plugins start",
         "composer": "A plugin that creates or clones a `Composer\\Installer` and calls `run()`, as php-http/discovery and wikimedia/composer-merge-plugin do, installs in the same process with the Composer objects it passed.",
         "pico": "Runs that install in Go as a new install of the project, with the plugin's settings and a new plugin host, so what a plugin keeps in memory does not carry over. It applies every setting the plugin gave, its own `Config` among them. A `PolicyConfig` other than the one the config builds, as is or with blocking or cooldown blocking off, stops the command with an error."
@@ -138,11 +148,6 @@
         "behavior": "`help --format=xml` for a plugin command with a nested array default",
         "composer": "Fails with a PHP TypeError from `DOMDocument::createTextNode()`.",
         "pico": "Lists the default's top-level values without the nested arrays. The json, md and text formats show the whole default, as Composer does."
-    },
-    {
-        "behavior": "`require` without package names",
-        "composer": "Asks for packages to search for when interactive.",
-        "pico": "Fails with an error when interactive, until Pico has the package picker. Without interaction it runs the update with no new requirement, as Composer does."
     },
     {
         "behavior": "A `time` value PHP's DateTime reads and Pico does not",
@@ -192,7 +197,7 @@
     {
         "behavior": "`init`",
         "composer": "Writes `composer.json` from the options, asking for the rest without `-n`, and replaces an existing `composer.json`.",
-        "pico": "Converts an existing `composer.json` into `pico.yaml` and moves its credentials and the project's `auth.json` into `pico.auth.yaml`; options are refused then. Without `composer.json` it writes `pico.yaml` and the `composer.json` that `init -n` would write. It refuses when `pico.yaml` exists, and adds `--force` to convert `composer.json` again. It does not ask questions yet and does not run `dump-autoload` after `--autoload`."
+        "pico": "Converts an existing `composer.json` into `pico.yaml` and moves its credentials and the project's `auth.json` into `pico.auth.yaml`; options are refused then. Without `composer.json` it writes `pico.yaml` and the `composer.json` that `init -n` would write. It refuses when `pico.yaml` exists, and adds `--force` to convert `composer.json` again. Its questions are Composer's when piped."
     },
     {
         "behavior": "`about`",
