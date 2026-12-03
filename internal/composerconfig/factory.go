@@ -389,10 +389,12 @@ func (f *Factory) LoadProject(file, cwd string, fullLoad bool) (*Project, error)
 	if err != nil {
 		return nil, err
 	}
-	if loadedYAML && authFile.Exists() {
+	// An auth.json that pico auth-export wrote for Composer holds the same credentials, so it needs no warning.
+	if loadedYAML && authFile.Exists() && !authfile.IsExport(filepath.Dir(absolute)) {
 		f.warn(ui.Warning("<warning>Ignoring "+authFile.Path+", as "+authfile.FileName+" holds this project's credentials.</warning>",
-			"auth.json ignored", ui.Escape(authfile.FileName+" holds this project's credentials, so Pico does not read "+authFile.Path+".")).
-			WithTry("Move what you still need from auth.json into " + authfile.FileName + ", then delete auth.json"))
+			"auth.json ignored", ui.Escape(authfile.FileName+" holds this project's credentials, so Pico does not read "+authFile.Path+
+				". To keep auth.json for Composer, write it from "+authfile.FileName+" again.")).
+			WithTry("pico auth-export", "Move what you still need from auth.json into "+authfile.FileName+", then delete auth.json"))
 	}
 	if !loadedYAML && authFile.Exists() {
 		f.debug("Loading config file " + authFile.Path)

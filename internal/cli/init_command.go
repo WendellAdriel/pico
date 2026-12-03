@@ -125,7 +125,7 @@ func convertProject(c *Context, files, shown manifest.Files) error {
 	}
 	// Written only now, so a conversion that fails leaves no copy of the credentials behind.
 	if auth != nil {
-		if _, err := authfile.Ignore(dir); err != nil {
+		if _, err := authfile.Ignore(dir, authfile.FileName); err != nil {
 			return err
 		}
 		if err := fsutil.SafeFilePutContents(authPath, auth, 0o600); err != nil {

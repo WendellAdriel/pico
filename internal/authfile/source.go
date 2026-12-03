@@ -36,7 +36,7 @@ func (s Source) edit(name string, change func(hosts *phpjson.Array, host string)
 	data, err := os.ReadFile(s.Path) // #nosec G304 -- the project's credentials file.
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
-		if _, err := Ignore(filepath.Dir(s.Path)); err != nil {
+		if _, err := Ignore(filepath.Dir(s.Path), FileName); err != nil {
 			return err
 		}
 	case err != nil:
