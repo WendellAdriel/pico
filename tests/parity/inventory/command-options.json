@@ -54,22 +54,40 @@
     {
         "name": "archive --dir",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "archive-root-zip-dir",
+            "archive-package-best",
+            "archive-empty-dir"
+        ]
     },
     {
         "name": "archive --file",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "archive-root-file"
+        ]
     },
     {
         "name": "archive --format",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "archive-root-zip-dir",
+            "archive-root-file",
+            "archive-unknown-format",
+            "archive-empty-format"
+        ],
+        "notes": "tar.bz2 needs no PHP extension in Pico (differences); covered by TestWriteRoundTripsEveryFormat."
     },
     {
         "name": "archive --ignore-filters",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "archive-root-ignore-filters"
+        ]
     },
     {
         "name": "audit --abandoned",
@@ -280,127 +298,189 @@
     {
         "name": "create-project --add-repository",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "create-project-add-repository"
+        ]
     },
     {
         "name": "create-project --ask",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "create-project-ask"
+        ]
     },
     {
         "name": "create-project --audit-format",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "create-project-audit"
+        ]
     },
     {
         "name": "create-project --dev",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "create-project-deprecated"
+        ]
     },
     {
         "name": "create-project --ignore-platform-req",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Read as install does, for the version pick and the install."
     },
     {
         "name": "create-project --ignore-platform-reqs",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "create-project-audit"
+        ]
     },
     {
         "name": "create-project --keep-vcs",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Keeps the VCS folders and installs from source (TestCreateProjectFromSourceRemovesTheVCSHistory)."
     },
     {
         "name": "create-project --no-audit",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "create-project"
+        ]
     },
     {
         "name": "create-project --no-blocking",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Turns the policy blocking off for the version pick and the install, as install does."
     },
     {
         "name": "create-project --no-cooldown",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Turns the cooldown off for the version pick and the install, as install does."
     },
     {
         "name": "create-project --no-custom-installers",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "create-project-deprecated"
+        ]
     },
     {
         "name": "create-project --no-dev",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "create-project-no-dev-no-scripts"
+        ]
     },
     {
         "name": "create-project --no-install",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "create-project-no-install",
+            "create-project-default-directory"
+        ]
     },
     {
         "name": "create-project --no-progress",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "create-project"
+        ]
     },
     {
         "name": "create-project --no-scripts",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "create-project-no-dev-no-scripts"
+        ]
     },
     {
         "name": "create-project --no-secure-http",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Turns secure-http off while the package is fetched, as Composer does."
     },
     {
         "name": "create-project --no-security-blocking",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "The deprecated spelling of --no-blocking."
     },
     {
         "name": "create-project --prefer-dist",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "create-project-repository-url"
+        ]
     },
     {
         "name": "create-project --prefer-install",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "create-project-prefer-install"
+        ],
+        "notes": "Composer fails after post-root-package-install with it; Pico honors it (differences)."
     },
     {
         "name": "create-project --prefer-source",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Clones the package with its history (TestCreateProjectFromSourceRemovesTheVCSHistory)."
     },
     {
         "name": "create-project --remove-vcs",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "notes": "Removes the VCS folders without asking (TestCreateProjectFromSourceRemovesTheVCSHistory)."
     },
     {
         "name": "create-project --repository",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "create-project",
+            "create-project-add-repository"
+        ]
     },
     {
         "name": "create-project --repository-url",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "create-project-repository-url"
+        ]
     },
     {
         "name": "create-project --require",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "create-project-require"
+        ]
     },
     {
         "name": "create-project --stability",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "create-project-stability"
+        ]
     },
     {
         "name": "depends --locked",
@@ -529,7 +609,11 @@
     {
         "name": "exec --list",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "exec-list",
+            "exec-no-interaction"
+        ]
     },
     {
         "name": "fund --format",

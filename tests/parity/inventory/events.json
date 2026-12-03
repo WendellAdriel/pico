@@ -25,8 +25,10 @@
     {
         "name": "post-archive-cmd",
         "phase": 12,
-        "status": "missing",
-        "notes": "Dispatched once its command lands."
+        "status": "done",
+        "cases": [
+            "archive-root"
+        ]
     },
     {
         "name": "post-autoload-dump",
@@ -40,8 +42,11 @@
     {
         "name": "post-create-project-cmd",
         "phase": 12,
-        "status": "missing",
-        "notes": "Dispatched once its command lands."
+        "status": "done",
+        "cases": [
+            "create-project",
+            "create-project-no-install"
+        ]
     },
     {
         "name": "post-file-download",
@@ -111,7 +116,8 @@
             "scripts-update-changes",
             "scripts-remove",
             "plugins-install",
-            "plugins-update"
+            "plugins-update",
+            "create-project"
         ],
         "notes": "Dispatched to root scripts and plugin listeners in Composer's priority order, with the event's operations and installed repository."
     },
@@ -133,8 +139,10 @@
     {
         "name": "pre-archive-cmd",
         "phase": 12,
-        "status": "missing",
-        "notes": "Dispatched once its command lands."
+        "status": "done",
+        "cases": [
+            "archive-root"
+        ]
     },
     {
         "name": "pre-autoload-dump",

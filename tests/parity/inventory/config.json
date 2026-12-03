@@ -20,14 +20,18 @@
     {
         "name": "archive-dir",
         "phase": 12,
-        "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 12."
+        "status": "done",
+        "cases": [
+            "archive-config"
+        ]
     },
     {
         "name": "archive-format",
         "phase": 12,
-        "status": "partial",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 12."
+        "status": "done",
+        "cases": [
+            "archive-config"
+        ]
     },
     {
         "name": "audit",

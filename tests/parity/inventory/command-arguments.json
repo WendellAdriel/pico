@@ -2,12 +2,20 @@
     {
         "name": "archive <package>",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "archive-package",
+            "archive-package-best",
+            "archive-package-missing"
+        ]
     },
     {
         "name": "archive <version>",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "archive-package"
+        ]
     },
     {
         "name": "browse <packages>",
@@ -53,17 +61,31 @@
     {
         "name": "create-project <directory>",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "create-project",
+            "create-project-default-directory",
+            "create-project-not-empty",
+            "create-project-file"
+        ]
     },
     {
         "name": "create-project <package>",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "create-project",
+            "create-project-no-install",
+            "create-project-missing"
+        ]
     },
     {
         "name": "create-project <version>",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "create-project-version-argument"
+        ]
     },
     {
         "name": "depends <package>",
@@ -81,12 +103,21 @@
     {
         "name": "exec <args>",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "exec-binary"
+        ],
+        "notes": "Run from the starting directory under global: TestExecUnderGlobalRunsInTheStartingDirectory."
     },
     {
         "name": "exec <binary>",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "exec-binary",
+            "exec-select",
+            "exec-missing-binary"
+        ]
     },
     {
         "name": "global <args>",

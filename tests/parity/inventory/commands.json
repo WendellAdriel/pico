@@ -21,7 +21,20 @@
     {
         "name": "archive",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "archive-root",
+            "archive-root-zip-dir",
+            "archive-root-file",
+            "archive-root-ignore-filters",
+            "archive-root-twice",
+            "archive-package",
+            "archive-package-best",
+            "archive-package-missing",
+            "archive-unknown-format",
+            "archive-config"
+        ],
+        "notes": "Archives compared by their entries (snapshotTree). Color terminal: TestArchiveDrawsThePanel; file names: TestArchiveFileNamesFollowComposer; every format round-trips: TestWriteRoundTripsEveryFormat."
     },
     {
         "name": "audit",
@@ -113,7 +126,17 @@
     {
         "name": "create-project",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "create-project",
+            "create-project-no-install",
+            "create-project-lock",
+            "create-project-require",
+            "create-project-here",
+            "create-project-here-self-version",
+            "create-project-cooldown"
+        ],
+        "notes": "The project keeps composer.json and the lock rules of decision 0002: a composer.lock the package ships is imported into pico.lock with composer-lock on; without one Pico writes pico.lock only (TestCreateProjectDrawsTheRunUnderOneHeader). Without a package it installs the project in the working directory."
     },
     {
         "name": "depends",
@@ -156,7 +179,16 @@
     {
         "name": "exec",
         "phase": 12,
-        "status": "missing"
+        "status": "done",
+        "cases": [
+            "exec-list",
+            "exec-no-interaction",
+            "exec-binary",
+            "exec-select",
+            "exec-missing-binary",
+            "exec-no-binaries"
+        ],
+        "notes": "Color terminal: TestExecDrawsTheListAndPassesTheExitCode; under global: TestExecUnderGlobalRunsInTheStartingDirectory; picker: TestPickFromFiltersItsItems."
     },
     {
         "name": "fund",

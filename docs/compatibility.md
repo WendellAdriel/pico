@@ -8,19 +8,19 @@ Pico is compared against Composer 2.11.3 (commit `e4a580d4d41edb0eb5a470f441c978
 
 | Area | Items | Done | Partial | Missing | Not implemented by design |
 | --- | --- | --- | --- | --- | --- |
-| Commands | 37 | 30 | 3 | 4 | 0 |
+| Commands | 37 | 33 | 3 | 1 | 0 |
 | Command aliases | 16 | 12 | 0 | 4 | 0 |
-| Command arguments | 41 | 29 | 0 | 12 | 0 |
-| Command options | 298 | 243 | 14 | 41 | 0 |
+| Command arguments | 41 | 36 | 0 | 5 | 0 |
+| Command options | 298 | 273 | 14 | 11 | 0 |
 | Global options | 11 | 10 | 1 | 0 | 0 |
-| composer.json properties | 39 | 25 | 14 | 0 | 0 |
-| Config keys | 61 | 47 | 14 | 0 | 0 |
+| composer.json properties | 39 | 26 | 13 | 0 | 0 |
+| Config keys | 61 | 49 | 12 | 0 | 0 |
 | Environment variables | 90 | 78 | 1 | 9 | 2 |
 | composer.lock properties | 13 | 13 | 0 | 0 | 0 |
 | Repository types | 15 | 9 | 1 | 4 | 1 |
 | Downloaders | 13 | 9 | 0 | 4 | 0 |
 | Installers | 4 | 4 | 0 | 0 | 0 |
-| Events | 25 | 22 | 0 | 3 | 0 |
+| Events | 25 | 25 | 0 | 0 | 0 |
 | Runtime API | 34 | 34 | 0 | 0 | 0 |
 
 ## Deliberate differences
@@ -70,6 +70,8 @@ These outputs differ from Composer on purpose.
 | `diagnose` | Checks the project files, platform settings, git, packagist.org over http and https, each composer repository, proxies, GitHub access and disk space, plus Composer's signing keys, its own version against getcomposer.org and its own dependencies for advisories. It prints Composer's, PHP's, OpenSSL's, curl's and zip's versions and the PHP binary path. | Runs the same project, platform, git, network, repository, proxy, GitHub and disk checks with the same exit codes: 1 after a warning, 2 after a failure. It checks Pico's version against the latest GitHub release, runs the platform check against the PHP that runs scripts and plugins, and adds a check of that PHP and one of the store directory, which must be writable and have free space. It drops the signing keys and the self-audit, which only apply to `composer.phar`, and the OpenSSL, curl and zip lines. A color terminal shows one row per check in a panel per area (runtime, project, git and network, storage) and a closing count of passed checks, warnings and failures. |
 | Shell completion | Suggests Composer's commands and the values plugin commands provide. | Suggests Pico's commands too, such as `patch` and the `add` alias of `require`. Plugin commands are suggested by name, but their arguments and options get no suggestions. |
 | Completing `global COMMAND` | Rebuilds the subcommand's input from text that carries the cursor marker, so the word being completed contains a `\|` and the cursor moves to the third word. | Completes the word under the cursor as the subcommand would in `COMPOSER_HOME`, so `pico global show <TAB>` suggests the globally installed packages. |
+| `archive --format=tar.bz2` | Needs PHP's bz2 extension; without it the archive fails with "Can not compress to tar.bz2 format". | Writes tar.bz2 on every system with a built-in bzip2 encoder. |
+| `create-project --prefer-install=dist` or `=source` | Places the package and runs post-root-package-install, then stops with "--prefer-dist can not be used together with --prefer-install" (or `--prefer-source`): reading the option the first time turns on `--prefer-dist` or `--prefer-source`, and the second read refuses both together. | Fetches the package and installs its dependencies the way `--prefer-install` asks. |
 
 ## Commands
 
@@ -77,7 +79,7 @@ These outputs differ from Composer on purpose.
 | --- | --- | --- |
 | `_complete` | done |  |
 | `about` | done | Describes Pico: its name, version and links, with the version banner on a color terminal. |
-| `archive` | missing |  |
+| `archive` | done | Archives compared by their entries (snapshotTree). Color terminal: TestArchiveDrawsThePanel; file names: TestArchiveFileNamesFollowComposer; every format round-trips: TestWriteRoundTripsEveryFormat. |
 | `audit` | done | Piped or with `--no-ansi`, stdout matches Composer's, Symfony tables included. In a color terminal, the table and summary formats show Pico's layout. |
 | `browse` | done |  |
 | `bump` | done | Raises each requirement's lower bound to the locked version with Composer's constraint rules (TestBumpRequirementMatchesComposer runs Composer's VersionBumper cases), edits composer.json and refreshes the lock's content hash (each listed case). Reads the installed packages when there is no lock (TestBumpReadsInstalledPackagesWithoutALock). On a color terminal it draws a Constraints panel and the library warning as a card (TestBumpDrawsTheConstraints, TestBumpDrawsTheLibraryWarning). |
@@ -85,11 +87,11 @@ These outputs differ from Composer on purpose.
 | `clear-cache` | done | Clears or garbage-collects Composer's caches with Composer's lines and exit code (each listed case, aliases clearcache and cc included). Pico's store is not a cache and stays. On a color terminal, a Caches panel shows the space each cache freed (TestClearCacheDrawsTheCaches). |
 | `completion` | done |  |
 | `config` | done | Stdout, exit codes and written files match Composer in TestConfigMatchesComposer. Error messages use Pico's wording and layout. |
-| `create-project` | missing |  |
+| `create-project` | done | The project keeps composer.json and the lock rules of decision 0002: a composer.lock the package ships is imported into pico.lock with composer-lock on; without one Pico writes pico.lock only (TestCreateProjectDrawsTheRunUnderOneHeader). Without a package it installs the project in the working directory. |
 | `depends` | done |  |
 | `diagnose` | done | Keeps Composer's project, platform, git, network, proxy, GitHub and disk checks and exit codes. Checks Pico's version instead of Composer's, drops pubkeys, the self-audit and the OpenSSL, curl and zip lines, and adds the PHP for scripts and the store (TestDiagnoseReportsTheProjectAndExitsOneAfterAWarning). |
 | `dump-autoload` | done | Writes the same autoloader as Composer for the installed packages (each listed case), warns and exits 1 when an installed package is missing (TestDumpAutoloadReportsMissingPackages), and reuses an unchanged dump through the autoload cache. Runs pre-autoload-dump and post-autoload-dump with the optimize flag (scripts-dump-autoload). Loads the installed plugins and dispatches the command event; an untrusted plugin stops it (TestDumpAutoloadBlocksUntrustedPlugins). |
-| `exec` | missing |  |
+| `exec` | done | Color terminal: TestExecDrawsTheListAndPassesTheExitCode; under global: TestExecUnderGlobalRunsInTheStartingDirectory; picker: TestPickFromFiltersItsItems. |
 | `fund` | done |  |
 | `global` | done | Changes to COMPOSER_HOME, creating it, and runs the rest of the command line there without COMPOSER, keeping options before the inner command and taking any start of the word global (each listed case; TestGlobalRunsTheCommandInHome, TestGlobalAbbreviationIgnoresComposerVariable). On a color terminal one header names the home and the inner command, and Try lines read pico global (TestGlobalHeaderNamesTheHome). |
 | `help` | done | Machine formats and --raw match Composer after Pico's wording in TestCLIMatchesComposer, for plugin commands too, from the project or the global project, inside or outside a project (TestPluginCommandsDescribeLikeComposer). The terminal layout is Pico's own. |
@@ -138,19 +140,19 @@ These outputs differ from Composer on purpose.
 
 | Name | Status | Notes |
 | --- | --- | --- |
-| `archive <package>` | missing |  |
-| `archive <version>` | missing |  |
+| `archive <package>` | done |  |
+| `archive <version>` | done |  |
 | `browse <packages>` | done |  |
 | `bump <packages>` | done |  |
 | `completion <shell>` | done |  |
 | `config <setting-key>` | done |  |
 | `config <setting-value>` | done |  |
-| `create-project <directory>` | missing |  |
-| `create-project <package>` | missing |  |
-| `create-project <version>` | missing |  |
+| `create-project <directory>` | done |  |
+| `create-project <package>` | done |  |
+| `create-project <version>` | done |  |
 | `depends <package>` | done |  |
-| `exec <args>` | missing |  |
-| `exec <binary>` | missing |  |
+| `exec <args>` | done | Run from the starting directory under global: TestExecUnderGlobalRunsInTheStartingDirectory. |
+| `exec <binary>` | done |  |
 | `global <args>` | done |  |
 | `global <command-name>` | done |  |
 | `help <command_name>` | done |  |
@@ -188,10 +190,10 @@ These outputs differ from Composer on purpose.
 | `_complete --input` | done |  |
 | `_complete --shell` | done |  |
 | `_complete --symfony` | done |  |
-| `archive --dir` | missing |  |
-| `archive --file` | missing |  |
-| `archive --format` | missing |  |
-| `archive --ignore-filters` | missing |  |
+| `archive --dir` | done |  |
+| `archive --file` | done |  |
+| `archive --format` | done | tar.bz2 needs no PHP extension in Pico (differences); covered by TestWriteRoundTripsEveryFormat. |
+| `archive --ignore-filters` | done |  |
 | `audit --abandoned` | done |  |
 | `audit --direct` | done |  |
 | `audit --format` | done |  |
@@ -220,31 +222,31 @@ These outputs differ from Composer on purpose.
 | `config --merge` | done |  |
 | `config --source` | done |  |
 | `config --unset` | done |  |
-| `create-project --add-repository` | missing |  |
-| `create-project --ask` | missing |  |
-| `create-project --audit-format` | missing |  |
-| `create-project --dev` | missing |  |
-| `create-project --ignore-platform-req` | missing |  |
-| `create-project --ignore-platform-reqs` | missing |  |
-| `create-project --keep-vcs` | missing |  |
-| `create-project --no-audit` | missing |  |
-| `create-project --no-blocking` | missing |  |
-| `create-project --no-cooldown` | missing |  |
-| `create-project --no-custom-installers` | missing |  |
-| `create-project --no-dev` | missing |  |
-| `create-project --no-install` | missing |  |
-| `create-project --no-progress` | missing |  |
-| `create-project --no-scripts` | missing |  |
-| `create-project --no-secure-http` | missing |  |
-| `create-project --no-security-blocking` | missing |  |
-| `create-project --prefer-dist` | missing |  |
-| `create-project --prefer-install` | missing |  |
-| `create-project --prefer-source` | missing |  |
-| `create-project --remove-vcs` | missing |  |
-| `create-project --repository` | missing |  |
-| `create-project --repository-url` | missing |  |
-| `create-project --require` | missing |  |
-| `create-project --stability` | missing |  |
+| `create-project --add-repository` | done |  |
+| `create-project --ask` | done |  |
+| `create-project --audit-format` | done |  |
+| `create-project --dev` | done |  |
+| `create-project --ignore-platform-req` | done | Read as install does, for the version pick and the install. |
+| `create-project --ignore-platform-reqs` | done |  |
+| `create-project --keep-vcs` | done | Keeps the VCS folders and installs from source (TestCreateProjectFromSourceRemovesTheVCSHistory). |
+| `create-project --no-audit` | done |  |
+| `create-project --no-blocking` | done | Turns the policy blocking off for the version pick and the install, as install does. |
+| `create-project --no-cooldown` | done | Turns the cooldown off for the version pick and the install, as install does. |
+| `create-project --no-custom-installers` | done |  |
+| `create-project --no-dev` | done |  |
+| `create-project --no-install` | done |  |
+| `create-project --no-progress` | done |  |
+| `create-project --no-scripts` | done |  |
+| `create-project --no-secure-http` | done | Turns secure-http off while the package is fetched, as Composer does. |
+| `create-project --no-security-blocking` | done | The deprecated spelling of --no-blocking. |
+| `create-project --prefer-dist` | done |  |
+| `create-project --prefer-install` | done | Composer fails after post-root-package-install with it; Pico honors it (differences). |
+| `create-project --prefer-source` | done | Clones the package with its history (TestCreateProjectFromSourceRemovesTheVCSHistory). |
+| `create-project --remove-vcs` | done | Removes the VCS folders without asking (TestCreateProjectFromSourceRemovesTheVCSHistory). |
+| `create-project --repository` | done |  |
+| `create-project --repository-url` | done |  |
+| `create-project --require` | done |  |
+| `create-project --stability` | done |  |
 | `depends --locked` | done |  |
 | `depends --recursive` | done |  |
 | `depends --tree` | done |  |
@@ -259,7 +261,7 @@ These outputs differ from Composer on purpose.
 | `dump-autoload --optimize` | done | Compared with Composer by dump-autoload-optimize. |
 | `dump-autoload --strict-ambiguous` | done | Exits 2 on duplicate classes or path casings, also when the dump is reused (TestRepeatedDumpReportsTheSameResult). |
 | `dump-autoload --strict-psr` | done | Exits 1 on PSR violations, and fails without an optimized autoloader as Composer does (dump-autoload-strict-psr-unoptimized). |
-| `exec --list` | missing |  |
+| `exec --list` | done |  |
 | `fund --format` | done |  |
 | `help --format` | done |  |
 | `help --raw` | done |  |
@@ -505,7 +507,7 @@ These outputs differ from Composer on purpose.
 | --- | --- | --- |
 | `_comment` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Composer ignores it otherwise. |
 | `abandoned` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
-| `archive` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
+| `archive` | done | archive.name and archive.exclude of the root and of a fetched package. |
 | `authors` | partial | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Takes effect in phase 12. |
 | `autoload` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). PSR-4, PSR-0, classmap, files and exclude-from-classmap generate the same autoload files as Composer, and PHP loads through them (TestDumpMatchesComposer, TestDumpMatchesComposerOnProjects, TestDumpedAutoloaderLoadsClasses). install, update, require and remove read it, and their parity cases compare the result with Composer's. |
 | `autoload-dev` | done | Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Merged into the root autoload in dev mode, as AutoloadGenerator does (TestDumpMatchesComposer, TestDumpedAutoloaderLoadsClasses). install, update, require and remove read it, and their parity cases compare the result with Composer's. |
@@ -550,8 +552,8 @@ These outputs differ from Composer on purpose.
 | `allow-missing-requirements` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). The dependency commands read it from the loaded configuration. |
 | `allow-plugins` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Decides which plugins run, with Composer's prompt and messages, and writes answers to composer.json or the global config.json (plugins-blocked, plugins-disabled, TestInstallBlocksUntrustedPlugins). |
 | `apcu-autoloader` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). The generated autoload_real.php sets the configured or a random APCu prefix as AutoloadGenerator does (TestDumpMatchesComposer). Read by install, update, require, remove, dump-autoload and reinstall. |
-| `archive-dir` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 12. |
-| `archive-format` | partial | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Takes effect in phase 12. |
+| `archive-dir` | done |  |
+| `archive-format` | done |  |
 | `audit` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). The policies block during resolution and drive the audits (TestInstallerFixtures, audit-* cases). |
 | `autoloader-suffix` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Names the autoloader classes, falling back to the suffix in vendor/autoload.php, then the lock's content hash, then a random one (TestDumpMatchesComposer). Read by install, update, require, remove, dump-autoload and reinstall. Compared with Composer by dump-autoload and dump-autoload-without-vendor. |
 | `bearer` | done | Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer). The dependency commands read it from the loaded configuration. |
@@ -775,9 +777,9 @@ These outputs differ from Composer on purpose.
 | --- | --- | --- |
 | `command` | done | Dispatched by install, update, require, remove, dump-autoload, reinstall, show and validate. Changes plugins make to the input apply to the command, and a listener that returns false makes validate fail. |
 | `init` | done | Dispatched once the installed plugins load, and again when require and remove load the project a second time. Global plugins dispatch it inside and outside a project (TestPluginCommandsDescribeLikeComposer). |
-| `post-archive-cmd` | missing | Dispatched once its command lands. |
+| `post-archive-cmd` | done |  |
 | `post-autoload-dump` | done |  |
-| `post-create-project-cmd` | missing | Dispatched once its command lands. |
+| `post-create-project-cmd` | done |  |
 | `post-file-download` | done | Dispatched once a package dist is on disk and verified, from the cache or the network, and for each metadata response, which plugins can read. |
 | `post-install-cmd` | done |  |
 | `post-package-install` | done | Dispatched to root scripts and plugin listeners in Composer's priority order, with the event's operations and installed repository. |
@@ -786,7 +788,7 @@ These outputs differ from Composer on purpose.
 | `post-root-package-install` | done | Dispatched to root scripts and plugin listeners in Composer's priority order, with the event's operations and installed repository. |
 | `post-status-cmd` | done | Dispatched around status, as StatusCommand does. |
 | `post-update-cmd` | done |  |
-| `pre-archive-cmd` | missing | Dispatched once its command lands. |
+| `pre-archive-cmd` | done |  |
 | `pre-autoload-dump` | done |  |
 | `pre-command-run` | done | Dispatched once per command when the project first loads, or the global project outside any project (TestPluginCommandsDescribeLikeComposer). Changes plugins make to the input apply to the command. |
 | `pre-file-download` | done | Dispatched for each package dist download attempt and each repository metadata request. A changed URL or custom cache key changes what Pico downloads and caches; metadata requests also take the plugin's transport options. |

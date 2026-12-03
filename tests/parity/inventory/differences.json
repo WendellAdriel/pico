@@ -218,5 +218,15 @@
         "behavior": "Completing `global COMMAND`",
         "composer": "Rebuilds the subcommand's input from text that carries the cursor marker, so the word being completed contains a `|` and the cursor moves to the third word.",
         "pico": "Completes the word under the cursor as the subcommand would in `COMPOSER_HOME`, so `pico global show <TAB>` suggests the globally installed packages."
+    },
+    {
+        "behavior": "`archive --format=tar.bz2`",
+        "composer": "Needs PHP's bz2 extension; without it the archive fails with \"Can not compress to tar.bz2 format\".",
+        "pico": "Writes tar.bz2 on every system with a built-in bzip2 encoder."
+    },
+    {
+        "behavior": "`create-project --prefer-install=dist` or `=source`",
+        "composer": "Places the package and runs post-root-package-install, then stops with \"--prefer-dist can not be used together with --prefer-install\" (or `--prefer-source`): reading the option the first time turns on `--prefer-dist` or `--prefer-source`, and the second read refuses both together.",
+        "pico": "Fetches the package and installs its dependencies the way `--prefer-install` asks."
     }
 ]
