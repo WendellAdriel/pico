@@ -105,7 +105,7 @@ func (s *Suite) Execute(ctx context.Context) ([]Result, error) {
 			}
 			scenarios := []scenario{s.coldInstall}
 			if s.Mode == "mirror" {
-				scenarios = []scenario{s.noopInstall, s.warmInstall, s.coldInstall}
+				scenarios = []scenario{s.noopInstall, s.warmInstall, s.coldInstall, s.prefetch}
 			}
 			if s.Tool.pico() && s.Mode == "mirror" {
 				scenarios = append(scenarios, s.offlineFrozenInstall)
@@ -379,8 +379,50 @@ func (s *Suite) coldInstall(ctx context.Context, workload string, variant Varian
 	return s.result(workload, variant, "cold install", runs), err
 }
 
-// offlineFrozenInstall reinstalls vendor/ from Pico's store with the network disabled and --frozen, as
-// CI does after a cached run.
+// prefetch fills an empty home's cache or store from the lock without installing, as a CI cache step
+// does. Pico runs it with --frozen, which needs the committed pico.lock, so each copy gets the one the
+// installed project wrote.
+func (s *Suite) prefetch(ctx context.Context, workload string, variant Variant) (Result, error) {
+	args := []string{"install", "--download-only", "--no-scripts"}
+	var picoLock []byte
+	if s.Tool.pico() {
+		installed, _, err := s.installed(ctx, workload, variant)
+		if err != nil {
+			return Result{}, err
+		}
+		if picoLock, err = os.ReadFile(filepath.Join(installed, "pico.lock")); err != nil { // #nosec G304 -- the benchmark's own project.
+			return Result{}, err
+		}
+		args = []string{"install", "--frozen", "--download-only", "--no-scripts"}
+	}
+	name := workload + "-" + variant.Name + "-prefetch"
+	dir := filepath.Join(s.WorkDir, "projects", name)
+	var home string
+	fresh := func() error {
+		if _, err := s.project(workload, name); err != nil {
+			return err
+		}
+		if picoLock != nil {
+			if err := os.WriteFile(filepath.Join(dir, "pico.lock"), picoLock, 0o644); err != nil { // #nosec G306 G703 -- a benchmark project.
+				return err
+			}
+		}
+		var err error
+		home, err = s.home(name)
+		return err
+	}
+	runs, err := s.repeat(ctx, fresh, dir, func() string { return home }, append(args, variant.Args...))
+	if err == nil {
+		// A prefetch that installed packages did other work than the scenario measures.
+		if _, statErr := os.Stat(filepath.Join(dir, "vendor", "composer", "installed.json")); statErr == nil {
+			err = fmt.Errorf("%s installed packages during a prefetch in %s", s.Tool.Name, dir)
+		}
+	}
+	return s.result(workload, variant, "prefetch", runs), err
+}
+
+// offlineFrozenInstall reinstalls vendor/ from Pico's store with --frozen --offline, as CI does after
+// restoring its cache.
 func (s *Suite) offlineFrozenInstall(ctx context.Context, workload string, variant Variant) (Result, error) {
 	dir, home, err := s.installed(ctx, workload, variant)
 	if err != nil {
@@ -391,7 +433,7 @@ func (s *Suite) offlineFrozenInstall(ctx context.Context, workload string, varia
 		if err := os.RemoveAll(filepath.Join(dir, "vendor")); err != nil {
 			return Result{}, err
 		}
-		run, err := s.execEnv(ctx, dir, home, []string{"COMPOSER_DISABLE_NETWORK=1"}, append([]string{"install", "--frozen"}, variant.Args...)...)
+		run, err := s.exec(ctx, dir, home, append([]string{"install", "--frozen", "--offline"}, variant.Args...)...)
 		if err != nil {
 			return Result{}, err
 		}
