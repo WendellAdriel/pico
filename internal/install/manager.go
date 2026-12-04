@@ -87,7 +87,10 @@ type Manager struct {
 	patches *patchState
 	held    []heldPackage
 	notify  notifications
-	// sourceMu runs VCS downloads one at a time, and entriesMu guards Entries while downloads run.
+	// downloadedEarly names the packages Manifest downloaded, which the download step then finds stored.
+	downloadedEarly map[string]bool
+	// sourceMu runs VCS downloads one at a time, and entriesMu guards Entries and downloadedEarly while
+	// downloads run.
 	sourceMu, entriesMu sync.Mutex
 }
 
@@ -448,7 +451,10 @@ func (m *Manager) fetch(ctx context.Context, pkg packages.Interface) error {
 	if err != nil {
 		return err
 	}
-	m.IO.Emit(ui.Event{Kind: ui.EventFetched, Row: ui.PackageRow{Name: pkg.PrettyName()}, FromStore: fetched.FromStore})
+	m.entriesMu.Lock()
+	fromStore := fetched.FromStore && !m.downloadedEarly[pkg.Name()]
+	m.entriesMu.Unlock()
+	m.IO.Emit(ui.Event{Kind: ui.EventFetched, Row: ui.PackageRow{Name: pkg.PrettyName()}, FromStore: fromStore})
 	if m.modeFor(pkg) == store.Hardlink {
 		if entry, err = m.linkable(pkg, entry); err != nil {
 			return err

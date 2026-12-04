@@ -41,9 +41,17 @@ func (m *Manager) Manifest(pkg packages.Interface) ([]byte, error) {
 	if m.Offline {
 		ctx = download.StoreOnly(ctx)
 	}
-	entry, _, err := m.Dists.Fetch(ctx, m.Store, distOf(pkg), m.integrityOf(pkg))
+	entry, fetched, err := m.Dists.Fetch(ctx, m.Store, distOf(pkg), m.integrityOf(pkg))
 	if err != nil {
 		return nil, err
+	}
+	if !fetched.FromStore {
+		m.entriesMu.Lock()
+		if m.downloadedEarly == nil {
+			m.downloadedEarly = map[string]bool{}
+		}
+		m.downloadedEarly[pkg.Name()] = true
+		m.entriesMu.Unlock()
 	}
 	data, err := m.Store.ReadFile(entry, "composer.json")
 	if errors.Is(err, fs.ErrNotExist) {
