@@ -55,8 +55,8 @@ func (p *Project) patchesFile() string {
 }
 
 // preparePatches gives the installer the project's patches, once patches.lock.json is in step with them.
-// installed lists the packages vendor/ will hold.
-func (p *Project) preparePatches(m *install.Manager, installed []packages.Interface) error {
+// installed lists the packages vendor/ will hold. With check set, patches.lock.json is never written.
+func (p *Project) preparePatches(m *install.Manager, installed []packages.Interface, check bool) error {
 	if !p.patchesEnabled(installed) {
 		return nil
 	}
@@ -88,6 +88,8 @@ func (p *Project) preparePatches(m *install.Manager, installed []packages.Interf
 		HTTP:         p.HTTP,
 		CacheDir:     phpjson.ToString(cacheDir),
 		Frozen:       p.Frozen,
+		Offline:      m.Offline,
+		Check:        check,
 		Git:          gitutil.New(p.Ctx, p.Environ),
 	})
 	if err != nil {

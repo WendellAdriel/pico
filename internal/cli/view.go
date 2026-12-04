@@ -40,6 +40,9 @@ func viewDetail(c *Context, name string) string {
 	case "patch-commit":
 		return strings.TrimPrefix(filepath.ToSlash(c.Input.Argument("path").(string)), "vendor/.pico/patch/")
 	case "install":
+		if offlineInstall(c) {
+			return ui.LockName() + "  offline"
+		}
 		return ui.LockName()
 	case "update":
 		return ui.ManifestName() + " → " + ui.LockName()

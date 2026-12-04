@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/WendellAdriel/pico/internal/download"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/vcs"
 )
@@ -36,7 +37,11 @@ func (m *Manager) Manifest(pkg packages.Interface) ([]byte, error) {
 	if m.Store == nil || m.Dists == nil {
 		return nil, errors.New("dist installs are not configured")
 	}
-	entry, _, err := m.Dists.Fetch(m.context(), m.Store, distOf(pkg), m.integrityOf(pkg))
+	ctx := m.context()
+	if m.Offline {
+		ctx = download.StoreOnly(ctx)
+	}
+	entry, _, err := m.Dists.Fetch(ctx, m.Store, distOf(pkg), m.integrityOf(pkg))
 	if err != nil {
 		return nil, err
 	}

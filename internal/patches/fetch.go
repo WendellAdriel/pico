@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/transport"
 	"github.com/WendellAdriel/pico/internal/ui"
@@ -26,6 +27,16 @@ type fetcher struct {
 	dir string
 	// cacheDir is <cache-dir>/patches, where downloaded patches are kept by checksum.
 	cacheDir string
+	// offline leaves a remote patch's unknown checksum unknown instead of downloading it.
+	offline bool
+}
+
+// cached reports whether a patch applies without the network: a local file, or a cached remote one.
+func (f *fetcher) cached(p *Patch) bool {
+	if f.localFile(p.URL) != "" {
+		return true
+	}
+	return p.SHA256 != "" && fsutil.IsFile(filepath.Join(f.cacheDir, p.SHA256+".patch"))
 }
 
 // localFile is the path of a patch that is not downloaded, or "" for a remote one.
@@ -54,6 +65,9 @@ func (f *fetcher) checksum(p *Patch) error {
 			return hashMismatch(p.URL, sum, p.SHA256)
 		}
 		p.SHA256 = sum
+		return nil
+	}
+	if f.offline && !f.cached(p) {
 		return nil
 	}
 	return f.fetch(p)

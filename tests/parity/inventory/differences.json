@@ -105,6 +105,11 @@
         "decision": "0002"
     },
     {
+        "behavior": "`install --offline` and `PICO_OFFLINE`",
+        "composer": "Has no `--offline` option. `COMPOSER_DISABLE_NETWORK` cancels requests as they happen, so an install fails at the first package it cannot download.",
+        "pico": "Adds `--offline` for CI. Before it changes anything, it checks that the store, the git mirrors and the patches cache hold every input, and otherwise lists all missing inputs and exits 1. Without a lock file it stops before resolving. It refuses `--audit`, skips `notify-on-install`, and runs scripts and plugins with `COMPOSER_DISABLE_NETWORK=1`. With `--frozen`, `--download-only` also caches remote patch files. Help and list output show the option in every format."
+    },
+    {
         "behavior": "`pico add`",
         "composer": "Has no `add` command or alias.",
         "pico": "`add` is an alias of `require`. Help and list output show it after `r` in every format."

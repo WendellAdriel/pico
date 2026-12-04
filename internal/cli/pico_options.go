@@ -11,6 +11,7 @@ var picoOptions = map[string][]Option{
 	},
 	"install": {
 		{Name: "frozen", Description: "Fails with exit code 4 instead of importing or changing the lock files (for CI).", Default: false},
+		{Name: "offline", Description: "Installs only from what this machine has, and fails before changing anything when a package is missing (for CI). PICO_OFFLINE=1 does the same.", Default: false},
 	},
 }
 

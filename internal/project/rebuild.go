@@ -1,9 +1,11 @@
 package project
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/download"
 	"github.com/WendellAdriel/pico/internal/install"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
 	"github.com/WendellAdriel/pico/internal/lock"
@@ -60,7 +62,13 @@ func (p *Project) lockDataFromPicoLock(m *install.Manager, locker *lock.Locker, 
 		} else if m != nil && (!locked.Dev || devMode || rebuild) {
 			var manifest *phpjson.Array
 			if !fileless {
-				if manifest, err = packageManifest(m, data); err != nil {
+				manifest, err = packageManifest(m, data)
+				if m.Offline && errors.Is(err, download.ErrNotStored) {
+					// The offline check lists it with every other missing input before anything changes.
+					entries[i] = data
+					continue
+				}
+				if err != nil {
 					return nil, err
 				}
 			}

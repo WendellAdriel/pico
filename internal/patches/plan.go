@@ -33,6 +33,10 @@ type Options struct {
 	Git      *gitutil.Git
 	// Frozen fails instead of writing patches.lock.json, as a frozen install writes no lock file.
 	Frozen bool
+	// Offline never downloads a patch: one whose checksum is unknown stays without it, and Missing names it.
+	Offline bool
+	// Check prepares the plan without writing patches.lock.json, for the offline check before any change.
+	Check bool
 }
 
 // Plan is the project's patches, checked against patches.lock.json and ready to apply.
@@ -54,7 +58,7 @@ func Prepare(o Options) (*Plan, error) {
 		cacheDir = os.TempDir()
 	}
 	plan := &Plan{
-		fetcher: &fetcher{ctx: o.Ctx, out: o.Out, http: o.HTTP, dir: o.Sources.Dir, cacheDir: filepath.Join(cacheDir, "patches")},
+		fetcher: &fetcher{ctx: o.Ctx, out: o.Out, http: o.HTTP, dir: o.Sources.Dir, cacheDir: filepath.Join(cacheDir, "patches"), offline: o.Offline},
 		patcher: &patcher{ctx: o.Ctx, out: o.Out, git: o.Git, disabled: config.DisablePatchers},
 		out:     o.Out,
 	}
@@ -87,6 +91,9 @@ func Prepare(o Options) (*Plan, error) {
 	if existing != nil && phpjson.Equal(existing, data) {
 		return plan, nil
 	}
+	if o.Check {
+		return plan, nil
+	}
 	if o.Frozen {
 		return nil, &lock.FrozenError{Reason: filepath.Base(lockPath) + " does not match the patches"}
 	}
@@ -111,6 +118,43 @@ func (pl *Plan) checksum(config Config, p *Patch, previous *Collection) error {
 		}
 	}
 	return pl.fetcher.checksum(p)
+}
+
+// Missing names the remote patches of the named packages that are not in the patches cache.
+func (pl *Plan) Missing(names []string) []*Patch {
+	var missing []*Patch
+	if pl == nil {
+		return nil
+	}
+	for _, name := range names {
+		if pl.Digest(name) == "" {
+			continue
+		}
+		for _, p := range pl.patches.For(name) {
+			if !pl.fetcher.cached(p) {
+				missing = append(missing, p)
+			}
+		}
+	}
+	return missing
+}
+
+// Prefetch puts the remote patches of the named packages in the patches cache, without applying them.
+func (pl *Plan) Prefetch(names []string) error {
+	if pl == nil {
+		return nil
+	}
+	for _, name := range names {
+		if pl.Digest(name) == "" {
+			continue
+		}
+		for _, p := range pl.patches.For(name) {
+			if err := pl.fetcher.fetch(p); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // Digest identifies the patches a package gets, "" when it gets none.

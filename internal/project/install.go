@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -19,6 +20,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/install"
 	"github.com/WendellAdriel/pico/internal/lock"
 	"github.com/WendellAdriel/pico/internal/packages"
+	"github.com/WendellAdriel/pico/internal/patches"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/platform"
 	"github.com/WendellAdriel/pico/internal/policy"
@@ -52,6 +54,8 @@ type InstallOptions struct {
 	AuditFormat         string
 	// HoldAudit keeps a drawn audit report for DrawHeldAudit, so a command can show its own steps first.
 	HoldAudit bool
+	// Offline installs only from what this machine has and fails before changing anything otherwise.
+	Offline bool
 	// Plugin holds the settings of an install a plugin started, or is nil.
 	Plugin *PluginInstall
 }
@@ -190,7 +194,7 @@ func (p *Project) newInstaller(executor *lockedExecutor, o InstallOptions, u *Up
 	if err != nil {
 		return nil, err
 	}
-	m.Integrity = p.lockIntegrity()
+	m.Integrity, m.Offline = p.lockIntegrity(), o.Offline
 	file := &lockFile{p: p, data: p.Lock.ComposerData}
 	locker, err := lock.NewLocker(file, composerJSON)
 	if err != nil {
@@ -279,6 +283,8 @@ func (p *Project) newInstaller(executor *lockedExecutor, o InstallOptions, u *Up
 	}
 	if notify, err := o.config(p).Get("notify-on-install", 0); err != nil {
 		return nil, err
+	} else if phpjson.Truthy(notify) && o.Offline {
+		p.IO.WriteErrorAt(ui.Verbose, "Skipping notify-on-install: the install is offline")
 	} else if phpjson.Truthy(notify) {
 		i.NotifyInstalls = m.NotifyInstalls
 		// At -vvv the requests print as Composer prints them, which a detached sender cannot do.
@@ -313,6 +319,65 @@ func (p *Project) outsideSteps(e *lockedExecutor, devMode bool) script.FileSteps
 	}
 }
 
+// checkOffline fails an offline install before it takes the project lock, which creates vendor/, when
+// a package or patch it needs is not on this machine.
+func (e *lockedExecutor) checkOffline(operations []resolve.Operation, devMode bool) error {
+	missing := e.m.MissingInputs(operations)
+	if !e.noPlugins && !e.m.DownloadOnly {
+		// Checking only: patches.lock.json is written by the preparation that follows a passed check.
+		plan, names, err := e.patchPlan(devMode, true)
+		if err != nil {
+			return err
+		}
+		for _, patch := range plan.Missing(names) {
+			missing = append(missing, install.MissingInput{Name: patch.Package, Patch: true, Reason: path.Base(patch.URL) + " not cached"})
+		}
+	}
+	if len(missing) == 0 {
+		return nil
+	}
+	dev := map[string]bool{}
+	for _, locked := range e.p.Lock.Lock.Packages {
+		dev[locked.Name] = locked.Dev
+	}
+	for i := range missing {
+		missing[i].Dev = dev[missing[i].Name] && !missing[i].Patch
+	}
+	return &install.OfflineError{Missing: missing}
+}
+
+// prefetchPatches puts the remote patches of a frozen prefetch in the patches cache, so a later offline
+// install finds them. Plain --download-only does not, as Composer's does not.
+func (e *lockedExecutor) prefetchPatches(devMode bool) error {
+	plan, names, err := e.patchPlan(devMode, false)
+	if err != nil {
+		return err
+	}
+	return plan.Prefetch(names)
+}
+
+// patchPlan prepares the patches of the packages the lock installs, nil when the project has none.
+// With check set, patches.lock.json is never written.
+func (e *lockedExecutor) patchPlan(devMode, check bool) (*patches.Plan, []string, error) {
+	locked, err := e.p.locker.LockedRepository(devMode)
+	if err != nil {
+		return nil, nil, err
+	}
+	installed, err := locked.Packages()
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := e.p.preparePatches(e.m, installed, check); err != nil {
+		return nil, nil, err
+	}
+	plan, _ := e.m.Patches.(*patches.Plan)
+	names := make([]string, len(installed))
+	for i, pkg := range installed {
+		names[i] = pkg.Name()
+	}
+	return plan, names, nil
+}
+
 // lockedExecutor takes the project lock when operations start and holds it until the install ends, so
 // vendor/ is only created once there is something to execute.
 type lockedExecutor struct {
@@ -324,6 +389,16 @@ type lockedExecutor struct {
 }
 
 func (e *lockedExecutor) Execute(local resolve.LocalRepository, operations []resolve.Operation, devMode bool) error {
+	if e.m.Offline {
+		if err := e.checkOffline(operations, devMode); err != nil {
+			return err
+		}
+	}
+	if e.m.DownloadOnly && e.p.Frozen && !e.noPlugins {
+		if err := e.prefetchPatches(devMode); err != nil {
+			return err
+		}
+	}
 	if e.unlock == nil && !e.m.DownloadOnly {
 		unlock, err := e.p.lockProject()
 		if err != nil {
@@ -341,7 +416,7 @@ func (e *lockedExecutor) Execute(local resolve.LocalRepository, operations []res
 		if err != nil {
 			return err
 		}
-		if err := e.p.preparePatches(e.m, installed); err != nil {
+		if err := e.p.preparePatches(e.m, installed, false); err != nil {
 			return err
 		}
 	}

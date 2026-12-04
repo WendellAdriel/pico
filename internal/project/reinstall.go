@@ -63,7 +63,7 @@ func (p *Project) Reinstall(o ReinstallOptions) error {
 	}
 	m.KeepPatches = o.NoPlugins
 	if !o.NoPlugins {
-		if err := p.preparePatches(m, installed); err != nil {
+		if err := p.preparePatches(m, installed, false); err != nil {
 			return err
 		}
 	}

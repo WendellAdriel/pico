@@ -10,6 +10,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/audit"
 	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/fsutil"
+	"github.com/WendellAdriel/pico/internal/install"
 	"github.com/WendellAdriel/pico/internal/lock"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/platform"
@@ -51,7 +52,21 @@ func runInstall(c *Context) error {
 		return &ExitError{Code: 1}
 	}
 
-	frozen := in.OptionBool("frozen")
+	frozen, offline := in.OptionBool("frozen"), offlineInstall(c)
+	if offline && in.OptionBool("audit") {
+		warnDeprecated()
+		io.Notify(ui.Normal, ui.Failure("--audit needs the network, and --offline turns it off. Nothing was changed.\nInstall without --audit, then run \"pico audit\" with the network on.",
+			"--audit needs the network", "An offline install cannot fetch security advisories, and Pico never skips an audit you asked for. Nothing was changed.").
+			WithTry("<pico-name>pico install --frozen --offline</pico-name> <pico-muted>without --audit</pico-muted>",
+				"<pico-name>pico audit</pico-name> <pico-muted>later, with the network on</pico-muted>"))
+		return &ExitError{Code: 1}
+	}
+	if offline {
+		// Every layer that reaches the network, scripts and plugins included, honors Composer's switch.
+		if err := c.Env.Setenv("COMPOSER_DISABLE_NETWORK", "1"); err != nil {
+			return err
+		}
+	}
 	facts := c.platformProbe()
 	p, err := c.loadProject("install", frozen, facts)
 	warnDeprecated()
@@ -61,6 +76,13 @@ func runInstall(c *Context) error {
 	if err != nil {
 		return err
 	}
+	if offline && p.Lock.Source == lock.NeedsUpdate {
+		// Without a lock the install would resolve and write one, and an offline install changes nothing first.
+		io.Notify(ui.Normal, ui.Failure("--offline needs a lock file, and there is none. Nothing was changed.\nRun \"pico update\" with the network on, then install offline.",
+			"--offline needs a lock file", "An offline install only installs what a lock file lists. Nothing was changed.").
+			WithTry("<pico-name>pico update</pico-name> <pico-muted>with the network on, to write "+ui.Escape(ui.LockName())+"</pico-muted>"))
+		return &ExitError{Code: 1}
+	}
 	if err := c.commandEvent(p); err != nil {
 		return err
 	}
@@ -68,9 +90,14 @@ func runInstall(c *Context) error {
 	if err != nil {
 		return err
 	}
+	opts.Offline = offline
 	code, err := p.Install(opts)
 	if frozenErr := (*lock.FrozenError)(nil); errors.As(err, &frozenErr) {
 		return &ExitError{Code: lockFileInvalid, Err: err}
+	}
+	if offlineErr := (*install.OfflineError)(nil); errors.As(err, &offlineErr) {
+		io.Notify(ui.Normal, offlineErr.Notice())
+		return &ExitError{Code: 1}
 	}
 	if err != nil {
 		return err
@@ -79,6 +106,15 @@ func runInstall(c *Context) error {
 		return &ExitError{Code: code}
 	}
 	return nil
+}
+
+// offlineInstall is install --offline, or PICO_OFFLINE for installs a script or CI job starts.
+func offlineInstall(c *Context) bool {
+	if _, defined := c.Command.Definition.option("offline"); defined && c.Input.OptionBool("offline") {
+		return true
+	}
+	value, _ := c.Env.Getenv("PICO_OFFLINE")
+	return c.Command.Name == "install" && phpjson.Truthy(value)
 }
 
 // installOptions reads the switches install and update share, as their execute methods pass them to the Installer.

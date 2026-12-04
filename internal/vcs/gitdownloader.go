@@ -133,6 +133,20 @@ func (d *GitDownloader) Download(ctx context.Context, pkg SourcePackage) error {
 	})
 }
 
+// HasReference reports whether pkg's reference installs with the network disabled: Install and Update
+// then accept only a mirror holding it, as Composer's downloader does, not a local path or a checkout.
+func (d *GitDownloader) HasReference(ctx context.Context, pkg SourcePackage) bool {
+	if d.git.git.Version == "" || checkReference(pkg.Reference) != nil {
+		return false
+	}
+	for _, u := range prepareURLs(pkg.URLs) {
+		if in, _ := d.git.refInMirror(ctx, d.mirrorPath(u), pkg.Reference); !IsLocalPath(u) && in {
+			return true
+		}
+	}
+	return false
+}
+
 // FileAt reads file at pkg's reference from a local repository, the mirror or the checkout in path,
 // syncing the mirror when none has the commit. The file is nil when the commit lacks it.
 func (d *GitDownloader) FileAt(ctx context.Context, pkg SourcePackage, file, path string) ([]byte, error) {

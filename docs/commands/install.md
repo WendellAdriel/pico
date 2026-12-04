@@ -26,6 +26,43 @@ pico install --frozen
 
 Every content hash in `pico.lock` is checked, with or without `--frozen`. A package whose files differ from its hash stops the install, and the error names the package.
 
+### Prefetching packages
+
+```shell
+pico install --frozen --download-only
+pico install --frozen --download-only --no-dev
+```
+
+A prefetch puts every locked package into the [package store](#the-package-store) and leaves `vendor/` alone. With `--frozen`, it also downloads the remote patch files the project applies into the patches cache. Add `--no-dev` to fetch only what production needs. Run it in a step that has network access, then cache the store for later jobs.
+
+### Installing offline
+
+```shell
+pico install --frozen --offline
+```
+
+`--offline` installs only from what the machine already has: the package store, the git mirrors in `cache-vcs-dir`, and the patches cache. Setting `PICO_OFFLINE=1` does the same for every `pico install`, including ones a script starts. Use it together with `--frozen` in CI.
+
+Pico checks every input before it changes anything. When something is missing, it lists all of it, exits with code 1, and leaves `vendor/` and the lock files as they were:
+
+```text
+  ╭─ ✗ Offline install is missing 2 inputs ──────────────╮
+  │ Nothing was changed. These are not on this machine:  │
+  ├──────────────────────────────────────────────────────┤
+  │ acme/lib    1.0.0  not in the store                  │
+  │ acme/tools  1.0.0  not in the store · dev            │
+  │                                                      │
+  │ Try                                                  │
+  │ › pico install --frozen --download-only while online │
+  ╰──────────────────────────────────────────────────────╯
+```
+
+An offline install never contacts a repository, never downloads a package or a patch, and never fetches from a git, hg, svn, fossil or perforce remote. A package installed from git source needs its commit in the git mirror, which a prefetch fills. Packages installed from other version control systems always need the network. Without a lock file there is nothing to install offline, so `--offline` stops before resolving. It also skips `notify-on-install`. `--audit` cannot run offline, so Pico refuses `--offline --audit` instead of skipping the audit. Run `pico audit` later with the network on.
+
+Scripts and plugins run with `COMPOSER_DISABLE_NETWORK=1`, so code that uses Composer's downloaders stays offline too. Pico cannot stop PHP code that opens its own connections. To rule that out, run the install in a sandbox without a network, such as `docker run --network none` or `unshare -n`.
+
+Without `--offline`, an install already takes each package from the store when it is there and only downloads what is missing. `--offline` makes that strict: a missing package fails the install instead of being downloaded.
+
 ## The package store
 
 Pico downloads each package once into a store shared by all your projects and fills `vendor/` from there. [Configuration](/configuration#pico-s-package-store) explains where the store lives and how files get into `vendor/`.

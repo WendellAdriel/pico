@@ -52,6 +52,8 @@ type Manager struct {
 	Integrity map[string]Integrity
 	// DownloadOnly fetches every package and changes nothing in vendor/, as --download-only does.
 	DownloadOnly bool
+	// Offline reads package files only from what this machine has, as install --offline does.
+	Offline bool
 	// Events dispatches the package events around the operations; nil dispatches none.
 	Events resolve.Events
 	// Patches applies the project's patches; nil when it has none.
