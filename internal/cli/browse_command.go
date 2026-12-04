@@ -151,10 +151,16 @@ func browseURL(pkg packages.Interface, homepage bool) (string, bool) {
 		}
 	}
 	text := phpjson.ToString(link)
-	if !phpjson.Truthy(link) || !validURL(text) {
+	if !phpjson.Truthy(link) || !validURL(text) || !webURL(text) {
 		return "", false
 	}
 	return text, true
+}
+
+// webURL limits what reaches the system opener, which may execute other kinds (upstream ef70e6e96).
+func webURL(text string) bool {
+	scheme, _, _ := strings.Cut(text, "://")
+	return strings.EqualFold(scheme, "http") || strings.EqualFold(scheme, "https")
 }
 
 // validURL approximates filter_var's FILTER_VALIDATE_URL: printable ASCII, a scheme, and a host unless

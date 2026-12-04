@@ -258,5 +258,10 @@
         "behavior": "`non-feature-branches` patterns that need PCRE-only syntax",
         "composer": "Matches them with PCRE, including lookarounds and backreferences.",
         "pico": "Reports the pattern as an error: Go's regular expressions have no lookarounds or backreferences. Other patterns match as in Composer."
+    },
+    {
+        "behavior": "`browse` of a URL that is not http or https, such as a `file://` homepage",
+        "composer": "Composer 2.11.3 hands any URL that passes FILTER_VALIDATE_URL to the system opener.",
+        "pico": "Opens only http and https URLs and warns about the others, as Composer's main branch does since ef70e6e96, because the system opener may execute other kinds. This row goes away once a Composer release includes that commit."
     }
 ]
