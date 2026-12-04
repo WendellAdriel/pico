@@ -29,7 +29,7 @@ var commandGroups = []struct {
 	{"Inspect", []string{"show", "outdated", "depends", "prohibits", "search", "browse", "licenses", "fund", "suggests", "status", "audit", "check-platform-reqs"}},
 	{"Project", []string{"init", "create-project", "validate", "dump-autoload", "run-script", "exec", "archive"}},
 	{"Configuration", []string{"config", "repository", "policy", "global"}},
-	{"Pico", []string{"about", "diagnose", "clear-cache", "self-update", "completion", "help", "list"}},
+	{"Pico", []string{"about", "diagnose", "store", "clear-cache", "self-update", "completion", "help", "list"}},
 }
 
 // page collects rendered lines.

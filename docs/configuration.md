@@ -183,7 +183,7 @@ Set `COMPOSER_TERMINAL_STATUS=off` to turn this off, or list the sequences to se
 
 ## Pico's package store
 
-Pico keeps every package it downloads in one store shared by all your projects, and puts the files into each project's `vendor/` from there. The store lives in `$XDG_DATA_HOME/pico/store` (usually `~/.local/share/pico/store`) on Linux and in `~/Library/Application Support/pico/store` on macOS. Set `PICO_STORE_DIR` to move it.
+Pico keeps every package it downloads in one store shared by all your projects, and puts the files into each project's `vendor/` from there. The store lives in `$XDG_DATA_HOME/pico/store` (usually `~/.local/share/pico/store`) on Linux and in `~/Library/Application Support/pico/store` on macOS. Set `PICO_STORE_DIR` to move it. [`pico store`](/commands/store) shows what it holds and manages it.
 
 By default, Pico clones files into `vendor/` where the filesystem supports it (btrfs, XFS, APFS). A clone is a private file that shares disk space with the store until either one changes, so a change in one project's `vendor/` never reaches another project.
 

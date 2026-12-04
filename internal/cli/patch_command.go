@@ -32,6 +32,7 @@ var picoCommands = []Command{
 		},
 		Run: drawn("patch-commit", runPatchCommit)},
 	authExportCommand,
+	storeCommand,
 }
 
 // PicoCommandNames lists the commands Pico adds, for tests that compare with Composer.

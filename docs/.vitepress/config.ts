@@ -64,6 +64,7 @@ export default defineConfig({
           { text: 'repository', link: '/commands/repository' },
           { text: 'global', link: '/commands/global' },
           { text: 'auth-export', link: '/commands/auth-export' },
+          { text: 'store', link: '/commands/store' },
           { text: 'completion', link: '/commands/completion' },
           { text: 'self-update', link: '/commands/self-update' },
           { text: 'run-script', link: '/commands/run-script' },

@@ -24,7 +24,7 @@ import (
 )
 
 // commandsWithoutProject never look for a composer.json in parent directories.
-var commandsWithoutProject = []string{"list", "init", "about", "help", "diagnose", "self-update", "global", "create-project", "outdated"}
+var commandsWithoutProject = []string{"list", "init", "about", "help", "diagnose", "self-update", "global", "create-project", "outdated", "store"}
 
 // proxyCommands run another command, which does its own checks.
 var proxyCommands = []string{"global", "outdated"}

@@ -140,6 +140,11 @@
         "pico": "Writes the project's `auth.json` from `pico.auth.yaml`, so Composer can authenticate in a `pico.yaml` project. It makes the file readable by its owner only, adds it to `.gitignore`, and never prints a secret. It refuses to drop credentials only `auth.json` holds. While `auth.json` matches `pico.auth.yaml`, Pico doesn't warn that it ignores `auth.json`."
     },
     {
+        "behavior": "`pico store`",
+        "composer": "Has no such command. `composer st` runs `status`.",
+        "pico": "`store` shows and manages Pico's package store: `path`, `status`, `verify`, `repair`, `prune`, `delete`, `export` and `import`. Because `status` and `store` both start with `st`, `pico st` is ambiguous; `pico sta` and `pico stat` still run `status`."
+    },
+    {
         "behavior": "Installs that plugins start",
         "composer": "A plugin that creates or clones a `Composer\\Installer` and calls `run()`, as php-http/discovery and wikimedia/composer-merge-plugin do, installs in the same process with the Composer objects it passed.",
         "pico": "Runs that install in Go as a new install of the project, with the plugin's settings and a new plugin host, so what a plugin keeps in memory does not carry over. It applies every setting the plugin gave, its own `Config` among them. A `PolicyConfig` other than the one the config builds, as is or with blocking or cooldown blocking off, stops the command with an error."
