@@ -18,9 +18,6 @@ type vboxProbe struct {
 }
 
 func (p vboxProbe) guest() bool {
-	if p.goos == "windows" {
-		return false
-	}
 	if p.user == "vagrant" || p.runtimeEnv == "virtualbox" {
 		return true
 	}

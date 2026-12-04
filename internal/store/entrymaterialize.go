@@ -16,7 +16,7 @@ import (
 )
 
 // CloneOrCopy is the private-files mode for this OS (decision 0005): copy_file_range on Linux, which
-// clones on btrfs and XFS; clonefile on macOS; a copy on Windows.
+// clones on btrfs and XFS; clonefile on macOS; a copy elsewhere.
 func CloneOrCopy() Mode {
 	switch runtime.GOOS {
 	case "linux":

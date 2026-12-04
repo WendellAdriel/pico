@@ -2,7 +2,6 @@ package version
 
 import (
 	"encoding/json"
-	"math"
 	"math/rand/v2"
 	"runtime"
 	"strings"
@@ -258,20 +257,14 @@ func assertAttempt(t *testing.T, label, got string, err error, want phpAttempt[s
 
 // emptyLastComponent reports whether PHP's canonical form of v ends in a dot, which PHP 8.4 drops.
 // dependsOnCLibrary reports a version whose version_compare result depends on the OS's C library:
-// Windows reads number parts as a 32-bit long, and macOS classifies bytes above 0x7f. Pico follows Linux.
+// macOS classifies bytes above 0x7f. Pico follows Linux.
 func dependsOnCLibrary(v string) bool {
-	switch runtime.GOOS {
-	case "windows":
-		for _, part := range strings.FieldsFunc(v, func(r rune) bool { return r < '0' || r > '9' }) {
-			if strtol(part) > math.MaxInt32 {
-				return true
-			}
-		}
-	case "darwin":
-		for i := range len(v) {
-			if v[i] >= 0x80 {
-				return true
-			}
+	if runtime.GOOS != "darwin" {
+		return false
+	}
+	for i := range len(v) {
+		if v[i] >= 0x80 {
+			return true
 		}
 	}
 	return false

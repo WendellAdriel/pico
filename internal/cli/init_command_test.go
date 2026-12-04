@@ -3,7 +3,6 @@ package cli
 import (
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -77,7 +76,7 @@ func TestInitMovesCredentials(t *testing.T) {
 	if string(auth) != want {
 		t.Errorf("pico.auth.yaml\n got %q\nwant %q", auth, want)
 	}
-	if info, err := os.Stat(filepath.Join(dir, "pico.auth.yaml")); err != nil || runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
+	if info, err := os.Stat(filepath.Join(dir, "pico.auth.yaml")); err != nil || info.Mode().Perm() != 0o600 {
 		t.Errorf("pico.auth.yaml mode: %v", err)
 	}
 	if ignore := string(readTestFile(t, filepath.Join(dir, ".gitignore"))); ignore != "/vendor/\n/pico.auth.yaml\n" {

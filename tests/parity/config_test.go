@@ -6,7 +6,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -276,9 +275,6 @@ var configCases = []configCase{
 }
 
 func TestConfigMatchesComposer(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("file modes and paths differ on Windows")
-	}
 	oracle := pinnedOracle(t)
 	pico := buildPico(t)
 	for _, c := range configCases {

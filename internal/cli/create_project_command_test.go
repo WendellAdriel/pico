@@ -7,7 +7,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -60,9 +59,6 @@ func TestCreateProjectDrawsTheRunUnderOneHeader(t *testing.T) {
 // An interrupt while the root package is placed removes the new folder; once it is in place, the folder
 // stays, as Composer unregisters its signal handler there.
 func TestInterruptedCreateProjectRemovesTheFolderUntilTheRootIsPlaced(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("the script uses sleep")
-	}
 	interrupt := func(t *testing.T, repo string, started func(project string) bool) (string, result) {
 		t.Helper()
 		dir := t.TempDir()

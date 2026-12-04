@@ -3,7 +3,6 @@ package packages
 import (
 	"errors"
 	"fmt"
-	"runtime"
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/composerconfig"
@@ -103,7 +102,7 @@ func (r RootLoader) Load(config *phpjson.Array) (Interface, error) {
 		flags = ExtractStabilityFlags(links, root.MinimumStability, flags)
 		references = ExtractReferences(links, references)
 		if links.Has(name) {
-			return nil, fmt.Errorf("Root package '%s' cannot require itself in its composer.json%sDid you accidentally name your root package after an external package?", name, eol())
+			return nil, fmt.Errorf("Root package '%s' cannot require itself in its composer.json\nDid you accidentally name your root package after an external package?", name)
 		}
 	}
 	for _, kind := range LinkKinds {
@@ -252,10 +251,3 @@ func RootVersionFromEnv(v string) string {
 }
 
 var numericDevBranch = lazyregexp.New(`(?i)^(\d+(?:\.\d+)*)-dev\n?$`)
-
-func eol() string {
-	if runtime.GOOS == "windows" {
-		return "\r\n"
-	}
-	return "\n"
-}

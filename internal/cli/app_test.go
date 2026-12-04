@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -112,9 +111,6 @@ func TestVersionPrintsOneLineOnStdout(t *testing.T) {
 
 // A signal stops Pico quietly, as it stops Composer, with the code the signal gives.
 func TestASignalStopsTheCommandWithoutAnError(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("the script uses sh")
-	}
 	dir := installProject(t, map[string]any{"scripts": map[string]any{"wait": "sleep 1"}}, "library")
 	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
 	defer cancel()

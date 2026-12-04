@@ -9,7 +9,6 @@ import (
 	"errors"
 	"os"
 	"os/exec"
-	"runtime"
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/phpjson"
@@ -213,11 +212,8 @@ func readProbe(ctx context.Context, output []byte, environ []string) (*Facts, er
 	return facts, nil
 }
 
-// hhvmVersion is HhvmDetector's fallback: ask an hhvm on the PATH, outside Windows.
+// hhvmVersion is HhvmDetector's fallback: ask an hhvm on the PATH.
 func hhvmVersion(ctx context.Context, environ []string) *string {
-	if runtime.GOOS == "windows" {
-		return nil
-	}
 	path, err := exec.LookPath("hhvm")
 	if err != nil {
 		return nil

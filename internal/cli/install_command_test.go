@@ -9,7 +9,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -262,7 +261,7 @@ func TestInstallNotifiesInstalls(t *testing.T) {
 // When pico.lock or composer.lock cannot be written after the packages are installed, install fails and
 // the next run finishes the job: composer.lock is imported again, or rebuilt again, and nothing reinstalls.
 func TestInstallRecoversFromAFailedLockWrite(t *testing.T) {
-	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+	if os.Geteuid() == 0 {
 		t.Skip("needs a directory the test cannot write to")
 	}
 	for _, failing := range []string{"pico.lock", "composer.lock"} {
@@ -732,9 +731,6 @@ func nonBlankLines(text string) string {
 }
 
 func TestPostInstallScriptsSeeTheFinishedInstall(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("the script uses sh")
-	}
 	// The script fails only when the index is there, and the index must stay after it fails.
 	dir := installProject(t, map[string]any{"scripts": map[string]any{"post-install-cmd": "test -f vendor/.pico/index.json && exit 4"}}, "library")
 	r := runApp(t, []string{"install"}, inDir(dir))

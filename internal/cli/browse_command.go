@@ -3,7 +3,6 @@ package cli
 import (
 	"net/url"
 	"os/exec"
-	"runtime"
 	"slices"
 	"strings"
 
@@ -171,19 +170,12 @@ func validURL(text string) bool {
 	return u.Host != "" || slices.Contains([]string{"mailto", "news", "file"}, strings.ToLower(u.Scheme))
 }
 
-// openBrowser is HomeCommand::openBrowser: xdg-open, then open, or the explorer on Windows.
+// openBrowser is HomeCommand::openBrowser: xdg-open, then open.
 func openBrowser(c *Context, link string) {
 	run := func(name string, args ...string) {
 		cmd := exec.CommandContext(c.Ctx, name, args...) // #nosec G204 -- the system's URL opener, as Composer runs it.
 		cmd.Env = environOf(c.Env)
 		_ = cmd.Run()
-	}
-	if runtime.GOOS == "windows" {
-		// The title and the URL must reach cmd.exe quoted, so the command line is built whole.
-		cmd := editorCommand(c.Ctx, `start "web" explorer "`+strings.ReplaceAll(link, `"`, `""`)+`"`)
-		cmd.Env = environOf(c.Env)
-		_ = cmd.Run()
-		return
 	}
 	for _, opener := range []string{"xdg-open", "open"} {
 		if _, err := exec.LookPath(opener); err == nil {

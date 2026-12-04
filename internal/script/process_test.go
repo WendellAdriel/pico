@@ -3,7 +3,6 @@ package script
 import (
 	"io"
 	"os"
-	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -21,9 +20,6 @@ func (v *noticeView) Notice(_ ui.Verbosity, n ui.Notice) { v.cards = append(v.ca
 func (v *noticeView) Close(bool)                         {}
 
 func TestFailureCardSaysWhatTheEventLeaves(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("the scripts use sh")
-	}
 	tests := []struct {
 		event, outcome string
 		try            []string

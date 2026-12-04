@@ -6,7 +6,6 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -244,9 +243,6 @@ func encode(t *testing.T, v any) string {
 }
 
 func TestFactoryMatchesComposer(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("Composer's home lookup differs on Windows")
-	}
 	base := t.TempDir()
 	var input []map[string]any
 	for i, c := range factoryCases {
@@ -359,9 +355,6 @@ func TestPicoAuthYAMLLoads(t *testing.T) {
 
 // Replaying a loaded config's layers in Composer's Config gives what Factory builds: values, paths and sources.
 func TestLayersRebuildTheConfig(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("Composer's home lookup differs on Windows")
-	}
 	wd, err := os.Getwd()
 	if err != nil {
 		t.Fatal(err)

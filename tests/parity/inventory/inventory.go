@@ -21,7 +21,7 @@ var Areas = []string{
 	"events", "runtime",
 }
 
-var Statuses = []string{"missing", "partial", "done", "rejected-in-composer", "internal"}
+var Statuses = []string{"missing", "partial", "done", "rejected-in-composer", "internal", "unsupported-os"}
 
 type Row struct {
 	Name   string   `json:"name"`

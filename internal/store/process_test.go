@@ -175,7 +175,7 @@ func TestStoreSurvivesAKilledImporter(t *testing.T) {
 }
 
 func TestReadOnlyStoreFailsWithoutPublishing(t *testing.T) {
-	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+	if os.Geteuid() == 0 {
 		t.Skip("needs Unix permissions enforced")
 	}
 	s := openStore(t)

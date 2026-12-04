@@ -102,7 +102,7 @@ func checkOne(dir string, mode Mode, readOnly bool, mutation Mutation) (Result, 
 	if err != nil {
 		return result, err
 	}
-	defer func() { _ = removeAll(root) }()
+	defer func() { _ = os.RemoveAll(root) }()
 
 	store := filepath.Join(root, "store")
 	if err := writeTree(store, readOnly); err != nil {
@@ -186,15 +186,4 @@ func (s fileState) diff(after fileState) string {
 	default:
 		return "mtime changed"
 	}
-}
-
-// removeAll clears read-only bits first, since Windows refuses to delete read-only files.
-func removeAll(root string) error {
-	_ = filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-		if err == nil && entry.Type().IsRegular() {
-			_ = os.Chmod(path, 0o644) // #nosec G122 -- clears read-only bits in an experiment directory before deleting it.
-		}
-		return nil
-	})
-	return os.RemoveAll(root)
 }

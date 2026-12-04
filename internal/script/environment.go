@@ -2,7 +2,6 @@ package script
 
 import (
 	"maps"
-	"runtime"
 	"slices"
 	"strings"
 )
@@ -11,19 +10,17 @@ import (
 // every later script, as Platform::putEnv changes the PHP process's environment.
 type Environment struct {
 	vars []string
-	// windows compares names without case, as Windows does.
-	windows bool
 }
 
 // NewEnvironment copies environ, a list of KEY=value pairs.
 func NewEnvironment(environ []string) *Environment {
-	return &Environment{vars: append([]string(nil), environ...), windows: runtime.GOOS == "windows"}
+	return &Environment{vars: append([]string(nil), environ...)}
 }
 
 func (e *Environment) index(name string) int {
 	for i := len(e.vars) - 1; i >= 0; i-- {
 		key, _, _ := strings.Cut(e.vars[i], "=")
-		if key == name || e.windows && strings.EqualFold(key, name) {
+		if key == name {
 			return i
 		}
 	}

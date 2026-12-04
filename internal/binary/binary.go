@@ -9,7 +9,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/fsutil"
@@ -118,7 +117,7 @@ func (i *Installer) Install(pkg packages.Interface, installPath string, warnOnOv
 // which skips the bin.
 func (i *Installer) installProxies(pkg packages.Interface, bin, binPath, link string) (bool, error) {
 	compat := i.BinCompat
-	if compat == "auto" && (runtime.GOOS == "windows" || fsutil.IsWindowsSubsystemForLinux()) {
+	if compat == "auto" && fsutil.IsWindowsSubsystemForLinux() {
 		compat = "full"
 	}
 	if compat != "full" {

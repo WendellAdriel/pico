@@ -3,7 +3,6 @@ package parity
 import (
 	"bytes"
 	"context"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
@@ -203,9 +202,6 @@ func buildPico(t *testing.T) string {
 		t.Fatal(err)
 	}
 	binary := filepath.Join(t.TempDir(), "pico")
-	if os.PathSeparator == '\\' {
-		binary += ".exe"
-	}
 	build := exec.CommandContext(t.Context(), "go", "build", "-o", binary, "./cmd/pico") // #nosec G204 -- builds this repository.
 	build.Dir = root
 	if out, err := build.CombinedOutput(); err != nil {
@@ -247,7 +243,7 @@ var (
 
 func newNormalizer(phar, pico string) normalizer {
 	// Both programs name themselves in help examples; the wording rewrite turns Composer's into "pico".
-	// JSON escapes slashes, and on Windows the backslashes of a path too.
+	// JSON escapes slashes.
 	jsonPath := func(p string) string {
 		return strings.ReplaceAll(strings.ReplaceAll(p, `\`, `\\`), "/", `\/`)
 	}

@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"syscall"
 
 	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/install"
@@ -79,3 +80,7 @@ func RunNotifier(ctx context.Context, in io.Reader) int {
 	install.SendNotifications(ctx, http, job.Notifications)
 	return 0
 }
+
+// detachedProcess starts the notifying process in its own session, so the terminal's signals and closing
+// leave it running.
+func detachedProcess() *syscall.SysProcAttr { return &syscall.SysProcAttr{Setsid: true} }

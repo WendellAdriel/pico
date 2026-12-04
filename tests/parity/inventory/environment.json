@@ -2,8 +2,8 @@
     {
         "name": "APPDATA",
         "phase": 3,
-        "status": "done",
-        "notes": "Home directory on Windows (TestWindowsHomeCacheAndDataDirectories)."
+        "status": "unsupported-os",
+        "notes": "Home directory on Windows, which Pico doesn't support."
     },
     {
         "name": "CI",
@@ -493,8 +493,8 @@
     {
         "name": "LOCALAPPDATA",
         "phase": 3,
-        "status": "done",
-        "notes": "Cache directory on Windows (TestWindowsHomeCacheAndDataDirectories)."
+        "status": "unsupported-os",
+        "notes": "Cache directory on Windows, which Pico doesn't support."
     },
     {
         "name": "NO_PROXY",
@@ -524,8 +524,8 @@
     {
         "name": "USERPROFILE",
         "phase": 3,
-        "status": "done",
-        "notes": "User directory on Windows (TestWindowsHomeCacheAndDataDirectories)."
+        "status": "unsupported-os",
+        "notes": "User directory on Windows, which Pico doesn't support."
     },
     {
         "name": "XDG_CACHE_HOME",

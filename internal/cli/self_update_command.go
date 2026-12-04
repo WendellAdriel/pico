@@ -232,16 +232,16 @@ func (s *selfUpdater) update(target, requested string) error {
 	}
 	backup := ""
 	if release.ValidVersion(s.current) {
-		backup = s.u.Backup(s.current, target)
+		backup = s.u.Backup(s.current)
 	}
-	err = selfupdate.Install(file, target, backup, runtime.GOOS == "windows")
+	err = selfupdate.Install(file, target, backup)
 	var backupErr *selfupdate.BackupError
 	switch {
 	case errors.As(err, &backupErr):
 		ui.Report(s.c.IO, ui.Quiet, ui.Warning("<warning>A backup of the current version could not be written to "+backupErr.Path+", no rollback possible</warning>",
 			"Pico could not keep a backup", ui.Escape(backupErr.Err.Error())+". The update goes on without a way back."))
 		backup = ""
-		if err = selfupdate.Install(file, target, "", runtime.GOOS == "windows"); err != nil {
+		if err = selfupdate.Install(file, target, ""); err != nil {
 			return err
 		}
 	case err != nil:

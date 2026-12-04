@@ -282,16 +282,13 @@ func write(w io.Writer, text string) {
 }
 
 // ColorSupported follows Symfony's StreamOutput::hasColorSupport for a stream that is (or is not) a terminal.
-func ColorSupported(terminal bool, getenv func(string) (string, bool), windowsVT bool) bool {
+func ColorSupported(terminal bool, getenv func(string) (string, bool)) bool {
 	if noColor, _ := getenv("NO_COLOR"); noColor != "" {
 		return false
 	}
 	msystem, _ := getenv("MSYSTEM")
 	if !terminal && strings.ToUpper(msystem) != "MINGW32" && strings.ToUpper(msystem) != "MINGW64" {
 		return false
-	}
-	if windowsVT {
-		return true
 	}
 	if program, _ := getenv("TERM_PROGRAM"); program == "Hyper" {
 		return true

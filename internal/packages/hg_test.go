@@ -3,7 +3,6 @@ package packages
 import (
 	"os"
 	"path/filepath"
-	"runtime"
 	"testing"
 
 	"github.com/WendellAdriel/pico/internal/phpjson"
@@ -11,9 +10,6 @@ import (
 )
 
 func TestHgBranchesMatchComposer(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("the hg stand-in is a shell script")
-	}
 	outputs := [][2]string{
 		{"default    5:aaaaaaaaaaaa\n2.x   4:bbbb (inactive)\n-dash 1:cc\n123  0:abcdef\nnohash 9:XYZ\n0 3:ab\n", " * 3.x   6:ffff\n   2.x   4:9999\n   12   7:aaaa\n   -skip   1:x\n0\n"},
 		{"", ""},

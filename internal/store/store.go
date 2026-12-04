@@ -40,11 +40,6 @@ func DefaultDir(getenv func(string) (string, bool)) (string, error) {
 
 func dataDir(getenv func(string) (string, bool)) (string, error) {
 	switch runtime.GOOS {
-	case "windows":
-		if dir, ok := getenv("LOCALAPPDATA"); ok && dir != "" {
-			return dir, nil
-		}
-		return "", errors.New("LOCALAPPDATA is not set, so Pico cannot place its store; set PICO_STORE_DIR")
 	case "darwin":
 		home, err := homeDir(getenv)
 		return filepath.Join(home, "Library", "Application Support"), err

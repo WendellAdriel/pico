@@ -4,7 +4,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -51,9 +50,6 @@ type guessCase struct {
 var withoutIO = map[string]bool{"dubious-ownership-no-io": true}
 
 func TestGuesserMatchesComposer(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("the hg, fossil and svn stand-ins are shell scripts")
-	}
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git is not installed")
 	}

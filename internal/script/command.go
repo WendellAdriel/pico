@@ -78,7 +78,7 @@ var placeholder = regexp.MustCompile(`"\$\{:([_a-zA-Z]+[_a-zA-Z0-9]*)\}"`)
 
 // replacePlaceholders is Process::replacePlaceholders: each "${:NAME}" becomes the escaped value of the
 // environment variable NAME.
-func replacePlaceholders(commandline string, lookup func(string) (string, bool), windows bool) (string, error) {
+func replacePlaceholders(commandline string, lookup func(string) (string, bool)) (string, error) {
 	var missing string
 	replaced := placeholder.ReplaceAllStringFunc(commandline, func(match string) string {
 		name := placeholder.FindStringSubmatch(match)[1]
@@ -89,7 +89,7 @@ func replacePlaceholders(commandline string, lookup func(string) (string, bool),
 			}
 			return match
 		}
-		return symfonyEscape(value, windows)
+		return symfonyEscape(value)
 	})
 	if missing != "" {
 		return "", &processError{message: `Command line is missing a value for parameter "` + missing + `": ` + commandline}
@@ -101,25 +101,10 @@ type processError struct{ message string }
 
 func (e *processError) Error() string { return e.message }
 
-var (
-	symfonySpecial = regexp.MustCompile(`[()%!^"<>&|\t\n\v\f\r [\]=;*?'$]`)
-	// PCRE's $ also matches before a final newline.
-	symfonyTrailing = regexp.MustCompile(`(\\+)(\n?)$`)
-	symfonyQuoted   = strings.NewReplacer(`"`, `""`, "^", `"^^"`, "%", `"^%"`, "!", `"^!"`, "\n", "!LF!")
-)
-
 // symfonyEscape is Symfony Process's escapeArgument, which quotes placeholder values.
-func symfonyEscape(argument string, windows bool) string {
+func symfonyEscape(argument string) string {
 	if argument == "" {
 		return `""`
 	}
-	if !windows {
-		return "'" + strings.ReplaceAll(argument, "'", `'\''`) + "'"
-	}
-	argument = strings.ReplaceAll(argument, "\x00", "?")
-	if !symfonySpecial.MatchString(argument) {
-		return argument
-	}
-	argument = symfonyTrailing.ReplaceAllString(argument, "$1$1$2")
-	return `"` + symfonyQuoted.Replace(argument) + `"`
+	return "'" + strings.ReplaceAll(argument, "'", `'\''`) + "'"
 }

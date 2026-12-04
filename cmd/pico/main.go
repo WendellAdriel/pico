@@ -73,8 +73,6 @@ func run() int {
 		StdinTerminal:  term.IsTerminal(os.Stdin.Fd()),
 		StdoutTerminal: term.IsTerminal(os.Stdout.Fd()),
 		StderrTerminal: term.IsTerminal(os.Stderr.Fd()),
-		StdoutVT:       enableVirtualTerminal(os.Stdout),
-		StderrVT:       enableVirtualTerminal(os.Stderr),
 		Width:          width,
 
 		DetachNotifications: true,

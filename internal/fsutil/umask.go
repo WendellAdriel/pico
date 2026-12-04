@@ -1,5 +1,3 @@
-//go:build !windows
-
 package fsutil
 
 import (
@@ -9,6 +7,8 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+
+	_ "github.com/WendellAdriel/pico/internal/oscheck"
 )
 
 // Umask is the process umask. Linux reports it in /proc/self/status; elsewhere it is read once by

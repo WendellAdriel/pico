@@ -1,5 +1,3 @@
-//go:build unix
-
 package benchmarks
 
 import (
@@ -7,6 +5,8 @@ import (
 	"os"
 	"runtime"
 	"syscall"
+
+	_ "github.com/WendellAdriel/pico/internal/oscheck"
 )
 
 type fileID struct{ device, inode uint64 }

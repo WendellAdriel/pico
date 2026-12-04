@@ -3,7 +3,6 @@ package vcs
 import (
 	"os"
 	"path/filepath"
-	"runtime"
 	"testing"
 
 	"github.com/WendellAdriel/pico/internal/testphp"
@@ -20,9 +19,6 @@ var supportStubs = map[string]string{
 }
 
 func TestDriverSupportsMatchComposer(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("the stub binaries are shell scripts")
-	}
 	base := t.TempDir()
 	bin := filepath.Join(base, "bin")
 	for _, dir := range []string{bin, filepath.Join(base, "hgrepo", ".hg"), filepath.Join(base, "fossilrepo"), filepath.Join(base, "plain")} {

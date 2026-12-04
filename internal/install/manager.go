@@ -282,10 +282,7 @@ func (m *Manager) prepare() error {
 	if err != nil {
 		return err
 	}
-	m.VendorDir = filepath.ToSlash(real)
-	if runtime.GOOS == "windows" {
-		m.VendorDir = real
-	}
+	m.VendorDir = real
 	m.tx, err = openTransaction(filepath.Join(m.VendorDir, "composer"))
 	return err
 }
@@ -965,7 +962,7 @@ func (m *Manager) updateSource(op resolve.UpdateOperation, path string) error {
 // removeCode is DownloadManager::remove. The files move to the transaction area and go once the
 // operation is recorded.
 func (m *Manager) removeCode(pkg packages.Interface, path string, output bool) error {
-	if kindOf(pkg) == "path" && (isJunction(path) || m.path.present(pkg, path)) {
+	if kindOf(pkg) == "path" && m.path.present(pkg, path) {
 		return m.path.remove(pkg, path, output)
 	}
 	// Pico's own patches are not local changes to ask about.
@@ -999,7 +996,7 @@ func archiveAppendix(pkg packages.Interface) string {
 
 func readable(path string) bool {
 	_, err := os.Stat(path)
-	return err == nil || isJunction(path)
+	return err == nil
 }
 
 func distOf(pkg packages.Interface) download.Dist {

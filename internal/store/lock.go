@@ -2,9 +2,12 @@ package store
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"time"
+
+	"golang.org/x/sys/unix"
 )
 
 // lockRetry is how often a waiting process tries a held lock again. The OS calls block without a way to
@@ -64,4 +67,21 @@ func lockFile(ctx context.Context, path string, exclusive bool) (Unlock, error) 
 // free or ctx ends. Projects use it to keep two runs from changing vendor at the same time.
 func LockExclusive(ctx context.Context, path string) (Unlock, error) {
 	return lockFile(ctx, path, true)
+}
+
+// tryLock uses flock, which Linux and macOS both have. The OS drops the lock when the process dies.
+func tryLock(f *os.File, exclusive bool) (bool, error) {
+	how := unix.LOCK_SH
+	if exclusive {
+		how = unix.LOCK_EX
+	}
+	err := unix.Flock(int(f.Fd()), how|unix.LOCK_NB)
+	if errors.Is(err, unix.EWOULDBLOCK) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+func unlock(f *os.File) error {
+	return unix.Flock(int(f.Fd()), unix.LOCK_UN)
 }

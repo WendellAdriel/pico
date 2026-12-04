@@ -42,9 +42,9 @@
         "decision": "0003"
     },
     {
-        "behavior": "Version comparison on Windows and macOS",
-        "composer": "Uses PHP's `version_compare`, which relies on the C library. On Windows it reads each number part as a 32-bit value, so parts above 2147483647 compare as equal. On macOS, bytes above 0x7f are classified differently than on Linux.",
-        "pico": "Compares versions the same way on every operating system: number parts up to 64 bits, and bytes above 0x7f never count as letters or digits. This matches Composer on Linux.",
+        "behavior": "Version comparison on macOS",
+        "composer": "Uses PHP's `version_compare`, which relies on the C library. On macOS, bytes above 0x7f are classified differently than on Linux.",
+        "pico": "Compares versions the same way on Linux and macOS: bytes above 0x7f never count as letters or digits. This matches Composer on Linux.",
         "decision": "0009"
     },
     {

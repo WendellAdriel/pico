@@ -173,7 +173,7 @@ func (s *Store) publishFile(staged, sum string) error {
 }
 
 // renameUnlessPresent publishes from at to, treating a target another process published first as
-// success. Windows refuses to replace a file that a reader has open, which this also covers.
+// success.
 func renameUnlessPresent(from, to string) error {
 	err := os.Rename(from, to)
 	if err == nil {

@@ -4,7 +4,6 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"runtime"
 	"testing"
 )
 
@@ -48,7 +47,7 @@ func TestWriteRoundTripsEveryFormat(t *testing.T) {
 			if info, err := os.Stat(filepath.Join(out, "empty")); err != nil || !info.IsDir() {
 				t.Errorf("empty directory missing: %v", err)
 			}
-			if info, err := os.Stat(filepath.Join(out, "bin/tool")); runtime.GOOS != "windows" && (err != nil || info.Mode()&0o100 == 0) {
+			if info, err := os.Stat(filepath.Join(out, "bin/tool")); err != nil || info.Mode()&0o100 == 0 {
 				t.Errorf("bin/tool lost its executable bit: %v %v", info, err)
 			}
 		})

@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -405,13 +404,8 @@ func (d *Dispatcher) runListener(e *Event, callable string) (int, error) {
 			return 0, err
 		}
 		exec = php + " " + d.phpTarget(pathAndArgs)
-	} else {
-		if d.PHP != "" {
-			d.Env.Set("PHP_BINARY", d.PHP)
-		}
-		if runtime.GOOS == "windows" {
-			exec = firstWord.ReplaceAllStringFunc(exec, func(path string) string { return strings.ReplaceAll(path, "/", `\`) })
-		}
+	} else if d.PHP != "" {
+		d.Env.Set("PHP_BINARY", d.PHP)
 	}
 	// "composer ..." runs the running manager, even when bin-dir has its own composer.
 	if rest, ok := strings.CutPrefix(exec, "composer "); ok {
@@ -422,7 +416,6 @@ func (d *Dispatcher) runListener(e *Event, callable string) (int, error) {
 
 var (
 	noAdditionalArgs = regexp.MustCompile(` ?@no_additional_args`)
-	firstWord        = regexp.MustCompile(`^[^\t\n\v\f\r ]+`)
 	bareCommand      = regexp.MustCompile(`^[^'"\t\n\v\f\r /\\]+`)
 )
 
@@ -549,9 +542,6 @@ func (d *Dispatcher) phpCommand() (string, error) {
 // phpTarget finds a bare script name on PATH when it is not a file in the working directory, so
 // "@php phpunit" runs the phpunit on PATH.
 func (d *Dispatcher) phpTarget(pathAndArgs string) string {
-	if runtime.GOOS == "windows" {
-		pathAndArgs = firstWord.ReplaceAllStringFunc(pathAndArgs, func(path string) string { return strings.ReplaceAll(path, "/", `\`) })
-	}
 	match := bareCommand.FindString(pathAndArgs)
 	if match == "" || exists(filepath.Join(d.Dir, match)) {
 		return pathAndArgs
@@ -560,16 +550,8 @@ func (d *Dispatcher) phpTarget(pathAndArgs string) string {
 	if !ok {
 		return pathAndArgs
 	}
-	if runtime.GOOS == "windows" {
-		trimmed := windowsExecutableExt.ReplaceAllString(found, "")
-		if exists(trimmed) {
-			found = trimmed
-		}
-	}
 	return found + pathAndArgs[len(match):]
 }
-
-var windowsExecutableExt = regexp.MustCompile(`(?i)\.(exe|bat|cmd|com)$`)
 
 func exists(path string) bool {
 	_, err := os.Stat(path)

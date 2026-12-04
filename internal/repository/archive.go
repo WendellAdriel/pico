@@ -10,7 +10,6 @@ import (
 	"errors"
 	"io"
 	"os"
-	"runtime"
 	"sort"
 	"strings"
 
@@ -120,9 +119,9 @@ func readZipFile(file *zip.File) (string, bool) {
 	return string(data), err == nil
 }
 
-// phpDirname is PHP's dirname with one level, which on Windows also splits at backslashes.
+// phpDirname is PHP's dirname with one level.
 func phpDirname(path string) string {
-	isSep := func(c byte) bool { return c == '/' || runtime.GOOS == "windows" && c == '\\' }
+	isSep := func(c byte) bool { return c == '/' }
 	if path == "" {
 		return ""
 	}

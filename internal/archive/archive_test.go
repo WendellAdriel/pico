@@ -11,7 +11,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -136,7 +135,7 @@ func readTree(t *testing.T, dir string) map[string]string {
 				return err
 			}
 			kind := "file"
-			if runtime.GOOS != "windows" && info.Mode()&0o111 != 0 {
+			if info.Mode()&0o111 != 0 {
 				kind = "exec"
 			}
 			got[rel] = kind + " " + string(body)
@@ -163,9 +162,6 @@ func assertTree(t *testing.T, dir string, want map[string]string) {
 }
 
 func TestZipExtractsFilesModesAndContainedLinks(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("symlinks need privileges on Windows")
-	}
 	file := writeZip(t, []entry{
 		{name: "pkg/", dir: true},
 		{name: "pkg/a.txt", body: "a", method: zip.Deflate},
@@ -294,9 +290,6 @@ func TestTarFollowsPharData(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if runtime.GOOS == "windows" {
-				return
-			}
 			assertTree(t, dir, want)
 		})
 	}
@@ -357,9 +350,6 @@ func TestUnknownTypeIsAnError(t *testing.T) {
 func TestXzUsesTarAndChecksItsOutput(t *testing.T) {
 	if _, err := exec.LookPath("xz"); err != nil {
 		t.Skip("xz is not installed")
-	}
-	if runtime.GOOS == "windows" {
-		t.Skip("symlinks need privileges on Windows")
 	}
 	src := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(src, "pkg"), 0o755); err != nil {

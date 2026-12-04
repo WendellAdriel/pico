@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"slices"
 	"strings"
 
@@ -463,11 +462,8 @@ func realpath(path string) (string, error) {
 	return filepath.EvalSymlinks(abs)
 }
 
-// terminalWidth is BaseCommand::getTerminalWidth: one column less on Windows, at least 80 elsewhere.
+// terminalWidth is BaseCommand::getTerminalWidth: at least 80 columns.
 func terminalWidth(c *Context) int {
-	if runtime.GOOS == "windows" {
-		return c.App.width - 1
-	}
 	return max(80, c.App.width)
 }
 

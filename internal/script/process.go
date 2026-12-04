@@ -6,9 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
-	"runtime"
 	"strconv"
-	"strings"
 	"syscall"
 	"time"
 
@@ -91,22 +89,17 @@ func (d *Dispatcher) execute(commandline string) (int, error) {
 	if d.IO.Verbosity >= ui.Debug {
 		d.IO.WriteError("Executing command (CWD): " + passwordArgument.ReplaceAllString(transport.Sanitize(commandline), "--password '***' "))
 	}
-	windows := runtime.GOOS == "windows"
-	if windows {
-		commandline = d.windowsExecutable(commandline)
-	}
-	prepared, err := replacePlaceholders(commandline, d.Env.Lookup, windows)
+	prepared, err := replacePlaceholders(commandline, d.Env.Lookup)
 	if err != nil {
 		return 0, err
 	}
-	env := d.Env.List()
-	cmd := shellCommand(prepared, &env)
+	cmd := shellCommand(prepared)
 	cmd.Dir = d.Dir
-	cmd.Env = env
+	cmd.Env = d.Env.List()
 
 	resume := d.IO.Pause()
 	defer resume()
-	if d.Interactive && d.Terminal && !windows {
+	if d.Interactive && d.Terminal {
 		cmd.Stdin, cmd.Stdout, cmd.Stderr = d.Stdin, d.Stdout, d.Stderr
 	} else {
 		if d.Interactive {
@@ -175,37 +168,26 @@ func exitCode(state *os.ProcessState) int {
 	return state.ExitCode()
 }
 
-// windowsExecutable is runProcess's lookup on Windows: the first word becomes the full path of that
-// program, so cmd.exe never runs one from the current directory.
-func (d *Dispatcher) windowsExecutable(commandline string) string {
-	match := windowsProgram.FindStringSubmatch(commandline)
-	if match == nil {
-		return commandline
-	}
-	name := match[1]
-	if builtinCmd[strings.ToLower(name)] {
-		return commandline
-	}
-	found, ok := findExecutable(name, d.Env, "")
-	if !ok {
-		found = name
-	}
-	return Escape(found) + commandline[len(name):]
-}
-
-var windowsProgram = regexp.MustCompile(`^([^:/\\]+) `)
-
-var builtinCmd = map[string]bool{}
-
-func init() {
-	for _, name := range strings.Fields(`assoc break call cd chdir cls color copy date del dir echo endlocal erase exit
-		for ftype goto help if label md mkdir mklink move path pause popd prompt pushd rd rem ren rename rmdir set
-		setlocal shift start time title type ver vol`) {
-		builtinCmd[name] = true
-	}
-}
-
 // SignalCause is the cause Pico's run is canceled with when it receives a signal.
 type SignalCause struct{ Signal os.Signal }
 
 func (s SignalCause) Error() string { return "received " + s.Signal.String() }
+
+// shellCommand runs commandline with /bin/sh -c, as proc_open does with a string command. Ctrl-C reaches
+// the child itself and Pico waits for it, as Composer does, so the command has no context to cancel.
+func shellCommand(commandline string) *exec.Cmd {
+	return exec.CommandContext(context.Background(), "/bin/sh", "-c", commandline) // #nosec G204 -- scripts are the project's own commands.
+}
+
+func terminate(process *os.Process) {
+	_ = process.Signal(syscall.SIGTERM)
+	_ = process.Kill()
+}
+
+// stop passes the signal Pico received on to the shell, or SIGTERM when it has none.
+func stop(process *os.Process, sig os.Signal) {
+	if sig == nil {
+		sig = syscall.SIGTERM
+	}
+	_ = process.Signal(sig)
+}

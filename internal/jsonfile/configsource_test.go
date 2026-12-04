@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"testing"
 
@@ -138,9 +137,6 @@ func callSource(s *ConfigSource, method string, a []any) error {
 }
 
 func TestConfigSourceMatchesComposer(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("file modes differ on Windows")
-	}
 	base := t.TempDir()
 	var input []map[string]any
 	for i, c := range sourceCases {

@@ -1,5 +1,3 @@
-//go:build !windows
-
 package fsutil
 
 import "golang.org/x/sys/unix"

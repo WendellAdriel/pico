@@ -3,7 +3,6 @@ package fsutil
 import (
 	"bytes"
 	"os"
-	"runtime"
 	"strings"
 	"sync"
 )
@@ -11,9 +10,6 @@ import (
 // IsWindowsSubsystemForLinux is Platform::isWindowsSubsystemForLinux: Linux whose /proc/version names
 // Microsoft, outside a container.
 var IsWindowsSubsystemForLinux = sync.OnceValue(func() bool {
-	if runtime.GOOS == "windows" {
-		return false
-	}
 	version, err := os.ReadFile("/proc/version")
 	return err == nil && bytes.Contains(bytes.ToLower(version), []byte("microsoft")) && !isDocker()
 })

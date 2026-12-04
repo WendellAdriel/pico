@@ -5,7 +5,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/exclude"
@@ -149,14 +148,8 @@ func (d *pathDownloader) place(pkg packages.Interface, path, stage string, outpu
 	return appendix, nil
 }
 
-// link symlinks the package, or makes a junction on Windows, and returns the appendix naming how.
+// link symlinks the package and returns the appendix naming how.
 func (d *pathDownloader) link(url, realURL, path, stage string, relative, text bool) (string, error) {
-	if runtime.GOOS == "windows" {
-		if text {
-			d.io.WriteErrorInline("Junctioning from " + url)
-		}
-		return ": Junctioning from " + url, createJunction(realURL, stage)
-	}
 	path = strings.TrimRight(path, "/")
 	if text {
 		d.io.WriteErrorInline("Symlinking from " + url)
@@ -176,21 +169,9 @@ func (d *pathDownloader) link(url, realURL, path, stage string, relative, text b
 	return appendix, os.Symlink(target, stage)
 }
 
-// remove is PathDownloader::remove. A source installed in place stays, and a junction is unlinked
-// without touching the source.
+// remove is PathDownloader::remove. A source installed in place stays.
 func (d *pathDownloader) remove(pkg packages.Interface, path string, output bool) error {
 	path = trimTrailingSlash(path)
-	if isJunction(path) {
-		if output {
-			d.showRemoval(pkg, ", source is still present in "+path)
-		}
-		if err := removeJunction(path); err != nil {
-			ui.Report(d.io, ui.Normal, ui.Warning("    <warning>Could not remove junction at "+path+" - is another process locking it?</warning>",
-				"Can't remove a junction", ui.Escape(path+" may be locked by another process.")))
-			return fmt.Errorf("Could not reliably remove junction for package %s", pkg.Name())
-		}
-		return nil
-	}
 	url := pkg.Data().DistURL
 	if url == nil {
 		return fmt.Errorf("The package %s has no dist url configured, cannot remove.", pkg.PrettyName())
@@ -242,8 +223,6 @@ func (d *pathDownloader) appendix(pkg packages.Interface, path string) (string, 
 		return "", err
 	case current == mirrorStrategy:
 		return ": Mirroring from " + url, nil
-	case runtime.GOOS == "windows":
-		return ": Junctioning from " + url, nil
 	}
 	return ": Symlinking from " + url, nil
 }
@@ -354,7 +333,7 @@ func removePath(path string) error {
 	if err != nil {
 		return err
 	}
-	if info.Mode()&os.ModeSymlink != 0 || isJunction(path) {
+	if info.Mode()&os.ModeSymlink != 0 {
 		if err := os.Remove(path); err != nil {
 			return fmt.Errorf("Could not completely delete %s, aborting.", path)
 		}

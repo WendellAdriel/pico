@@ -6,7 +6,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -228,7 +227,7 @@ func userHome(env *Env) string {
 func (a *App) rootChecks(ctx context.Context, input *Input, out *ui.IO, env *Env, command string, found bool) (bool, error) {
 	allowed, _ := env.Getenv("COMPOSER_ALLOW_SUPERUSER")
 	root := false
-	if runtime.GOOS != "windows" && !phpTruthy(allowed) && !isDocker() {
+	if !phpTruthy(allowed) && !isDocker() {
 		root = isRoot()
 		// Nothing Pico runs before Run returns can use sudo yet, so the clearing overlaps the command.
 		cleared := make(chan struct{})
@@ -282,7 +281,7 @@ func mayNeedPlugins(input *Input, command string, found, root bool) bool {
 // addScriptCommands adds the scripts as commands when the command may be one, or lists or runs them, as
 // doRunComposer's $mayNeedScriptCommand does. Proxy commands run another command, which does that itself.
 func (a *App) addScriptCommands(input *Input, out *ui.IO, env *Env, command string, found bool) error {
-	may := mayNeedPlugins(input, command, found, runtime.GOOS != "windows" && isRoot()) ||
+	may := mayNeedPlugins(input, command, found, isRoot()) ||
 		command == "run-script" || (found && input.firstArgument() != command)
 	if !may || slices.Contains(proxyCommands, command) {
 		return nil

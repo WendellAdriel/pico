@@ -3,7 +3,6 @@ package cli
 import (
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -104,9 +103,6 @@ func TestParentComposerJSONIsIgnoredWhenDisabledOrNotNeeded(t *testing.T) {
 // asRoot makes Pico believe it runs as root and records the sudo commands it would run.
 func asRoot(t *testing.T) *[]string {
 	t.Helper()
-	if runtime.GOOS == "windows" {
-		t.Skip("Composer skips the root checks on Windows")
-	}
 	var ran []string
 	previousRoot, previousRun := isRoot, runQuietly
 	isRoot = func() bool { return true }

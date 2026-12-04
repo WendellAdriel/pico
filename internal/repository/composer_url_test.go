@@ -2,7 +2,6 @@ package repository
 
 import (
 	"os"
-	"runtime"
 	"testing"
 
 	"github.com/WendellAdriel/pico/internal/composerconfig"
@@ -49,10 +48,6 @@ func TestComposerRepositoryURLsMatchComposer(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i, input := range inputs {
-		if runtime.GOOS == "windows" && input == "//h" {
-			// PHP's realpath gives `\\H` for a bare UNC server on Windows and Pico keeps `\\h`; no repository lives there.
-			continue
-		}
 		got := map[string]string{}
 		repo, err := NewComposer(t.Context(), phpjson.Pair("url", input), &quietIO{}, config, nil)
 		if err != nil {

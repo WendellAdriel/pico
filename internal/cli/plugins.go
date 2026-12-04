@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"runtime"
 	"slices"
 
 	"github.com/WendellAdriel/pico/internal/composerconfig"
@@ -142,7 +141,7 @@ func (c *Context) initializeOutsideProject() error {
 // addPluginCommands loads the project's plugins and adds their commands, as doRunComposer does. A project
 // that fails to load adds none, as getComposer(false) does, and the command that runs takes it over.
 func (a *App) addPluginCommands(ctx context.Context, input *Input, out *ui.IO, env *Env, command string, found bool) error {
-	if a.NoPlugins || !mayNeedPlugins(input, command, found, runtime.GOOS != "windows" && isRoot()) {
+	if a.NoPlugins || !mayNeedPlugins(input, command, found, isRoot()) {
 		return nil
 	}
 	file, err := composerconfig.ComposerFile(composerconfig.Env(env.Getenv))

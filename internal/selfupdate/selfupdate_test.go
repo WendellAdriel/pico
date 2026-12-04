@@ -118,8 +118,8 @@ func TestUpdateReplacesTheTargetAndKeepsABackup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	backup := u.Backup("v0.1.0", target)
-	if err := Install(file, target, backup, false); err != nil {
+	backup := u.Backup("v0.1.0")
+	if err := Install(file, target, backup); err != nil {
 		t.Fatal(err)
 	}
 	assertFile(t, target, "new binary", 0o751)
@@ -151,22 +151,6 @@ func TestAChecksumMismatchLeavesTheTargetAlone(t *testing.T) {
 	if entries, _ := os.ReadDir(filepath.Dir(target)); len(entries) != 1 {
 		t.Errorf("the download was not removed: %v", entries)
 	}
-}
-
-// On Windows the running executable can't be replaced, only renamed, so it moves aside first.
-func TestWindowsRenamesTheRunningBinaryAside(t *testing.T) {
-	dir := t.TempDir()
-	target, file := filepath.Join(dir, "pico.exe"), filepath.Join(dir, "download")
-	for path, content := range map[string]string{target: "old", file: "new", target + ".old": "stale"} {
-		if err := os.WriteFile(path, []byte(content), 0o755); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := Install(file, target, "", true); err != nil {
-		t.Fatal(err)
-	}
-	assertFile(t, target, "new", 0o755)
-	assertFile(t, target+".old", "old", 0o755)
 }
 
 func TestRollbackRestoresTheNewestVerifiedBackup(t *testing.T) {

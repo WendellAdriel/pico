@@ -123,7 +123,7 @@ func (r *vcs) gitVersion(config *phpjson.Array) (VersionData, error) {
 		}
 	}
 	if strings.Contains(r.stderr, "fatal: detected dubious ownership") {
-		message := `The repository at "` + r.dir + `" does not have the correct ownership and git refuses to use it:` + eol() + eol() + r.stderr
+		message := `The repository at "` + r.dir + `" does not have the correct ownership and git refuses to use it:` + "\n\n" + r.stderr
 		if r.warn == nil {
 			return data, errors.New(message)
 		}

@@ -9,7 +9,6 @@ func TestVirtualBoxGuestMatchesComposer(t *testing.T) {
 		lsmod string
 		want  bool
 	}{
-		{"windows never", vboxProbe{goos: "windows", user: "vagrant", runtimeEnv: "virtualbox"}, "vboxguest", false},
 		{"vagrant user", vboxProbe{goos: "darwin", user: "vagrant"}, "", true},
 		{"runtime env", vboxProbe{goos: "darwin", runtimeEnv: "virtualbox"}, "", true},
 		{"other runtime env", vboxProbe{goos: "linux", runtimeEnv: "VirtualBox"}, "", false},

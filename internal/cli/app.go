@@ -34,9 +34,6 @@ type Env struct {
 	StdinTerminal  bool
 	StdoutTerminal bool
 	StderrTerminal bool
-	// StdoutVT and StderrVT are true when that Windows console stream accepted virtual terminal sequences.
-	StdoutVT bool
-	StderrVT bool
 	// Width is the terminal width in columns, from COLUMNS or the terminal. Zero means unknown.
 	Width  int
 	Getenv func(string) (string, bool)
@@ -266,8 +263,8 @@ func (a *App) Run(ctx context.Context, env *Env) int {
 		In:           env.Stdin,
 		Out:          env.Stdout,
 		Err:          env.Stderr,
-		OutDecorated: ui.ColorSupported(env.StdoutTerminal, env.Getenv, env.StdoutVT),
-		ErrDecorated: ui.ColorSupported(env.StderrTerminal, env.Getenv, env.StderrVT),
+		OutDecorated: ui.ColorSupported(env.StdoutTerminal, env.Getenv),
+		ErrDecorated: ui.ColorSupported(env.StderrTerminal, env.Getenv),
 		Verbosity:    ui.Normal,
 		Interactive:  true,
 		Terminal:     env.StdinTerminal && env.StderrTerminal,
@@ -403,11 +400,7 @@ func (a *App) runComposer(ctx context.Context, input *Input, out *ui.IO, env *En
 	}
 	if input.hasParameterOption([]string{"--no-cache"}, false) {
 		out.WriteErrorAt(ui.Debug, "Disabling cache usage")
-		cacheDir := "/dev/null"
-		if runtime.GOOS == "windows" {
-			cacheDir = "nul"
-		}
-		_ = env.Setenv("COMPOSER_CACHE_DIR", cacheDir)
+		_ = env.Setenv("COMPOSER_CACHE_DIR", "/dev/null")
 	}
 	if a.initialDir == "" {
 		a.initialDir = getwd(env)
@@ -646,7 +639,7 @@ func (a *App) runCommand(ctx context.Context, command, helpTarget *Command, defa
 func (a *App) scriptFailure(out *ui.IO, env *Env, err error) (int, error) {
 	var failed *script.ExecutionError
 	if errors.As(err, &failed) {
-		if a.NoPlugins && isRoot() && !out.Interactive && !isDocker() && runtime.GOOS != "windows" {
+		if a.NoPlugins && isRoot() && !out.Interactive && !isDocker() {
 			if allowed, _ := env.Getenv("COMPOSER_ALLOW_SUPERUSER"); !phpTruthy(allowed) {
 				out.Notify(ui.Quiet, ui.Failure("<error>Plugins have been disabled automatically as you are running as root, this may be the cause of the script failure.</error>\n<error>See also https://getcomposer.org/root</error>",
 					"Plugins were off for this root run", "That may be why the script failed. See https://getcomposer.org/root."))

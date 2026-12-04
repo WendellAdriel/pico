@@ -6,7 +6,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -254,7 +253,7 @@ func TestConfigCredentialsGoToPicoAuthYAML(t *testing.T) {
 	if got := string(readTestFile(t, path)); got != want {
 		t.Errorf("pico.auth.yaml\n got %q\nwant %q", got, want)
 	}
-	if info, err := os.Stat(path); err != nil || runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
+	if info, err := os.Stat(path); err != nil || info.Mode().Perm() != 0o600 {
 		t.Errorf("mode: %v %v", info.Mode(), err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "auth.json")); err == nil {

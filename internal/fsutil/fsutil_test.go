@@ -4,7 +4,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"runtime"
 	"testing"
 )
 
@@ -50,7 +49,7 @@ func TestSafeFilePutContentsWritesThroughASymlink(t *testing.T) {
 }
 
 func TestSafeFilePutContentsWritesInPlaceInAReadOnlyDirectory(t *testing.T) {
-	if runtime.GOOS == "windows" || os.Getuid() == 0 {
+	if os.Getuid() == 0 {
 		t.Skip("needs Unix directory permissions and a non-root user")
 	}
 	dir := t.TempDir()
@@ -100,9 +99,6 @@ func assertFile(t *testing.T, path, content string, perm fs.FileMode) {
 	data, err := os.ReadFile(path) // #nosec G304 -- a test file.
 	if err != nil || string(data) != content {
 		t.Fatalf("content %q (%v), want %q", data, err, content)
-	}
-	if runtime.GOOS == "windows" {
-		return
 	}
 	if info, err := os.Stat(path); err != nil || info.Mode().Perm() != perm {
 		t.Errorf("mode %v (%v), want %v", info.Mode().Perm(), err, perm)

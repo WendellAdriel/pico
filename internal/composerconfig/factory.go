@@ -52,13 +52,6 @@ func (f *Factory) HomeDir() (string, error) {
 	if home, ok := f.Env.truthy("COMPOSER_HOME"); ok {
 		return home, nil
 	}
-	if isWindows() {
-		appData, ok := f.Env.truthy("APPDATA")
-		if !ok {
-			return "", errors.New("The APPDATA or COMPOSER_HOME environment variable must be set for Pico to run correctly")
-		}
-		return strings.TrimRight(strings.ReplaceAll(appData, `\`, "/"), "/") + "/Composer", nil
-	}
 	userDir, err := f.userDir()
 	if err != nil {
 		return "", err
@@ -87,13 +80,6 @@ func (f *Factory) cacheDir(home string) (string, error) {
 	if homeEnv, ok := f.Env.truthy("COMPOSER_HOME"); ok {
 		return homeEnv + "/cache", nil
 	}
-	if isWindows() {
-		dir := home + "/cache"
-		if local, ok := f.Env.truthy("LOCALAPPDATA"); ok {
-			dir = local + "/Composer"
-		}
-		return strings.TrimRight(strings.ReplaceAll(dir, `\`, "/"), "/"), nil
-	}
 	userDir, err := f.userDir()
 	if err != nil {
 		return "", err
@@ -121,9 +107,6 @@ func (f *Factory) cacheDir(home string) (string, error) {
 func (f *Factory) dataDir(home string) (string, error) {
 	if homeEnv, ok := f.Env.truthy("COMPOSER_HOME"); ok {
 		return homeEnv, nil
-	}
-	if isWindows() {
-		return strings.ReplaceAll(home, `\`, "/"), nil
 	}
 	userDir, err := f.userDir()
 	if err != nil {

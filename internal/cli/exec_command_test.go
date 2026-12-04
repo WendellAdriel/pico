@@ -3,7 +3,6 @@ package cli
 import (
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -27,9 +26,6 @@ func execProject(t *testing.T, dir string) {
 
 // Under global, exec finds the binary in the global project but runs it where the user ran Pico.
 func TestExecUnderGlobalRunsInTheStartingDirectory(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("the test binaries are shell scripts")
-	}
 	start, _ := filepath.EvalSymlinks(t.TempDir())
 	t.Chdir(start)
 	home := filepath.Join(t.TempDir(), "composer")
@@ -43,9 +39,6 @@ func TestExecUnderGlobalRunsInTheStartingDirectory(t *testing.T) {
 // On a color terminal --list draws the binaries with where each comes from, and a failing binary's exit
 // code is exec's without a card of Pico's.
 func TestExecDrawsTheListAndPassesTheExitCode(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("the test binaries are shell scripts")
-	}
 	dir := t.TempDir()
 	execProject(t, dir)
 	t.Chdir(dir)

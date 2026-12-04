@@ -206,16 +206,9 @@ func sha256File(path string) (string, error) {
 	return hex.EncodeToString(hash.Sum(nil)), nil
 }
 
-// Backup is where the binary of version goes before an update replaces target.
-func (u *Updater) Backup(version, target string) string {
-	return filepath.Join(u.Dir, version+"-old"+exeSuffix(target))
-}
-
-func exeSuffix(target string) string {
-	if strings.EqualFold(filepath.Ext(target), ".exe") {
-		return ".exe"
-	}
-	return ""
+// Backup is where the binary of version goes before an update replaces it.
+func (u *Updater) Backup(version string) string {
+	return filepath.Join(u.Dir, version+"-old")
 }
 
 // Backups lists the versions with a backup, oldest first.
@@ -223,8 +216,7 @@ func (u *Updater) Backups() []string {
 	entries, _ := os.ReadDir(u.Dir)
 	var versions []string
 	for _, entry := range entries {
-		name := strings.TrimSuffix(entry.Name(), ".exe")
-		if version, ok := strings.CutSuffix(name, "-old"); ok && entry.Type().IsRegular() && release.ValidVersion(version) {
+		if version, ok := strings.CutSuffix(entry.Name(), "-old"); ok && entry.Type().IsRegular() && release.ValidVersion(version) {
 			versions = append(versions, version)
 		}
 	}
@@ -233,10 +225,8 @@ func (u *Updater) Backups() []string {
 }
 
 func (u *Updater) backupFile(version string) string {
-	for _, suffix := range []string{"", ".exe"} {
-		if path := filepath.Join(u.Dir, version+"-old"+suffix); isFile(path) {
-			return path
-		}
+	if path := u.Backup(version); isFile(path) {
+		return path
 	}
 	return ""
 }
@@ -277,14 +267,12 @@ func (u *Updater) Rollback(ctx context.Context, target string) (version, backup 
 	if err := u.Verify(ctx, r, backup); err != nil {
 		return version, backup, err
 	}
-	return version, backup, Install(backup, target, "", isWindows(target))
+	return version, backup, Install(backup, target, "")
 }
 
-func isWindows(target string) bool { return exeSuffix(target) != "" }
-
 // Install puts file in place of target with target's mode, after copying target to backup when backup is
-// set. file is removed. On Windows the running target can only be renamed, so it moves to target.old first.
-func Install(file, target, backup string, windows bool) error {
+// set. file is removed.
+func Install(file, target, backup string) error {
 	mode := os.FileMode(0o755)
 	if info, err := os.Stat(target); err == nil {
 		mode = info.Mode().Perm()
@@ -309,13 +297,6 @@ func Install(file, target, backup string, windows bool) error {
 	}
 	if err := os.Chmod(staged, mode); err != nil {
 		return err
-	}
-	if windows {
-		aside := target + ".old"
-		_ = os.Remove(aside)
-		if err := os.Rename(target, aside); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return err
-		}
 	}
 	if err := os.Rename(staged, target); err != nil {
 		return err

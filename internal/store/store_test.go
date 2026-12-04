@@ -103,9 +103,6 @@ func TestImportSharesFilesAcrossPackages(t *testing.T) {
 func TestImportIntegrityIsTheTreeHash(t *testing.T) {
 	s := openStore(t)
 	files := map[string]string{"a": "a", "bin/run": "exec:#!", "empty": "", "l": "link:a", "keep/": "dir"}
-	if runtime.GOOS == "windows" {
-		delete(files, "l")
-	}
 	dir := stage(t, s, files)
 	want, err := TreeHash(dir)
 	if err != nil {
@@ -139,9 +136,6 @@ func TestImportRejectsAnUnexpectedIntegrity(t *testing.T) {
 func TestMaterializeRecreatesTheTree(t *testing.T) {
 	s := openStore(t)
 	files := map[string]string{"a.php": "a", "bin/run": "exec:#!", "empty": "", "keep/": "dir", "l": "link:a.php", "src/deep/nested/x.php": "x"}
-	if runtime.GOOS == "windows" {
-		delete(files, "l")
-	}
 	entry := importFiles(t, s, files)
 	dst := filepath.Join(t.TempDir(), "pkg")
 	report, err := s.Materialize(entry, dst, Copy, 4)
@@ -161,13 +155,11 @@ func TestMaterializeRecreatesTheTree(t *testing.T) {
 	if info, err := os.Stat(filepath.Join(dst, "keep")); err != nil || !info.IsDir() {
 		t.Fatal("the empty directory is missing")
 	}
-	if runtime.GOOS != "windows" {
-		if info, _ := os.Stat(filepath.Join(dst, "bin/run")); info.Mode()&0o111 == 0 {
-			t.Fatal("bin/run lost its executable bit")
-		}
-		if info, _ := os.Stat(filepath.Join(dst, "a.php")); info.Mode()&0o111 != 0 {
-			t.Fatal("a.php became executable")
-		}
+	if info, _ := os.Stat(filepath.Join(dst, "bin/run")); info.Mode()&0o111 == 0 {
+		t.Fatal("bin/run lost its executable bit")
+	}
+	if info, _ := os.Stat(filepath.Join(dst, "a.php")); info.Mode()&0o111 != 0 {
+		t.Fatal("a.php became executable")
 	}
 }
 
@@ -450,7 +442,7 @@ func TestConcurrentImportsOfOneTree(t *testing.T) {
 }
 
 func TestDefaultDir(t *testing.T) {
-	env := map[string]string{"PICO_STORE_DIR": "/custom/store", "HOME": "/home/u", "LOCALAPPDATA": `C:\\Users\\u\\AppData\\Local`}
+	env := map[string]string{"PICO_STORE_DIR": "/custom/store", "HOME": "/home/u"}
 	getenv := func(key string) (string, bool) { v, ok := env[key]; return v, ok }
 	if dir, err := DefaultDir(getenv); err != nil || dir != "/custom/store" {
 		t.Fatalf("dir = %q, %v", dir, err)

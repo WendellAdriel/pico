@@ -4,7 +4,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -21,10 +20,6 @@ func TestConfigEditorOpensTheConfigOrAuthFile(t *testing.T) {
 	opened := filepath.Join(tools, "opened")
 	editor := filepath.Join(tools, "my editor")
 	script := "#!/bin/sh\necho \"$1\" >> '" + opened + "'\n"
-	if runtime.GOOS == "windows" {
-		editor += ".bat"
-		script = "@echo %~1>> \"" + opened + "\"\r\n"
-	}
 	if err := os.WriteFile(editor, []byte(script), 0o755); err != nil { // #nosec G306 -- an executable test script.
 		t.Fatal(err)
 	}

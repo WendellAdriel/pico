@@ -8,7 +8,6 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"runtime"
 	"strings"
 )
 
@@ -54,8 +53,8 @@ func (t *tree) clean(name string) (string, error) {
 	}
 	rel := strings.Join(parts, "/")
 	// Checked again after cleaning, because "./C:" only becomes a drive path once "./" is gone.
-	if hasDrive(rel) || (runtime.GOOS == "windows" && strings.ContainsRune(rel, ':')) {
-		return "", &UnsafeEntryError{name, "the path names a drive or a Windows stream"}
+	if hasDrive(rel) {
+		return "", &UnsafeEntryError{name, "the path names a drive"}
 	}
 	for prefix := range ancestors(rel) {
 		if t.links[prefix] {

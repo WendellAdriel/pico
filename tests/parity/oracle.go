@@ -72,11 +72,7 @@ func EnsurePhar(ctx context.Context, pin Pin, cacheDir string) (string, error) {
 		return "", err
 	}
 	if err := os.Rename(partial.Name(), path); err != nil {
-		// On Windows the rename fails while another test package has the PHAR it just placed open.
 		_ = os.Remove(partial.Name())
-		if cached, readErr := os.ReadFile(path); readErr == nil && checksum(cached) == pin.PharSHA256 {
-			return path, nil
-		}
 		return "", err
 	}
 	return path, nil

@@ -6,7 +6,6 @@ import (
 	"errors"
 	"os"
 	"os/user"
-	"runtime"
 	"slices"
 	"strings"
 )
@@ -44,11 +43,6 @@ func (e Env) UserDirectory() (string, error) {
 	if home, ok := e.Get("HOME"); ok {
 		return home, nil
 	}
-	if isWindows() {
-		if home, ok := e.Get("USERPROFILE"); ok {
-			return home, nil
-		}
-	}
 	if u, err := user.Current(); err == nil && u.HomeDir != "" {
 		return u.HomeDir, nil
 	}
@@ -79,13 +73,6 @@ func (e Env) ExpandPath(path string) (string, error) {
 		}
 		rest = rest[1:]
 	}
-	if isWindows() && name == "HOME" {
-		if home, ok := e.truthy("HOME"); ok {
-			return home + rest, nil
-		}
-		profile, _ := e.Get("USERPROFILE")
-		return profile + rest, nil
-	}
 	value, _ := e.Get(name)
 	return value + rest, nil
 }
@@ -93,10 +80,6 @@ func (e Env) ExpandPath(path string) (string, error) {
 // isWordByte is PCRE's \w without the u modifier.
 func isWordByte(c byte) bool {
 	return c == '_' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
-}
-
-func isWindows() bool {
-	return runtime.GOOS == "windows"
 }
 
 // trimSlashes is rtrim($path, '/\\').
