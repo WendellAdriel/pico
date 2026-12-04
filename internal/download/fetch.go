@@ -3,11 +3,8 @@ package download
 import (
 	"context"
 	"errors"
-	"net/url"
 	"os"
 	"path/filepath"
-	"slices"
-	"strings"
 
 	"github.com/WendellAdriel/pico/internal/archive"
 	"github.com/WendellAdriel/pico/internal/store"
@@ -16,40 +13,7 @@ import (
 // StoreKey is the download identity a store records a package tree under. It names the archive, not the
 // files, so a hit is only trusted as far as its recorded provenance.
 func (d *Downloader) StoreKey(dist Dist) string {
-	return "dist " + dist.Type + " " + withoutCredentials(d.processURL(dist, dist.URL)) + " " + dist.Reference + " " + dist.Shasum
-}
-
-// tokenParams are the query parameters that carry credentials in dist URLs.
-var tokenParams = []string{"access_token", "private_token", "token", "auth"}
-
-// withoutCredentials drops a URL's userinfo and token parameters, so keys work across machines and never
-// hold a secret. A URL without them comes back unchanged.
-func withoutCredentials(rawURL string) string {
-	if scheme, rest, ok := strings.Cut(rawURL, "://"); ok {
-		end := strings.IndexAny(rest, "/?#")
-		if end < 0 {
-			end = len(rest)
-		}
-		if at := strings.LastIndex(rest[:end], "@"); at >= 0 {
-			rawURL = scheme + "://" + rest[at+1:]
-		}
-	}
-	base, query, ok := strings.Cut(rawURL, "?")
-	if !ok {
-		return rawURL
-	}
-	params := strings.Split(query, "&")
-	params = slices.DeleteFunc(params, func(param string) bool {
-		name, _, _ := strings.Cut(param, "=")
-		if decoded, err := url.QueryUnescape(name); err == nil {
-			name = decoded
-		}
-		return slices.Contains(tokenParams, strings.ToLower(strings.TrimSuffix(name, "[]")))
-	})
-	if len(params) == 0 {
-		return base
-	}
-	return base + "?" + strings.Join(params, "&")
+	return "dist " + dist.Type + " " + store.WithoutCredentials(d.processURL(dist, dist.URL)) + " " + dist.Reference + " " + dist.Shasum
 }
 
 // Fetched is how Fetch got a package tree: the provenance recorded for it, and whether the store had it.
