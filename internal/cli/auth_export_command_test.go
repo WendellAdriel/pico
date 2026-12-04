@@ -12,7 +12,10 @@ import (
 // authExportProject changes into a project whose pico.auth.yaml holds a password and a token.
 func authExportProject(t *testing.T) string {
 	t.Helper()
-	dir := t.TempDir()
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	t.Chdir(dir)
 	writeFile(t, filepath.Join(dir, "composer.json"), []byte(`{"name": "acme/app", "version": "1.0.0"}`))
 	writeFile(t, filepath.Join(dir, "pico.auth.yaml"), []byte("repo.example.org:\n  username: deploy\n  password: '0123'\ngithub.com:\n  github-token: ghp_secret\n"))

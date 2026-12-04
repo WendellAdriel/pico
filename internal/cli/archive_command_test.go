@@ -39,7 +39,10 @@ func TestArchiveFileNamesFollowComposer(t *testing.T) {
 // On a color terminal archive draws the step, the Archive panel with the counts and the summary, and
 // prints none of Composer's lines.
 func TestArchiveDrawsThePanel(t *testing.T) {
-	dir := t.TempDir()
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, filepath.Join(dir, "composer.json"), []byte(`{"name": "acme/app", "version": "1.2.0", "archive": {"exclude": ["/docs"]}}`))
 	writeFile(t, filepath.Join(dir, "src", "App.php"), []byte("<?php\n"))
 	writeFile(t, filepath.Join(dir, "docs", "guide.md"), []byte("# guide\n"))

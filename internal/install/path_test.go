@@ -39,7 +39,10 @@ var pathCases = []pathCase{
 // pathFixture lays out a path repository and an empty project, returning the project directory.
 func pathFixture(t *testing.T) string {
 	t.Helper()
-	root := t.TempDir()
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	lib := filepath.Join(root, "packages", "lib")
 	files := map[string]string{
 		".gitattributes": "/tests export-ignore\n*.dist export-ignore\n", "README.md": "readme", "src/A.php": "<?php\n",

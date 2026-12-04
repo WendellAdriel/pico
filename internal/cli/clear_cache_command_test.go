@@ -13,7 +13,11 @@ import (
 // cacheHome fills a cache directory with the three caches Composer keeps and returns it.
 func cacheHome(t *testing.T) string {
 	t.Helper()
-	dir := filepath.Join(t.TempDir(), "cache")
+	tmp, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(tmp, "cache")
 	for _, file := range []string{"repo/https---repo.packagist.org/p2-acme-lib.json", "files/acme/lib/abc.zip", "vcs/https---github.com-acme-lib.git/HEAD", "other.txt"} {
 		writeFile(t, filepath.Join(dir, file), []byte(strings.Repeat("x", 2048)))
 	}

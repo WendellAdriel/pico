@@ -7,7 +7,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"testing"
 
 	"github.com/WendellAdriel/pico/internal/testphp"
@@ -46,10 +45,10 @@ func oldPhar(t *testing.T) bool {
 // TestPharMatchesPHP builds phars with PHP, extracts them with Phar::extractTo as PharDownloader does,
 // and compares the files and errors with Pico's reader.
 func TestPharMatchesPHP(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("the comparison checks executable bits")
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
 	}
-	dir := t.TempDir()
 	type pharCase struct {
 		Name      string `json:"name"`
 		Signature int    `json:"signature"`
@@ -134,9 +133,6 @@ func TestPharMatchesPHP(t *testing.T) {
 
 // TestTarMatchesPharData extracts the same tars with PharData, as TarDownloader does, and with Pico.
 func TestTarMatchesPharData(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("the comparison checks executable bits")
-	}
 	dir := t.TempDir()
 	tars := map[string][]entry{
 		"links": {

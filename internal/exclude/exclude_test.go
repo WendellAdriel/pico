@@ -87,7 +87,10 @@ func TestGitFilterMatchesComposer(t *testing.T) {
 
 // The kept entries must be ArchivableFilesFinder's, links and empty directories included.
 func TestFilesMatchesComposer(t *testing.T) {
-	dir := t.TempDir()
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	source := filepath.Join(dir, "pkg")
 	for name, content := range map[string]string{
 		".gitattributes": "/tests export-ignore\n*.md export-ignore\n", "src/A.php": "a", "tests/T.php": "t", "README.md": "r",

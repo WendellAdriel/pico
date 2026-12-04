@@ -232,7 +232,10 @@ func TestTheChannelLivesInPicosFolder(t *testing.T) {
 }
 
 func TestTargetFollowsPicoSettingOnly(t *testing.T) {
-	dir := t.TempDir()
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	real := filepath.Join(dir, "real-pico")
 	if err := os.WriteFile(real, nil, 0o755); err != nil {
 		t.Fatal(err)

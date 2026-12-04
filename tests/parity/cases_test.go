@@ -14,6 +14,9 @@ import (
 // when PHP or the pinned PHAR is unavailable, so an unrun oracle cannot look like a pass.
 func TestComposerCases(t *testing.T) {
 	oracle := pinnedOracle(t)
+	// Composer wraps error boxes to the terminal width, so a long temp path, as on macOS, would split the
+	// messages the cases look for.
+	oracle.Env = append(oracle.Env, "COLUMNS=1000")
 	cases, err := LoadCases(filepath.Join("testdata", "cases"))
 	if err != nil {
 		t.Fatal(err)

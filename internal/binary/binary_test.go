@@ -43,7 +43,10 @@ var toolBins = []string{
 // project lays out a vendor directory with one package of tricky binaries and PHPUnit.
 func project(t *testing.T) string {
 	t.Helper()
-	root := t.TempDir()
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	tools := filepath.Join(root, "vendor", "acme", "tools")
 	for name, content := range toolFiles {
 		write(t, filepath.Join(tools, name), content)

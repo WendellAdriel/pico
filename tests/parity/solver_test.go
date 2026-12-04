@@ -64,13 +64,14 @@ func TestSolverMatchesComposer(t *testing.T) {
 	if err := os.WriteFile(input, data, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	output, err := exec.CommandContext(context.Background(), oracle.PHP, filepath.Join("testdata", "solver.php"), oracle.Phar, input).Output() // #nosec G204 -- the pinned oracle and a test file.
+	// Warnings Composer's solver raises for some generated graphs go to stderr, whatever php.ini says.
+	output, err := exec.CommandContext(context.Background(), oracle.PHP, "-d", "display_errors=stderr", filepath.Join("testdata", "solver.php"), oracle.Phar, input).Output() // #nosec G204 -- the pinned oracle and a test file.
 	if err != nil {
 		t.Fatalf("the Composer solver script failed: %v", err)
 	}
 	var want []solverOutcome
 	if err := json.Unmarshal(output, &want); err != nil {
-		t.Fatalf("decoding Composer's results: %v", err)
+		t.Fatalf("decoding Composer's results: %v\n%.500s", err, output)
 	}
 	if len(want) != len(cases) {
 		t.Fatalf("Composer returned %d results for %d cases", len(want), len(cases))

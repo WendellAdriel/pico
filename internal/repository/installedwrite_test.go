@@ -55,7 +55,14 @@ func TestInstalledRepositoryWriteMatchesComposer(t *testing.T) {
 	}
 	data := decoded.(*phpjson.Array)
 	for _, devMode := range []bool{true, false} {
-		composerDir, picoDir := t.TempDir(), t.TempDir()
+		composerDir, err := filepath.EvalSymlinks(t.TempDir())
+		if err != nil {
+			t.Fatal(err)
+		}
+		picoDir, err := filepath.EvalSymlinks(t.TempDir())
+		if err != nil {
+			t.Fatal(err)
+		}
 		var want map[string]string
 		testphp.Composer(t, `
 			chdir($input['dir']);
