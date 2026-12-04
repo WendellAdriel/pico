@@ -50,6 +50,8 @@ type InstallOptions struct {
 	// fail the run, as install --audit does.
 	Audit, ErrorOnAudit bool
 	AuditFormat         string
+	// HoldAudit keeps a drawn audit report for DrawHeldAudit, so a command can show its own steps first.
+	HoldAudit bool
 	// Plugin holds the settings of an install a plugin started, or is nil.
 	Plugin *PluginInstall
 }
@@ -269,7 +271,7 @@ func (p *Project) newInstaller(executor *lockedExecutor, o InstallOptions, u *Up
 			if err != nil {
 				return 0, err
 			}
-			return result.Status, p.writeAudit(result, o.AuditFormat)
+			return result.Status, p.writeAudit(result, o.AuditFormat, o.HoldAudit)
 		}
 	}
 	if p.scriptHost != nil && !o.NoPlugins {

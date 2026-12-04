@@ -10,6 +10,7 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/lock"
 	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/ui"
 )
 
 // A failing pre-update-cmd stops require and remove, which put composer.json and the lock files back
@@ -107,6 +108,18 @@ func TestRequireWorksWithoutPHP(t *testing.T) {
 	r := runApp(t, []string{"require", "acme/lib"}, inDir(dir), withEnv("PHP_BINARY", filepath.Join(dir, "no-php")))
 	if r.code != 0 || !strings.Contains(r.stderr, "Using version ^1.0 for acme/lib") {
 		t.Fatalf("code %d\n%s", r.code, r.stderr)
+	}
+}
+
+// On a terminal the chosen constraint is a step before the audit report, although Composer only finds it
+// after the update, so its line follows the audit when piped.
+func TestRequireShowsTheChosenConstraintBeforeTheAudit(t *testing.T) {
+	dir := installProject(t, map[string]any{}, "library")
+	r := runApp(t, []string{"require", "acme/lib"}, inDir(dir), withTerminals(), withOneStream(), withEnv("TERM", "xterm-256color"), withEnv("COLUMNS", "100"))
+	got := ui.StripANSI(r.stdout)
+	step, audit := strings.Index(got, "Using ^1.0 for acme/lib"), strings.Index(got, "Audit")
+	if r.code != 0 || step < 0 || audit < step || strings.Contains(got, "Using version") {
+		t.Errorf("code %d, want the constraint step before the audit, in Pico's words:\n%s", r.code, got)
 	}
 }
 

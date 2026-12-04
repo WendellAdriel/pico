@@ -107,6 +107,8 @@ type Project struct {
 	scriptHost *script.Host
 	// heldLock is the project lock file while this run holds it.
 	heldLock string
+	// heldAudit draws the audit report a run with HoldAudit kept.
+	heldAudit func()
 
 	// pluginRun is how this command loads plugins, set by LoadPlugins.
 	pluginRun *PluginOptions

@@ -271,10 +271,12 @@ func runRequire(c *Context) error {
 	if dryRun && r.newlyCreated {
 		defer func() { _ = os.Remove(path) }()
 	}
-	p, code, err := r.update(requirements, requireKey, removeKey, args)
+	p, code, err := r.update(requirements, requireKey, removeKey, args, len(toGuess) > 0)
 	if err != nil {
 		return err
 	}
+	// The guessed constraints are steps of their own on a terminal, so the audit report waits for them.
+	defer p.DrawHeldAudit()
 	if code == 0 && len(toGuess) > 0 {
 		code, err = r.updateRequirementsAfterResolution(p, json, toGuess, requireKey, removeKey, sortPackages, dryRun, in.OptionBool("fixed"))
 		if err != nil {
@@ -287,8 +289,14 @@ func runRequire(c *Context) error {
 	return nil
 }
 
+// usingVersion reports the constraint chosen for a package required without one.
+func usingVersion(io *ui.IO, name, constraint string) {
+	io.Emit(ui.Event{Kind: ui.EventVersionChosen, Text: "Using version <info>" + constraint + "</info> for <info>" + ui.Escape(name) + "</info>",
+		Row: ui.PackageRow{Name: name, To: constraint}})
+}
+
 // update is RequireCommand::doUpdate.
-func (r *requireRun) update(requirements []requirement, requireKey, removeKey string, args []string) (*project.Project, int, error) {
+func (r *requireRun) update(requirements []requirement, requireKey, removeKey string, args []string, holdAudit bool) (*project.Project, int, error) {
 	c, in, io := r.c, r.c.Input, r.c.IO
 	p, err := c.reloadProject("require", r.facts)
 	if err == nil {
@@ -314,6 +322,7 @@ func (r *requireRun) update(requirements []requirement, requireKey, removeKey st
 	}
 	opts.DevMode = !in.OptionBool("update-no-dev")
 	opts.StrictPsr = false
+	opts.HoldAudit = holdAudit
 	transitive := resolve.UpdateOnlyListed
 	flags := ""
 	if in.OptionBool("update-with-all-dependencies") || in.OptionBool("with-all-dependencies") {
@@ -392,7 +401,7 @@ func (r *requireRun) updateRequirementsAfterResolution(p *project.Project, json 
 			constraint = selector.FindRecommendedRequireVersion(pkg)
 		}
 		guessed = append(guessed, jsonfile.Requirement{Name: name, Constraint: constraint})
-		io.WriteError("Using version <info>" + constraint + "</info> for <info>" + name + "</info>")
+		usingVersion(io, name, constraint)
 
 		if isFeatureBranch(constraint) {
 			io.Notify(ui.Normal, ui.Warning("<warning>Version "+constraint+" looks like it may be a feature branch which is unlikely to keep working in the long run and may be in an unstable state</warning>",
@@ -699,7 +708,7 @@ func (d *packageDiscovery) determineRequirements(requires []string, preferredSta
 			req.name = name
 			if useBestVersion {
 				req.version = constraint
-				io.WriteError("Using version <info>" + constraint + "</info> for <info>" + name + "</info>")
+				usingVersion(io, name, constraint)
 			} else {
 				req.version = "guess"
 			}

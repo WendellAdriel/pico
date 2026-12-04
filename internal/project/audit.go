@@ -85,8 +85,17 @@ func (p *Project) Audit(pkgs []packages.Interface, config policy.Config, format 
 	return audit.Run(in)
 }
 
-// writeAudit prints an install or update audit, where failing advisories only warn.
-func (p *Project) writeAudit(result *audit.Result, format string) error {
+// DrawHeldAudit draws the audit report a run with HoldAudit kept, if any.
+func (p *Project) DrawHeldAudit() {
+	if p.heldAudit != nil {
+		p.heldAudit()
+		p.heldAudit = nil
+	}
+}
+
+// writeAudit prints an install or update audit, where failing advisories only warn. With hold, a drawn
+// report waits for DrawHeldAudit.
+func (p *Project) writeAudit(result *audit.Result, format string, hold bool) error {
 	switch {
 	case format == audit.FormatJSON:
 		encoded, err := result.JSON()
@@ -94,6 +103,8 @@ func (p *Project) writeAudit(result *audit.Result, format string) error {
 			return err
 		}
 		p.IO.Write(encoded)
+	case p.IO.DrawsReports() && format != audit.FormatPlain && hold:
+		p.heldAudit = func() { result.Draw(p.IO, format, true) }
 	case p.IO.DrawsReports() && format != audit.FormatPlain:
 		result.Draw(p.IO, format, true)
 	default:

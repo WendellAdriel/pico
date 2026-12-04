@@ -75,7 +75,7 @@ func (d *packageDiscovery) askRequirements(existing []string, preferredStability
 				if _, constraint, err = d.findBestVersionAndName(selected, preferredStability, false); err != nil {
 					return nil, err
 				}
-				io.WriteError("Using version <info>" + constraint + "</info> for <info>" + ui.Escape(selected) + "</info>")
+				usingVersion(io, selected, constraint)
 			}
 			selected += " " + constraint
 		}

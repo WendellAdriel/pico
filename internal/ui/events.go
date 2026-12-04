@@ -36,6 +36,8 @@ const (
 	EventScript
 	// EventAuditSkipped means there was nothing to audit. A View draws nothing, as for a clean audit.
 	EventAuditSkipped
+	// EventVersionChosen is the constraint Row.To chosen for Row.Name, which had none.
+	EventVersionChosen
 )
 
 // Row actions for package events.

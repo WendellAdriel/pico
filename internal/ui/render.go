@@ -220,6 +220,8 @@ func (v *CommandView) Event(e Event) {
 		v.solverProblems(e)
 	case EventManifestUpdated:
 		v.step(strings.TrimPrefix(e.File, "./") + " updated")
+	case EventVersionChosen:
+		v.step("Using " + e.Row.To + " for " + e.Row.Name)
 	case EventRunningUpdate:
 		v.line("  <pico-muted>" + v.g.detail + " " + Escape(Format(v.io.reworded(e.Text), false)) + "</pico-muted>")
 	case EventLockUnchanged:
