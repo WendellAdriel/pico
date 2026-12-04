@@ -25,6 +25,10 @@ func (m *Manager) Manifest(pkg packages.Interface) ([]byte, error) {
 		}
 		return readOptional(filepath.Join(url, "composer.json"))
 	case "":
+		if m.Offline && (m.Git == nil || !m.Git.HasReference(m.context(), sourceOf(pkg))) {
+			// Reading it would sync the mirror; the offline check lists it with every other missing input.
+			return nil, download.ErrNotStored
+		}
 		reader, ok := m.source(stringOf(pkg.Data().SourceType)).(sourceFileReader)
 		if !ok {
 			return nil, fmt.Errorf("%s has no dist, and Pico cannot read a source-only package's composer.json without composer.lock yet", pkg.PrettyName())
