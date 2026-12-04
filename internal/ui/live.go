@@ -25,6 +25,9 @@ type live struct {
 	mu      sync.Mutex
 	ready   chan struct{}
 	pending []string
+	// quitting is set when stop asks the program to end: lines sent after that would be lost, so they
+	// wait in pending for stop to write.
+	quitting bool
 }
 
 type liveStatus struct {
@@ -55,6 +58,9 @@ func startLive(ctx context.Context, o *IO) *live {
 		case <-l.ready:
 			l.mu.Lock()
 			defer l.mu.Unlock()
+			if l.quitting {
+				return
+			}
 			for _, text := range l.pending {
 				l.insert(text)
 			}
@@ -73,11 +79,18 @@ func (l *live) println(text string) {
 	case <-l.stopped:
 		l.drain()
 		write(l.out, text)
-	case <-l.ready:
-		l.insert(text)
+		return
 	default:
-		l.pending = append(l.pending, text)
 	}
+	select {
+	case <-l.ready:
+		if !l.quitting {
+			l.insert(text)
+			return
+		}
+	default:
+	}
+	l.pending = append(l.pending, text)
 }
 
 func (l *live) insert(text string) {
@@ -98,7 +111,10 @@ func (l *live) status(s liveStatus) {
 
 // stop clears the status line and waits until the terminal is restored.
 func (l *live) stop() {
+	l.mu.Lock()
+	l.quitting = true
 	l.program.Send(liveQuit{})
+	l.mu.Unlock()
 	<-l.stopped
 	l.mu.Lock()
 	defer l.mu.Unlock()
