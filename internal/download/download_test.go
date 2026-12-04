@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/sha1" // #nosec G505 -- dist.shasum is SHA-1.
 	"encoding/hex"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -362,5 +363,47 @@ func TestGarbageCollectionRunsOncePerProcess(t *testing.T) {
 	gcCollected.Store(false)
 	if !CollectGarbage(files, out, time.Hour, 1<<20, noEnv) {
 		t.Fatal("did not collect on a winning roll")
+	}
+}
+
+// Store keys and key records never hold credentials, so a store or its export can move between machines.
+func TestStoreKeysLeaveCredentialsOut(t *testing.T) {
+	plain := (&Downloader{}).StoreKey(Dist{Type: "zip", URL: "https://repo.example/a.zip?x=1", Reference: "abc", Shasum: "f00"})
+	if plain != "dist zip https://repo.example/a.zip?x=1 abc f00" {
+		t.Fatalf("a key without credentials changed: %q", plain)
+	}
+	for _, param := range []string{"access_token", "private_token", "token", "auth", "Access_Token", "access%5Ftoken", "access_token[]"} {
+		key := (&Downloader{}).StoreKey(Dist{Type: "zip", URL: "https://user:s3cr3t@repo.example/a.zip?" + param + "=t0k3n&x=1", Reference: "abc", Shasum: "f00"})
+		if key != plain {
+			t.Errorf("%s: key %q, want %q", param, key, plain)
+		}
+	}
+
+	body := zipBytes(t)
+	f, server := newFixture(t, func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write(body) })
+	root := t.TempDir()
+	s, err := store.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	secret := strings.Replace(server.URL, "http://", "http://user:s3cr3t@", 1) + "/a.zip?access_token=t0k3n"
+	if _, _, err := f.d.Fetch(context.Background(), s, dist(secret), ""); err != nil {
+		t.Fatal(err)
+	}
+	err = filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		data, err := os.ReadFile(path) // #nosec G304 G122 -- files of the test's own store.
+		if bytes.Contains(data, []byte("s3cr3t")) || bytes.Contains(data, []byte("t0k3n")) {
+			t.Errorf("%s holds a credential", path)
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := f.d.Fetch(StoreOnly(context.Background()), s, dist(server.URL+"/a.zip"), ""); err != nil {
+		t.Errorf("the same dist without credentials missed the store: %v", err)
 	}
 }
