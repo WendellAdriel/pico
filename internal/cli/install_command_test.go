@@ -75,6 +75,27 @@ func installProject(t *testing.T, manifest map[string]any, libType string) strin
 	return dir
 }
 
+// A package without files, such as a metapackage from an inline package repository, installs from pico.lock
+// alone: its entry comes from the repository, since it has no composer.json to read.
+func TestPicoLockInstallsAFilelessPackage(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	writeFile(t, filepath.Join(dir, "composer.json"), []byte(`{"name": "acme/app", "version": "1.0.0",
+		"repositories": [{"packagist.org": false}, {"type": "package", "package": {"name": "acme/meta", "version": "1.0.0", "type": "metapackage"}}],
+		"require": {"acme/meta": "1.0.0"}}`))
+	if r := runApp(t, []string{"update"}, inDir(dir)); r.code != 0 {
+		t.Fatalf("update: code %d\n%s", r.code, r.stderr)
+	}
+	if err := os.RemoveAll(filepath.Join(dir, "vendor")); err != nil {
+		t.Fatal(err)
+	}
+	r := runApp(t, []string{"install"}, inDir(dir))
+	installed := string(readTestFile(t, filepath.Join(dir, "vendor", "composer", "installed.json")))
+	if r.code != 0 || !strings.Contains(oneLine(installed), `"type": "metapackage"`) {
+		t.Fatalf("install: code %d\n%s\n%s", r.code, r.stderr, installed)
+	}
+}
+
 func writeFile(t *testing.T, path string, data []byte) {
 	t.Helper()
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {

@@ -15,7 +15,8 @@ import (
 )
 
 // lockDataFromPicoLock rebuilds the lock data an install reads when composer.lock is missing, stale or
-// switched off (Phase 9 kickoff decision 3). Each package is its pico.lock line plus its own composer.json.
+// switched off (Phase 9 kickoff decision 3). Each package is its pico.lock line plus its own composer.json;
+// during an install, a package with neither dist nor source takes its entry from the repository.
 // When rebuild is set, the result becomes the composer.lock this install writes, so entries come from
 // registry metadata for exactly the locked version where it can be found. Dev packages an install
 // without them leaves out keep their pico.lock line only.
@@ -38,6 +39,15 @@ func (p *Project) lockDataFromPicoLock(m *install.Manager, locker *lock.Locker, 
 			}
 			withoutMetadata = append(withoutMetadata, locked.Name)
 		}
+		fileless := locked.Dist.Type == "" && locked.Source.Type == ""
+		if fileless && !rebuild && m != nil && locker != nil {
+			// A package without files, such as a metapackage from an inline package repository, has no
+			// composer.json to read, so its entry comes from the repository, as in composer.lock.
+			if entry := p.registryEntry(locker, locked); entry != nil {
+				entries[i] = entry
+				continue
+			}
+		}
 		data, err := locked.PackageData(nil)
 		if err != nil {
 			return nil, err
@@ -48,9 +58,11 @@ func (p *Project) lockDataFromPicoLock(m *install.Manager, locker *lock.Locker, 
 				return nil, err
 			}
 		} else if m != nil && (!locked.Dev || devMode || rebuild) {
-			manifest, err := packageManifest(m, data)
-			if err != nil {
-				return nil, err
+			var manifest *phpjson.Array
+			if !fileless {
+				if manifest, err = packageManifest(m, data); err != nil {
+					return nil, err
+				}
 			}
 			if manifest == nil {
 				withoutManifest = append(withoutManifest, locked.Name)
