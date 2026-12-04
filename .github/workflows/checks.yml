@@ -1,8 +1,9 @@
+# Runs only by hand (Actions tab or `gh workflow run`): GitHub refuses jobs while account billing is blocked,
+# and phases are verified in an orb (Linux) and on a Mac satellite (macOS) instead. Pico supports Linux and
+# macOS only (decision 0017).
 name: Checks
 
 on:
-  push:
-  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -15,7 +16,10 @@ env:
 jobs:
   quality:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # make check and make coverage each run the parity suite, which needs up to 40 minutes.
+    timeout-minutes: 120
+    env:
+      PICO_REQUIRE_VCS_TOOLS: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,6 +56,11 @@ jobs:
           GOBIN="$RUNNER_TEMP/go-tools" go install "golang.org/x/vuln/cmd/govulncheck@$GOVULNCHECK_VERSION"
           GOBIN="$RUNNER_TEMP/go-tools" go install "github.com/kojah/gohawk@$(cat "$GITHUB_WORKSPACE/.gohawk-version")"
           echo "$RUNNER_TEMP/go-tools" >> "$GITHUB_PATH"
+      - name: Install the VCS tools
+        shell: bash
+        run: |
+          scripts/vcs-tools.sh
+          echo "$GITHUB_WORKSPACE/.cache/tools" >> "$GITHUB_PATH"
       - run: golangci-lint version
       - run: make check
       - run: make test-race
@@ -92,15 +101,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-latest
-            binary: pico
-          - os: macos-latest
-            binary: pico
-          - os: windows-latest
-            binary: pico.exe
+        os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 60
     defaults:
       run:
         shell: bash
@@ -122,12 +125,19 @@ jobs:
           git init --quiet "$COMPOSER_SOURCE"
           git -C "$COMPOSER_SOURCE" fetch --quiet --depth 1 https://github.com/composer/composer.git "$commit"
           git -C "$COMPOSER_SOURCE" checkout --quiet FETCH_HEAD
+      # Linux runs the svn, hg, fossil and Perforce tests and fails when a tool is missing; macOS skips them.
+      - name: Install the VCS tools
+        if: runner.os == 'Linux'
+        run: |
+          scripts/vcs-tools.sh
+          echo "$GITHUB_WORKSPACE/.cache/tools" >> "$GITHUB_PATH"
+          echo "PICO_REQUIRE_VCS_TOOLS=1" >> "$GITHUB_ENV"
       - run: go env GOOS GOARCH
-      - run: go test ./...
-      - run: go test -race ./...
-      - run: go build -trimpath -o bin/${{ matrix.binary }} ./cmd/pico
-      - run: ./bin/${{ matrix.binary }} --version
-      - run: ./bin/${{ matrix.binary }} --help
+      - run: make test
+      - run: make test-race
+      - run: go build -trimpath -o bin/pico ./cmd/pico
+      - run: ./bin/pico --version
+      - run: ./bin/pico --help
 
   cross-build:
     runs-on: ubuntu-latest
