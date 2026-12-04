@@ -34,6 +34,7 @@ export default defineConfig({
           { text: 'Project files', link: '/files' },
           { text: 'Scripts', link: '/scripts' },
           { text: 'Plugins', link: '/plugins' },
+          { text: 'Pico in CI', link: '/ci' },
         ],
       },
       {

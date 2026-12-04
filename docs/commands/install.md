@@ -22,18 +22,18 @@ With `composer-lock` on, an install that finds `composer.lock` missing writes it
 pico install --frozen
 ```
 
-`--frozen` installs exactly what the lock files say and never writes them. It exits with code 4 when there is no `pico.lock`, when `composer.lock` changed after `pico.lock` was written, or when the lock no longer matches `composer.json`. Commit `pico.lock` so that CI has it.
+`--frozen` installs exactly what the lock files say and never writes them. It exits with code 4 when there is no `pico.lock`, when `composer.lock` changed after `pico.lock` was written, or when the lock no longer matches `composer.json`. Commit `pico.lock` so that CI has it. [Pico in CI](/ci) has a complete workflow with caching.
 
 Every content hash in `pico.lock` is checked, with or without `--frozen`. A package whose files differ from its hash stops the install, and the error names the package.
 
 ### Prefetching packages
 
 ```shell
-pico install --frozen --download-only
-pico install --frozen --download-only --no-dev
+pico install --frozen --download-only --no-scripts
+pico install --frozen --download-only --no-scripts --no-dev
 ```
 
-A prefetch puts every locked package into the [package store](#the-package-store) and leaves `vendor/` alone. With `--frozen`, it also downloads the remote patch files the project applies into the patches cache. Add `--no-dev` to fetch only what production needs. Run it in a step that has network access, then cache the store for later jobs.
+A prefetch puts every locked package into the [package store](#the-package-store) and leaves `vendor/` alone. With `--frozen`, it also downloads the remote patch files the project applies into the patches cache. Add `--no-dev` to fetch only what production needs. Run it in a step that has network access, then cache the store for later jobs. `--download-only` still runs `pre-install-cmd` and `post-install-cmd`, as Composer does, and a script that needs `vendor/` fails there, so prefetch with `--no-scripts`.
 
 ### Installing offline
 

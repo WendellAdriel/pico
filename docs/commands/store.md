@@ -84,6 +84,6 @@ pico store export store.tar
 pico store import store.tar
 ```
 
-`export` writes the packages the current project installed, or with `--all` every package in the store, to a file, or to stdout with `-`. `import` adds them to another machine's store, from a file or from stdin with `-`, and checks every file against its hash first. After an import, `pico install --frozen --offline` installs the project without the network.
+`export` writes the packages the current project installed, or with `--all` every package in the store, to a file, or to stdout with `-`. `import` adds them to another machine's store, from a file or from stdin with `-`, and checks every file against its hash first. After an import, `pico install --frozen --offline` installs the project without the network. [Pico in CI](/ci) shows where this fits in a CI job.
 
 An export holds package files and the records that find them, nothing else: no leases, lock files, caches or credentials. Download keys an older Pico recorded with a token or a password lose them on export. `import` refuses an export whose keys hold a credential, and records no key from it.
