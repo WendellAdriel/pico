@@ -43,7 +43,12 @@ func (g Guesser) Guess(ctx context.Context, config *phpjson.Array, dir string) (
 	}
 	r.cleanGitEnv()
 
-	if data, err := r.gitVersion(config); err != nil || data.Version != "" {
+	// Guessing only reads local data, so a partial clone must not fetch from its promisor remote.
+	environ := r.environ
+	r.environ = gitutil.SetEnv(environ, "GIT_NO_LAZY_FETCH", "1")
+	data, err := r.gitVersion(config)
+	r.environ = environ
+	if err != nil || data.Version != "" {
 		return postprocess(data), err
 	}
 	if data, ok, err := r.hgVersion(config); ok || err != nil {

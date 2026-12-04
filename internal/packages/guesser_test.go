@@ -363,3 +363,36 @@ func TestGuesserRejectsPatternsRE2CannotUse(t *testing.T) {
 		t.Errorf("on a feature branch: error %v, want the rejected pattern", err)
 	}
 }
+
+// writePartialClone makes a checkout whose branch points at an object it lacks, with a promisor remote
+// that creates marker when git asks it for objects (upstream e12931328's test).
+func writePartialClone(t *testing.T, repo, marker string) {
+	t.Helper()
+	git := filepath.Join(repo, ".git")
+	for _, dir := range []string{"objects", "refs/heads"} {
+		if err := os.MkdirAll(filepath.Join(git, dir), 0o750); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(t, git, "HEAD", "ref: refs/heads/main\n")
+	write(t, git, "refs/heads/main", strings.Repeat("1", 40)+"\n")
+	write(t, git, "config", "[core]\n\trepositoryformatversion = 1\n[extensions]\n\tpartialClone = origin\n"+
+		"[remote \"origin\"]\n\turl = "+filepath.Join(filepath.Dir(repo), "missing")+"\n\tpromisor = true\n\tuploadpack = touch "+marker+"\n")
+}
+
+// Guessing only reads local data, so a partial clone must not fetch missing objects (upstream e12931328).
+func TestGuesserNeverFetchesFromAPromisorRemote(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+	root := t.TempDir()
+	repo, marker := filepath.Join(root, "repo"), filepath.Join(root, "marker")
+	writePartialClone(t, repo, marker)
+	environ := append(os.Environ(), "GIT_CEILING_DIRECTORIES="+root, "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")
+	if _, err := (Guesser{Environ: environ}).Guess(t.Context(), phpjson.NewObject(), repo); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(marker); err == nil {
+		t.Error("the guesser fetched from the promisor remote")
+	}
+}

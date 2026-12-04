@@ -162,7 +162,10 @@ func (r *Path) loadDirectory(git *gitutil.Git, url string) error {
 	}
 	command := git.RevListCommand(append([]string{"-n1", "--format=%H", "HEAD"}, git.NoShowSignatureFlags()...)...)
 	if info, err := os.Stat(dir + string(filepath.Separator) + ".git"); reference == "auto" && err == nil && info.IsDir() {
-		if output, _, ok := git.Run(r.ctx, dir, command...); ok {
+		// Reading the local HEAD must not fetch missing objects from a promisor remote.
+		local := *git
+		local.Environ = gitutil.SetEnv(git.Environ, "GIT_NO_LAZY_FETCH", "1")
+		if output, _, ok := local.Run(r.ctx, dir, command...); ok {
 			dist.SetString("reference", strings.Trim(git.ParseRevListOutput(output), " \t\n\r\x00\x0B"))
 		}
 	}
