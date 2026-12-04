@@ -145,6 +145,8 @@ func (o Oracle) isolatedEnv() []string {
 		"COMPOSER_CACHE_DIR=" + filepath.Join(o.Home, "cache"),
 		"COMPOSER_NO_INTERACTION=1",
 		"COMPOSER_NO_AUDIT=1",
+		// Turns off the files-cache GC that both tools start on about one run in 51, which creates cache dirs.
+		"COMPOSER_TEST_SUITE=1",
 	}
 }
 
