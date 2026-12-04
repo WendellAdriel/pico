@@ -1,5 +1,5 @@
 {
-    "description": "Removing a package a plugin's installer placed deletes it from the installer's path.",
+    "description": "Removing a package a plugin's installer placed deletes it from the installer's path. The root requires the installer too, so only the module goes. When Composer removes two packages, their rm processes run in parallel (Filesystem::removeDirectoryAsync), and the order they finish in decides whether an empty vendor/bin is left.",
     "fixture": "plugin-installer",
     "pico": true,
     "compare_output": true,
@@ -10,6 +10,11 @@
     ],
     "setup": [
         [
+            "require",
+            "acme/installer:1.0.0",
+            "--no-update"
+        ],
+        [
             "update"
         ]
     ],
@@ -17,7 +22,7 @@
         "exit_code": 0,
         "absent": [
             "modules/module",
-            "vendor/bin/module"
+            "vendor/bin"
         ]
     }
 }
