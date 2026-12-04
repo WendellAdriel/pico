@@ -91,7 +91,7 @@
     {
         "behavior": "A failed install operation",
         "composer": "Stops at the failing operation. The package can be left half installed, and `installed.json` lists the operations done so far.",
-        "pico": "Stages dist and path packages and journals every move. A failed operation restores the previous package, and the next run keeps an interrupted operation `installed.json` already records and rolls back any other. Git source updates run in place, as in Composer. A rollback does not restore removed bin proxies. Script side effects are not rolled back."
+        "pico": "Stages dist and path packages and journals every move. A failed operation restores the previous package, and a failed `reinstall` puts back the packages it removed. The next run keeps an interrupted operation `installed.json` already records and rolls back any other. Git source updates run in place, as in Composer. A rollback does not restore removed bin proxies. Script side effects are not rolled back."
     },
     {
         "behavior": "A patch that does not apply",

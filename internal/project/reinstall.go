@@ -78,10 +78,15 @@ func (p *Project) Reinstall(o ReinstallOptions) error {
 	if err := events.Script("pre-install-cmd", devMode); err != nil {
 		return err
 	}
+	// A package whose install fails, as when a patch does not apply, stays installed as it was.
+	m.Hold = true
 	if err := m.Execute(p.Local, uninstalls, devMode); err != nil {
-		return err
+		return errors.Join(err, m.Restore(p.Local, devMode))
 	}
 	if err := m.Execute(p.Local, installs, devMode); err != nil {
+		return errors.Join(err, m.Restore(p.Local, devMode))
+	}
+	if err := m.Release(); err != nil {
 		return err
 	}
 	if fsutil.Exists(p.Paths.PicoLock) {

@@ -30,6 +30,10 @@ The reinstall keeps the dev mode of the last install. After `pico install --no-d
 | `--apcu-autoloader`, `--apcu-autoloader-prefix=PREFIX` | Cache class lookups in APCu. |
 | `--ignore-platform-req`, `--ignore-platform-reqs` | Leave those requirements out of the autoloader's platform check. |
 
+## When an install fails
+
+If a package fails to install, for example because one of its patches no longer applies, the command stops with the error and Pico puts back the packages it removed, as they were.
+
 ## Edited files and the store
 
 Pico installs packages from its [package store](/configuration#pico-s-package-store). When the store links files into `vendor/` and an edit changed the store's copy too, Pico notices, fetches the package again, and installs the clean copy.

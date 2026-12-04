@@ -62,6 +62,9 @@ type Manager struct {
 	Custom CustomInstaller
 	// KeepPatches leaves the patches already on installed packages alone, as --no-plugins does.
 	KeepPatches bool
+	// Hold keeps the files of the packages uninstalls remove until Restore or Release, so reinstall can put
+	// back a package whose install then fails.
+	Hold bool
 	// Detach hands notify-on-install's POSTs to another process and reports whether it took them. Nil
 	// sends them from this one.
 	Detach func([]Notification) bool
@@ -80,6 +83,7 @@ type Manager struct {
 	unrecorded bool
 	// patches records which packages' files carry which patches.
 	patches *patchState
+	held    []heldPackage
 	notify  notifications
 	// sourceMu runs VCS downloads one at a time, and entriesMu guards Entries while downloads run.
 	sourceMu, entriesMu sync.Mutex
@@ -284,7 +288,11 @@ func (m *Manager) prepare() error {
 	}
 	m.VendorDir = real
 	m.tx, err = openTransaction(filepath.Join(m.VendorDir, "composer"))
-	return err
+	if err != nil || len(m.held) > 0 {
+		return err
+	}
+	// Files an interrupted reinstall held are no longer needed.
+	return os.RemoveAll(m.heldDir())
 }
 
 // prepareDownloads sets up what fetching packages needs, without touching vendor/.
@@ -333,6 +341,9 @@ func (m *Manager) write(local resolve.LocalRepository, devMode bool) error {
 		}
 	}
 	m.unrecorded = false
+	if err := m.keepHeld(); err != nil {
+		return err
+	}
 	return m.tx.commit()
 }
 
@@ -649,6 +660,7 @@ func (m *Manager) execute(local resolve.LocalRepository, operation resolve.Opera
 			m.markForNotification(op.Target)
 		}
 	case resolve.UninstallOperation:
+		m.hold(op.Package)
 		if m.Plugins != nil && isPluginPackage(op.Package) {
 			if err = m.Plugins.Uninstall(op.Package); err != nil {
 				break

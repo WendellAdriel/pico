@@ -3,6 +3,7 @@ package cli
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -75,5 +76,34 @@ func TestReinstallBlocksUntrustedPlugins(t *testing.T) {
 				t.Error("vendor/acme/lib was reinstalled")
 			}
 		})
+	}
+}
+
+// A reinstall that fails keeps every package it removed installed, a copied path package and a
+// metapackage included.
+func TestFailedReinstallKeepsThePackages(t *testing.T) {
+	root := t.TempDir()
+	lib, dir := filepath.Join(root, "lib"), filepath.Join(root, "app")
+	writeFile(t, filepath.Join(lib, "composer.json"), []byte(`{"name": "acme/lib", "version": "1.0.0"}`))
+	writeFile(t, filepath.Join(lib, "src", "Thing.php"), []byte("<?php class Thing {}\n"))
+	writeFile(t, filepath.Join(dir, "composer.json"), []byte(`{"name": "acme/app", "version": "1.0.0",
+		"repositories": [{"packagist.org": false}, {"type": "path", "url": "../lib", "options": {"symlink": false}},
+			{"type": "package", "package": {"name": "acme/meta", "version": "1.0.0", "type": "metapackage", "require": {"acme/lib": "1.0.0"}}}],
+		"require": {"acme/meta": "1.0.0"}}`))
+	t.Chdir(dir)
+	if r := runApp(t, []string{"update"}, inDir(dir)); r.code != 0 {
+		t.Fatalf("update: code %d\n%s", r.code, r.stderr)
+	}
+	if err := os.Rename(lib, lib+"-gone"); err != nil {
+		t.Fatal(err)
+	}
+	if r := runApp(t, []string{"reinstall", "acme/*"}, inDir(dir)); r.code != 1 || !strings.Contains(r.stderr, `Source path "../lib" is not found for package acme/lib`) {
+		t.Fatalf("reinstall: code %d\n%s", r.code, r.stderr)
+	}
+	if names := installedNames(t, dir); !slices.Equal(names, []string{"acme/lib", "acme/meta"}) {
+		t.Errorf("installed.json records %v", names)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "vendor", "acme", "lib", "src", "Thing.php")); err != nil {
+		t.Error(err)
 	}
 }

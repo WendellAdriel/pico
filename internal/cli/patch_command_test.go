@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -144,6 +145,30 @@ func TestFailedPatchLeavesNothingInstalled(t *testing.T) {
 		if names := installedNames(t, dir); len(names) > 0 {
 			t.Errorf("installed.json records %v", names)
 		}
+	}
+}
+
+// When a patch no longer applies, reinstall stops and leaves the package installed and patched as it was.
+func TestFailedPatchKeepsTheReinstalledPackage(t *testing.T) {
+	dir := patchedProject(t)
+	if r := runApp(t, []string{"install"}, inDir(dir)); r.code != 0 {
+		t.Fatalf("install: code %d\n%s", r.code, r.stderr)
+	}
+	thing := filepath.Join(dir, "vendor", "acme", "lib", "src", "Thing.php")
+	patched := readText(t, thing)
+	writeFile(t, filepath.Join(dir, "patches", "thing.patch"), []byte(strings.Replace(thingPatch, "-class Thing {}", "-class Other {}", 1)))
+	r := runApp(t, []string{"reinstall", "acme/lib"}, inDir(dir))
+	if r.code != 1 || !strings.Contains(boxText(r.stderr), "No available patcher was able to apply patch patches/thing.patch to acme/lib") {
+		t.Fatalf("code %d\n%s%s", r.code, r.stdout, r.stderr)
+	}
+	if got, err := os.ReadFile(thing); err != nil || string(got) != patched {
+		t.Errorf("Thing.php is %q, %v", got, err)
+	}
+	if names := installedNames(t, dir); !slices.Contains(names, "acme/lib") {
+		t.Errorf("installed.json records %v", names)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "vendor", "composer", ".pico-held")); !os.IsNotExist(err) {
+		t.Errorf("held files remain: %v", err)
 	}
 }
 

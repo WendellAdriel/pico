@@ -118,6 +118,25 @@ func (t *transaction) move(from, to string) error {
 	return os.Rename(from, to)
 }
 
+// keep moves what was moved aside from target to to, where commit and close leave it, and forgets the
+// move. It reports whether a move from target was pending.
+func (t *transaction) keep(target, to string) (bool, error) {
+	for i, m := range t.moves {
+		if m.Target != target || filepath.Dir(m.Aside) != t.dir {
+			continue
+		}
+		if err := os.MkdirAll(filepath.Dir(to), 0o777); err != nil {
+			return false, err
+		}
+		if err := os.Rename(m.Aside, to); err != nil {
+			return false, err
+		}
+		t.moves = append(t.moves[:i], t.moves[i+1:]...)
+		return true, nil
+	}
+	return false, nil
+}
+
 // pending reports moves that wait for installed.json to record their operation.
 func (t *transaction) pending() bool { return len(t.moves) > 0 }
 
