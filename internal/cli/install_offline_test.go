@@ -343,3 +343,112 @@ func TestOfflineInstallWritesNothingWhenItFails(t *testing.T) {
 		})
 	}
 }
+
+// Credentials in a dist URL, auth.json and COMPOSER_AUTH never reach the store, the cache, an export or
+// the output.
+// The lock files carry the dist URL exactly as composer.json gives it, as Composer's do, so they are
+// checked only for the secrets that composer.json does not hold.
+func TestCredentialsStayOutOfTheStoreExportsAndOutput(t *testing.T) {
+	urlSecrets := []string{"userpass-secret", "token-secret"}
+	fileSecrets := []string{"basic-secret", "ghp_gate_secret"}
+	dir, _ := offlineProject(t, withRemotePatch, func(_ map[string]any, locked *[]any, server string) {
+		dist := (*locked)[0].(map[string]any)["dist"].(map[string]any)
+		dist["url"] = strings.Replace(server, "http://", "http://deploy:userpass-secret@", 1) + "/acme-lib.zip?access_token=token-secret"
+	})
+	writeFile(t, filepath.Join(dir, "auth.json"), []byte(`{"http-basic": {"127.0.0.1": {"username": "deploy", "password": "basic-secret"}}}`))
+	machine := t.TempDir()
+	store, cache, export := filepath.Join(machine, "store"), filepath.Join(machine, "cache"), filepath.Join(machine, "export.tar")
+	options := []runOption{inDir(dir), withEnv("PICO_STORE_DIR", store), withEnv("COMPOSER_CACHE_DIR", cache), withEnv("COMPOSER_AUTH", `{"github-oauth": {"github.com": "ghp_gate_secret"}}`)}
+	terminal := []runOption{withTerminals(), withEnv("TERM", "xterm-256color")}
+	var output strings.Builder
+	for _, run := range []struct {
+		args  []string
+		extra []runOption
+	}{
+		{[]string{"install", "--no-scripts"}, nil},
+		{[]string{"install", "--frozen", "--download-only", "--no-scripts", "-v"}, nil},
+		{[]string{"install", "--frozen", "--offline", "--no-scripts", "-v"}, nil},
+		{[]string{"install", "--frozen", "--offline", "--no-scripts"}, terminal},
+		{[]string{"store", "export", export}, nil},
+		{[]string{"store", "status", "--entries"}, terminal},
+		{[]string{"store", "verify", "--format", "json"}, nil},
+	} {
+		if run.args[0] == "install" && slices.Contains(run.args, "--offline") {
+			if err := os.RemoveAll(filepath.Join(dir, "vendor")); err != nil {
+				t.Fatal(err)
+			}
+		}
+		r := runApp(t, run.args, append(slices.Clone(options), run.extra...)...)
+		if r.code != 0 {
+			t.Errorf("%v: code %d\n%s", run.args, r.code, r.stderr)
+		}
+		output.WriteString(r.stdout + r.stderr)
+	}
+	look := func(what string, data []byte, secrets []string) {
+		t.Helper()
+		for _, secret := range secrets {
+			if bytes.Contains(data, []byte(secret)) {
+				t.Errorf("%s holds %s", what, secret)
+			}
+		}
+	}
+	all := append(slices.Clone(urlSecrets), fileSecrets...)
+	look("the output", []byte(output.String()), all)
+	look("the export", readTestFile(t, export), all)
+	// The CI cache: the store, and the patches cache and git mirrors under the cache directory.
+	for _, root := range []string{store, cache} {
+		if err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+			if err == nil && d.Type().IsRegular() {
+				look(path, readTestFile(t, path), all)
+			}
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, name := range []string{"pico.lock", "composer.lock"} {
+		look(name, readTestFile(t, filepath.Join(dir, name)), fileSecrets)
+	}
+}
+
+// CI reads piped output: no colors, no redraws, and exit codes that tell success from missing inputs.
+// --no-scripts and --audit keep their meaning offline.
+func TestOfflineInstallOutputForCI(t *testing.T) {
+	dir, requests := offlineProject(t)
+	if r := runApp(t, []string{"install", "--no-scripts"}, inDir(dir)); r.code != 0 {
+		t.Fatalf("install: code %d\n%s", r.code, r.stderr)
+	}
+	machine := t.TempDir()
+	run := func(args ...string) result {
+		t.Helper()
+		if err := os.RemoveAll(filepath.Join(dir, "vendor")); err != nil {
+			t.Fatal(err)
+		}
+		_ = os.Remove(filepath.Join(dir, "network.txt"))
+		requests.Store(0)
+		r := runApp(t, args, inDir(dir), withEnv("CI", "true"), withEnv("PICO_STORE_DIR", filepath.Join(machine, "store")),
+			withEnv("COMPOSER_CACHE_DIR", filepath.Join(machine, "cache")))
+		if strings.ContainsAny(r.stdout+r.stderr, "\x1b\r") {
+			t.Errorf("%v wrote escape codes or redraws:\n%q", args, r.stderr)
+		}
+		return r
+	}
+	if r := run("install", "--frozen", "--offline"); r.code != 1 || requests.Load() != 0 {
+		t.Fatalf("missing inputs: code %d\n%s", r.code, r.stderr)
+	}
+	if r := run("install", "--frozen", "--download-only", "--no-scripts"); r.code != 0 {
+		t.Fatalf("prefetch: code %d\n%s", r.code, r.stderr)
+	}
+	if r := run("install", "--frozen", "--offline", "--no-scripts"); r.code != 0 || requests.Load() != 0 {
+		t.Fatalf("offline install: code %d\n%s", r.code, r.stderr)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "network.txt")); err == nil {
+		t.Error("--no-scripts ran post-install-cmd offline")
+	}
+	if r := run("install", "--frozen", "--offline"); r.code != 0 || string(readTestFile(t, filepath.Join(dir, "network.txt"))) != "1" {
+		t.Errorf("offline install with scripts: code %d\n%s", r.code, r.stderr)
+	}
+	if r := run("install", "--frozen", "--offline", "--audit"); r.code != 1 || requests.Load() != 0 {
+		t.Errorf("--audit offline: code %d\n%s", r.code, r.stderr)
+	}
+}
