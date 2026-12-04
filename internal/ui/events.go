@@ -79,6 +79,8 @@ type Event struct {
 	Dev, Optimized bool
 	// FromStore is set on EventFetched when no download was needed.
 	FromStore bool
+	// DownloadOnly is set on EventPackageOperations when the operations only fetch packages.
+	DownloadOnly bool
 	// Detail prints after Text at normal verbosity, as the problem text of EventSolverProblems does.
 	Detail string
 	// Problems are each solver problem in Pico's plain sentences, and Hints the Try steps, as markup.

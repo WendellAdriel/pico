@@ -54,7 +54,9 @@ type CommandView struct {
 	reinstalled   int
 	patchWritten  bool
 	installed     bool
-	upToDate      bool
+	// prefetched is set when the install only fetched packages, as --download-only does.
+	prefetched bool
+	upToDate   bool
 	// patched are the packages whose patches were applied, noted on their rows.
 	patched map[string]bool
 	// later are steps printed after the open list, such as a written patches lock.
@@ -243,6 +245,7 @@ func (v *CommandView) Event(e Event) {
 		v.step("Vendor folder is up to date")
 	case EventPackageOperations:
 		v.installed = true
+		v.prefetched = e.DownloadOnly
 		v.inPackages = true
 		v.installs, v.updates, v.removals = e.Installs, e.Updates, e.Removals
 		v.heading = "Changes " + v.g.dot + " " + v.counts(e)
@@ -391,7 +394,17 @@ func (v *CommandView) Close(failed bool) {
 		return
 	}
 	summary := "<pico-success>Done</pico-success>"
+	type count struct {
+		n    int
+		text string
+	}
+	stored, downloaded := count{v.fromStore, "from the store"}, count{v.downloaded, "downloaded"}
+	counts := []count{stored, downloaded}
 	switch {
+	case v.installed && v.prefetched:
+		summary = "<pico-success>" + v.g.ok + " " + plural(v.installs+v.updates, "package") + " prefetched</pico-success>"
+		// Nothing was installed, so a package the store had was already there.
+		counts = []count{downloaded, {v.fromStore, "already in the store"}}
 	case v.installed:
 		// An update that reinstalls a package also counts it, so its counts come first.
 		summary = v.summaryCounts()
@@ -403,10 +416,7 @@ func (v *CommandView) Close(failed bool) {
 		summary = "<pico-success>Up to date</pico-success>"
 	}
 	parts := []string{summary}
-	for _, part := range []struct {
-		n    int
-		text string
-	}{{v.fromStore, "from the store"}, {v.downloaded, "downloaded"}} {
+	for _, part := range counts {
 		if part.n > 0 {
 			parts = append(parts, "<pico-muted>"+strconv.Itoa(part.n)+" "+part.text+"</pico-muted>")
 		}
@@ -419,7 +429,36 @@ func (v *CommandView) Close(failed bool) {
 		lead = ""
 	}
 	v.io.mu.Unlock()
-	v.write(lead + "  " + strings.Join(parts, "  <pico-muted>"+v.g.dot+"</pico-muted>  ") + "\n")
+	v.write(lead + v.summaryLines(parts))
+}
+
+// summaryLines joins the summary's parts with dots, starting a new line between parts, never inside
+// one, where the line would pass the terminal's width.
+func (v *CommandView) summaryLines(parts []string) string {
+	// One column stays free, as panelWidth leaves it.
+	limit := v.io.Width - 1
+	if v.io.Width <= 0 {
+		limit = 1 << 30
+	}
+	sep := "  <pico-muted>" + v.g.dot + "</pico-muted>  "
+	sepWidth := ansi.StringWidth(Format(sep, true))
+	var b strings.Builder
+	line, width := "", 0
+	for _, part := range parts {
+		w := ansi.StringWidth(Format(part, true))
+		if line != "" && len(Indent)+width+sepWidth+w > limit {
+			b.WriteString(Indent + line + "\n")
+			line, width = "", 0
+		}
+		if line != "" {
+			line += sep
+			width += sepWidth
+		}
+		line += part
+		width += w
+	}
+	b.WriteString(Indent + line + "\n")
+	return b.String()
 }
 
 // solverProblems draws a failed resolution as one card: each problem in Pico's sentences, then the steps

@@ -690,6 +690,43 @@ func TestInstallSummaryCountsPackagesFromTheStore(t *testing.T) {
 	}
 }
 
+// A prefetch says what it fetched, not "installed". A project with only pico.lock downloads each package
+// to read its composer.json before the install, and the summary still counts those downloads.
+func TestPrefetchAndPicoLockInstallCountDownloads(t *testing.T) {
+	dir := installProject(t, nil, "library")
+	if r := runApp(t, []string{"install"}, inDir(dir)); r.code != 0 {
+		t.Fatalf("install: code %d\n%s", r.code, r.stderr)
+	}
+	if err := os.RemoveAll(filepath.Join(dir, "vendor")); err != nil {
+		t.Fatal(err)
+	}
+	run := func(store string, args ...string) string {
+		t.Helper()
+		r := runApp(t, args, inDir(dir), withEnv("PICO_STORE_DIR", store), withTerminals(), withEnv("TERM", "xterm-256color"))
+		if r.code != 0 {
+			t.Fatalf("%v: code %d\n%s", args, r.code, r.stderr)
+		}
+		return ansi.Strip(r.stderr)
+	}
+	store := t.TempDir()
+	if first := run(store, "install", "--frozen", "--download-only"); !strings.Contains(first, "✓ 1 package prefetched  ·  1 downloaded  ·  ") || strings.Contains(first, "installed") {
+		t.Errorf("prefetch:\n%s", first)
+	}
+	if again := run(store, "install", "--frozen", "--download-only"); !strings.Contains(again, "✓ 1 package prefetched  ·  1 already in the store  ·  ") {
+		t.Errorf("prefetch again:\n%s", again)
+	}
+
+	writeFile(t, filepath.Join(dir, "pico.config.yaml"), []byte("composer-lock: false\n"))
+	for _, path := range []string{"composer.lock", "vendor"} {
+		if err := os.RemoveAll(filepath.Join(dir, path)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if cold := run(t.TempDir(), "install", "--frozen"); !strings.Contains(cold, "1 installed  ·  1 downloaded  ·  ") {
+		t.Errorf("install from pico.lock alone into an empty store:\n%s", cold)
+	}
+}
+
 func TestUpdateDrawsSolverProblemsOnlyOnAColorTerminal(t *testing.T) {
 	dir := installProject(t, map[string]any{"require": map[string]any{"acme/lib": "^9.0"}}, "library")
 	update := func(options ...runOption) string {

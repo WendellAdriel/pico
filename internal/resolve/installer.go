@@ -206,7 +206,7 @@ func (i *Installer) showProblems(problems *SolverProblemsError, ctx ProblemConte
 
 func (i *Installer) emitCounts(kind ui.EventKind, label string, installs, updates, removals int) {
 	text := "<info>" + label + ": " + countLabel(installs, "install") + ", " + countLabel(updates, "update") + ", " + countLabel(removals, "removal") + "</info>"
-	i.emit(ui.Event{Kind: kind, Text: text, Installs: installs, Updates: updates, Removals: removals})
+	i.emit(ui.Event{Kind: kind, Text: text, Installs: installs, Updates: updates, Removals: removals, DownloadOnly: i.DownloadOnly})
 }
 
 func (i *Installer) isVerbose() bool     { return i.Verbosity >= ui.Verbose }

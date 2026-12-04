@@ -151,6 +151,31 @@ func TestCommandViewCountsPackagesFromTheStore(t *testing.T) {
 	}
 }
 
+// A prefetch installs nothing, so its summary counts packages fetched, and a narrow terminal breaks the
+// line between its parts.
+func TestCommandViewSummarizesAPrefetch(t *testing.T) {
+	for _, c := range []struct {
+		width int
+		want  string
+	}{
+		{80, "\n  ✓ 2 packages prefetched  ·  1 downloaded  ·  1 already in the store  ·  42 ms\n"},
+		{44, "\n  ✓ 2 packages prefetched  ·  1 downloaded\n  1 already in the store  ·  42 ms\n"},
+		{0, "\n  ✓ 2 packages prefetched  ·  1 downloaded  ·  1 already in the store  ·  42 ms\n"},
+	} {
+		o, view, err := newTestView(false)
+		o.Width = c.width
+		o.Emit(Event{Kind: EventFetched, Row: PackageRow{Name: "acme/lib"}, FromStore: true})
+		o.Emit(Event{Kind: EventFetched, Row: PackageRow{Name: "acme/dependency"}})
+		o.Emit(Event{Kind: EventInstallingFromLock, Text: "<info>Installing dependencies from lock file</info>"})
+		o.Emit(Event{Kind: EventPlatformChecked, Text: "<info>Verifying lock file contents can be installed on current platform.</info>"})
+		o.Emit(Event{Kind: EventPackageOperations, Installs: 2, DownloadOnly: true})
+		view.Close(false)
+		if got := ansi.Strip(err.String()); !strings.HasSuffix(got, c.want) {
+			t.Errorf("width %d:\n%s", c.width, got)
+		}
+	}
+}
+
 func TestCommandViewDrawsSolverProblemsWithWhatToDo(t *testing.T) {
 	o, view, err := newTestView(false)
 	o.Emit(Event{Kind: EventResolving})
