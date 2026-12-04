@@ -28,7 +28,7 @@ func runDependents(c *Context, inverted bool) error {
 		}
 		view = startReport(c, c.Command.Name, detail)
 	}
-	facts := project.StartPlatformProbe(c.Ctx, environOf(c.Env), c.Env.Getenv)
+	facts := c.platformProbe()
 	p, err := c.loadProject(c.Command.Name, false, facts)
 	if err != nil {
 		return err

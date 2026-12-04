@@ -27,7 +27,7 @@ func runRemove(c *Context) error {
 	for i := range names {
 		names[i] = strings.ToLower(names[i])
 	}
-	facts := project.StartPlatformProbe(c.Ctx, environOf(c.Env), c.Env.Getenv)
+	facts := c.platformProbe()
 	// Composer creates the project, and loads its plugins, before remove edits composer.json.
 	p, err := c.loadProject("remove", false, facts)
 	if err != nil {

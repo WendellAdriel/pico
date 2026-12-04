@@ -62,7 +62,7 @@ func runShow(c *Context) error {
 	}
 	var facts func() (*platform.Facts, error)
 	if in.OptionBool("platform") || in.OptionBool("latest") || in.OptionBool("outdated") || in.OptionBool("all") || in.OptionBool("available") {
-		facts = project.StartPlatformProbe(c.Ctx, environOf(c.Env), c.Env.Getenv)
+		facts = c.platformProbe()
 	}
 	p, loadErr := c.loadProject("show", false, facts)
 	if loadErr != nil && !projectOptional(c, loadErr) {
@@ -322,7 +322,7 @@ func (s *show) platformRepository() (*repository.Platform, error) {
 		repo, _, err := s.p.PlatformRepository()
 		return repo, err
 	}
-	facts, err := project.StartPlatformProbe(s.c.Ctx, environOf(s.c.Env), s.c.Env.Getenv)()
+	facts, err := s.c.platformProbe()()
 	if err != nil {
 		return nil, err
 	}

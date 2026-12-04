@@ -90,7 +90,7 @@ func runDiagnose(c *Context) error {
 	if drawsReports(io) {
 		view = startReport(c, "diagnose", "")
 	}
-	facts := project.StartPlatformProbe(c.Ctx, environOf(c.Env), c.Env.Getenv)
+	facts := c.platformProbe()
 	p, err := c.loadProject("diagnose", false, facts)
 	if err != nil && !projectOptional(c, err) {
 		return err

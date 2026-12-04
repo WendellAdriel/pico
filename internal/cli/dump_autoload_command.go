@@ -15,7 +15,7 @@ func runDumpAutoload(c *Context) error {
 	io.Wording = PicoWording
 	started := time.Now()
 	applyEnvOptions(c)
-	facts := project.StartPlatformProbe(c.Ctx, environOf(c.Env), c.Env.Getenv)
+	facts := c.platformProbe()
 	p, err := c.loadProject("dump-autoload", false, facts)
 	if err != nil {
 		return err

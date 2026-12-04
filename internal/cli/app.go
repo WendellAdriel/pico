@@ -16,6 +16,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/WendellAdriel/pico/internal/platform"
 	"github.com/WendellAdriel/pico/internal/project"
 	"github.com/WendellAdriel/pico/internal/release"
 	"github.com/WendellAdriel/pico/internal/script"
@@ -71,6 +72,16 @@ type Context struct {
 	// preloadedProject is set when project came from the load for plugin commands, which leaves the
 	// pre-command-run event to the command.
 	preloadedProject bool
+	// probes wait for the platform probes the command started.
+	probes []func()
+}
+
+// platformProbe starts probing the PHP on the PATH for the command. The command's end waits for it, so
+// a command that stops early leaves no probe writing its cache.
+func (c *Context) platformProbe() func() (*platform.Facts, error) {
+	facts := project.StartPlatformProbe(c.Ctx, environOf(c.Env), c.Env.Getenv)
+	c.probes = append(c.probes, func() { _, _ = facts() })
+	return facts
 }
 
 // App is Pico's command line application: Composer's commands and global options.
@@ -627,6 +638,9 @@ func (a *App) runCommand(ctx context.Context, command, helpTarget *Command, defa
 	}
 	for _, p := range c.loaded {
 		_ = p.Close()
+	}
+	for _, wait := range c.probes {
+		wait()
 	}
 	if err != nil {
 		return a.scriptFailure(out, env, err)

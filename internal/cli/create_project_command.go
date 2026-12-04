@@ -460,7 +460,7 @@ func (cp *projectCreator) install(oldCwd string, fromVCS bool) error {
 	if err := cp.editManifest(); err != nil {
 		return err
 	}
-	facts := project.StartPlatformProbe(c.Ctx, environOf(c.Env), c.Env.Getenv)
+	facts := c.platformProbe()
 	p, err := c.loadProject("create-project", false, facts)
 	if err != nil {
 		return err

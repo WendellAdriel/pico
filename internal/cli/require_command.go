@@ -117,7 +117,7 @@ func runRequire(c *Context) error {
 		}
 	}
 
-	r.facts = project.StartPlatformProbe(c.Ctx, environOf(c.Env), c.Env.Getenv)
+	r.facts = c.platformProbe()
 	p, err := c.loadProject("require", false, r.facts)
 	warnDeprecated()
 	if err != nil {

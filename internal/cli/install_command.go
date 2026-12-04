@@ -52,7 +52,7 @@ func runInstall(c *Context) error {
 	}
 
 	frozen := in.OptionBool("frozen")
-	facts := project.StartPlatformProbe(c.Ctx, environOf(c.Env), c.Env.Getenv)
+	facts := c.platformProbe()
 	p, err := c.loadProject("install", frozen, facts)
 	warnDeprecated()
 	if frozenErr := (*lock.FrozenError)(nil); errors.As(err, &frozenErr) {

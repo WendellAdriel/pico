@@ -87,7 +87,7 @@ func runSearch(c *Context) error {
 // searchRepositories are the installed and platform packages, then the repositories of the project or,
 // outside one, of the global configuration.
 func searchRepositories(c *Context, p *project.Project) (*repository.Composite, error) {
-	facts, err := project.StartPlatformProbe(c.Ctx, environOf(c.Env), c.Env.Getenv)()
+	facts, err := c.platformProbe()()
 	if err != nil {
 		return nil, err
 	}

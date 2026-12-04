@@ -25,7 +25,7 @@ func runUpdate(c *Context) error {
 	in, io := c.Input, c.IO
 	io.Wording = PicoWording
 	applyEnvOptions(c)
-	facts := project.StartPlatformProbe(c.Ctx, environOf(c.Env), c.Env.Getenv)
+	facts := c.platformProbe()
 	p, err := c.loadProject("update", false, facts)
 	// Composer's Application loads the project before the command runs, so its warnings come first.
 	if in.OptionBool("dev") {

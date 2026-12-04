@@ -15,7 +15,7 @@ import (
 func runCheckPlatformReqs(c *Context) error {
 	in, io := c.Input, c.IO
 	io.Wording = PicoWording
-	facts := project.StartPlatformProbe(c.Ctx, environOf(c.Env), c.Env.Getenv)
+	facts := c.platformProbe()
 	p, err := c.loadProject("check-platform-reqs", false, facts)
 	if err != nil {
 		return err

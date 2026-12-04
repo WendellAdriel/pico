@@ -45,7 +45,7 @@ func runSuggests(c *Context) error {
 		named, _ := in.Argument("packages").([]string)
 		view = startReport(c, "suggests", strings.Join(named, " "))
 	}
-	facts := project.StartPlatformProbe(c.Ctx, environOf(c.Env), c.Env.Getenv)
+	facts := c.platformProbe()
 	p, err := c.loadProject("suggests", false, facts)
 	if err != nil {
 		return err

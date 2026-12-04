@@ -46,7 +46,7 @@ func (c *Context) nestedInstall(settings script.InstallerSettings) (int, error) 
 	// The plugin created its Composer already, which printed what loading the project prints.
 	verbosity := c.IO.Verbosity
 	c.IO.Verbosity = ui.Quiet
-	p, err := nested.openProject(c.Command.Name, file, false, project.StartPlatformProbe(c.Ctx, environOf(c.Env), c.Env.Getenv))
+	p, err := nested.openProject(c.Command.Name, file, false, c.platformProbe())
 	c.IO.Verbosity = verbosity
 	if err == nil {
 		err = nested.startPlugins(p)

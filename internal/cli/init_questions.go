@@ -209,7 +209,7 @@ func setOptionalString(in *Input, name, value string) {
 // newInitDiscovery finds packages in the repositories --repository names, Packagist unless one of them
 // disables it, or else the default ones, as InitCommand::interact and getRepos set them up.
 func newInitDiscovery(c *Context, cwd, stability string) (*packageDiscovery, error) {
-	facts, err := project.StartPlatformProbe(c.Ctx, environOf(c.Env), c.Env.Getenv)()
+	facts, err := c.platformProbe()()
 	if err != nil {
 		return nil, err
 	}
