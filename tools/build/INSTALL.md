@@ -15,12 +15,6 @@ If `~/.local/bin` is not on your `PATH`, add `export PATH="$HOME/.local/bin:$PAT
 
 The binary is not signed or notarized. If macOS blocks it after a browser download, run `xattr -d com.apple.quarantine ~/.local/bin/pico`, or allow it under System Settings > Privacy & Security.
 
-## Windows
-
-Create `%LOCALAPPDATA%\Programs\pico` if it does not exist, move `pico.exe` into it, add that folder to your user `Path` through Environment Variables, and open a new terminal.
-
-The executable is not signed, so SmartScreen may warn you the first time. Choose More info, then Run anyway.
-
 ## Next steps
 
 Run `pico --version` to check the install and `pico list` to see the commands.

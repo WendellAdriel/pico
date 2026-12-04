@@ -23,9 +23,9 @@ Pico is in early development and has no release yet. Today you can use it for th
 
 ## Not supported yet
 
-- **macOS and Windows.** Pico builds for both, but it is only tested on Linux so far.
+- **Windows.** Pico runs on Linux and macOS. On Windows, use it inside WSL.
 
-Until Pico is tested on your system, keep Composer at hand. The [compatibility page](/compatibility) has the status of each Composer feature.
+The [compatibility page](/compatibility) has the status of each Composer feature.
 
 ## Differences from Composer
 

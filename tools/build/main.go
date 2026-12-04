@@ -4,7 +4,6 @@ package main
 
 import (
 	"archive/tar"
-	"archive/zip"
 	"bytes"
 	"compress/gzip"
 	"context"
@@ -28,7 +27,7 @@ import (
 //go:embed INSTALL.md
 var installNotes []byte
 
-// Zip cannot store times before 1980, and a fixed time keeps rebuilt archives identical.
+// A fixed time keeps rebuilt archives identical.
 var archiveTime = time.Date(1980, time.January, 1, 0, 0, 0, 0, time.UTC)
 
 func main() {
@@ -80,7 +79,7 @@ func build(ctx context.Context, version, date, dist string, targets []release.Ta
 	var checksums strings.Builder
 	ldflags := fmt.Sprintf("-X main.version=%s -X 'main.date=%s'", strings.TrimPrefix(version, "v"), date)
 	for _, t := range targets {
-		output := filepath.Join(dist, "pico_"+t.OS+"_"+t.Arch, executableName(t.OS))
+		output := filepath.Join(dist, "pico_"+t.OS+"_"+t.Arch, "pico")
 		if assets {
 			asset, err := release.AssetName(t.OS, t.Arch)
 			if err != nil {
@@ -121,13 +120,6 @@ func build(ctx context.Context, version, date, dist string, targets []release.Ta
 	return nil
 }
 
-func executableName(goos string) string {
-	if goos == "windows" {
-		return "pico.exe"
-	}
-	return "pico"
-}
-
 func packageBinary(version string, t release.Target, binaryPath string) (string, error) {
 	name, err := release.ArchiveName(version, t.OS, t.Arch)
 	if err != nil {
@@ -138,7 +130,7 @@ func packageBinary(version string, t release.Target, binaryPath string) (string,
 		return "", err
 	}
 	archive := filepath.Join(filepath.Dir(binaryPath), name)
-	if err := writeArchive(archive, t.OS, binary); err != nil {
+	if err := writeArchive(archive, binary); err != nil {
 		return "", fmt.Errorf("package %s/%s: %w", t.OS, t.Arch, err)
 	}
 	if _, err := fmt.Fprintln(os.Stdout, archive); err != nil {
@@ -153,23 +145,18 @@ type archiveEntry struct {
 	data []byte
 }
 
-func writeArchive(path, goos string, binary []byte) error {
+func writeArchive(path string, binary []byte) error {
 	license, err := os.ReadFile("LICENSE")
 	if err != nil {
 		return err
 	}
 	entries := []archiveEntry{
-		{executableName(goos), 0o755, binary},
+		{"pico", 0o755, binary},
 		{"LICENSE", 0o644, license},
 		{"INSTALL.md", 0o644, installNotes},
 	}
 	var data bytes.Buffer
-	if goos == "windows" {
-		err = writeZip(&data, entries)
-	} else {
-		err = writeTarGz(&data, entries)
-	}
-	if err != nil {
+	if err := writeTarGz(&data, entries); err != nil {
 		return err
 	}
 	return os.WriteFile(path, data.Bytes(), 0o600)
@@ -191,22 +178,6 @@ func writeTarGz(w io.Writer, entries []archiveEntry) error {
 		return err
 	}
 	return compressed.Close()
-}
-
-func writeZip(w io.Writer, entries []archiveEntry) error {
-	archive := zip.NewWriter(w)
-	for _, entry := range entries {
-		header := &zip.FileHeader{Name: entry.name, Method: zip.Deflate, Modified: archiveTime}
-		header.SetMode(entry.mode)
-		file, err := archive.CreateHeader(header)
-		if err != nil {
-			return err
-		}
-		if _, err := file.Write(entry.data); err != nil {
-			return err
-		}
-	}
-	return archive.Close()
 }
 
 func checksumLine(path string) (string, error) {

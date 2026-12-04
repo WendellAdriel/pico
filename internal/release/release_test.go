@@ -35,11 +35,7 @@ func TestReleaseFileNamesAreUniquePerTarget(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		extension := ".tar.gz"
-		if target.OS == "windows" {
-			extension = ".zip"
-		}
-		if want := "pico_v1.2.3_" + target.OS + "_" + target.Arch + extension; archive != want {
+		if want := "pico_v1.2.3_" + target.OS + "_" + target.Arch + ".tar.gz"; archive != want {
 			t.Errorf("archive name %q, want %q", archive, want)
 		}
 		if seen[asset] || seen[archive] {
@@ -47,11 +43,11 @@ func TestReleaseFileNamesAreUniquePerTarget(t *testing.T) {
 		}
 		seen[asset], seen[archive] = true, true
 	}
-	if len(seen) != 12 {
-		t.Errorf("got %d release files, want 12 for six targets", len(seen))
+	if len(seen) != 8 {
+		t.Errorf("got %d release files, want 8 for four targets", len(seen))
 	}
-	if asset, _ := AssetName("windows", "arm64"); asset != "pico_windows_arm64.exe" {
-		t.Errorf("windows asset %q has no .exe suffix", asset)
+	if _, err := AssetName("windows", "amd64"); err == nil {
+		t.Error("accepted a Windows target")
 	}
 	if _, err := ArchiveName("dev", "linux", "amd64"); err == nil {
 		t.Error("accepted an unstable archive version")

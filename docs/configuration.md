@@ -17,7 +17,7 @@ Most settings only take effect once the feature that uses them lands. For exampl
 
 Project settings override global ones. The `COMPOSER_AUTH` environment variable adds credentials as JSON, and other `COMPOSER_*` variables override single settings, such as `COMPOSER_PROCESS_TIMEOUT` for `process-timeout`.
 
-`COMPOSER_HOME` defaults to the same directory Composer uses. On Linux and macOS, that is `$XDG_CONFIG_HOME/composer` (usually `~/.config/composer`) when an `XDG_` variable is set or `/etc/xdg` exists, and `~/.composer` otherwise. On Windows, it is `%APPDATA%\Composer`. Run `pico config --global home` to see yours.
+`COMPOSER_HOME` defaults to the same directory Composer uses. On Linux and macOS, that is `$XDG_CONFIG_HOME/composer` (usually `~/.config/composer`) when an `XDG_` variable is set or `/etc/xdg` exists, and `~/.composer` otherwise. Run `pico config --global home` to see yours.
 
 When Pico creates `config.json` or `auth.json`, only your user can read it (mode `0600`). It writes the whole file at once, so an interrupted write never leaves half a file.
 
@@ -147,7 +147,7 @@ pico config --global --editor
 pico config --global --auth --editor
 ```
 
-Pico opens the file in `$EDITOR`. When it is not set, Pico uses the first editor it finds among `editor`, `vim`, `vi`, `nano`, `pico`, and `ed`, or Notepad on Windows.
+Pico opens the file in `$EDITOR`. When it is not set, Pico uses the first editor it finds among `editor`, `vim`, `vi`, `nano`, `pico`, and `ed`.
 
 ## Use another file
 
@@ -183,9 +183,9 @@ Set `COMPOSER_TERMINAL_STATUS=off` to turn this off, or list the sequences to se
 
 ## Pico's package store
 
-Pico keeps every package it downloads in one store shared by all your projects, and puts the files into each project's `vendor/` from there. The store lives in `$XDG_DATA_HOME/pico/store` (usually `~/.local/share/pico/store`) on Linux, in `~/Library/Application Support/pico/store` on macOS and in `%LOCALAPPDATA%\pico\store` on Windows. Set `PICO_STORE_DIR` to move it.
+Pico keeps every package it downloads in one store shared by all your projects, and puts the files into each project's `vendor/` from there. The store lives in `$XDG_DATA_HOME/pico/store` (usually `~/.local/share/pico/store`) on Linux and in `~/Library/Application Support/pico/store` on macOS. Set `PICO_STORE_DIR` to move it.
 
-By default, Pico clones files into `vendor/` where the filesystem supports it (btrfs, XFS, APFS, ReFS). A clone is a private file that shares disk space with the store until either one changes, so a change in one project's `vendor/` never reaches another project.
+By default, Pico clones files into `vendor/` where the filesystem supports it (btrfs, XFS, APFS). A clone is a private file that shares disk space with the store until either one changes, so a change in one project's `vendor/` never reaches another project.
 
 On filesystems that can't clone, such as ext4 and NTFS, Pico hardlinks files from the store instead. For ten copies of a Laravel project on ext4, links take the disk use from 930 MB to 284 MB, and a warm install from 83 ms to 62 ms. Pico tries a clone and a link once per install, on a small test file, and copies when neither works, for example when the store and the project are on different filesystems.
 

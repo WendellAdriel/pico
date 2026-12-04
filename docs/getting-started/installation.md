@@ -15,7 +15,7 @@ make build
 
 `make build` writes the binary to `bin/pico`. Copy it to a folder on your `PATH`, for example `~/.local/bin`.
 
-A plain build reports its version as `dev`. `go run ./tools/build` builds release-style binaries for every platform into `dist/`, with the version and the commit date embedded.
+A plain build reports its version as `dev`. `go run ./tools/build` builds release-style binaries for Linux and macOS into `dist/`, with the version and the commit date embedded.
 
 ## Install a release
 
@@ -29,15 +29,9 @@ curl -fsSL https://raw.githubusercontent.com/WendellAdriel/pico/main/scripts/ins
 
 The script installs to `~/.local/bin`. Set `INSTALL_DIR` to choose another folder, and pass a version such as `v0.1.0` to install that release instead of the latest one.
 
-On Windows, in PowerShell:
+Pico runs on Linux and macOS. It doesn't support Windows, so on Windows install and run it inside WSL.
 
-```powershell
-irm https://raw.githubusercontent.com/WendellAdriel/pico/main/scripts/install.ps1 | iex
-```
-
-The script installs to `%LOCALAPPDATA%\Programs\pico`. Add that folder to your user `Path` and open a new terminal.
-
-The binaries are not signed. macOS may block a binary downloaded with a browser, and Windows SmartScreen may warn the first time you run it.
+The binaries are not signed. macOS may block a binary downloaded with a browser.
 
 ## Check the install
 

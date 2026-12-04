@@ -2,7 +2,6 @@ package main
 
 import (
 	"archive/tar"
-	"archive/zip"
 	"bufio"
 	"bytes"
 	"compress/gzip"
@@ -54,9 +53,6 @@ func TestReleaseArchiveRunsHostBinaryAndMatchesChecksums(t *testing.T) {
 	}
 
 	executable := "pico"
-	if host.OS == "windows" {
-		executable += ".exe"
-	}
 	files := readArchive(t, filepath.Join(dir, archive))
 	if len(files) != 3 || files["LICENSE"].data == nil || files["INSTALL.md"].data == nil || files[executable].data == nil {
 		t.Fatalf("archive holds %v, want %s, LICENSE, and INSTALL.md", keys(files), executable)
@@ -89,28 +85,18 @@ func TestReleaseArchiveRunsHostBinaryAndMatchesChecksums(t *testing.T) {
 	}
 }
 
-func TestArchiveEntriesUseTheTargetExecutableName(t *testing.T) {
+func TestArchivesHoldAnExecutablePico(t *testing.T) {
 	t.Chdir(filepath.Join("..", ".."))
-	for _, goos := range []string{"darwin", "linux", "windows"} {
-		name, err := release.ArchiveName("v9.8.7", goos, "amd64")
-		if err != nil {
-			t.Fatal(err)
-		}
-		path := filepath.Join(t.TempDir(), name)
-		if err := writeArchive(path, goos, []byte("binary")); err != nil {
-			t.Fatal(err)
-		}
-		want := "pico"
-		if goos == "windows" {
-			want += ".exe"
-		}
-		files := readArchive(t, path)
-		if string(files[want].data) != "binary" {
-			t.Fatalf("%s archive holds %v, want %s", goos, keys(files), want)
-		}
-		if mode := files[want].mode.Perm(); mode != 0755 {
-			t.Fatalf("%s archive stores %s with mode %o, want 755", goos, want, mode)
-		}
+	path := filepath.Join(t.TempDir(), "pico.tar.gz")
+	if err := writeArchive(path, []byte("binary")); err != nil {
+		t.Fatal(err)
+	}
+	files := readArchive(t, path)
+	if string(files["pico"].data) != "binary" {
+		t.Fatalf("archive holds %v, want pico", keys(files))
+	}
+	if mode := files["pico"].mode.Perm(); mode != 0755 {
+		t.Fatalf("archive stores pico with mode %o, want 755", mode)
 	}
 }
 
@@ -145,24 +131,6 @@ func readArchive(t *testing.T, path string) map[string]archivedFile {
 		t.Fatal(err)
 	}
 	files := map[string]archivedFile{}
-	if strings.HasSuffix(path, ".zip") {
-		reader, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, entry := range reader.File {
-			content, err := entry.Open()
-			if err != nil {
-				t.Fatal(err)
-			}
-			body, err := io.ReadAll(content)
-			if err != nil {
-				t.Fatal(err)
-			}
-			files[entry.Name] = archivedFile{body, entry.Mode()}
-		}
-		return files
-	}
 	compressed, err := gzip.NewReader(bytes.NewReader(data))
 	if err != nil {
 		t.Fatal(err)

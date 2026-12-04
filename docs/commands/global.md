@@ -27,7 +27,7 @@ The global project follows the same rules as any other: it can use a `pico.yaml`
 
 ## Where the home is
 
-Pico uses the `COMPOSER_HOME` environment variable when it's set. Otherwise the home is `%APPDATA%\Composer` on Windows and, elsewhere, `~/.config/composer` on systems that follow the XDG layout or `~/.composer`, whichever exists. It's the same folder Composer uses. `pico config --global home` prints it.
+Pico uses the `COMPOSER_HOME` environment variable when it's set. Otherwise the home is `~/.config/composer` on systems that follow the XDG layout or `~/.composer`, whichever exists. It's the same folder Composer uses. `pico config --global home` prints it.
 
 To run your global tools from anywhere, add the global `vendor/bin` to your `PATH`. `pico global config bin-dir --absolute` prints it. Until you do, `pico global require`, `install` and `update` end with a reminder when the packages have binaries:
 

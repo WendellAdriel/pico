@@ -4,15 +4,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 )
 
 func TestReleasePublicationRequiresExplicitApprovalAndCleanPushedMain(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("release.sh requires a POSIX shell")
-	}
 	source, err := os.ReadFile("release.sh")
 	if err != nil {
 		t.Fatal(err)
@@ -41,7 +37,7 @@ if [ "$name" = go ]; then
     case "$*" in 'run ./tools/build '*)
         mkdir -p "$TEST_ROOT/dist/release"
         if [ "$TEST_SCENARIO" = 'missing asset' ]; then : > "$TEST_ROOT/dist/release/checksums.txt"; exit 0; fi
-        for asset in pico_linux_amd64 pico_v0.1.0_windows_arm64.zip; do
+        for asset in pico_linux_amd64 pico_v0.1.0_darwin_arm64.tar.gz; do
             touch "$TEST_ROOT/dist/release/$asset"
             echo "abc  $asset" >> "$TEST_ROOT/dist/release/checksums.txt"
         done;;
@@ -112,7 +108,7 @@ esac
 				if err != nil || !published || !strings.Contains(string(calls), "--draft=false --latest") {
 					t.Fatalf("mock publication failed: %v %s\n%s", err, output, calls)
 				}
-				for _, asset := range []string{"pico_linux_amd64", "pico_v0.1.0_windows_arm64.zip", "checksums.txt"} {
+				for _, asset := range []string{"pico_linux_amd64", "pico_v0.1.0_darwin_arm64.tar.gz", "checksums.txt"} {
 					if !strings.Contains(string(calls), "dist/release/"+asset) {
 						t.Fatalf("publication did not upload %s:\n%s", asset, calls)
 					}

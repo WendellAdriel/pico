@@ -20,11 +20,10 @@ type Target struct {
 	OS, Arch string
 }
 
-// Targets are the six release platforms from decision 0006.
+// Targets are the release platforms: decision 0006's, without Windows (decision 0017).
 var Targets = []Target{
 	{"darwin", "amd64"}, {"darwin", "arm64"},
 	{"linux", "amd64"}, {"linux", "arm64"},
-	{"windows", "amd64"}, {"windows", "arm64"},
 }
 
 // releaseVersion matches a stable tag or a preview tag (a GitHub pre-release): vX.Y.Z-beta.N or -rc.N.
@@ -76,11 +75,7 @@ func AssetName(goos, arch string) (string, error) {
 	if !supported(goos, arch) {
 		return "", fmt.Errorf("no release binary for %s/%s", goos, arch)
 	}
-	name := "pico_" + goos + "_" + arch
-	if goos == "windows" {
-		name += ".exe"
-	}
-	return name, nil
+	return "pico_" + goos + "_" + arch, nil
 }
 
 func ArchiveName(version, goos, arch string) (string, error) {
@@ -90,11 +85,7 @@ func ArchiveName(version, goos, arch string) (string, error) {
 	if !supported(goos, arch) {
 		return "", fmt.Errorf("no release archive for %s/%s", goos, arch)
 	}
-	extension := ".tar.gz"
-	if goos == "windows" {
-		extension = ".zip"
-	}
-	return "pico_" + version + "_" + goos + "_" + arch + extension, nil
+	return "pico_" + version + "_" + goos + "_" + arch + ".tar.gz", nil
 }
 
 func supported(goos, arch string) bool {

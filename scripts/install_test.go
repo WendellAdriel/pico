@@ -6,15 +6,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 )
 
 func TestShellInstaller(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("native Windows uses install.ps1")
-	}
 	source, err := os.ReadFile("install.sh")
 	if err != nil {
 		t.Fatal(err)
@@ -98,28 +94,6 @@ esac
 			entries, err := os.ReadDir(installDir)
 			if err != nil || len(entries) != 1 {
 				t.Fatalf("installer left temporary files: %v %v", entries, err)
-			}
-		})
-	}
-}
-
-func TestPowerShellInstaller(t *testing.T) {
-	if runtime.GOOS != "windows" {
-		t.Skip("PowerShell installer requires native Windows")
-	}
-	powershell, err := exec.LookPath("pwsh")
-	if err != nil {
-		powershell, err = exec.LookPath("powershell")
-	}
-	if err != nil {
-		t.Skip("PowerShell is not installed")
-	}
-	for _, scenario := range []string{"success", "checksum mismatch", "duplicate checksum", "download failure"} {
-		t.Run(scenario, func(t *testing.T) {
-			// #nosec G204 -- PowerShell comes from LookPath and all arguments are local test fixtures.
-			cmd := exec.CommandContext(t.Context(), powershell, "-NoProfile", "-NonInteractive", "-File", "test-install.ps1", "-WorkDir", t.TempDir(), "-Scenario", scenario)
-			if output, err := cmd.CombinedOutput(); err != nil {
-				t.Fatalf("PowerShell installer: %v\n%s", err, output)
 			}
 		})
 	}
