@@ -700,7 +700,7 @@ func (p *Project) lease(installers *Installers) error {
 		ids = append(ids, entry.ID())
 	}
 	slices.Sort(ids)
-	return installers.Store.Lease(p.Dir, ids)
+	return installers.Store.Lease(p.Dir, ids, installers.Manager.StoreMode())
 }
 
 // fillIntegrity sets the integrity of each locked package that has none from the store entry this run

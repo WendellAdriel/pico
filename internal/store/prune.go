@@ -10,11 +10,14 @@ import (
 	"time"
 )
 
-// PruneReport counts what Prune removed.
+// PruneReport counts what Prune removed and kept. Bytes is the disk space freed: a removed file that a
+// project still links frees nothing.
 type PruneReport struct {
 	Packages int
 	Files    int
 	Bytes    int64
+	Leases   int
+	Kept     int
 }
 
 // staleTemp is how old a staging directory must be before prune treats it as left by a crash.
@@ -29,11 +32,11 @@ func (s *Store) Prune(ctx context.Context, now time.Time, keep time.Duration) (P
 	}
 	defer func() { _ = unlock() }()
 
-	leased, err := s.liveLeases()
+	var report PruneReport
+	leased, err := s.liveLeases(&report.Leases)
 	if err != nil {
 		return PruneReport{}, err
 	}
-	var report PruneReport
 	used := map[string]bool{}
 	removed := map[string]bool{}
 	err = s.walkPackages(func(path string, entry *Entry, info fs.FileInfo) error {
@@ -41,6 +44,7 @@ func (s *Store) Prune(ctx context.Context, now time.Time, keep time.Duration) (P
 			for _, f := range entry.Files {
 				used[f.SHA256] = true
 			}
+			report.Kept++
 			return nil
 		}
 		if err := os.Remove(path); err != nil {
@@ -49,7 +53,7 @@ func (s *Store) Prune(ctx context.Context, now time.Time, keep time.Duration) (P
 		removed[entry.ID()] = true
 		report.Packages++
 		return nil
-	})
+	}, nil)
 	if err != nil {
 		return report, err
 	}
@@ -61,7 +65,9 @@ func (s *Store) Prune(ctx context.Context, now time.Time, keep time.Duration) (P
 			return nil
 		}
 		report.Files++
-		report.Bytes += info.Size()
+		if blocks, links := diskUse(info); links == 1 {
+			report.Bytes += blocks
+		}
 		return os.Remove(path)
 	})
 	if err != nil {
@@ -70,8 +76,9 @@ func (s *Store) Prune(ctx context.Context, now time.Time, keep time.Duration) (P
 	return report, s.removeStaleTemp(now)
 }
 
-// liveLeases returns the trees named by leases whose project still exists, and drops the other leases.
-func (s *Store) liveLeases() (map[string]bool, error) {
+// liveLeases returns the trees named by leases whose project still exists, and drops the other leases,
+// counting them in removed.
+func (s *Store) liveLeases(removed *int) (map[string]bool, error) {
 	live := map[string]bool{}
 	dir := filepath.Join(s.root, "leases")
 	entries, err := os.ReadDir(dir)
@@ -96,6 +103,7 @@ func (s *Store) liveLeases() (map[string]bool, error) {
 			if err := os.Remove(path); err != nil {
 				return nil, err
 			}
+			*removed++
 			continue
 		}
 		for _, id := range lease.Indexes {
@@ -105,28 +113,47 @@ func (s *Store) liveLeases() (map[string]bool, error) {
 	return live, nil
 }
 
-func (s *Store) walkPackages(visit func(path string, entry *Entry, info fs.FileInfo) error) error {
-	return filepath.WalkDir(filepath.Join(s.root, "packages"), func(path string, d fs.DirEntry, err error) error {
-		if err != nil || !d.Type().IsRegular() {
-			return err
-		}
+// walkPackages visits every package index. A record a crash left damaged goes to damaged, or is removed
+// when damaged is nil.
+func (s *Store) walkPackages(visit func(path string, entry *Entry, info fs.FileInfo) error, damaged func(path string) error) error {
+	return walkRecords(filepath.Join(s.root, "packages"), func(path string, d fs.DirEntry) error {
 		info, err := d.Info()
 		if err != nil {
 			return err
 		}
 		var entry Entry
-		if ok, err := readRecord(path, &entry); err != nil || !ok {
-			return removeDamaged(path, err)
+		ok, err := readRecord(path, &entry)
+		if err != nil || ok {
+			if err != nil {
+				return err
+			}
+			return visit(path, &entry, info)
 		}
-		return visit(path, &entry, info)
+		if damaged != nil {
+			return damaged(path)
+		}
+		return removeDamaged(path, nil)
+	})
+}
+
+// walkRecords visits the regular files under dir. A dir that does not exist has none.
+func walkRecords(dir string, visit func(path string, d fs.DirEntry) error) error {
+	return filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			if path == dir && errors.Is(err, fs.ErrNotExist) {
+				return nil
+			}
+			return err
+		}
+		if !d.Type().IsRegular() {
+			return nil
+		}
+		return visit(path, d)
 	})
 }
 
 func (s *Store) walkFiles(visit func(path, sum string, info fs.FileInfo) error) error {
-	return filepath.WalkDir(filepath.Join(s.root, "files"), func(path string, d fs.DirEntry, err error) error {
-		if err != nil || !d.Type().IsRegular() {
-			return err
-		}
+	return walkRecords(filepath.Join(s.root, "files"), func(path string, d fs.DirEntry) error {
 		info, err := d.Info()
 		if err != nil {
 			return err
@@ -141,19 +168,25 @@ func (s *Store) removeKeys(drop func(KeyRecord) bool) error {
 			return os.Remove(path)
 		}
 		return nil
-	})
+	}, nil)
 }
 
-func (s *Store) walkKeyFiles(visit func(path string, record KeyRecord) error) error {
-	return filepath.WalkDir(filepath.Join(s.root, "keys"), func(path string, d fs.DirEntry, err error) error {
-		if err != nil || !d.Type().IsRegular() {
+// walkKeyFiles visits every key record. A record a crash left damaged goes to damaged, or is removed when
+// damaged is nil.
+func (s *Store) walkKeyFiles(visit func(path string, record KeyRecord) error, damaged func(path string) error) error {
+	return walkRecords(filepath.Join(s.root, "keys"), func(path string, _ fs.DirEntry) error {
+		var record KeyRecord
+		ok, err := readRecord(path, &record)
+		if err != nil {
 			return err
 		}
-		var record KeyRecord
-		if ok, err := readRecord(path, &record); err != nil || !ok {
-			return removeDamaged(path, err)
+		if ok {
+			return visit(path, record)
 		}
-		return visit(path, record)
+		if damaged != nil {
+			return damaged(path)
+		}
+		return removeDamaged(path, nil)
 	})
 }
 

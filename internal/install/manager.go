@@ -871,6 +871,9 @@ func (m *Manager) materialize(pkg packages.Interface, stage string) error {
 	return err
 }
 
+// StoreMode is how this install puts store files into the project by default.
+func (m *Manager) StoreMode() store.Mode { return m.mode() }
+
 func (m *Manager) mode() store.Mode {
 	if m.Mode != "" {
 		return m.Mode

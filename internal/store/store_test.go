@@ -303,13 +303,13 @@ func TestPruneKeepsLeasedAndRecentEntries(t *testing.T) {
 	gone := importFiles(t, s, map[string]string{"d": "gone"})
 	project := t.TempDir()
 	removed := filepath.Join(t.TempDir(), "removed")
-	if err := s.Lease(project, []string{leased.Integrity}); err != nil {
+	if err := s.Lease(project, []string{leased.Integrity}, Hardlink); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Mkdir(removed, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Lease(removed, []string{gone.Integrity}); err != nil {
+	if err := s.Lease(removed, []string{gone.Integrity}, Hardlink); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Remove(removed); err != nil {
@@ -362,7 +362,7 @@ func TestVerifyAndRepair(t *testing.T) {
 	if err != nil || len(problems) != 1 || problems[0].ID != bad.ID() {
 		t.Fatalf("problems = %v, %v", problems, err)
 	}
-	if _, err := s.Repair(context.Background(), problems); err != nil {
+	if _, err := s.Repair(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	if _, ok, _ := s.Entry(bad.Integrity); ok {
@@ -383,11 +383,11 @@ func TestExportImportRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	var archive bytes.Buffer
-	if err := from.Export(&archive, []string{entry.Integrity}); err != nil {
+	if _, err := from.Export(&archive, []string{entry.Integrity}); err != nil {
 		t.Fatal(err)
 	}
 	to := openStore(t)
-	if err := to.ImportExport(bytes.NewReader(archive.Bytes())); err != nil {
+	if _, err := to.ImportExport(bytes.NewReader(archive.Bytes())); err != nil {
 		t.Fatal(err)
 	}
 	if _, ok, _ := to.Entry(entry.Integrity); !ok {
@@ -407,7 +407,7 @@ func TestExportImportRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = tw.Close()
-	if err := openStore(t).ImportExport(&tampered); err == nil || !strings.Contains(err.Error(), "does not match its hash") {
+	if _, err := openStore(t).ImportExport(&tampered); err == nil || !strings.Contains(err.Error(), "does not match its hash") {
 		t.Fatalf("err = %v, want a hash mismatch", err)
 	}
 }

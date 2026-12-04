@@ -80,7 +80,7 @@ func helper(role, base string) error {
 			return err
 		}
 		defer func() { _ = export.Close() }()
-		if err := s.ImportExport(export); err == nil {
+		if _, err := s.ImportExport(export); err == nil {
 			return errors.New("the import succeeded past the file size limit")
 		}
 		return nil
@@ -201,7 +201,7 @@ func TestFullDiskDuringImport(t *testing.T) {
 	entry := importFiles(t, from, map[string]string{"big": string(bytes.Repeat([]byte("x"), 8192))})
 	base := t.TempDir()
 	var export bytes.Buffer
-	if err := from.Export(&export, []string{entry.Integrity}); err != nil {
+	if _, err := from.Export(&export, []string{entry.Integrity}); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(base, "export.tar"), export.Bytes(), 0o644); err != nil {

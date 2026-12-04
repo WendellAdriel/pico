@@ -69,6 +69,12 @@ func Open(base string) (*Store, error) {
 	return s, nil
 }
 
+// OpenExisting returns the store under base without creating anything, for commands that only read it.
+// A store that does not exist yet reads as empty.
+func OpenExisting(base string) *Store {
+	return &Store{base: base, root: filepath.Join(base, FormatVersion)}
+}
+
 // Root is the directory of the current format version.
 func (s *Store) Root() string { return s.root }
 

@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"time"
@@ -35,6 +36,18 @@ func (s *Store) LockKey(ctx context.Context, key string) (Unlock, error) {
 
 func lockFile(ctx context.Context, path string, exclusive bool) (Unlock, error) {
 	f, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o644)
+	if err != nil && !exclusive && errors.Is(err, fs.ErrNotExist) {
+		// The store does not exist yet, so nothing can hold its lock.
+		return func() error { return nil }, nil
+	}
+	if err != nil && !exclusive && (errors.Is(err, fs.ErrPermission) || errors.Is(err, unix.EROFS)) {
+		// A read-only store still takes the shared lock through a read-only descriptor, which flock accepts.
+		f, err = os.Open(path) // #nosec G304 -- the store's own lock file.
+		if errors.Is(err, fs.ErrNotExist) {
+			// No process ever wrote this store, so none can hold the lock.
+			return func() error { return nil }, nil
+		}
+	}
 	if err != nil {
 		return nil, err
 	}

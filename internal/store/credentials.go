@@ -38,3 +38,48 @@ func WithoutCredentials(rawURL string) string {
 	}
 	return base + "?" + strings.Join(params, "&")
 }
+
+// cleanKey is a download key with the credentials dropped from its URL. Keys written before Pico dropped
+// them can still hold some.
+func cleanKey(key string) string {
+	fields := strings.Split(key, " ")
+	if len(fields) < 3 || fields[0] != "dist" {
+		return key
+	}
+	fields[2] = WithoutCredentials(fields[2])
+	return strings.Join(fields, " ")
+}
+
+// keyHost names a key by its URL's host, so a key with credentials can be shown without them.
+func keyHost(key string) string {
+	fields := strings.Split(key, " ")
+	if len(fields) < 3 {
+		return "an unknown host"
+	}
+	if u, err := url.Parse(WithoutCredentials(fields[2])); err == nil && u.Host != "" {
+		return u.Host
+	}
+	return "a local path"
+}
+
+// credentialError names what a key's URL carries: a user and password, or the first token parameter.
+func credentialError(key string) *CredentialError {
+	fields := strings.Split(key, " ")
+	e := &CredentialError{URL: WithoutCredentials(fields[2]), Kind: "a user name or password"}
+	if _, query, ok := strings.Cut(fields[2], "?"); ok {
+		for _, param := range strings.Split(query, "&") {
+			name, _, _ := strings.Cut(param, "=")
+			if decoded, err := url.QueryUnescape(name); err == nil {
+				name = decoded
+			}
+			if token := strings.ToLower(strings.TrimSuffix(name, "[]")); slices.Contains(tokenParams, token) {
+				e.Kind = "an " + token
+				if token != "access_token" && token != "auth" {
+					e.Kind = "a " + token
+				}
+				break
+			}
+		}
+	}
+	return e
+}
