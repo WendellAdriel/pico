@@ -1,0 +1,122 @@
+# workspace
+
+```shell
+pico workspace [options] <command> [arguments]
+pico ws [options] <command> [arguments]
+```
+
+`pico workspace`, or `pico ws`, works on the projects of a [workspace](/workspaces). Composer has no such command.
+
+| Command | What it does |
+| --- | --- |
+| `list` | Lists the members, their paths and the members each one uses. |
+| `validate` | Checks the workspace. |
+| `install`, `update`, `audit`, `dump-autoload`, `validate`, `run-script` | With `--plan`, shows which members would run the command, in order. |
+
+The workspace's options go before the command. Everything after the command goes to each member as it is, so `pico ws --plan install --dry-run` plans `pico install --dry-run`.
+
+| Option | Effect |
+| --- | --- |
+| `--filter <filter>` | Works on some members only. Repeat it to add more. |
+| `--jobs <n>` | How many members run at once. The default is 4, or fewer on a machine with fewer CPUs. |
+| `--plan` | Prints the members in run order with the command each one gets, and runs nothing. |
+| `--format json` | With `list`, prints JSON. |
+
+::: info
+This version of Pico lists the workspace, checks it and plans runs. Running the commands in each member comes in a later version; until then, a command without `--plan` stops with a message that points to `--plan`.
+:::
+
+## Filters
+
+| Filter | Selects |
+| --- | --- |
+| `acme/api`, `acme/*` | members by name |
+| `./apps/api`, `../apps/*` | members by path, from the current folder |
+| `acme/api...` | the member and the members it uses, and the ones those use |
+| `...acme/lib` | the member and the members that use it, and the ones that use those |
+| `!acme/legacy` | leaves members out |
+
+Without a filter, every member is selected, wherever you run the command. A filter that matches no member is an error.
+
+## Run order
+
+A member runs after the members it uses. Members that don't depend on each other run in path order. Members that use each other in a circle run one after another in path order, and `validate` warns about the circle.
+
+## list
+
+```text
+  pico  ws list  ~/code/shop · 4 members
+
+  ╭─ Members · 4 ───────────────────────────╮
+  │ acme/shop   .             uses acme/lib │
+  │ acme/admin  apps/admin    uses acme/lib │
+  │ acme/api    apps/api      uses acme/lib │
+  │ acme/lib    packages/lib                │
+  ╰─────────────────────────────────────────╯
+
+  4 members  ·  3 local dependencies
+```
+
+Piped, or with `--no-ansi`, it prints one line per member: its name, its path and the members it uses, separated by commas:
+
+```text
+acme/shop . acme/lib
+acme/admin apps/admin acme/lib
+acme/api apps/api acme/lib
+acme/lib packages/lib
+```
+
+`--format json` prints the root and, for each member, `name`, `path` and `dependencies`.
+
+## validate
+
+```text
+  pico  ws validate  ~/code/shop · 4 members
+
+  ╭─ Warnings · 1 ────────────────────────────────────────────────────────────╮
+  │ !  apps/admin requires acme/lib ^1.2, which packages/lib (dev-main) does  │
+  │    not satisfy.                                                           │
+  ╰───────────────────────────────────────────────────────────────────────────╯
+
+  4 members checked  ·  1 warning
+```
+
+Errors make it exit with 1, and any other command stops on them:
+
+- two members with the same name
+- a `workspace` entry with `..` or an absolute path
+- a member manifest Pico can't read
+
+Warnings leave the exit code at 0:
+
+- a `workspace` entry that matches nothing
+- a member that requires another member's name with no path repository to it
+- a constraint that the local member's version doesn't satisfy
+- a path repository that reaches a folder that isn't a member
+- members that use each other in a circle
+
+Piped, it prints one `Error:` or `Warning:` line per finding, then the counts.
+
+## --plan
+
+```shell
+pico ws --filter acme/api... --plan install --no-dev
+```
+
+```text
+  pico  ws install  --plan · 2 of 4 members · 4 jobs
+
+  ╭─ Plan ───────────────────────────────────────────╮
+  │ 1  packages/lib  acme/lib  pico install --no-dev │
+  │ 2  apps/api      acme/api  pico install --no-dev │
+  ╰──────────────────────────────────────────────────╯
+
+  2 members  ·  nothing ran
+```
+
+Piped, it prints one line per member:
+
+```text
+1 packages/lib acme/lib: pico install --no-dev
+2 apps/api acme/api: pico install --no-dev
+```

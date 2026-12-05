@@ -35,6 +35,7 @@ export default defineConfig({
           { text: 'Scripts', link: '/scripts' },
           { text: 'Plugins', link: '/plugins' },
           { text: 'Pico in CI', link: '/ci' },
+          { text: 'Workspaces', link: '/workspaces' },
         ],
       },
       {
@@ -66,6 +67,7 @@ export default defineConfig({
           { text: 'global', link: '/commands/global' },
           { text: 'auth-export', link: '/commands/auth-export' },
           { text: 'store', link: '/commands/store' },
+          { text: 'workspace', link: '/commands/workspace' },
           { text: 'completion', link: '/commands/completion' },
           { text: 'self-update', link: '/commands/self-update' },
           { text: 'run-script', link: '/commands/run-script' },

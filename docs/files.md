@@ -146,7 +146,7 @@ composer-lock: true
 | Setting | Effect |
 | --- | --- |
 | `composer-lock` | `true` writes `composer.lock` next to `pico.lock`. A project that had a `composer.lock` before its first Pico run starts with `true`, and a new project with `false`. |
-| `workspace` | Reserved for projects that share one install. |
+| `workspace` | The projects of a [workspace](/workspaces), as globs relative to this file. `!` leaves folders out. |
 
 Pico refuses any other key, so a typo doesn't go unnoticed.
 
