@@ -1,5 +1,7 @@
 package cli
 
+import "maps"
+
 // picoOptions are the options Pico adds to Composer's commands. Machine formats list them too, after
 // Composer's own.
 var picoOptions = map[string][]Option{
@@ -45,7 +47,14 @@ func PicoOptionNames() []string {
 	return names
 }
 
-// PicoAliases maps each command to the aliases Pico adds, for tests that compare with Composer.
+// PicoAliases maps each command to the aliases Pico adds, its own commands' aliases included, for tests
+// that compare with Composer.
 func PicoAliases() map[string][]string {
-	return picoAliases
+	aliases := maps.Clone(picoAliases)
+	for _, command := range picoCommands {
+		if len(command.Aliases) > 0 {
+			aliases[command.Name] = command.Aliases
+		}
+	}
+	return aliases
 }
