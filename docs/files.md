@@ -201,4 +201,4 @@ pico config http-basic.nova.laravel.com me@example.com PASSWORD
  ✓ Saved credentials for nova.laravel.com in ./pico.auth.yaml
 ```
 
-Pico creates the file so that only your user can read it, and adds it to `.gitignore`. `pico validate` warns when `pico.yaml` holds credentials, since you commit that file. The global `auth.json` and `config.json` in `COMPOSER_HOME` stay as they are, shared with Composer.
+Pico creates the file so that only your user can read it, and adds it to `.gitignore`. `pico validate` warns when `pico.yaml` holds credentials, since you commit that file. The global `auth.json` and `config.json` in `COMPOSER_HOME` stay as they are, shared with Composer, until you run [`pico config --global --convert`](/configuration#global-settings-in-yaml), which adds `auth.yaml` and `config.yaml` beside them.

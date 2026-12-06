@@ -110,7 +110,7 @@ A `vcs` repository reads the packages from a Git, Mercurial, Subversion or Fossi
 pico config --global --convert
 ```
 
-`--convert` writes `config.yaml` next to your global `config.json`, with the settings at the top level and comments allowed:
+`--convert` writes `config.yaml` next to your global `config.json`, with the settings at the top level and comments allowed. When your home has an `auth.json`, it also writes `auth.yaml` from it, with one entry per host as in [`pico.auth.yaml`](/files#pico-auth-yaml). The preview masks every credential:
 
 ```text
   pico  config  --global --convert · ~/.config/composer
@@ -124,20 +124,36 @@ pico config --global --convert
   │   "*": dist                                                │
   ╰────────────────────────────────────────────────────────────╯
 
-  ╭─ ✓ Created config.yaml ────────────────────────────────────────────────────────────────────╮
-  │ From now on Pico writes config.json from config.yaml before each command. Changes Composer │
-  │ makes to config.json are merged back into config.yaml.                                     │
-  │                                                                                            │
-  │ Try                                                                                        │
-  │ › pico config --global --list                                                              │
-  ╰────────────────────────────────────────────────────────────────────────────────────────────╯
+  ╭─ auth.yaml ─────────────────────────────────────────────────╮
+  │ # Global credentials. Pico writes auth.json from this file. │
+  │ github.com:                                                 │
+  │   github-token: ••••••                                      │
+  │ repo.example.org:                                           │
+  │   username: deploy                                          │
+  │   password: ••••••                                          │
+  ╰─────────────────────────────────────────────────────────────╯
+
+  ╭─ ✓ Created config.yaml and auth.yaml ────────────────────────────────────────────────────────╮
+  │ From now on Pico writes config.json and auth.json from config.yaml and auth.yaml before each │
+  │ command. Changes Composer makes to config.json and auth.json are merged back, with your      │
+  │ comments kept. Only you can read auth.yaml (mode 0600).                                      │
+  │                                                                                              │
+  │ Try                                                                                          │
+  │ › pico config --global --list                                                                │
+  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
 From then on, `config.yaml` is the file to edit. Before each command, Pico writes `config.json` from it, so Composer on the same machine sees the same settings. When `config.json` changed since Pico last wrote it, for example through `composer config -g`, Pico first merges that change into `config.yaml`, keeps your comments, and says which settings it merged. `pico config --global KEY VALUE` keeps both files in step.
 
 Pico remembers what it last wrote to `config.json` in a `pico` folder inside `data-dir` (`COMPOSER_DATA_DIR` overrides it). If that record is missing, `config.yaml` wins.
 
-Pico never creates `config.yaml` on its own, so a home you share with Composer changes only when you run `--convert`. The global `auth.json` stays as it is.
+`auth.yaml` works the same way for credentials. Before each command, Pico writes `auth.json` from it, readable by your user only. Credentials that Composer adds to `auth.json`, such as a token it saved after asking for it, are merged back into `auth.yaml`, and Pico names the hosts, never the secrets. `pico config --global http-basic.repo.example.org USER PASSWORD` writes `auth.yaml`, then `auth.json`. If the record is missing, `auth.yaml` wins for the hosts it has, and a credential only `auth.json` has is merged in rather than dropped.
+
+Run `--convert` again after you create an `auth.json` to add `auth.yaml`. When both YAML files exist, or there is no `auth.json` to convert, `--convert` stops with "Nothing to convert". When `auth.json` holds something `auth.yaml` cannot, such as a setting that is not a credential, `--convert` still creates `config.yaml`, keeps `auth.json` as it is, and names the setting to fix.
+
+If `config.yaml` or `auth.yaml` has an error, Pico warns and keeps using the JSON file as it is until you fix it. The same happens when the JSON file changes outside Pico into something the YAML file cannot hold, and then the warning names the setting to fix in the JSON file. A credential change you make with `pico config --global` fails until then, since it cannot reach `auth.json`.
+
+Pico never creates `config.yaml` or `auth.yaml` on its own, so a home you share with Composer changes only when you run `--convert`.
 
 ## Open the file in an editor
 

@@ -130,9 +130,9 @@
         "pico": "`patch` copies an installed package into `vendor/.pico/patch` to edit. `patch-commit` writes the edits to `patches/<vendor>-<name>.patch`, adds that file to `patches.json`, which composer-patches also reads, and reinstalls the package with it."
     },
     {
-        "behavior": "Global `config.yaml`",
-        "composer": "Reads and writes the global settings in `COMPOSER_HOME/config.json` only.",
-        "pico": "`pico config --global --convert` writes `config.yaml` from `config.json`. Once it exists, Pico writes `config.json` from it before each command and merges outside changes to `config.json` back into it, keeping its comments. Without `--convert`, Pico never creates it."
+        "behavior": "Global `config.yaml` and `auth.yaml`",
+        "composer": "Reads and writes the global settings in `COMPOSER_HOME/config.json` and the global credentials in `auth.json` only.",
+        "pico": "`pico config --global --convert` writes `config.yaml` from `config.json`, and `auth.yaml` from `auth.json`. Once they exist, Pico writes `config.json` and `auth.json` from them before each command and merges outside changes to the JSON files back into them, keeping their comments. Without `--convert`, Pico never creates them."
     },
     {
         "behavior": "`pico auth-export`",
