@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -129,6 +130,13 @@ func (s *Suite) Execute(ctx context.Context) ([]Result, error) {
 			}
 			results = append(results, result)
 		}
+	}
+	if s.Tool.pico() && s.Mode == "mirror" {
+		result, err := s.workspaceInstall(ctx)
+		if err != nil {
+			return results, err
+		}
+		results = append(results, result)
 	}
 	return results, nil
 }
@@ -485,6 +493,49 @@ func (s *Suite) dumpAutoload(ctx context.Context, workload string, variant Varia
 	}
 	runs, err := s.repeat(ctx, func() error { return nil }, dir, func() string { return home }, append([]string{"dump-autoload", "--optimize"}, variant.Args...))
 	return s.result(workload, variant, "dump-autoload --optimize", runs), err
+}
+
+// workspaceInstall times pico ws install on a workspace of every workload, each member with vendor/
+// removed and its packages in the store, as the warm install times one project. Composer has no workspace;
+// its side is the warm installs of the workloads one after another.
+func (s *Suite) workspaceInstall(ctx context.Context) (Result, error) {
+	home, err := s.home("workspace")
+	if err != nil {
+		return Result{}, err
+	}
+	root := filepath.Join(s.WorkDir, "projects", "workspace")
+	var members []string
+	for _, workload := range Workloads {
+		dir, err := s.project(workload, filepath.Join("workspace", "apps", workload))
+		if err != nil {
+			return Result{}, err
+		}
+		members = append(members, dir)
+	}
+	if err := os.WriteFile(filepath.Join(root, "pico.config.yaml"), []byte("workspace: [apps/*]\n"), 0o644); err != nil { // #nosec G703 -- the suite's own work directory.
+		return Result{}, err
+	}
+	args := []string{"ws", "install", "--no-scripts"}
+	if _, err := s.exec(ctx, root, home, args...); err != nil {
+		return Result{}, err
+	}
+	removeVendor := func() error {
+		for _, dir := range members {
+			if err := os.RemoveAll(filepath.Join(dir, "vendor")); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	runs, err := s.repeat(ctx, removeVendor, root, func() string { return home }, args)
+	for i, workload := range Workloads {
+		if err == nil {
+			err = s.checkInstalled(workload, members[i])
+		}
+	}
+	result := s.result(strings.Join(Workloads, "+"), Variants[1], "workspace warm install", runs)
+	result.PicoOwned = false
+	return result, err
 }
 
 // disk installs ten copies of the workload with one shared home and measures physical disk use.
