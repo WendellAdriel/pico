@@ -147,7 +147,7 @@
     {
         "behavior": "`pico workspace`",
         "composer": "Has no such command or workspace setting. Monorepos link their projects through `path` repositories.",
-        "pico": "`workspace` (alias `ws`) reads the `workspace` list in `pico.config.yaml`: `list` shows the members and their local dependencies, `validate` checks the workspace, and `--plan` with `--filter` and `--jobs` shows which members a command would run in, in dependency order. Each member keeps its own manifest and lock, so Composer installs each one unchanged."
+        "pico": "`workspace` (alias `ws`) reads the `workspace` list in `pico.config.yaml`: `list` shows the members and their local dependencies, `validate` checks the workspace, and `install`, `update`, `audit`, `dump-autoload`, `validate` and `run-script` run in each member, in dependency order, with `--filter`, `--jobs`, `--keep-going` and `--plan`. Each member keeps its own manifest and lock, so Composer installs each one unchanged."
     },
     {
         "behavior": "Installs that plugins start",

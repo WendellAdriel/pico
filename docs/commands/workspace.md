@@ -10,21 +10,18 @@ pico ws [options] <command> [arguments]
 | Command | What it does |
 | --- | --- |
 | `list` | Lists the members, their paths and the members each one uses. |
-| `validate` | Checks the workspace. |
-| `install`, `update`, `audit`, `dump-autoload`, `validate`, `run-script` | With `--plan`, shows which members would run the command, in order. |
+| `validate` | Checks the workspace, then runs `pico validate` in each member. |
+| `install`, `update`, `audit`, `dump-autoload`, `run-script` | Runs the command in each member, in dependency order. |
 
-The workspace's options go before the command. Everything after the command goes to each member as it is, so `pico ws --plan install --dry-run` plans `pico install --dry-run`.
+The workspace's options go before the command. Everything after the command goes to each member as it is, so `pico ws install --no-dev` runs `pico install --no-dev` in each member, and `pico ws --plan install --no-dev` shows what that would run.
 
 | Option | Effect |
 | --- | --- |
 | `--filter <filter>` | Works on some members only. Repeat it to add more. |
 | `--jobs <n>` | How many members run at once. The default is 4, or fewer on a machine with fewer CPUs. |
+| `--keep-going` | Keeps starting members after one fails. Only the members that use a failed member are skipped. |
 | `--plan` | Prints the members in run order with the command each one gets, and runs nothing. |
 | `--format json` | With `list`, prints JSON. |
-
-::: info
-This version of Pico lists the workspace, checks it and plans runs. Running the commands in each member comes in a later version; until then, a command without `--plan` stops with a message that points to `--plan`.
-:::
 
 ## Filters
 
@@ -41,6 +38,52 @@ Without a filter, every member is selected, wherever you run the command. A filt
 ## Run order
 
 A member runs after the members it uses. Members that don't depend on each other run in path order. Members that use each other in a circle run one after another in path order, and `validate` warns about the circle.
+
+## Running a command
+
+```shell
+pico ws install
+```
+
+Each member runs its own `pico <command>` in its own folder, with no input. It takes its own project lock, so a member never waits for another, and members share only the store and the download cache. Up to `--jobs` members run at once.
+
+When a member fails, no new member starts. The members already running finish, and the others are skipped. With `--keep-going`, every member whose local dependencies succeeded still runs.
+
+Pico exits with the exit code of the first member that failed, in run order, or 0 when all succeeded. On a terminal, Ctrl-C stops the running members, starts no new ones and exits with 130.
+
+On a color terminal, each member gets a row that shows whether it is waiting, running or done, with what it did and how long it took. When the run ends, the output of each failed member follows under its path:
+
+```text
+  pico  ws install  4 members · 4 jobs
+
+  ✓ packages/util  acme/util   Up to date  28 ms
+  ✓ packages/lib   acme/lib    1 installed  14 ms
+  ✗ apps/admin     acme/admin  exit 2  12 ms
+  ✓ apps/api       acme/api    2 installed  15 ms
+
+  ── apps/admin ──
+
+  pico  install  pico.lock
+  ...
+
+  3 succeeded  ·  1 failed  ·  59 ms
+```
+
+With `-v`, the output of every member follows.
+
+Piped or with `--no-ansi`, each member's output is printed as the command prints it on its own. Lines on stderr mark where each member starts and ends, and the last line counts the results. The members' output is printed in run order, even when they run at once:
+
+```text
+> packages/lib (acme/lib): pico install
+Installing dependencies from lock file (including require-dev)
+...
+< packages/lib: exit 0, 1.2 s
+> apps/api (acme/api): pico install
+...
+< apps/api: exit 2, 340 ms
+- apps/admin (acme/admin): skipped
+Workspace install: 1 succeeded, 1 failed, 1 skipped in 1.6 s
+```
 
 ## list
 
