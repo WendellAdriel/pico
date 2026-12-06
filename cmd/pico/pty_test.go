@@ -243,3 +243,36 @@ func TestPTYParentProjectPromptChangesDirectory(t *testing.T) {
 		}
 	}
 }
+
+// Ctrl-C during a workspace run stops the members, starts no other, restores the cursor and exits 130.
+func TestPTYCtrlCStopsAWorkspaceRun(t *testing.T) {
+	root := t.TempDir()
+	for name, body := range map[string]string{
+		"pico.config.yaml":         "workspace: [apps/*]\n",
+		"apps/one/composer.json":   `{"name": "acme/one", "version": "1.0.0", "scripts": {"wait": "sleep 30"}}`,
+		"apps/two/composer.json":   `{"name": "acme/two", "version": "1.0.0", "scripts": {"wait": "sleep 30"}}`,
+		"apps/three/composer.json": `{"name": "acme/three", "version": "1.0.0", "scripts": {"wait": "sleep 30"}}`,
+	} {
+		writeGateFile(t, filepath.Join(root, name), body)
+	}
+	env := []string{"HOME=" + root, "COMPOSER_HOME=" + filepath.Join(root, "home")}
+	s := startPicoIn(t, root, env, 80, "ws", "--jobs", "2", "run", "wait")
+	s.waitFor("running")
+	started := time.Now()
+	if _, err := s.ptmx.WriteString("\x03"); err != nil {
+		t.Fatal(err)
+	}
+	if code := s.exitCode(); code != 130 || time.Since(started) > 10*time.Second {
+		t.Fatalf("Ctrl-C exits %d after %s, want 130 at once: %q", code, time.Since(started), s.text())
+	}
+	text := s.text()
+	if strings.LastIndex(text, "\x1b[?25h") < strings.LastIndex(text, "\x1b[?25l") {
+		t.Errorf("the cursor stays hidden: %q", text)
+	}
+	plain := ansi.Strip(text)
+	for _, want := range []string{"interrupted  ", "- apps/two", "0 succeeded  ·  2 interrupted  ·  1 skipped"} {
+		if !strings.Contains(plain, want) {
+			t.Errorf("output lacks %q:\n%s", want, plain)
+		}
+	}
+}

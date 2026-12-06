@@ -37,6 +37,7 @@ type CommandView struct {
 	now    func() time.Time
 
 	mu      sync.Mutex
+	summary string
 	started bool
 	failed  bool
 	closed  bool
@@ -421,6 +422,7 @@ func (v *CommandView) Close(failed bool) {
 			parts = append(parts, "<pico-muted>"+strconv.Itoa(part.n)+" "+part.text+"</pico-muted>")
 		}
 	}
+	v.summary = Format(strings.Join(parts, "  "+v.g.dot+"  "), false)
 	parts = append(parts, "<pico-muted>"+FormatElapsed(v.now().Sub(v.start))+"</pico-muted>")
 	// A block drawn past the view, such as update's bump, already ends with a blank line.
 	v.io.mu.Lock()
@@ -430,6 +432,13 @@ func (v *CommandView) Close(failed bool) {
 	}
 	v.io.mu.Unlock()
 	v.write(lead + v.summaryLines(parts))
+}
+
+// Summary is the summary line Close printed, without the time, as plain text; "" when it printed none.
+func (v *CommandView) Summary() string {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	return v.summary
 }
 
 // summaryLines joins the summary's parts with dots, starting a new line between parts, never inside

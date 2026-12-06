@@ -1,0 +1,7 @@
+{
+    "description": "A workspace root that is a member installs with Composer as it does with Pico: the workspace list in pico.config.yaml changes nothing, and the member it uses comes from its path repository.",
+    "pico": true,
+    "setup": [["update", "--no-install"]],
+    "run": ["install"],
+    "expect": {"exit_code": 0, "installed": {"acme/lib": "1.0.0", "acme/helper": "1.0.0", "acme/tool": "2.0.0"}, "files": ["vendor/bin/helper", "vendor/acme/helper/lib/Helper.php"]}
+}

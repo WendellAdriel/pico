@@ -19,7 +19,7 @@ var workspaceCommand = Command{Name: "workspace", Aliases: []string{"ws"}, Descr
 	Help: "The <info>workspace</info> command works on the projects that pico.config.yaml's <comment>workspace</comment> list names. " +
 		"Its own options go before the command; everything after the command goes to each project:\n\n" +
 		"  <info>%command.full_name% list</info>                         lists the projects and their local dependencies\n" +
-		"  <info>%command.full_name% validate</info>                     checks the workspace\n" +
+		"  <info>%command.full_name% validate</info>                     checks the workspace, then validates each project\n" +
 		"  <info>%command.full_name% --filter acme/api... --plan install --no-dev</info>\n\n" +
 		"Filters: <comment>acme/api</comment> or <comment>acme/*</comment> by name, <comment>./apps/*</comment> by path, " +
 		"<comment>acme/api...</comment> with what it depends on, <comment>...acme/lib</comment> with what depends on it, <comment>!acme/legacy</comment> to leave out.",
@@ -30,6 +30,7 @@ var workspaceCommand = Command{Name: "workspace", Aliases: []string{"ws"}, Descr
 		Options: []Option{
 			{Name: "filter", AcceptValue: true, ValueRequired: true, Array: true, Description: "Projects to work on, by name, ./path, name... (with its dependencies) or ...name (with its dependents); !filter leaves out", Default: []string{}},
 			{Name: "jobs", AcceptValue: true, ValueRequired: true, Description: "How many projects run at once", Default: "4"},
+			{Name: "keep-going", Description: "Runs every project whose local dependencies succeeded, even after a failure", Default: false},
 			{Name: "plan", Description: "Prints which projects would run, in order, with each command, and runs nothing", Default: false},
 			{Name: "format", Shortcut: "f", AcceptValue: true, ValueRequired: true, Description: "list: text or json", Default: "text"},
 		},
@@ -38,13 +39,14 @@ var workspaceCommand = Command{Name: "workspace", Aliases: []string{"ws"}, Descr
 
 // workspaceRun is one pico workspace run: the workspace options and the command line for the members.
 type workspaceRun struct {
-	c       *Context
-	typed   string
-	filters []workspace.Filter
-	jobs    int
-	plan    bool
-	json    bool
-	command []string
+	c         *Context
+	typed     string
+	filters   []workspace.Filter
+	jobs      int
+	plan      bool
+	keepGoing bool
+	json      bool
+	command   []string
 }
 
 func runWorkspace(c *Context) error {
@@ -72,28 +74,26 @@ func runWorkspace(c *Context) error {
 	switch {
 	case name == "list" && !r.plan:
 		return r.list(ws)
-	case name == "validate" && !r.plan && len(r.command) > 1:
-		// Member validate runs, which would take these arguments, come with running commands in members.
-		return consoleErrorf("validate takes no arguments yet, but got %q.", r.command[1]).titled("validate takes no arguments yet")
-	case name == "validate" && !r.plan:
-		return r.validate(ws)
 	case !slices.Contains(workspaceMemberCommands, name):
 		return consoleErrorf("pico workspace cannot run %q. It runs: %s.", r.command[0], strings.Join(workspaceMemberCommands, ", ")).
 			titled("pico workspace can't run "+ui.Escape(r.command[0]), "It runs "+memberCommandList()+".")
 	case r.json:
 		return consoleErrorf("--format json works with list.").titled("--format json works with list")
 	}
+	if name == "validate" && !r.plan {
+		// validate checks the workspace first, then runs validate in each member.
+		if err := r.validate(ws); err != nil {
+			return err
+		}
+	}
 	selected, err := r.selection(ws)
 	if err != nil {
 		return err
 	}
-	if !r.plan {
-		ui.Report(c.IO, ui.Normal, ui.Failure("<error>Running commands across members is not available yet. Use --plan to see the plan.</error>",
-			"Only --plan works for now", "Running commands across members is not available yet. This Pico can list the members and plan the run.").
-			WithTry("<pico-name>pico "+r.typed+" --plan "+ui.Escape(strings.Join(r.command, " "))+"</pico-name> <pico-muted>shows what it would run</pico-muted>"))
-		return &ExitError{Code: 1}
+	if r.plan {
+		return r.showPlan(ws, selected)
 	}
-	return r.showPlan(ws, selected)
+	return r.runMembers(ws, selected)
 }
 
 // shellLine is a member command line as it would be typed: words a shell would split or expand quoted,
@@ -171,6 +171,9 @@ func parseWorkspaceArgs(c *Context) (*workspaceRun, error) {
 			}
 		case "plan":
 			r.plan = true
+			continue
+		case "keep-going":
+			r.keepGoing = true
 			continue
 		default:
 			if skip := globalValueTokens(c, token); skip >= 0 {

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -24,6 +25,7 @@ func drawn(name string, run func(*Context) error) func(*Context) error {
 		err := run(c)
 		view.Close(err != nil)
 		io.View = nil
+		writeWorkspaceResult(c, view.Summary())
 		return err
 	}
 }
@@ -89,4 +91,14 @@ func arrow(io *ui.IO) string {
 		return "->"
 	}
 	return "→"
+}
+
+// workspaceResultEnv names the file pico workspace reads a member run's summary from, for its row.
+const workspaceResultEnv = "PICO_WORKSPACE_RESULT"
+
+// writeWorkspaceResult saves the summary line for pico workspace when it started this run.
+func writeWorkspaceResult(c *Context, summary string) {
+	if path, ok := c.Env.Getenv(workspaceResultEnv); ok && path != "" && summary != "" {
+		_ = os.WriteFile(path, []byte(summary), 0o600) // #nosec G703 -- a file the parent pico workspace created.
+	}
 }
