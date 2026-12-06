@@ -42,6 +42,13 @@ func TestWorkspaceListsMembers(t *testing.T) {
 		t.Fatalf("code %d, stdout:\n%s\nstderr:\n%s", r.code, r.stdout, r.stderr)
 	}
 
+	// Application options, such as the negated --no-ansi, may stand before or after the workspace command.
+	for _, args := range [][]string{{"--no-ansi", "ws", "list"}, {"ws", "--no-ansi", "list"}} {
+		if r := runApp(t, args, inDir(root), withTerminals(), withEnv("TERM", "xterm-256color")); r.code != 0 || r.stdout != want {
+			t.Errorf("%v: code %d, stdout:\n%s\nstderr:\n%s", args, r.code, r.stdout, r.stderr)
+		}
+	}
+
 	r = runApp(t, []string{"workspace", "list", "--format=json"}, inDir(root))
 	var out struct {
 		Root    string

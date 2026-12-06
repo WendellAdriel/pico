@@ -215,6 +215,10 @@ func globalValueTokens(c *Context, token string) int {
 	var ok bool
 	if long, isLong := strings.CutPrefix(name, "--"); isLong {
 		option, ok = c.App.global.option(long)
+		if !ok {
+			// --no-ansi negates --ansi.
+			option, ok = c.App.global.negated(long)
+		}
 	} else {
 		option, ok = c.App.global.optionForShortcut(strings.TrimLeft(name, "-")[:1])
 		hasValue = hasValue || len(strings.TrimLeft(name, "-")) > 1
