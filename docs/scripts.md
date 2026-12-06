@@ -60,7 +60,7 @@ Every script that isn't an event becomes a command of its own, so `pico test` ru
 
 In a color terminal, each script shows as a line under the step it runs in, such as `› post-install-cmd php artisan package:discover`. A script that asks a question or draws its own output gets the terminal for as long as it runs. Piped output and `--no-ansi` print Composer's `> command` lines instead.
 
-Ctrl-C reaches the script, and Pico stops once the script ends. Any other signal, such as the `SIGTERM` that `docker stop` sends, passes on to the script, and Pico exits as soon as the script's shell stops.
+Ctrl-C reaches the script, and Pico stops once the script ends. If the script started just as you pressed Ctrl-C and is still running a second later, Pico sends it the Ctrl-C itself. Any other signal, such as the `SIGTERM` that `docker stop` sends, passes on to the script, and Pico exits as soon as the script's shell stops.
 
 When a script fails, the command stops with the script's exit code. The card names the script and the event, says whether the command changed anything before the script ran, and shows the command to run again with `--no-scripts`. `post-install-cmd` and `post-update-cmd` run after Pico writes the lock files, so a failure there leaves them in place. A failed `pre-update-cmd` in `require` or `remove` also puts `composer.json` and the lock files back, as Composer does.
 

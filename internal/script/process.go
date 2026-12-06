@@ -93,6 +93,10 @@ func (d *Dispatcher) execute(commandline string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	// A signal that came before the shell starts would never reach it, so a canceled run starts no script.
+	if d.Ctx != nil && d.Ctx.Err() != nil {
+		return 0, d.Ctx.Err()
+	}
 	cmd := shellCommand(prepared)
 	cmd.Dir = d.Dir
 	cmd.Env = d.Env.List()
@@ -113,6 +117,7 @@ func (d *Dispatcher) execute(commandline string) (int, error) {
 	if err := cmd.Start(); err != nil {
 		return 0, err
 	}
+	started := time.Now()
 	waited := make(chan error, 1)
 	go func() { waited <- cmd.Wait() }()
 	var expired <-chan time.Time
@@ -129,8 +134,18 @@ func (d *Dispatcher) execute(commandline string) (int, error) {
 	case err = <-waited:
 	case <-canceled:
 		// Ctrl-C reaches the child from the terminal; any other signal ends Composer at once, so Pico passes it on.
+		// A Ctrl-C that reached Pico just before the shell started missed the script, so whatever still runs
+		// after interruptGrace gets it from Pico. A later Ctrl-C reached the script, which may be cleaning up
+		// in a trap; a second one would run the trap again.
 		if cause := (SignalCause{}); !errors.As(context.Cause(d.Ctx), &cause) || cause.Signal != os.Interrupt {
 			stop(cmd.Process, cause.Signal)
+		} else if time.Since(started) < missedInterruptWindow {
+			select {
+			case <-waited: //nolint:errcheck // The terminal's Ctrl-C ended the script, as expected.
+				return 0, d.Ctx.Err()
+			case <-time.After(interruptGrace):
+				interruptTree(cmd.Process.Pid)
+			}
 		}
 		<-waited //nolint:errcheck // The signal ends the process with an error, as expected.
 		return 0, d.Ctx.Err()
@@ -182,6 +197,30 @@ func shellCommand(commandline string) *exec.Cmd {
 func terminate(process *os.Process) {
 	_ = process.Signal(syscall.SIGTERM)
 	_ = process.Kill()
+}
+
+// interruptGrace is how long a script has to end on the terminal's Ctrl-C before Pico sends it one itself.
+const interruptGrace = time.Second
+
+// missedInterruptWindow bounds how soon after the shell starts Pico may see a Ctrl-C the shell missed: the
+// signal came before the fork, and only Pico's signal handling stands between it and the cancel.
+const missedInterruptWindow = 500 * time.Millisecond
+
+// interruptTree sends SIGINT to the shell and every process under it, as the terminal's Ctrl-C would have:
+// the shell itself waits for its running command before it acts on SIGINT.
+func interruptTree(shell int) {
+	parents := parentPIDs()
+	tree := []int{shell}
+	for i := 0; i < len(tree); i++ {
+		for pid, parent := range parents {
+			if parent == tree[i] {
+				tree = append(tree, pid)
+			}
+		}
+	}
+	for _, pid := range tree {
+		_ = syscall.Kill(pid, syscall.SIGINT)
+	}
 }
 
 // stop passes the signal Pico received on to the shell, or SIGTERM when it has none.
