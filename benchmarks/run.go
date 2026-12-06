@@ -231,8 +231,13 @@ func (s *Suite) exec(ctx context.Context, dir, home string, args ...string) (Run
 
 // execEnv runs the tool with extra environment variables.
 func (s *Suite) execEnv(ctx context.Context, dir, home string, extraEnv []string, args ...string) (Run, error) {
+	argv, launcher, largest, cleanup, err := launch(append(slices.Clone(s.Tool.Argv), args...))
+	if err != nil {
+		return Run{}, err
+	}
+	defer cleanup()
 	// #nosec G204 -- the tool command comes from the benchmark configuration.
-	cmd := exec.CommandContext(ctx, s.Tool.Argv[0], append(slices.Clone(s.Tool.Argv[1:]), args...)...)
+	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
 	cmd.Dir = dir
 	cmd.Env = append(s.env(home), extraEnv...)
 	if s.mirror != nil {
@@ -244,14 +249,19 @@ func (s *Suite) execEnv(ctx context.Context, dir, home string, extraEnv []string
 	if err := cmd.Start(); err != nil {
 		return Run{}, err
 	}
-	stopSampling := sampleTree(cmd.Process.Pid)
-	err := cmd.Wait()
+	stopSampling := sampleTree(cmd.Process.Pid, launcher)
+	err = cmd.Wait()
 	wall := time.Since(started)
 	treeKB := stopSampling()
 	if err != nil {
 		return Run{}, fmt.Errorf("%s %v in %s: %w\n%s", s.Tool.Name, args, dir, err, tail(output.Bytes()))
 	}
 	largestKB := maxRSSKB(cmd.ProcessState)
+	if launcher {
+		if largestKB, err = largest(); err != nil {
+			return Run{}, err
+		}
+	}
 	run := Run{
 		WallMS:   float64(wall.Microseconds()) / 1000,
 		UserMS:   float64(cmd.ProcessState.UserTime().Microseconds()) / 1000,

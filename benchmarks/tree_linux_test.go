@@ -47,7 +47,7 @@ func TestSampleTreeSumsChildProcesses(t *testing.T) {
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
-	stop := sampleTree(cmd.Process.Pid)
+	stop := sampleTree(cmd.Process.Pid, false)
 	if err := cmd.Wait(); err != nil {
 		t.Fatal(err)
 	}
@@ -59,4 +59,25 @@ func TestSampleTreeSumsChildProcesses(t *testing.T) {
 	if largestKB >= treeKB {
 		t.Fatalf("largest process %d KB should be below the tree sum %d KB", largestKB, treeKB)
 	}
+}
+
+// A process started from a large one keeps the parent's memory high-water mark across execve on Linux, so the
+// bench must not report its own size as the tool's.
+func TestToolMemoryExcludesTheBenchProcess(t *testing.T) {
+	grown := make([]byte, 200<<20)
+	for i := range grown {
+		grown[i] = 1
+	}
+	suite := &Suite{Tool: Tool{Name: "true", Argv: []string{"/bin/true"}}}
+	run, err := suite.exec(t.Context(), t.TempDir(), t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if run.MaxRSSKB > 50<<10 || run.TreeRSSKB > 50<<10 {
+		t.Errorf("/bin/true measured at %d KB largest, %d KB tree: the bench's own %d MB leaked in", run.MaxRSSKB, run.TreeRSSKB, len(grown)>>20)
+	}
+	if run.MaxRSSKB <= 0 {
+		t.Errorf("no peak RSS recorded: %d KB", run.MaxRSSKB)
+	}
+	_ = grown[len(grown)-1]
 }
