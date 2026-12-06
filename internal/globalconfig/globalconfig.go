@@ -1,5 +1,6 @@
-// Package globalconfig keeps COMPOSER_HOME's config.yaml, the YAML form of config.json that config --global
-// --convert creates, writing config.json from it and merging back edits made to config.json.
+// Package globalconfig keeps COMPOSER_HOME's config.yaml and auth.yaml, the YAML forms of config.json and
+// auth.json that config --global --convert creates, writing the JSON files from them and merging back
+// edits made to the JSON files.
 package globalconfig
 
 import (
@@ -23,8 +24,39 @@ const FileName = "config.yaml"
 // header starts every config.yaml Pico creates.
 const header = "# Global settings. Pico writes config.json from this file.\n"
 
-// ErrExists is returned by Convert when config.yaml already exists.
-var ErrExists = errors.New(FileName + " already exists")
+// ErrNothingToConvert is returned by Convert when config.yaml exists, and auth.yaml exists or auth.json
+// does not.
+var ErrNothingToConvert = errors.New("nothing to convert")
+
+// JSONError is returned when config.json or auth.json holds something the YAML file cannot hold: by
+// Convert, which leaves that JSON file as the source, and by Sync and SyncAuth for a change made outside
+// Pico, which leaves both files as they are.
+type JSONError struct {
+	File string
+	Err  error
+}
+
+func (e *JSONError) Error() string { return e.Err.Error() }
+
+func (e *JSONError) Unwrap() error { return e.Err }
+
+// pair is a YAML file Pico keeps in COMPOSER_HOME and the JSON file it writes from it.
+type pair struct {
+	yaml, json     string
+	toJSON, toYAML func([]byte) ([]byte, error)
+	same           func(a, b []byte) bool
+	// private keeps the JSON file readable by its owner only.
+	private bool
+	// unrecorded, when set, is what to merge back from a JSON file Pico has no record of, given the file
+	// generated from the YAML file. Without it the YAML file wins.
+	unrecorded func(generated, current []byte) []byte
+}
+
+var (
+	configPair = pair{yaml: FileName, json: "config.json", toJSON: ToJSON, toYAML: ToYAML, same: sameJSON}
+	authPair   = pair{yaml: AuthFileName, json: "auth.json", toJSON: AuthToJSON, toYAML: AuthToYAML, same: sameAuth,
+		private: true, unrecorded: authWithJSONOnly}
+)
 
 // ToYAML converts config.json to config.yaml: the settings under config become top-level keys, and
 // repositories stays a key of its own.
@@ -104,78 +136,117 @@ func ToJSON(configYAML []byte) ([]byte, error) {
 	return append(phpjson.EncodePretty(out), '\n'), nil
 }
 
+// Created is a YAML file Convert wrote.
+type Created struct {
+	Name string
+	Data []byte
+}
+
 // Convert writes home's config.yaml from its config.json, or from an empty config when there is none, and
-// returns what it wrote. recordDir keeps the hash of the config.json Pico writes, under data-dir.
-func Convert(home, recordDir string) ([]byte, error) {
-	yamlPath, jsonPath := filepath.Join(home, FileName), filepath.Join(home, "config.json")
-	if fsutil.Exists(yamlPath) {
-		return nil, ErrExists
+// its auth.yaml from its auth.json, each only when it is missing, and returns what it wrote. A JSON file
+// that cannot be converted stays the source: Convert still writes the other file, and returns a
+// *JSONError beside it. recordDir keeps the hash of the JSON files Pico writes, under data-dir.
+func Convert(home, recordDir string) ([]Created, error) {
+	var created []Created
+	var failed error
+	found := false
+	for _, p := range []pair{configPair, authPair} {
+		if fsutil.Exists(filepath.Join(home, p.yaml)) {
+			continue
+		}
+		data, err := os.ReadFile(filepath.Join(home, p.json)) // #nosec G304 -- a global settings file.
+		switch {
+		case errors.Is(err, fs.ErrNotExist) && p.yaml == FileName:
+			data = []byte(`{"config": {}}`) // What Composer creates.
+		case errors.Is(err, fs.ErrNotExist):
+			continue
+		case err != nil:
+			return created, err
+		}
+		found = true
+		yaml, err := p.toYAML(data)
+		if err != nil {
+			failed = &JSONError{File: p.json, Err: err}
+			continue
+		}
+		if err := fsutil.SafeFilePutContents(filepath.Join(home, p.yaml), yaml, 0o600); err != nil {
+			return created, err
+		}
+		if err := p.writeJSON(home, yaml, recordDir); err != nil {
+			return created, err
+		}
+		created = append(created, Created{p.yaml, yaml})
 	}
-	data, err := os.ReadFile(jsonPath) // #nosec G304 -- the global config.json.
-	if errors.Is(err, fs.ErrNotExist) {
-		data, err = []byte("{}"), nil
+	if !found {
+		return nil, ErrNothingToConvert
 	}
-	if err != nil {
-		return nil, err
-	}
-	yaml, err := ToYAML(data)
-	if err != nil {
-		return nil, err
-	}
-	if err := fsutil.SafeFilePutContents(yamlPath, yaml, 0o600); err != nil {
-		return nil, err
-	}
-	return yaml, writeJSON(jsonPath, yaml, recordDir)
+	return created, failed
 }
 
 // Sync writes config.json from config.yaml, first merging in, and returning, settings changed in a
-// config.json Pico didn't write last. Without a record in recordDir, config.yaml wins.
+// config.json Pico didn't write last. Without a record in recordDir, config.yaml wins. A change that
+// config.yaml cannot hold is a *JSONError, and both files stay as they are.
 func Sync(home, recordDir string) (merged []string, err error) {
-	yamlPath, jsonPath := filepath.Join(home, FileName), filepath.Join(home, "config.json")
-	yaml, err := os.ReadFile(yamlPath) // #nosec G304 -- the global config.yaml.
+	return configPair.sync(home, recordDir)
+}
+
+// SyncAuth is Sync for auth.yaml and auth.json; it returns the hosts whose credentials it merged. Without
+// a record, auth.yaml wins for the hosts it has, and the hosts only auth.json has are merged in.
+func SyncAuth(home, recordDir string) (hosts []string, err error) {
+	return authPair.sync(home, recordDir)
+}
+
+func (p pair) sync(home, recordDir string) (merged []string, err error) {
+	yamlPath, jsonPath := filepath.Join(home, p.yaml), filepath.Join(home, p.json)
+	yaml, err := os.ReadFile(yamlPath) // #nosec G304 -- a global settings file.
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	generated, err := ToJSON(yaml)
+	generated, err := p.toJSON(yaml)
 	if err != nil {
 		return nil, err
 	}
-	current, err := os.ReadFile(jsonPath) // #nosec G304 -- the global config.json.
+	current, err := os.ReadFile(jsonPath) // #nosec G304 -- a global settings file.
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
 	}
-	if err == nil && !sameJSON(current, generated) {
-		if last, recorded := manifest.GeneratedLast(recordDir, jsonPath, current); recorded && !last {
-			if merged, yaml, err = mergeBack(yaml, current); err != nil {
-				return nil, err
+	if err == nil && !p.same(current, generated) {
+		last, recorded := manifest.GeneratedLast(recordDir, jsonPath, current)
+		outside := current
+		if !recorded && p.unrecorded != nil {
+			outside, recorded = p.unrecorded(generated, current), true
+		}
+		if recorded && !last && !p.same(outside, generated) {
+			if merged, yaml, err = p.mergeBack(yaml, outside); err != nil {
+				return nil, &JSONError{File: p.json, Err: err}
 			}
 			if err := fsutil.SafeFilePutContents(yamlPath, yaml, 0o600); err != nil {
 				return nil, err
 			}
 		}
 	}
-	return merged, writeJSON(jsonPath, yaml, recordDir)
+	return merged, p.writeJSON(home, yaml, recordDir)
 }
 
-// mergeBack carries configJSON into configYAML and names the settings that changed.
-func mergeBack(configYAML, configJSON []byte) ([]string, []byte, error) {
-	fresh, err := ToYAML(configJSON)
+// mergeBack carries the JSON file into the YAML file and names the top-level keys that changed.
+func (p pair) mergeBack(configYAML, configJSON []byte) ([]string, []byte, error) {
+	fresh, err := p.toYAML(configJSON)
 	if err != nil {
 		return nil, nil, err
 	}
 	out := fresh
 	if merged, ok := manifest.Merge(configYAML, fresh); ok {
-		if back, err := ToJSON(merged); err == nil && sameJSON(configJSON, back) {
+		if back, err := p.toJSON(merged); err == nil && p.same(configJSON, back) {
 			out = merged
 		}
 	}
 	return changedKeys(configYAML, out), out, nil
 }
 
-// changedKeys are the top-level keys of config.yaml whose value differs between before and after.
+// changedKeys are the top-level keys, settings or hosts, whose value differs between before and after.
 func changedKeys(before, after []byte) []string {
 	read := func(data []byte) phpjson.Value {
 		root, err := yamlfile.Parse(FileName, data)
@@ -199,14 +270,22 @@ func changedKeys(before, after []byte) []string {
 	return keys
 }
 
-// writeJSON writes config.json from configYAML when it differs, and records what Pico wrote.
-func writeJSON(jsonPath string, configYAML []byte, recordDir string) error {
-	generated, err := ToJSON(configYAML)
+// writeJSON writes the JSON file from the YAML file when it differs, and records what Pico wrote. A
+// private file is readable by its owner only, whoever loosened its mode.
+func (p pair) writeJSON(home string, data []byte, recordDir string) error {
+	jsonPath := filepath.Join(home, p.json)
+	generated, err := p.toJSON(data)
 	if err != nil {
 		return err
 	}
-	if current, err := os.ReadFile(jsonPath); err != nil || string(current) != string(generated) { // #nosec G304 -- the global config.json.
+	if current, err := os.ReadFile(jsonPath); err != nil || string(current) != string(generated) { // #nosec G304 -- a global settings file.
 		if err := fsutil.SafeFilePutContents(jsonPath, generated, 0o600); err != nil {
+			return err
+		}
+	}
+	// A replaced file keeps its mode, which may let others read the credentials.
+	if info, err := os.Stat(jsonPath); p.private && err == nil && info.Mode().Perm()&0o077 != 0 {
+		if err := os.Chmod(jsonPath, 0o600); err != nil {
 			return err
 		}
 	}

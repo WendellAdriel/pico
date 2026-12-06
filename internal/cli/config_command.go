@@ -11,6 +11,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/authfile"
 	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/fsutil"
+	"github.com/WendellAdriel/pico/internal/globalconfig"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
 	"github.com/WendellAdriel/pico/internal/jsonschema"
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
@@ -107,13 +108,18 @@ func (cmd *configCommand) initializeConfigFile() error {
 	return nil
 }
 
-// initialize is ConfigCommand::initialize: the config file, then auth.json or pico.auth.yaml.
+// initialize is ConfigCommand::initialize: the config file, then auth.json, pico.auth.yaml or the global auth.yaml.
 func (cmd *configCommand) initialize() error {
 	if err := cmd.initializeConfigFile(); err != nil {
 		return err
 	}
 	configPath := cmd.configFile.Path
 	authPath := cmd.home() + "/auth.json"
+	if yamlPath := filepath.Join(cmd.home(), globalconfig.AuthFileName); cmd.global() && fsutil.Exists(yamlPath) {
+		// Pico writes auth.json from auth.yaml once the command ends.
+		cmd.authFile, cmd.authSource, cmd.authYAML = jsonfile.New(yamlPath), authfile.Source{Path: yamlPath, Global: true}, true
+		return nil
+	}
 	if !cmd.global() {
 		authPath = filepath.Dir(configPath) + "/auth.json"
 		if yamlPath := filepath.Join(filepath.Dir(configPath), authfile.FileName); usesPicoAuth(yamlPath, authPath) {
@@ -188,7 +194,7 @@ func (cmd *configCommand) readAuth() (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	auth, err := authfile.Read(data)
+	auth, err := authfile.ReadAs(filepath.Base(cmd.authFile.Path), data)
 	if err != nil {
 		return nil, err
 	}
@@ -252,6 +258,14 @@ func (cmd *configCommand) execute() error {
 	}
 	if err := cmd.set(key, values); err != nil {
 		return err
+	}
+	if setting, _, nested := strings.Cut(key, "."); cmd.global() && cmd.authYAML && nested && slices.Contains(authSettings, setting) {
+		// Write auth.json now rather than after the command, so a failure is reported, not confirmed.
+		if _, err := globalconfig.SyncAuth(cmd.home(), recordDir(cmd.config)); err != nil {
+			// The warning before the command named the problem already.
+			return ui.Failure(err.Error(), "Changed auth.yaml, but not auth.json",
+				"auth.json keeps its credentials as they were until the problem above is fixed.").Err()
+		}
 	}
 	cmd.confirm(key, values, unset)
 	return nil

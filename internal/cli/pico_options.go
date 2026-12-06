@@ -6,7 +6,7 @@ import "maps"
 // Composer's own.
 var picoOptions = map[string][]Option{
 	"config": {
-		{Name: "convert", Description: "With --global, writes config.yaml from config.json. Pico then writes config.json from config.yaml.", Default: false},
+		{Name: "convert", Description: "With --global, writes config.yaml from config.json and auth.yaml from auth.json. Pico then writes the JSON files from them.", Default: false},
 	},
 	"init": {
 		{Name: "force", Description: "Converts composer.json into pico.yaml again, replacing pico.yaml.", Default: false},

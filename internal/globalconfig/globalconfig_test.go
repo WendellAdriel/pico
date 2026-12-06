@@ -32,10 +32,11 @@ const configJSON = `{
 func TestConvertWritesConfigYAML(t *testing.T) {
 	home, store := t.TempDir(), t.TempDir()
 	writeFile(t, filepath.Join(home, "config.json"), configJSON)
-	yaml, err := Convert(home, store)
-	if err != nil {
-		t.Fatal(err)
+	created, err := Convert(home, store)
+	if err != nil || len(created) != 1 || created[0].Name != FileName {
+		t.Fatalf("created %v, %v", created, err)
 	}
+	yaml := created[0].Data
 	want := header + "process-timeout: 600\nsort-packages: true\npreferred-install:\n  acme/*: source\n  \"*\": dist\n" +
 		"repositories:\n  acme:\n    type: vcs\n    url: https://github.com/acme/foo\n"
 	if string(yaml) != want || readFile(t, filepath.Join(home, FileName)) != want {
@@ -44,7 +45,7 @@ func TestConvertWritesConfigYAML(t *testing.T) {
 	if !sameJSON([]byte(configJSON), []byte(readFile(t, filepath.Join(home, "config.json")))) {
 		t.Errorf("config.json changed its data:\n%s", readFile(t, filepath.Join(home, "config.json")))
 	}
-	if _, err := Convert(home, store); !errors.Is(err, ErrExists) {
+	if _, err := Convert(home, store); !errors.Is(err, ErrNothingToConvert) {
 		t.Errorf("a second Convert: %v", err)
 	}
 }
