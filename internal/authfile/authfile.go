@@ -40,29 +40,45 @@ var pairs = []struct {
 // single are the fields that are a Composer setting's value for the host as they are.
 var single = map[string]string{"bearer": "bearer", "github-token": "github-oauth", "gitlab-token": "gitlab-token", "gitlab-oauth": "gitlab-oauth", "certificate": "client-certificate", "headers": "custom-headers"} // #nosec G101 -- field names, not credentials.
 
+// GlobalFileName holds the global credentials in COMPOSER_HOME, in pico.auth.yaml's shape, once
+// pico config --global --convert creates it. Pico writes auth.json from it.
+const GlobalFileName = "auth.yaml"
+
+// GlobalHeader starts every auth.yaml Pico writes.
+const GlobalHeader = "# Global credentials. Pico writes auth.json from this file.\n"
+
+// projectHeader starts every pico.auth.yaml Pico writes.
+const projectHeader = "# Credentials for this project. Never commit this file.\n"
+
 // Read converts pico.auth.yaml into the auth settings Composer reads from auth.json.
 func Read(data []byte) (*phpjson.Array, error) {
+	return ReadAs(FileName, data)
+}
+
+// ReadAs converts a credentials file in pico.auth.yaml's shape, named name in its errors, such as the
+// global auth.yaml.
+func ReadAs(name string, data []byte) (*phpjson.Array, error) {
 	auth := phpjson.NewArray()
-	root, err := yamlfile.Parse(FileName, data)
+	root, err := yamlfile.Parse(name, data)
 	if err != nil || root == nil {
 		return auth, err
 	}
-	hosts, err := yamlfile.Mapping(FileName, "the file", root)
+	hosts, err := yamlfile.Mapping(name, "the file", root)
 	if err != nil {
 		return nil, err
 	}
 	for _, host := range hosts {
-		fields, err := yamlfile.Mapping(FileName, host[0].Value, host[1])
+		fields, err := yamlfile.Mapping(name, host[0].Value, host[1])
 		if err != nil {
 			return nil, err
 		}
 		values := map[string]any{}
 		for _, field := range fields {
-			name := field[0].Value
-			if !slices.Contains(authFields, name) {
-				return nil, yamlfile.Errorf(FileName, field[0], "unknown credential %q", name)
+			key := field[0].Value
+			if !slices.Contains(authFields, key) {
+				return nil, yamlfile.Errorf(name, field[0], "unknown credential %q", key)
 			}
-			if values[name], err = authValue(name, field[1]); err != nil {
+			if values[key], err = authValue(name, key, field[1]); err != nil {
 				return nil, err
 			}
 		}
@@ -79,7 +95,7 @@ func Read(data []byte) (*phpjson.Array, error) {
 				if hasFirst {
 					missing = pair.second
 				}
-				return nil, yamlfile.Errorf(FileName, host[0], "%s needs %s too", host[0].Value, missing)
+				return nil, yamlfile.Errorf(name, host[0], "%s needs %s too", host[0].Value, missing)
 			}
 			if hasFirst {
 				value := phpjson.Merge(phpjson.Pair(pair.firstKey, first), phpjson.Pair(pair.secondKey, second))
@@ -91,9 +107,9 @@ func Read(data []byte) (*phpjson.Array, error) {
 				setFor(auth, pair.setting, host[0].Value, value)
 			}
 		}
-		for _, name := range authFields {
-			if setting, ok := single[name]; ok && values[name] != nil {
-				setFor(auth, setting, host[0].Value, values[name])
+		for _, field := range authFields {
+			if setting, ok := single[field]; ok && values[field] != nil {
+				setFor(auth, setting, host[0].Value, values[field])
 			}
 		}
 	}
@@ -110,15 +126,15 @@ func setFor(auth *phpjson.Array, setting, host string, value any) {
 }
 
 // authValue reads one field. Credentials keep the text written, so a password of 0123 stays "0123".
-func authValue(name string, n *yaml.Node) (any, error) {
+func authValue(file, name string, n *yaml.Node) (any, error) {
 	switch {
 	case name == "headers":
 		if n.Kind != yaml.SequenceNode {
-			return nil, yamlfile.Errorf(FileName, n, "headers must be a list")
+			return nil, yamlfile.Errorf(file, n, "headers must be a list")
 		}
 		list := phpjson.NewArray()
 		for _, item := range n.Content {
-			text, err := credential(name, item)
+			text, err := credential(file, name, item)
 			if err != nil {
 				return nil, err
 			}
@@ -129,17 +145,17 @@ func authValue(name string, n *yaml.Node) (any, error) {
 		// A Unix time, which Composer writes as a number.
 		expiration, err := strconv.ParseInt(n.Value, 10, 64)
 		if n.Kind != yaml.ScalarNode || n.ShortTag() != "!!int" || err != nil {
-			return nil, yamlfile.Errorf(FileName, n, "%s must be a whole number", name)
+			return nil, yamlfile.Errorf(file, n, "%s must be a whole number", name)
 		}
 		return expiration, nil
 	case name == "certificate" || name == "gitlab-token" && n.Kind == yaml.MappingNode:
-		fields, err := yamlfile.Mapping(FileName, name, n)
+		fields, err := yamlfile.Mapping(file, name, n)
 		if err != nil {
 			return nil, err
 		}
 		out := phpjson.NewArray()
 		for _, field := range fields {
-			text, err := credential(field[0].Value, field[1])
+			text, err := credential(file, field[0].Value, field[1])
 			if err != nil {
 				return nil, err
 			}
@@ -147,18 +163,23 @@ func authValue(name string, n *yaml.Node) (any, error) {
 		}
 		return out, nil
 	}
-	return credential(name, n)
+	return credential(file, name, n)
 }
 
-func credential(name string, n *yaml.Node) (string, error) {
+func credential(file, name string, n *yaml.Node) (string, error) {
 	if n.Kind != yaml.ScalarNode || n.ShortTag() == "!!null" || n.ShortTag() == "!!bool" {
-		return "", yamlfile.Errorf(FileName, n, "%s must be a string", name)
+		return "", yamlfile.Errorf(file, n, "%s must be a string", name)
 	}
 	return n.Value, nil
 }
 
 // Write writes Composer auth settings as pico.auth.yaml, one entry per host in the order hosts appear.
 func Write(auth *phpjson.Array) ([]byte, error) {
+	return WriteAs(auth, projectHeader)
+}
+
+// WriteAs writes Composer auth settings in pico.auth.yaml's shape under header, a comment line.
+func WriteAs(auth *phpjson.Array, header string) ([]byte, error) {
 	var hosts []string
 	fields := map[string]map[string]any{}
 	for _, key := range auth.Keys() {
@@ -184,7 +205,7 @@ func Write(auth *phpjson.Array) ([]byte, error) {
 		}
 	}
 	var b strings.Builder
-	b.WriteString("# Credentials for this project. Never commit this file.\n")
+	b.WriteString(header)
 	for _, host := range hosts {
 		entry := phpjson.Value{Kind: '{'}
 		for _, name := range authFields {

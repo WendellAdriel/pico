@@ -14,8 +14,12 @@ import (
 )
 
 // Source edits pico.auth.yaml for pico config, as Composer's JsonConfigSource edits auth.json, under
-// Composer's names (http-basic.example.org). Creating the file adds it to .gitignore.
-type Source struct{ Path string }
+// Composer's names (http-basic.example.org). Creating the file adds it to .gitignore. Global sets the
+// global auth.yaml's name and header instead.
+type Source struct {
+	Path   string
+	Global bool
+}
 
 // AddConfigSetting sets one host's credential.
 func (s Source) AddConfigSetting(name string, value any) error {
@@ -30,19 +34,21 @@ func (s Source) RemoveConfigSetting(name string) error {
 func (s Source) edit(name string, change func(hosts *phpjson.Array, host string)) error {
 	setting, host, _ := strings.Cut(name, ".")
 	if !slices.Contains(CredentialKeys, setting) || host == "" {
-		return fmt.Errorf("%s is not a credential setting %s can hold", name, FileName)
+		return fmt.Errorf("%s is not a credential setting %s can hold", name, filepath.Base(s.Path))
 	}
 	auth := phpjson.NewArray()
-	data, err := os.ReadFile(s.Path) // #nosec G304 -- the project's credentials file.
+	data, err := os.ReadFile(s.Path) // #nosec G304 -- a credentials file.
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
-		if _, err := Ignore(filepath.Dir(s.Path), FileName); err != nil {
-			return err
+		if !s.Global {
+			if _, err := Ignore(filepath.Dir(s.Path), FileName); err != nil {
+				return err
+			}
 		}
 	case err != nil:
 		return err
 	default:
-		if auth, err = Read(data); err != nil {
+		if auth, err = ReadAs(filepath.Base(s.Path), data); err != nil {
 			return err
 		}
 	}
@@ -52,7 +58,11 @@ func (s Source) edit(name string, change func(hosts *phpjson.Array, host string)
 		auth.SetString(setting, hosts)
 	}
 	change(hosts.(*phpjson.Array), host)
-	out, err := Write(auth)
+	header := projectHeader
+	if s.Global {
+		header = GlobalHeader
+	}
+	out, err := WriteAs(auth, header)
 	if err != nil {
 		return err
 	}
