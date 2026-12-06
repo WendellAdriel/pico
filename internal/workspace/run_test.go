@@ -104,6 +104,29 @@ func TestAFailureStopsNewStartsUnlessKeepGoing(t *testing.T) {
 	}
 }
 
+// The terminal's Ctrl-C reaches a member and Pico together, and the member may end before Pico cancels the
+// run: it still counts as interrupted. A member that exits 130 with no Ctrl-C at all failed.
+func TestAMemberCtrlCEndedBeforeTheCancelIsInterrupted(t *testing.T) {
+	ws := graph(t, map[string][]string{"a": nil, "b": nil})
+	r := &recorder{codes: map[string]int{"acme/a": 130}}
+	ctx, cancel := context.WithCancel(context.Background())
+	results := ws.Run(ctx, ws.Order(ws.Members), RunOptions{Jobs: 1}, func(_ context.Context, m *Member) (int, error) {
+		code, _ := r.run(context.Background(), m)
+		time.AfterFunc(100*time.Millisecond, cancel)
+		return code, nil
+	})
+	if got := outcomes(results); got != "a=interrupted b=skipped" {
+		t.Errorf("Ctrl-C ended a before the cancel: %s", got)
+	}
+	cancel()
+
+	r = &recorder{codes: map[string]int{"acme/a": 130}}
+	results = ws.Run(context.Background(), ws.Order(ws.Members), RunOptions{Jobs: 1}, r.run)
+	if got := outcomes(results); got != "a=failed b=skipped" {
+		t.Errorf("exit 130 without Ctrl-C: %s", got)
+	}
+}
+
 func TestCancelingSkipsWhatHasNotStarted(t *testing.T) {
 	ws := graph(t, map[string][]string{"a": nil, "b": nil, "c": nil})
 	ctx, cancel := context.WithCancel(context.Background())

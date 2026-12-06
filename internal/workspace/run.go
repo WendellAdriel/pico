@@ -20,6 +20,13 @@ const (
 	Interrupted
 )
 
+// interruptedCode is the exit code of a member that SIGINT ended, 128 plus its number as shells report it.
+const interruptedCode = 130
+
+// cancelWait bounds how long a member that SIGINT ended waits for the run's own cancel before it counts as
+// failed: the terminal sends Ctrl-C to both at once, and the member may end first.
+const cancelWait = time.Second
+
 // Result is one member's run.
 type Result struct {
 	Member  *Member
@@ -94,7 +101,15 @@ func (ws *Workspace) Run(ctx context.Context, order []*Member, opts RunOptions, 
 				go func() {
 					start := time.Now()
 					code, err := run(ctx, m)
-					results[i] = Result{Member: m, Outcome: Succeeded, Code: code, Err: err, Elapsed: time.Since(start)}
+					elapsed := time.Since(start)
+					if code == interruptedCode && ctx.Err() == nil {
+						// The terminal's Ctrl-C can end a member before it reaches this run as a cancel.
+						select {
+						case <-ctx.Done():
+						case <-time.After(cancelWait):
+						}
+					}
+					results[i] = Result{Member: m, Outcome: Succeeded, Code: code, Err: err, Elapsed: elapsed}
 					switch {
 					case code == 0 && err == nil:
 					case ctx.Err() != nil:
