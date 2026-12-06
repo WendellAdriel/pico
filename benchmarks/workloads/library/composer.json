@@ -1,0 +1,11 @@
+{
+    "name": "bench/library",
+    "description": "A small library: the benchmarks' smallest workload.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.1",
+        "guzzlehttp/guzzle": "^7.0",
+        "psr/log": "^3.0"
+    }
+}

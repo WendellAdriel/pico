@@ -8,9 +8,11 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -33,6 +35,8 @@ type rewrittenFile struct {
 	data    []byte
 }
 
+var packageIndex = regexp.MustCompile(`^packages\[[0-9]+\]$`)
+
 var packageName = regexp.MustCompile(`^[a-z0-9_.-]+/[a-z0-9_.-]+(~dev)?$`)
 
 // flexIndexes are the recipe indexes Symfony Flex downloads from GitHub during updates.
@@ -51,6 +55,13 @@ func (m *Mirror) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case path == "packages.json":
 		_, _ = counted.Write([]byte(`{"packages":[],"metadata-url":"/p2/%package%.json"}`))
+	case path == "audit/packages.json":
+		// Only the audit scenario's repository advertises advisories, so no other scenario looks them up.
+		root, _ := json.Marshal(map[string]any{"packages": []any{}, "metadata-url": "/p2/%package%.json",
+			"security-advisories": map[string]any{"metadata": true, "api-url": m.URL + "/audit/api/security-advisories/"}})
+		_, _ = counted.Write(root)
+	case path == "audit/api/security-advisories/" && r.Method == http.MethodPost:
+		m.serveAdvisories(counted, r)
 	case strings.HasPrefix(path, "p2/") && strings.HasSuffix(path, ".json"):
 		name := strings.TrimSuffix(strings.TrimPrefix(path, "p2/"), ".json")
 		if !packageName.MatchString(name) {
@@ -70,6 +81,44 @@ func (m *Mirror) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	default:
 		http.NotFound(w, r)
 	}
+}
+
+// serveAdvisories answers the security-advisories API from the snapshot BuildMirror recorded, with the names
+// that have advisories, as Packagist does. A name the snapshot lacks is an error, never a clean result.
+func (m *Mirror) serveAdvisories(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	// http_build_query writes packages[0]=...&packages[1]=...; packages[]= is accepted too.
+	var names []string
+	for key, values := range r.PostForm {
+		if key == "packages[]" || packageIndex.MatchString(key) {
+			names = append(names, values...)
+		}
+	}
+	found := map[string]json.RawMessage{}
+	for _, name := range names {
+		if !packageName.MatchString(name) {
+			http.Error(w, "invalid package name "+name, http.StatusBadRequest)
+			return
+		}
+		data, err := os.ReadFile(filepath.Join(m.Dir, "advisories", filepath.FromSlash(name)+".json")) // #nosec G304 G703 -- a name checked against packageName, inside the mirror.
+		if err != nil {
+			http.Error(w, "no recorded advisories for "+name, http.StatusInternalServerError)
+			return
+		}
+		if !bytes.Equal(bytes.TrimSpace(data), []byte("[]")) {
+			found[name] = data
+		}
+	}
+	body, err := json.Marshal(map[string]any{"advisories": found})
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write(body)
 }
 
 // serveFile answers with Last-Modified and honors If-Modified-Since, as Packagist does, so warm caches revalidate.
@@ -200,7 +249,7 @@ func RewriteLock(data []byte, base string) ([]byte, error) {
 	for key, packages := range map[string][]map[string]any{"packages": lock.Packages, "packages-dev": lock.PackagesDev} {
 		for _, p := range packages {
 			dist, ok := p["dist"].(map[string]any)
-			if !ok {
+			if !ok || dist["type"] == "path" {
 				continue
 			}
 			dist["url"] = distURL(base, p["name"].(string), dist["reference"].(string))
@@ -258,7 +307,7 @@ func BuildMirror(ctx context.Context, client *http.Client, dir string, locks [][
 
 	for _, p := range dists {
 		dist, ok := p["dist"].(map[string]any)
-		if !ok {
+		if !ok || dist["type"] == "path" {
 			continue
 		}
 		name, reference := p["name"].(string), dist["reference"].(string)
@@ -269,6 +318,69 @@ func BuildMirror(ctx context.Context, client *http.Client, dir string, locks [][
 		}
 		if data == nil {
 			return fmt.Errorf("dist for %s %s not found", name, reference)
+		}
+	}
+	var names []string
+	for _, p := range dists {
+		names = append(names, p["name"].(string))
+	}
+	return recordAdvisories(ctx, client, dir, names)
+}
+
+// advisoriesAPI is Packagist's security-advisories API, which the audit snapshot is recorded from.
+const advisoriesAPI = "https://packagist.org/api/security-advisories/"
+
+// recordAdvisories saves Packagist's advisories for every name that has no snapshot file yet, one file per
+// name, empty lists included, so the mirror can tell a clean package from one it never recorded.
+func recordAdvisories(ctx context.Context, client *http.Client, dir string, names []string) error {
+	var missing []string
+	for _, name := range names {
+		if _, err := os.Stat(filepath.Join(dir, "advisories", filepath.FromSlash(name)+".json")); err != nil && packageName.MatchString(name) && !slices.Contains(missing, name) {
+			missing = append(missing, name)
+		}
+	}
+	for batch := range slices.Chunk(missing, 50) {
+		form := url.Values{"packages[]": batch}
+		request, err := http.NewRequestWithContext(ctx, http.MethodPost, advisoriesAPI, strings.NewReader(form.Encode()))
+		if err != nil {
+			return err
+		}
+		request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		request.Header.Set("User-Agent", "pico-benchmarks")
+		response, err := client.Do(request)
+		if err != nil {
+			return err
+		}
+		var answer struct {
+			Advisories json.RawMessage `json:"advisories"`
+		}
+		err = json.NewDecoder(io.LimitReader(response.Body, 64<<20)).Decode(&answer)
+		_ = response.Body.Close()
+		if response.StatusCode != http.StatusOK {
+			return fmt.Errorf("POST %s: %s", advisoriesAPI, response.Status)
+		}
+		if err != nil {
+			return fmt.Errorf("decode %s: %w", advisoriesAPI, err)
+		}
+		found := map[string]json.RawMessage{}
+		// PHP encodes an empty map as [], which means no package in the batch has advisories.
+		if !bytes.Equal(bytes.TrimSpace(answer.Advisories), []byte("[]")) {
+			if err := json.Unmarshal(answer.Advisories, &found); err != nil {
+				return fmt.Errorf("decode %s advisories: %w", advisoriesAPI, err)
+			}
+		}
+		for _, name := range batch {
+			data, ok := found[name]
+			if !ok {
+				data = json.RawMessage("[]")
+			}
+			path := filepath.Join(dir, "advisories", filepath.FromSlash(name)+".json")
+			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+				return err
+			}
+			if err := os.WriteFile(path, data, 0o644); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
