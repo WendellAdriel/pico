@@ -36,6 +36,7 @@ export default defineConfig({
           { text: 'Plugins', link: '/plugins' },
           { text: 'Pico in CI', link: '/ci' },
           { text: 'Workspaces', link: '/workspaces' },
+          { text: 'Performance', link: '/performance' },
         ],
       },
       {
