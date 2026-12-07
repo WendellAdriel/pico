@@ -29,6 +29,7 @@ var documents = []string{
 	`{"repositories":[{"type":"vcs","url":"https://example.org/x.git"},{"packagist.org":false}]}`,
 	`[1,[2,[3,{}]],null,true,false,0.1,1e22,1e-7]`,
 	`{"":"empty key","nested":{"":{"":[]}}}`,
+	`{"s":"\u2028\u2029\ufffd/x"}`,
 	`"top level string"`,
 	`12`,
 	` {"spaced" : [ 1 , 2 ] } `,

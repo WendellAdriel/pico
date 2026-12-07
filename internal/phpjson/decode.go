@@ -43,6 +43,30 @@ type decoder struct {
 	assoc  bool
 	keys   []Key
 	values []any
+	// names holds the object keys read so far: metadata repeats the same few keys in every entry.
+	names map[string]string
+}
+
+// name reads an object key, sharing one string per distinct key.
+func (d *decoder) name() (string, error) {
+	raw, err := d.dec.ReadValue()
+	if err != nil {
+		return "", err
+	}
+	content := raw[1 : len(raw)-1]
+	if bytes.IndexByte(content, '\\') >= 0 {
+		unquoted, err := jsontext.AppendUnquote(nil, raw)
+		return string(unquoted), err
+	}
+	if name, ok := d.names[string(content)]; ok {
+		return name, nil
+	}
+	if d.names == nil {
+		d.names = map[string]string{}
+	}
+	name := string(content)
+	d.names[name] = name
+	return name, nil
 }
 
 // str reads a string token, copying it straight from the input when it has no escapes.
@@ -75,7 +99,7 @@ func (d *decoder) value(depth int) (any, error) {
 	case '{':
 		keyBase, valueBase := len(d.keys), len(d.values)
 		for d.dec.PeekKind() != '}' {
-			key, err := d.str()
+			key, err := d.name()
 			if err != nil {
 				return nil, err
 			}

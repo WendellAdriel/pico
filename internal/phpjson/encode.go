@@ -125,7 +125,15 @@ func encodeString(b *strings.Builder, s string, flags Flags) error {
 // writeStringFlags follows PHP's json_encode string escaping for any mix of the slash and unicode flags.
 func writeStringFlags(b *strings.Builder, s string, flags Flags) {
 	b.WriteByte('"')
-	for _, r := range s {
+	// Characters written as they are go out in runs, between the ones the switch escapes.
+	start := 0
+	for i, r := range s {
+		if plainJSONRune(r, flags) {
+			continue
+		}
+		b.WriteString(s[start:i])
+		_, size := utf8.DecodeRuneInString(s[i:])
+		start = i + size
 		switch {
 		case r == '"':
 			b.WriteString(`\"`)
@@ -155,7 +163,17 @@ func writeStringFlags(b *strings.Builder, s string, flags Flags) {
 			writeUnicodeEscape(b, r)
 		}
 	}
+	b.WriteString(s[start:])
 	b.WriteByte('"')
+}
+
+// plainJSONRune reports whether json_encode writes r as it is. An invalid byte decodes as RuneError, which
+// the escaping switch writes as U+FFFD.
+func plainJSONRune(r rune, flags Flags) bool {
+	if r < utf8.RuneSelf {
+		return r >= 0x20 && r != '"' && r != '\\' && (r != '/' || flags&UnescapedSlashes != 0)
+	}
+	return flags&UnescapedUnicode != 0 && r != 0x2028 && r != 0x2029 && r != utf8.RuneError
 }
 
 func writeUnicodeEscape(b *strings.Builder, r rune) {

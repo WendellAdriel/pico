@@ -1,6 +1,7 @@
 package phpjson
 
 import (
+	"iter"
 	"slices"
 	"strconv"
 )
@@ -127,6 +128,20 @@ func (a *Array) Keys() []Key {
 		return nil
 	}
 	return slices.Clone(a.keys)
+}
+
+// All yields the keys and values in order without copying them. The loop must not change the array.
+func (a *Array) All() iter.Seq2[Key, any] {
+	return func(yield func(Key, any) bool) {
+		if a == nil {
+			return
+		}
+		for i, k := range a.keys {
+			if !yield(k, a.values[i]) {
+				return
+			}
+		}
+	}
 }
 
 // Values returns the values in order.
@@ -267,10 +282,20 @@ func (a *Array) Clone() *Array {
 
 // ShallowClone copies only the top level and shares nested arrays, so callers must not change those.
 func (a *Array) ShallowClone() *Array {
+	return a.ShallowCloneWithRoom(0)
+}
+
+// ShallowCloneWithRoom is ShallowClone with capacity for extra additional keys, so adding them does not copy the
+// keys and values again.
+func (a *Array) ShallowCloneWithRoom(extra int) *Array {
 	if a == nil {
 		return nil
 	}
-	c := &Array{Object: a.Object, keys: append([]Key(nil), a.keys...), values: append([]any(nil), a.values...), next: a.next}
+	c := &Array{Object: a.Object, next: a.next}
+	if size := len(a.keys) + extra; size > 0 {
+		c.keys = append(make([]Key, 0, size), a.keys...)
+		c.values = append(make([]any, 0, size), a.values...)
+	}
 	if a.index != nil {
 		c.index = make(map[Key]int, len(a.index))
 		for k, i := range a.index {
