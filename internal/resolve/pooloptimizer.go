@@ -315,7 +315,7 @@ func getOrCreate[V any](m *orderedMap[*orderedMap[V]], key string) *orderedMap[V
 // dependencyHash is calculateDependencyHash, digested: each section's targets in order with their
 // constraints, the last link to a target winning.
 func dependencyHash(pkg packages.Interface) [sha256.Size]byte {
-	var hash []byte
+	hash := make([]byte, 0, 512)
 	for _, section := range [][2]string{{"requires", packages.Require}, {"conflicts", packages.Conflict}, {"replaces", packages.Replace}, {"provides", packages.Provide}} {
 		links := pkg.Links(section[1])
 		if len(links) == 0 {
@@ -323,8 +323,12 @@ func dependencyHash(pkg packages.Interface) [sha256.Size]byte {
 		}
 		hash = append(hash, section[0]...)
 		hash = append(hash, ':')
-		sorted := slices.Clone(links)
-		slices.SortStableFunc(sorted, func(a, b *packages.Link) int { return strings.Compare(a.Target, b.Target) })
+		byTarget := func(a, b *packages.Link) int { return strings.Compare(a.Target, b.Target) }
+		sorted := links
+		if !slices.IsSortedFunc(links, byTarget) {
+			sorted = slices.Clone(links)
+			slices.SortStableFunc(sorted, byTarget)
+		}
 		for i, link := range sorted {
 			if i+1 < len(sorted) && sorted[i+1].Target == link.Target {
 				continue

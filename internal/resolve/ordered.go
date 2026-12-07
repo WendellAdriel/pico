@@ -5,46 +5,48 @@ import "github.com/WendellAdriel/pico/internal/packages"
 // orderedMap is a PHP array with string keys: setting an existing key keeps its position, and a key set
 // again after a delete moves to the end.
 type orderedMap[V any] struct {
-	keys   []string
-	values map[string]V
-	pos    map[string]int
-	live   int
+	keys    []string
+	entries map[string]orderedEntry[V]
+	live    int
 }
 
-func (m *orderedMap[V]) init() {
-	if m.values == nil {
-		m.values = map[string]V{}
-		m.pos = map[string]int{}
-	}
+// orderedEntry is a key's value and its place in keys.
+type orderedEntry[V any] struct {
+	pos   int
+	value V
 }
 
 func (m *orderedMap[V]) set(key string, value V) {
-	m.init()
-	if _, ok := m.values[key]; !ok {
-		m.pos[key] = len(m.keys)
+	if m.entries == nil {
+		m.entries = map[string]orderedEntry[V]{}
+	}
+	entry, ok := m.entries[key]
+	if !ok {
+		entry.pos = len(m.keys)
 		m.keys = append(m.keys, key)
 		m.live++
 	}
-	m.values[key] = value
+	entry.value = value
+	m.entries[key] = entry
 }
 
 func (m *orderedMap[V]) get(key string) (V, bool) {
-	v, ok := m.values[key]
-	return v, ok
+	entry, ok := m.entries[key]
+	return entry.value, ok
 }
 
 func (m *orderedMap[V]) has(key string) bool {
-	_, ok := m.values[key]
+	_, ok := m.entries[key]
 	return ok
 }
 
 func (m *orderedMap[V]) delete(key string) {
-	if _, ok := m.values[key]; !ok {
+	entry, ok := m.entries[key]
+	if !ok {
 		return
 	}
-	m.keys[m.pos[key]] = ""
-	delete(m.values, key)
-	delete(m.pos, key)
+	m.keys[entry.pos] = ""
+	delete(m.entries, key)
 	m.live--
 	if m.live*2 < len(m.keys) {
 		m.compact()
@@ -54,7 +56,9 @@ func (m *orderedMap[V]) delete(key string) {
 func (m *orderedMap[V]) compact() {
 	keys := m.keyList()
 	for i, key := range keys {
-		m.pos[key] = i
+		entry := m.entries[key]
+		entry.pos = i
+		m.entries[key] = entry
 	}
 	m.keys = keys
 }
@@ -66,7 +70,7 @@ func (m *orderedMap[V]) len() int { return m.live }
 func (m *orderedMap[V]) keyList() []string {
 	keys := make([]string, 0, m.live)
 	for i, key := range m.keys {
-		if p, ok := m.pos[key]; ok && p == i {
+		if entry, ok := m.entries[key]; ok && entry.pos == i {
 			keys = append(keys, key)
 		}
 	}
