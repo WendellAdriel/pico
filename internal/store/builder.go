@@ -69,6 +69,9 @@ func (b *Builder) File(rel string, exec bool, r io.Reader) error {
 	return nil
 }
 
+// copyBuffers carry the bytes of stored files from the archive to the store.
+var copyBuffers = sync.Pool{New: func() any { return new([32 << 10]byte) }}
+
 // Dir records the directory rel, which matters only when no file lands below it.
 func (b *Builder) Dir(rel string) {
 	b.mu.Lock()
@@ -178,7 +181,9 @@ func (s *Store) anonymousNeedsChmod(f *os.File) bool {
 
 func copySum(w io.Writer, r io.Reader) (string, int64, error) {
 	h := sha256.New()
-	n, err := io.Copy(io.MultiWriter(w, h), r)
+	buf := copyBuffers.Get().(*[32 << 10]byte)
+	defer copyBuffers.Put(buf)
+	n, err := io.CopyBuffer(io.MultiWriter(w, h), r, buf[:])
 	return hex.EncodeToString(h.Sum(nil)), n, err
 }
 
