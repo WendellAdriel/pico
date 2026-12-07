@@ -14,7 +14,6 @@ import (
 // EncodePool encodes pre-pool-create's packages by name: their places, then the first dump in full and each
 // later one as [keys it sets, keys it drops], as Composer minifies metadata. laravel/cloud's 45 MB is 12 MB.
 func EncodePool(list []packages.Interface) json.RawMessage {
-	fields := dumpAllFields(list)
 	var order []string
 	places := map[string][]int{}
 	for i, pkg := range list {
@@ -25,62 +24,70 @@ func EncodePool(list []packages.Interface) json.RawMessage {
 		places[name] = append(places[name], i)
 	}
 
-	var out bytes.Buffer
+	// Groups encode in parallel, each holding only its own versions' dumps. Dumping only reads the packages.
+	groups := make([][]byte, len(order))
+	workers := min(runtime.GOMAXPROCS(0), len(list)/256+1)
+	var wg sync.WaitGroup
+	for w := range workers {
+		wg.Go(func() {
+			for g := w; g < len(order); g += workers {
+				groups[g] = encodeGroup(list, places[order[g]])
+			}
+		})
+	}
+	wg.Wait()
+
+	size := 2 + len(groups)
+	for _, group := range groups {
+		size += len(group)
+	}
+	out := bytes.NewBuffer(make([]byte, 0, size))
 	out.WriteByte('[')
-	for g, name := range order {
+	for g, group := range groups {
 		if g > 0 {
 			out.WriteByte(',')
 		}
-		out.WriteString("[[")
-		for i, place := range places[name] {
-			if i > 0 {
-				out.WriteByte(',')
-			}
-			out.WriteString(strconv.Itoa(place))
-		}
-		out.WriteString("],[")
-		var previous []dumpField
-		for i, place := range places[name] {
-			if i == 0 {
-				writeFields(&out, fields[place])
-			} else {
-				out.WriteByte(',')
-				writeChange(&out, previous, fields[place])
-			}
-			previous = fields[place]
-		}
-		out.WriteString("]]")
+		out.Write(group)
 	}
 	out.WriteByte(']')
+	return out.Bytes()
+}
+
+// encodeGroup encodes one name's versions at places: [[places], [first dump, changes...]].
+func encodeGroup(list []packages.Interface, places []int) []byte {
+	var out bytes.Buffer
+	out.WriteString("[[")
+	for i, place := range places {
+		if i > 0 {
+			out.WriteByte(',')
+		}
+		out.WriteString(strconv.Itoa(place))
+	}
+	out.WriteString("],[")
+	var previous []dumpField
+	for i, place := range places {
+		fields := dumpFields(list[place])
+		if i == 0 {
+			writeFields(&out, fields)
+		} else {
+			out.WriteByte(',')
+			writeChange(&out, previous, fields)
+		}
+		previous = fields
+	}
+	out.WriteString("]]")
 	return out.Bytes()
 }
 
 // dumpField is one top-level key of a package dump and its value, both encoded.
 type dumpField struct{ key, value string }
 
-// dumpAllFields dumps the packages in parallel. Dumping only reads them.
-func dumpAllFields(list []packages.Interface) [][]dumpField {
-	fields := make([][]dumpField, len(list))
-	workers := min(runtime.GOMAXPROCS(0), len(list)/256+1)
-	var wg sync.WaitGroup
-	for w := range workers {
-		wg.Go(func() {
-			for i := w; i < len(list); i += workers {
-				fields[i] = dumpFields(list[i])
-			}
-		})
-	}
-	wg.Wait()
-	return fields
-}
-
 // dumpFields is a package's dump by key. A dump that cannot be encoded is sent empty, as dumpPackage does.
 func dumpFields(pkg packages.Interface) []dumpField {
 	dump := packages.Dump(pkg)
-	values := dump.Values()
-	fields := make([]dumpField, 0, len(values))
-	for i, key := range dump.Keys() {
-		value, err := phpjson.Encode(values[i], 0)
+	fields := make([]dumpField, 0, dump.Len())
+	for key, v := range dump.All() {
+		value, err := phpjson.Encode(v, 0)
 		if err != nil {
 			return nil
 		}

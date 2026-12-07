@@ -3,8 +3,10 @@ package script
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"maps"
 	"reflect"
+	"runtime"
 	"testing"
 
 	"github.com/WendellAdriel/pico/internal/packages"
@@ -20,6 +22,30 @@ func TestEncodePoolSendsEachVersionAsChangesFromThePreviousOne(t *testing.T) {
 	}
 	encoded := EncodePool(list)
 
+	checkPool(t, list, encoded)
+	if got := bytes.Count(encoded, []byte(`"name":"acme\/lib"`)); got != 1 {
+		t.Errorf("acme/lib's unchanged name was sent %d times, want once", got)
+	}
+}
+
+// A pool large enough to encode on several workers comes back in place order, each name's versions intact.
+func TestEncodePoolKeepsPlacesAcrossWorkers(t *testing.T) {
+	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(4))
+	var list []packages.Interface
+	for i := range 600 {
+		name, minor := fmt.Sprintf("acme/p%d", i%50), i/50
+		extra := ""
+		if minor%3 == 1 {
+			extra = fmt.Sprintf(`,"description":"p%d","require":{"acme/p%d":"^1.%d"}`, i%50, (i+1)%50, minor)
+		}
+		list = append(list, loadPackage(t, fmt.Sprintf(`{"name":%q,"version":"1.%d.0"%s}`, name, minor, extra)))
+	}
+
+	checkPool(t, list, EncodePool(list))
+}
+
+func checkPool(t *testing.T, list []packages.Interface, encoded json.RawMessage) {
+	t.Helper()
 	expanded := expandPool(t, encoded)
 	if len(expanded) != len(list) {
 		t.Fatalf("expanded %d packages, want %d", len(expanded), len(list))
@@ -32,9 +58,6 @@ func TestEncodePoolSendsEachVersionAsChangesFromThePreviousOne(t *testing.T) {
 		if !reflect.DeepEqual(expanded[i], want) {
 			t.Errorf("package %d expanded to %v, want %v", i, expanded[i], want)
 		}
-	}
-	if got := bytes.Count(encoded, []byte(`"name":"acme\/lib"`)); got != 1 {
-		t.Errorf("acme/lib's unchanged name was sent %d times, want once", got)
 	}
 }
 
