@@ -97,7 +97,10 @@ final class ComposerHost
     /** @var array<string, mixed>|null the dump of the package a pre-file-download event downloads */
     private $downloadPackageDump;
 
-    /** @var array<int, array<string, mixed>> the properties of those packages, to find the ones a listener changed */
+    /**
+     * @var array<int, list<mixed>> the property values of those packages, to find the ones a listener changed: without
+     * the names, which every package of a class shares, they are a third of a full copy's size
+     */
     private $poolProperties = [];
 
     /** @var array<int, PackageInterface> the packages Go sent by number, loaded once and shared by later events */
@@ -146,11 +149,12 @@ final class ComposerHost
         NestedInstalls::connect($channel, \Closure::fromCallable([$host, 'composer']));
         PicoFactory::connect($channel);
         foreach ($methods as $name => $method) {
-            $channel->register($name, static function ($params) use ($host, $method) {
+            // The parameters pass by reference, so beginEvent can drop a pool's dumps as it loads them.
+            $channel->register($name, static function (&$params) use ($host, $method) {
                 $params = is_array($params) ? $params : [];
 
-                return NestedInstalls::within(static function () use ($host, $method, $params) {
-                    return $host->inSlot($params['composer'] ?? 0, static function () use ($host, $method, $params) {
+                return NestedInstalls::within(static function () use ($host, $method, &$params) {
+                    return $host->inSlot($params['composer'] ?? 0, static function () use ($host, $method, &$params) {
                         return $host->{$method}($params);
                     });
                 });
@@ -220,14 +224,15 @@ final class ComposerHost
     }
 
     /** Builds the event Pico describes: a script, package, installer or plugin event. */
-    private function scriptEvent(array $data): Event
+    private function scriptEvent(array &$data): Event
     {
         foreach ($data['refs'] ?? [] as $id => $package) {
             $this->refs[$id] = $this->loader->load($package);
         }
         $kind = $data['data']['kind'] ?? 'script';
         $dev = $data['dev'] ?? true;
-        $plugin = $this->pluginEvent($data['name'], $kind, $data['data'] ?? []);
+        $data['data'] = $data['data'] ?? [];
+        $plugin = $this->pluginEvent($data['name'], $kind, $data['data']);
         if ($plugin !== null) {
             return $plugin;
         }
@@ -260,7 +265,7 @@ final class ComposerHost
     }
 
     /** Builds a plugin event, null for the script, package and installer events. */
-    private function pluginEvent(string $name, string $kind, array $data): ?Event
+    private function pluginEvent(string $name, string $kind, array &$data): ?Event
     {
         switch ($kind) {
             case 'plain':
@@ -271,18 +276,7 @@ final class ComposerHost
                 return new PreCommandRunEvent($name, $this->input($data['input']), $data['command']);
             case 'prePoolCreate':
                 [$packages, $unacceptable] = $this->prePoolCreatePackages($data);
-                // Go finds the packages it sent by their place in this list, and gets a dump back for one a
-                // listener edited in place.
-                $this->poolIndexes = $this->poolProperties = [];
-                foreach (array_merge($packages, $unacceptable) as $index => $package) {
-                    $this->poolIndexes[spl_object_id($package)] = $index;
-                    // Composer parses the dates on first read, which listeners such as laravel/vet do.
-                    $package->getReleaseDate();
-                    if (method_exists($package, 'getPublishedDate')) {
-                        $package->getPublishedDate();
-                    }
-                    $this->poolProperties[$index] = (array) $package;
-                }
+                $this->rememberPool(array_merge($packages, $unacceptable));
                 $request = new Request();
                 foreach ($data['requires'] ?? [] as $package => $constraint) {
                     $request->requireName($package, (new VersionParser())->parseConstraints($constraint));
@@ -666,7 +660,7 @@ final class ComposerHost
      *
      * @param array{eventId?: int, event?: array} $params
      */
-    private function beginEvent(array $params): array
+    private function beginEvent(array &$params): array
     {
         $id = $params['eventId'] ?? $this->scripts()->registerEvent($this->scriptEvent($params['event']));
         // Script events follow writes to installed.json, which listeners such as pest-plugin read back.
@@ -695,6 +689,10 @@ final class ComposerHost
         if ($event instanceof PrePoolCreateEvent) {
             $result['packages'] = $this->poolPackages($event->getPackages());
             $result['unacceptable'] = $this->poolPackages($event->getUnacceptableFixedPackages());
+            // The pool is the largest thing the host builds, and nothing reads it once Go has the result.
+            $this->poolIndexes = $this->poolProperties = [];
+            unset($event);
+            gc_mem_caches();
         } elseif ($event instanceof PreFileDownloadEvent) {
             $result['url'] = $event->getProcessedUrl();
             $result['cacheKey'] = $event->getCustomCacheKey();
@@ -735,6 +733,26 @@ final class ComposerHost
     }
 
     /**
+     * Records the packages Go sent with pre-pool-create, so poolPackages can tell Go which ones are its own:
+     * Go finds them by their place in this list, and gets a dump back for one a listener edited.
+     *
+     * @param list<PackageInterface> $packages
+     */
+    private function rememberPool(array $packages): void
+    {
+        $this->poolIndexes = $this->poolProperties = [];
+        foreach ($packages as $index => $package) {
+            $this->poolIndexes[spl_object_id($package)] = $index;
+            // Composer parses the dates on first read, which listeners such as laravel/vet do.
+            $package->getReleaseDate();
+            if (method_exists($package, 'getPublishedDate')) {
+                $package->getPublishedDate();
+            }
+            $this->poolProperties[$index] = array_values((array) $package);
+        }
+    }
+
+    /**
      * Pool packages as Go knows them: the index of a package Go sent, or the dump of one a plugin made.
      *
      * @param array<PackageInterface> $packages
@@ -746,8 +764,8 @@ final class ComposerHost
         $result = [];
         foreach ($packages as $package) {
             $index = $this->poolIndexes[spl_object_id($package)] ?? null;
-            // A setter replaces a property value, so the properties stay identical until a listener edits one.
-            $sent = $index !== null && (array) $package === $this->poolProperties[$index];
+            // A setter replaces a property value, so the values stay identical until a listener edits one.
+            $sent = $index !== null && array_values((array) $package) === $this->poolProperties[$index];
             $result[] = $sent ? $index : $dumper->dump($package);
         }
 
@@ -944,7 +962,7 @@ final class ComposerHost
      * @param array{packages: list<array{list<int>, list<array>}>, unacceptable?: list<array>, aliases?: list<array{at: int, of: int, version: string, prettyVersion: string, rootAlias?: bool}>, rootAt?: int, rootAliasAt?: int} $data
      * @return array{list<PackageInterface>, list<PackageInterface>}
      */
-    private function prePoolCreatePackages(array $data): array
+    private function prePoolCreatePackages(array &$data): array
     {
         $packages = $this->poolPackageList($data['packages']);
         $count = count($packages);
@@ -984,10 +1002,13 @@ final class ComposerHost
      * @param list<array{list<int>, list<array>}> $groups
      * @return array<int, PackageInterface>
      */
-    private function poolPackageList(array $groups): array
+    private function poolPackageList(array &$groups): array
     {
         $packages = [];
-        foreach ($groups as [$places, $versions]) {
+        // Each group's dumps go once its packages exist, which keeps the host's peak a pool's size lower.
+        foreach (array_keys($groups) as $group) {
+            [$places, $versions] = $groups[$group];
+            unset($groups[$group]);
             $data = [];
             foreach ($versions as $i => $version) {
                 if ($i === 0) {

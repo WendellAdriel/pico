@@ -93,15 +93,21 @@ final class Channel
         throw new RuntimeException('Pico closed the connection during a call');
     }
 
-    /** @param array{id: int, method: string, params?: mixed} $call */
-    private function answer(array $call): void
+    /**
+     * Answers one call. The method gets the parameters by reference, so it can drop the parts it is done with,
+     * such as a pool's package dumps, while it builds what it needs from them.
+     *
+     * @param array{id: int, method: string, params?: mixed} $call
+     */
+    private function answer(array &$call): void
     {
         $method = $this->methods[$call['method']] ?? null;
         try {
             if ($method === null) {
                 throw new RuntimeException("Unknown bridge method {$call['method']}");
             }
-            $result = $method($call['params'] ?? null, $this);
+            $call['params'] = $call['params'] ?? null;
+            $result = $method($call['params'], $this);
             $this->write(['id' => $call['id'], 'type' => 'result', 'result' => $result]);
         } catch (Throwable $exception) {
             $this->write(['id' => $call['id'], 'type' => 'error', 'error' => [
