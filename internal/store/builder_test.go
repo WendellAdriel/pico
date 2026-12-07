@@ -2,14 +2,28 @@ package store
 
 import (
 	"os"
+	"os/exec"
 	"runtime"
 	"strings"
+	"syscall"
 	"testing"
 )
 
 // Both ways of writing a content file, an unnamed file where the kernel has them and a renamed temporary
 // file elsewhere, leave it sealed, 0644 and shared.
+// Pico reads the umask once, so the 077 case runs in a test process that sets it first.
 func TestBuilderStoresSealedFiles(t *testing.T) {
+	if os.Getenv("PICO_STORE_TEST_UMASK") == "" {
+		t.Run("umask 077", func(t *testing.T) {
+			cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestBuilderStoresSealedFiles$", "-test.count=1") // #nosec G204 G702 -- reruns this test binary.
+			cmd.Env = append(os.Environ(), "PICO_STORE_TEST_UMASK=077")
+			if out, err := cmd.CombinedOutput(); err != nil {
+				t.Fatalf("%v\n%s", err, out)
+			}
+		})
+	} else {
+		syscall.Umask(0o077)
+	}
 	ways := map[string]bool{"temporary file": true}
 	if runtime.GOOS == "linux" {
 		ways["unnamed file"] = false

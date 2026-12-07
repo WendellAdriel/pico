@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync/atomic"
 )
 
 // FormatVersion names the store's directory. A layout change gets a new version, rebuilt from archives,
@@ -24,6 +25,11 @@ const FormatVersion = "v1"
 type Store struct {
 	base string
 	root string
+	// shards records the files/ subdirectories this process saw exist, so storing a file needs no
+	// directory check. Pico never removes them.
+	shards [256]atomic.Bool
+	// anonymousChecked and anonymousChmod record whether unnamed files came out 0644 without a chmod.
+	anonymousChecked, anonymousChmod atomic.Bool
 }
 
 // DefaultDir is PICO_STORE_DIR, or the store directory in the OS's data directory.
@@ -82,6 +88,34 @@ func (s *Store) Root() string { return s.root }
 // store. Import removes it; prune removes ones a crashed process left.
 func (s *Store) TempDir() (string, error) {
 	return os.MkdirTemp(filepath.Join(s.root, "tmp"), "stage-")
+}
+
+// ensureShard creates the files/ subdirectory of sum unless this process already saw it.
+func (s *Store) ensureShard(sum string) error {
+	hi, lo := lowerHexDigit(sum[0]), lowerHexDigit(sum[1])
+	if hi < 0 || lo < 0 {
+		return os.MkdirAll(filepath.Dir(s.filePath(sum)), 0o755)
+	}
+	n := hi<<4 | lo
+	if s.shards[n].Load() {
+		return nil
+	}
+	if err := os.MkdirAll(filepath.Dir(s.filePath(sum)), 0o755); err != nil {
+		return err
+	}
+	s.shards[n].Store(true)
+	return nil
+}
+
+// lowerHexDigit is the value of a lowercase hex digit, or -1.
+func lowerHexDigit(c byte) int {
+	switch {
+	case c >= '0' && c <= '9':
+		return int(c - '0')
+	case c >= 'a' && c <= 'f':
+		return int(c-'a') + 10
+	}
+	return -1
 }
 
 func (s *Store) filePath(sum string) string {

@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"sync"
 	"sync/atomic"
+	"unsafe"
 
 	"golang.org/x/sys/unix"
 )
@@ -42,8 +43,20 @@ func openAnonymous(dir string) (*os.File, error) {
 // AT_EMPTY_PATH.
 func linkAnonymous(f *os.File, sum, target string) error {
 	proc := "/proc/self/fd/" + strconv.Itoa(int(f.Fd()))
-	if err := seal(proc, sum); err != nil {
+	if err := sealFile(f, sum); err != nil {
 		return err
 	}
 	return unix.Linkat(unix.AT_FDCWD, proc, unix.AT_FDCWD, target, unix.AT_SYMLINK_FOLLOW)
+}
+
+// sealFile is seal on an open file: utimensat with no path sets the times of the file itself, as futimens
+// does, without resolving a /proc path.
+func sealFile(f *os.File, sum string) error {
+	at := unix.NsecToTimespec(sealTime(sum).UnixNano())
+	ts := [2]unix.Timespec{at, at}
+	_, _, errno := unix.Syscall6(unix.SYS_UTIMENSAT, f.Fd(), 0, uintptr(unsafe.Pointer(&ts[0])), 0, 0, 0) // #nosec G103 -- utimensat reads ts during the call.
+	if errno != 0 {
+		return &os.PathError{Op: "utimensat", Path: f.Name(), Err: errno}
+	}
+	return nil
 }

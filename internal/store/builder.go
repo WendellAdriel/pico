@@ -13,6 +13,8 @@ import (
 	"slices"
 	"strings"
 	"sync"
+
+	"github.com/WendellAdriel/pico/internal/fsutil"
 )
 
 // errNoAnonymous means the platform or filesystem cannot create unnamed files.
@@ -143,17 +145,35 @@ func (s *Store) writeAnonymous(f *os.File, r io.Reader) (string, int64, error) {
 	if err != nil {
 		return "", 0, err
 	}
-	if err := f.Chmod(0o644); err != nil {
-		return "", 0, err
+	if s.anonymousNeedsChmod(f) {
+		if err := f.Chmod(0o644); err != nil {
+			return "", 0, err
+		}
 	}
 	target := s.filePath(sum)
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+	if err := s.ensureShard(sum); err != nil {
 		return "", 0, err
 	}
 	if err := linkAnonymous(f, sum, target); err != nil && !errors.Is(err, os.ErrExist) {
 		return "", 0, err
 	}
 	return sum, size, nil
+}
+
+// anonymousNeedsChmod reports whether f, an unnamed file opened as 0644, needs a chmod to be 0644. The
+// umask decides, unless a default ACL on tmp/ sets the mode instead, which the first file shows.
+func (s *Store) anonymousNeedsChmod(f *os.File) bool {
+	if fsutil.Umask()&0o644 != 0 || s.anonymousChmod.Load() {
+		return true
+	}
+	if !s.anonymousChecked.Load() {
+		if info, err := f.Stat(); err != nil || info.Mode().Perm() != 0o644 {
+			s.anonymousChmod.Store(true)
+			return true
+		}
+		s.anonymousChecked.Store(true)
+	}
+	return false
 }
 
 func copySum(w io.Writer, r io.Reader) (string, int64, error) {

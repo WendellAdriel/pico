@@ -160,7 +160,7 @@ func (s *Store) publishFile(staged, sum string) error {
 	if _, err := os.Lstat(target); err == nil {
 		return nil
 	}
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+	if err := s.ensureShard(sum); err != nil {
 		return err
 	}
 	if err := os.Chmod(staged, 0o644); err != nil {
