@@ -1075,7 +1075,8 @@ func (r *Composer) loadMetadataFile(file metadataFile, acceptable map[string]boo
 			return err
 		}
 		if transient && normalized == v {
-			normalized = v.ShallowClone()
+			// Room for the notification URL loadMetadataFile adds.
+			normalized = v.ShallowCloneWithRoom(1)
 		}
 		load = append(load, normalized)
 		return nil
@@ -1095,7 +1096,17 @@ func (r *Composer) loadMetadataFile(file metadataFile, acceptable map[string]boo
 	if prefetch {
 		r.fetchRequirements(load, acceptable, flags)
 	}
-	pkgs, err := r.createPackages(load, source)
+	// The versions kept here come from this load's own decode or are its copies, so they take the
+	// notification URL in place, as createPackages would on a copy.
+	for _, v := range load {
+		if !v.Isset("notification-url") {
+			r.setNotificationURL(v)
+		}
+	}
+	if len(load) == 0 {
+		return true, nil, nil
+	}
+	pkgs, err := r.packagesFrom(load, source)
 	return true, pkgs, err
 }
 
@@ -1597,14 +1608,24 @@ func (r *Composer) createPackages(versions []*phpjson.Array, source string) ([]p
 	for i, v := range versions {
 		if !v.Isset("notification-url") {
 			v = v.ShallowClone()
-			if r.notifyURL != nil {
-				v.SetString("notification-url", *r.notifyURL)
-			} else {
-				v.SetString("notification-url", nil)
-			}
+			r.setNotificationURL(v)
 		}
 		prepared[i] = v
 	}
+	return r.packagesFrom(prepared, source)
+}
+
+// setNotificationURL gives version data the repository's notification URL, or none.
+func (r *Composer) setNotificationURL(v *phpjson.Array) {
+	if r.notifyURL != nil {
+		v.SetString("notification-url", *r.notifyURL)
+	} else {
+		v.SetString("notification-url", nil)
+	}
+}
+
+// packagesFrom turns version data that already has its notification URL into packages of r.
+func (r *Composer) packagesFrom(prepared []*phpjson.Array, source string) ([]packages.Interface, error) {
 	pkgs, err := r.loader.LoadPackages(prepared)
 	if err != nil {
 		from := ""

@@ -23,7 +23,7 @@ func TestComposerRepositoryV2MatchesComposer(t *testing.T) {
 			"mirrors":[{"dist-url":"/dists/%package%/%version%/r%reference%.%type%","preferred":true},{"git-url":"https://mirror.example/%package%.git"}]}`},
 		"/p2/acme/lib.json": {lastModified: lastModified, body: `{"minified":"composer/2.0","packages":{"acme/lib":[
 			{"name":"acme/lib","version":"2.0.0-beta1","version_normalized":"2.0.0.0-beta1","dist":{"type":"zip","url":"{{url}}/dist/lib.zip","reference":"abc"},"require":{"php":">=7"}},
-			{"version":"1.1.0","version_normalized":"1.1.0.0","require":"__unset"},
+			{"version":"1.1.0","version_normalized":"1.1.0.0","require":"__unset","description":"Set by 1.1.0"},
 			{"version":"1.0.0","version_normalized":"1.0.0.0","dist":{"type":"zip","url":"https://elsewhere.example/lib.zip","reference":"def"}}]}}`},
 		"/p2/acme/lib~dev.json": {lastModified: lastModified, body: `{"packages":{"acme/lib":[{"name":"acme/lib","version":"dev-main","version_normalized":"dev-main",
 			"extra":{"branch-alias":{"dev-main":"2.x-dev"}},"default-branch":true,"source":{"type":"git","url":"https://example.org/lib.git","reference":"abc"}}]}}`},
@@ -55,6 +55,10 @@ func TestComposerRepositoryV2MatchesComposer(t *testing.T) {
 			{Op: "load", Names: map[string]string{"acme/lib": "^2.0@dev"}, Order: []string{"acme/lib"}, Acceptable: []string{"dev"}},
 			{Op: "load", Order: []string{"acme/lib"}, Acceptable: []string{"stable"}, Flags: map[string]int{"acme/lib": 20}},
 			{Op: "load", Order: []string{"acme/flaky"}, Acceptable: []string{"stable"}},
+		},
+		{
+			// 1.1.0 is rejected, yet 1.0.0 still expands from it; 2.0.0-beta1 keeps what it had.
+			{Op: "load", Names: map[string]string{"acme/lib": "2.0.0-beta1 || 1.0.0"}, Order: []string{"acme/lib"}, Acceptable: all},
 		},
 	}
 	compareComposerRepo(t, server, "", runs)

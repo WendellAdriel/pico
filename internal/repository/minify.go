@@ -25,8 +25,7 @@ func eachExpanded(versions *phpjson.Array, visit func(*phpjson.Array) error) err
 				current = data.ShallowClone()
 			}
 		} else if data != nil {
-			for _, key := range data.Keys() {
-				v, _ := data.Get(key)
+			for key, v := range data.All() {
 				if v == "__unset" {
 					current.Delete(key)
 				} else {
