@@ -6,7 +6,14 @@ import "strings"
 // targets PHP 8.1 and later.
 var typeKeywords = []string{"class", "interface", "trait", "enum"}
 
-const rejectChars = "?\"'`</#" + "cite"
+// rejectBytes are the bytes clean stops at: the starts of strings, comments, heredocs and closing
+// tags, and the initials of the keywords.
+var rejectBytes = func() (set [256]bool) {
+	for _, c := range []byte("?\"'`</#" + "cite") {
+		set[c] = true
+	}
+	return set
+}()
 
 // cleaner is PhpFileCleaner: strings and heredocs become null and comments go, so the class pattern
 // only sees code. With a single declaration in the file it stops right after it. raw means the contents
@@ -20,6 +27,9 @@ type cleaner struct {
 
 func (c *cleaner) clean() string {
 	var out strings.Builder
+	if c.maxMatches > 1 {
+		out.Grow(len(c.contents))
+	}
 	n := len(c.contents)
 	for c.index < n {
 		c.skipToPHP()
@@ -60,7 +70,11 @@ func (c *cleaner) clean() string {
 				}
 			}
 			c.index++
-			skip := strcspn(c.contents[c.index:], rejectChars)
+			skip := c.index
+			for skip < n && !rejectBytes[c.contents[skip]] {
+				skip++
+			}
+			skip -= c.index
 			out.WriteByte(char)
 			out.WriteString(c.contents[c.index : c.index+skip])
 			c.index += skip

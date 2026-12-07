@@ -24,6 +24,11 @@ func FindClasses(path string) ([]string, error) {
 	return Classes(string(data)), nil
 }
 
+var (
+	xhpReplacer     = strings.NewReplacer("-", "_", ":", "__")
+	namespaceSpaces = strings.NewReplacer(" ", "", "\t", "", "\r", "", "\n", "")
+)
+
 // Classes finds the declarations in PHP source. Like class-map-generator 1.9, it reads the source as it
 // is, unless a backtick could hide code from the cleaner, in which case it strips the source first.
 func Classes(source string) []string {
@@ -39,7 +44,8 @@ func Classes(source string) []string {
 	var classes []string
 	namespace := ""
 	for i := 0; i < len(contents); {
-		if !keywordBoundary(contents, i) {
+		// Only a declaration keyword or namespace can match here.
+		if keywordByInitial[contents[i]] == "" && contents[i]|0x20 != 'n' || !keywordBoundary(contents, i) {
 			i++
 			continue
 		}
@@ -49,18 +55,23 @@ func Classes(source string) []string {
 				continue
 			}
 			if name[0] == ':' {
-				name = "xhp" + strings.NewReplacer("-", "_", ":", "__").Replace(name)[1:]
+				name = "xhp" + xhpReplacer.Replace(name)[1:]
 			} else if strings.EqualFold(keyword, "enum") {
 				if colon := strings.LastIndexByte(name, ':'); colon >= 0 {
 					name = name[:colon]
 				}
+			}
+			// Without a namespace the name is part of the cleaned file; a copy keeps the table of classes
+			// from holding the whole file.
+			if namespace == "" {
+				name = strings.Clone(name)
 			}
 			classes = append(classes, strings.TrimLeft(namespace+name, `\`))
 			continue
 		}
 		if ns, end := namespaceDeclaration(contents, i); end > 0 {
 			i = end
-			namespace = strings.NewReplacer(" ", "", "\t", "", "\r", "", "\n", "").Replace(ns) + `\`
+			namespace = namespaceSpaces.Replace(ns) + `\`
 			continue
 		}
 		i++
@@ -68,29 +79,41 @@ func Classes(source string) []string {
 	return classes
 }
 
-// countDeclarationKeywords counts the matches of {\b(?:class|interface|trait|enum)\s}i.
+// countDeclarationKeywords counts the matches of {\b(?:class|interface|trait|enum)\s}i. Each keyword
+// starts with its own letter, so only a word start with one of those letters needs a comparison.
 func countDeclarationKeywords(s string) int {
 	count := 0
-	for i := 0; i < len(s); {
-		if i > 0 && isWordByte(s[i-1]) || !isWordByte(s[i]) {
-			i++
+	for i := 0; i < len(s); i++ {
+		keyword := keywordByInitial[s[i]]
+		if keyword == "" || i > 0 && isWordByte(s[i-1]) {
 			continue
 		}
-		matched := false
-		for _, keyword := range typeKeywords {
-			end := i + len(keyword)
-			if end < len(s) && strings.EqualFold(s[i:end], keyword) && isPCRESpace(s[end]) {
-				count++
-				i = end + 1
-				matched = true
-				break
-			}
-		}
-		if !matched {
-			i++
+		end := i + len(keyword)
+		if end < len(s) && foldedPrefix(s[i:end], keyword) && isPCRESpace(s[end]) {
+			count++
+			i = end
 		}
 	}
 	return count
+}
+
+// keywordByInitial maps both cases of each declaration keyword's first letter to the keyword.
+var keywordByInitial = func() (table [256]string) {
+	for _, keyword := range typeKeywords {
+		table[keyword[0]] = keyword
+		table[keyword[0]-'a'+'A'] = keyword
+	}
+	return table
+}()
+
+// foldedPrefix reports whether s is lower, an ASCII lowercase word, in any case.
+func foldedPrefix(s, lower string) bool {
+	for i := 1; i < len(lower); i++ {
+		if s[i]|0x20 != lower[i] {
+			return false
+		}
+	}
+	return true
 }
 
 // keywordBoundary is \b(?<![\\$:>]) before a word character at i.

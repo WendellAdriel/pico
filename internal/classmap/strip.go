@@ -151,6 +151,15 @@ var operators = []string{
 	"<<", ">>", "&&", "||", "??", "**", "#[",
 }
 
+// operatorsByInitial is operators grouped by first byte, each group in the order above, so the longest
+// operator still matches first.
+var operatorsByInitial = func() (table [256][]string) {
+	for _, op := range operators {
+		table[op[0]] = append(table[op[0]], op)
+	}
+	return table
+}()
+
 var casts = []string{"integer", "int", "boolean", "bool", "float", "double", "real", "string", "binary", "array", "object", "unset", "void"}
 
 func (l *lexer) scripting() token {
@@ -250,7 +259,7 @@ func (l *lexer) scripting() token {
 		l.number()
 		return l.emit(start, tokOther)
 	}
-	for _, op := range operators {
+	for _, op := range operatorsByInitial[c] {
 		if strings.HasPrefix(rest, op) {
 			l.pos += len(op)
 			return l.emit(start, tokOther)
