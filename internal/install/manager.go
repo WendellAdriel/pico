@@ -227,8 +227,9 @@ func (m *Manager) packageEvent(when string, local resolve.LocalRepository, all [
 }
 
 // downloadJobs is how many packages are fetched and unpacked at once. The transport keeps HTTP requests to
-// COMPOSER_MAX_PARALLEL_HTTP, so this only bounds the unpacking, which is disk and CPU work.
-var downloadJobs = max(12, 2*runtime.GOMAXPROCS(0))
+// COMPOSER_MAX_PARALLEL_HTTP, so this only bounds the unpacking, which is disk and CPU work. Past 16, more
+// jobs on a many-core machine add memory and no speed.
+var downloadJobs = min(max(12, 2*runtime.GOMAXPROCS(0)), 16)
 
 // downloadAll fetches every operation's package before any changes, as Composer queues all downloads
 // first. Downloads run in parallel, and the first failure in operation order is returned.

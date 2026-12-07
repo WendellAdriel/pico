@@ -108,17 +108,33 @@ func (t *tree) writeZip(plan []zipFile, dirs []string) error {
 	return err
 }
 
+// writers bounds the entries written at once across every archive the process extracts, since each holds
+// a decompressor and a copy buffer. Writes wait on the disk as much as on a CPU, so a 4-core machine still
+// gains up to its 12 unpacking jobs' 48; past 64, a many-core machine adds memory and no speed.
+var writers = make(chan struct{}, 64)
+
 // inParallel runs work for 0..n-1 and returns the error of the lowest index. A large archive gets more
-// goroutines, since it usually finishes last.
+// goroutines, since it usually finishes last. Each waits for a writer, so archives share the writers, and
+// one that starts while they are all busy gains its others as they free up; those still waiting when the
+// work is all taken stop.
 func inParallel(n int, work func(i int) error) error {
 	errs := make([]error, n)
 	var next atomic.Int64
+	taken := make(chan struct{})
+	var closeTaken sync.Once
 	var wg sync.WaitGroup
 	for range min(max(zipWorkers, n/filesPerWorker), runtime.GOMAXPROCS(0), n) {
 		wg.Go(func() {
+			select {
+			case writers <- struct{}{}:
+			case <-taken:
+				return
+			}
+			defer func() { <-writers }()
 			for i := int(next.Add(1)) - 1; i < n; i = int(next.Add(1)) - 1 {
 				errs[i] = work(i)
 			}
+			closeTaken.Do(func() { close(taken) })
 		})
 	}
 	wg.Wait()

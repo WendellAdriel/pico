@@ -5,8 +5,12 @@ import (
 	"bytes"
 	"fmt"
 	"hash/crc32"
+	"runtime"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 // An archive large enough to spread over every worker extracts each file with its content and mode.
@@ -69,5 +73,29 @@ func TestZipReportsTheFirstCorruptEntry(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), zip.ErrChecksum.Error()) {
 			t.Fatalf("error %v, want the checksum error of entry 10", err)
 		}
+	}
+}
+
+// Archives extracted at once share one pool of writers, so a many-core machine installing many packages
+// does not hold a decompressor per core per archive.
+func TestArchivesShareTheWriters(t *testing.T) {
+	var running, most atomic.Int64
+	work := func(int) error {
+		now := running.Add(1)
+		for seen := most.Load(); now > seen && !most.CompareAndSwap(seen, now); seen = most.Load() {
+		}
+		time.Sleep(time.Millisecond)
+		running.Add(-1)
+		return nil
+	}
+	// Enough CPUs that the archives, eight writers each, would together pass the pool.
+	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(8))
+	var wg sync.WaitGroup
+	for range 64 {
+		wg.Go(func() { _ = inParallel(200, work) })
+	}
+	wg.Wait()
+	if got := most.Load(); got > int64(cap(writers)) {
+		t.Errorf("%d entries were written at once, more than the %d writers", got, cap(writers))
 	}
 }
