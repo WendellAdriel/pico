@@ -10,6 +10,11 @@ func isPHPScript(callable string) bool {
 	return !strings.Contains(callable, " ") && strings.Contains(callable, "::")
 }
 
+// runsInHost reports a listener the PHP host runs: a static method or a command class.
+func runsInHost(callable string) bool {
+	return isPHPScript(callable) || isCommandClass(callable)
+}
+
 // isCommandClass reports a Symfony command class run as a script.
 func isCommandClass(callable string) bool {
 	return strings.Contains(callable, `\`) && !strings.Contains(callable, " ") && strings.HasSuffix(callable, "Command")

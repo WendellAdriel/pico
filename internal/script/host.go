@@ -157,6 +157,15 @@ func (h *Host) Close() error {
 	return bridge.Close()
 }
 
+// Release implements PHPReleaser: it stops a host that holds nothing a later call could reach, with no
+// plugins, no other project's Composer object and no call in progress.
+func (h *Host) Release() error {
+	if h.bridge == nil || h.pluginOptions != nil || len(h.slots) > 0 || h.dispatcher != nil || h.answering != nil || h.depth > 0 {
+		return nil
+	}
+	return h.Close()
+}
+
 // CommandClass implements CommandClasses with the class loaded by the root package's autoloader.
 func (h *Host) CommandClass(d *Dispatcher, name, class string) (string, bool, error) {
 	if err := h.start(d); err != nil {

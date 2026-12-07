@@ -292,6 +292,9 @@ func (d *Dispatcher) Dispatch(e *Event) (code int, err error) {
 			}
 			code, stopped, err = d.Plugins.Call(d, e, e.id, listener.plugin)
 		} else {
+			if err = d.releasePHP(e, scripts[listener.script:]); err != nil {
+				return 0, err
+			}
 			code, err = d.runListener(e, scripts[listener.script])
 			stopped = *e.stopped
 		}
@@ -304,6 +307,62 @@ func (d *Dispatcher) Dispatch(e *Event) (code int, err error) {
 		}
 	}
 	return highest, nil
+}
+
+// PHPReleaser is a PHPRunner that can stop its PHP process once no later listener of the command needs it.
+type PHPReleaser interface {
+	Release() error
+}
+
+// laterEvents are the script events a command can still dispatch after each one, whatever the command.
+// Only after these does a command know which PHP listeners are left. The audit that ends an install or
+// update downloads advisories, so the file download events follow every one of them.
+var laterEvents = map[string][]string{
+	"post-autoload-dump":      {"post-install-cmd", "post-update-cmd", "post-create-project-cmd", "pre-file-download", "post-file-download"},
+	"post-install-cmd":        {"post-create-project-cmd", "pre-file-download", "post-file-download"},
+	"post-update-cmd":         {"post-create-project-cmd", "pre-file-download", "post-file-download"},
+	"post-create-project-cmd": {"pre-file-download", "post-file-download"},
+}
+
+// releasePHP stops the PHP host before the rest of a top-level event's scripts when none of them, and
+// none of the events that can follow, runs PHP in it, so a script such as `php artisan` runs without
+// the host idling beside it. Plugins keep the host, since their listeners hold its state.
+func (d *Dispatcher) releasePHP(e *Event, rest []string) error {
+	releaser, ok := d.PHPCode.(PHPReleaser)
+	later, known := laterEvents[e.Name]
+	if !ok || !known || len(d.stack) != 1 || d.Plugins != nil || d.needsPHP(rest, map[string]bool{}) {
+		return nil
+	}
+	for _, name := range later {
+		if d.needsPHP(d.scriptListeners(name, false), map[string]bool{}) {
+			return nil
+		}
+	}
+	return releaser.Release()
+}
+
+// needsPHP reports whether a listener runs PHP in the host, itself or through a script it references.
+func (d *Dispatcher) needsPHP(listeners []string, seen map[string]bool) bool {
+	for _, callable := range listeners {
+		callable = noAdditionalArgs.ReplaceAllString(callable, "")
+		switch {
+		case strings.HasPrefix(callable, "@composer "):
+		case isScriptReference(callable):
+			name := ""
+			if script := splitScriptArgs(callable[1:]); len(script) > 0 {
+				name = script[0]
+			}
+			if !seen[name] {
+				seen[name] = true
+				if d.needsPHP(d.scriptListeners(name, false), seen) {
+					return true
+				}
+			}
+		case runsInHost(callable):
+			return true
+		}
+	}
+	return false
 }
 
 // ExecEvent is the event ExecCommand dispatches with the binary as its only listener.
@@ -373,7 +432,7 @@ func (d *Dispatcher) runListener(e *Event, callable string) (int, error) {
 		}
 		d.IO.WriteErrorAt(ui.Verbose, verbose)
 		return d.reference(e, callable, args)
-	case isPHPScript(callable), isCommandClass(callable), e.CommandClass != "" && callable == e.CommandClass:
+	case runsInHost(callable), e.CommandClass != "" && callable == e.CommandClass:
 		if d.PHPCode == nil {
 			return 0, errors.New("Pico cannot run the PHP script " + callable + " here.")
 		}
