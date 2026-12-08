@@ -43,7 +43,6 @@ func TestImportKeepsWhatAnInstallNeeds(t *testing.T) {
 		}
 		for _, w := range want {
 			got := byName[w.Name].Package()
-			w.Type = ""
 			if got != w {
 				t.Errorf("%s: %s\n got %+v\nwant %+v", path, w.Name, got, w)
 			}

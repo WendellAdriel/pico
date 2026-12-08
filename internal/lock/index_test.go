@@ -173,3 +173,17 @@ func TestMissingDependsOnTheStoreNotTheLock(t *testing.T) {
 		t.Errorf("missing with an empty store: %v", names)
 	}
 }
+
+// Packages lists the locked packages, production first, in lock order.
+func Packages(lock phpjson.Value) []Package {
+	var packages []Package
+	for _, section := range []string{"packages", "packages-dev"} {
+		list, _ := lock.Get(section)
+		for _, item := range list.Values {
+			p := Package{Name: text(item, "name"), Version: text(item, "version"), Dev: section == "packages-dev"}
+			p.Dist, p.Source = origin(item, "dist"), origin(item, "source")
+			packages = append(packages, p)
+		}
+	}
+	return packages
+}

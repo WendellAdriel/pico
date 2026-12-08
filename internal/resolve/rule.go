@@ -222,17 +222,3 @@ func (s *RuleSet) Rules(types ...RuleType) []*Rule {
 	}
 	return rules
 }
-
-func (s *RuleSet) String() string {
-	var b strings.Builder
-	b.WriteString("\n")
-	for _, ruleType := range ruleTypes {
-		name := map[RuleType]string{TypePackage: "PACKAGE", TypeRequest: "REQUEST", TypeLearned: "LEARNED"}[ruleType]
-		b.WriteString(name + strings.Repeat(" ", max(0, 8-len(name))) + ": ")
-		for _, rule := range s.byType[ruleType] {
-			b.WriteString(rule.String() + "\n")
-		}
-		b.WriteString("\n\n")
-	}
-	return b.String()
-}

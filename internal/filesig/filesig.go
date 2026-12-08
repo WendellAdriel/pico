@@ -5,7 +5,6 @@ import (
 	"io/fs"
 	"os"
 	"strconv"
-	"strings"
 )
 
 // Sig is what a stat call says about a path, enough to notice that it changed: its kind, mode, size and
@@ -47,31 +46,6 @@ func (s Sig) String() string {
 		b = strconv.AppendUint(append(b, ':'), n, 36)
 	}
 	return string(b)
-}
-
-// Parse reads a Sig that String wrote.
-func Parse(text string) (Sig, bool) {
-	fields := strings.Split(text, ":")
-	if len(fields) != 7 || len(fields[0]) != 1 {
-		return Sig{}, false
-	}
-	var ints [4]int64
-	for i := range ints {
-		n, err := strconv.ParseInt(fields[i+1], 36, 64)
-		if err != nil {
-			return Sig{}, false
-		}
-		ints[i] = n
-	}
-	var uints [2]uint64
-	for i := range uints {
-		n, err := strconv.ParseUint(fields[i+5], 36, 64)
-		if err != nil {
-			return Sig{}, false
-		}
-		uints[i] = n
-	}
-	return Sig{Kind: fields[0][0], Mode: uint32(ints[0]), Size: ints[1], Mtime: ints[2], Ctime: ints[3], Ino: uints[0], Dev: uints[1]}, true // #nosec G115 -- Mode was written from a uint32.
 }
 
 // Executable names the running binary by its path and state, so a cache can tell another build made it.

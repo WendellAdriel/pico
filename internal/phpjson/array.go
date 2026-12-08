@@ -379,17 +379,6 @@ func Unique(a *Array) *Array {
 	return out
 }
 
-// Count returns count($v) for an array, 1 for other non-null values and 0 for null.
-func Count(v any) int {
-	switch v := v.(type) {
-	case *Array:
-		return v.Len()
-	case nil:
-		return 0
-	}
-	return 1
-}
-
 // Truthy reports whether PHP treats v as true.
 func Truthy(v any) bool {
 	switch v := v.(type) {

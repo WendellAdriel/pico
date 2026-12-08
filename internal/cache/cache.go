@@ -108,9 +108,6 @@ func (c *Cache) Root() string { return c.root }
 // ReadOnly reports whether writes are skipped (cache-read-only).
 func (c *Cache) ReadOnly() bool { return c.readOnly }
 
-// SetReadOnly turns writes off or on.
-func (c *Cache) SetReadOnly(readOnly bool) { c.readOnly = readOnly }
-
 func (c *Cache) write(v ui.Verbosity, message string) {
 	if c.out != nil {
 		c.out.WriteErrorAt(v, message)

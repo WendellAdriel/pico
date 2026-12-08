@@ -70,28 +70,14 @@ func sortKeys(v *phpjson.Value) {
 
 // Package is the part of a locked package Pico needs to find or fetch its files.
 type Package struct {
-	Name, Version, Type string
-	Dev                 bool
-	Dist, Source        Origin
+	Name, Version string
+	Dev           bool
+	Dist, Source  Origin
 }
 
 // Origin is a dist or source entry of a locked package.
 type Origin struct {
 	Type, URL, Reference, Shasum string
-}
-
-// Packages lists the locked packages, production first, in lock order.
-func Packages(lock phpjson.Value) []Package {
-	var packages []Package
-	for _, section := range []string{"packages", "packages-dev"} {
-		list, _ := lock.Get(section)
-		for _, item := range list.Values {
-			p := Package{Name: text(item, "name"), Version: text(item, "version"), Type: text(item, "type"), Dev: section == "packages-dev"}
-			p.Dist, p.Source = origin(item, "dist"), origin(item, "source")
-			packages = append(packages, p)
-		}
-	}
-	return packages
 }
 
 func origin(pkg phpjson.Value, key string) Origin {

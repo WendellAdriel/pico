@@ -205,12 +205,6 @@ func (d *Dispatcher) pluginsListen(name string) bool {
 	return d.Plugins != nil && d.Plugins.Listening(name)
 }
 
-// Defined reports whether the root package defines scripts for the event, whatever runs them.
-func (d *Dispatcher) Defined(name string) bool {
-	listeners, _ := d.Scripts.GetString(name)
-	return !empty(listeners)
-}
-
 func empty(value any) bool {
 	if value == nil {
 		return true

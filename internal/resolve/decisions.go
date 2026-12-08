@@ -110,16 +110,3 @@ func (d *Decisions) revertLast() {
 
 // Len is the number of decisions.
 func (d *Decisions) Len() int { return len(d.queue) }
-
-// Queue lists the decisions in the order they were made.
-func (d *Decisions) Queue() []Decision { return d.queue }
-
-func (d *Decisions) String() string {
-	s := "["
-	for id, level := range d.levels {
-		if id > 0 {
-			s += strconv.Itoa(id) + ":" + strconv.Itoa(level) + ","
-		}
-	}
-	return s + "]"
-}

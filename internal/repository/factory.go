@@ -78,19 +78,6 @@ func readRepositoryJSON(path string) (*phpjson.Array, error) {
 	return data, nil
 }
 
-// FromString is RepositoryFactory::fromString.
-func FromString(m *Manager, repository string, allowFilesystem bool) (Repository, error) {
-	config, err := ConfigFromString(repository, allowFilesystem)
-	if err != nil {
-		return nil, err
-	}
-	repos, err := CreateRepos(m, phpjson.List(config))
-	if err != nil {
-		return nil, err
-	}
-	return repos[0].Repo, nil
-}
-
 // DefaultRepos creates the repositories config lists, Packagist included unless disabled.
 func DefaultRepos(m *Manager) ([]Named, error) {
 	return CreateRepos(m, m.config.Repositories())

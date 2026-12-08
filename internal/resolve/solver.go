@@ -41,13 +41,9 @@ func NewSolver(policy Policy, pool *Pool, io IO) *Solver {
 // RuleSetSize is the number of rules of the last solve.
 func (s *Solver) RuleSetSize() int { return s.rules.Len() }
 
-// Pool is the solver's pool.
-func (s *Solver) Pool() *Pool { return s.pool }
-
 // SolverProblemsError is SolverProblemsException: the request has no solution, for these reasons.
 type SolverProblemsError struct {
-	Problems    []*Problem
-	LearnedPool [][]*Rule
+	Problems []*Problem
 }
 
 func (e *SolverProblemsError) Error() string { return "Failed resolving dependencies" }
@@ -91,7 +87,7 @@ func (s *Solver) Solve(request *Request, filter platform.Filter) (transaction *L
 	writeError(s.io, ui.Debug, "")
 	writeError(s.io, ui.Verbose, fmt.Sprintf("Dependency resolution completed in %.3f seconds", time.Since(started).Seconds()))
 	if len(s.problems) > 0 {
-		return nil, &SolverProblemsError{s.problems, s.learnedPool}
+		return nil, &SolverProblemsError{s.problems}
 	}
 	return newLockTransaction(s.pool, request.PresentMap(), request.FixedPackages(), s.decisions)
 }

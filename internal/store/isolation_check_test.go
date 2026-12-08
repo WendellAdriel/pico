@@ -83,7 +83,7 @@ const packageFile = "vendor/acme/lib/src/Lib.php"
 func CheckIsolation(dir string) ([]Result, error) {
 	var results []Result
 	for _, readOnly := range []bool{false, true} {
-		for _, mode := range Modes {
+		for _, mode := range []Mode{Copy, KernelCopy, Clone} {
 			for _, mutation := range Mutations {
 				result, err := checkOne(dir, mode, readOnly, mutation)
 				if err != nil {

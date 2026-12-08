@@ -25,8 +25,6 @@ const (
 	Hardlink Mode = "hardlink"
 )
 
-var Modes = []Mode{Copy, KernelCopy, Clone}
-
 // ErrCloneUnsupported means the filesystem cannot clone this file, so a clone mode would have to fall back.
 var ErrCloneUnsupported = errors.New("filesystem cannot clone files")
 
@@ -83,4 +81,18 @@ func copyFile(src, dst string, perm fs.FileMode, kernel bool) error {
 		return err
 	}
 	return out.Close()
+}
+
+func materializeFile(src, dst string, perm fs.FileMode, mode Mode) error {
+	switch mode {
+	case Copy:
+		return copyFile(src, dst, perm, false)
+	case KernelCopy:
+		return copyFile(src, dst, perm, true)
+	case Clone:
+		return cloneFile(src, dst, perm)
+	case Hardlink:
+		return linkFile(src, dst, perm)
+	}
+	return fmt.Errorf("unknown mode %q", mode)
 }

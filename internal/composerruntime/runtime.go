@@ -15,7 +15,6 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"strings"
 
 	"github.com/WendellAdriel/pico/bridge"
 )
@@ -31,11 +30,6 @@ var (
 type Paths struct {
 	Composer string
 	Host     string
-}
-
-// ComposerVersion is the Composer release the runtime's classes come from.
-func ComposerVersion() string {
-	return strings.Fields(version)[0]
 }
 
 // Install unpacks the runtime under dir, a folder of the store, unless an earlier run did. Each runtime and

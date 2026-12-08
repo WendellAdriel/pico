@@ -301,11 +301,6 @@ func proxyEnv(getenv func(string) string, name string) (string, string) {
 	return "", ""
 }
 
-// HasProxy reports whether an http or https proxy is set.
-func (p *Proxies) HasProxy() bool {
-	return p.http != nil || p.https != nil
-}
-
 // For returns the proxy for requestURL, nil when none applies.
 func (p *Proxies) For(requestURL string) (*Proxy, error) {
 	if p.err != nil {
