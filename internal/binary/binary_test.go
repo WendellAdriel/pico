@@ -240,3 +240,46 @@ func TestRemoveDeletesProxiesAndEmptyBinDir(t *testing.T) {
 		t.Fatalf("bin dir still there: %v", snapshot(t, filepath.Join(root, "vendor", "bin")))
 	}
 }
+
+// A symlinked package's bins keep their mode, and only a non-PHP bin that cannot run gets a warning
+// (Composer a0cbd0659); a package copied into vendor still has its bins made executable.
+func TestInstallLeavesBinsOfSymlinkedPackagesAlone(t *testing.T) {
+	root := t.TempDir()
+	source := filepath.Join(root, "src", "tool")
+	for name, body := range map[string]string{"bin/run.sh": "#!/bin/sh\necho hi\n", "bin/tool": "#!/usr/bin/env php\n<?php echo 1;\n", "bin/ready": "#!/bin/sh\n"} {
+		mode := os.FileMode(0o644)
+		if name == "bin/ready" {
+			mode = 0o755
+		}
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(source, name)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(source, name), []byte(body), mode); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(filepath.Join(source, name), mode); err != nil {
+			t.Fatal(err)
+		}
+	}
+	vendor := filepath.Join(root, "vendor")
+	if err := os.MkdirAll(filepath.Join(vendor, "acme"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(source, filepath.Join(vendor, "acme", "tool")); err != nil {
+		t.Fatal(err)
+	}
+	var errOut bytes.Buffer
+	installer := &Installer{IO: &ui.IO{Err: &errOut, Verbosity: ui.Normal}, BinDir: filepath.Join(vendor, "bin"), BinCompat: "full", VendorDir: vendor}
+	if err := installer.Install(pkg(t, "acme/tool", []string{"bin/run.sh", "bin/tool", "bin/ready"}), filepath.Join(vendor, "acme", "tool"), true); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]os.FileMode{"bin/run.sh": 0o644, "bin/tool": 0o644, "bin/ready": 0o755} {
+		if info, err := os.Stat(filepath.Join(source, name)); err != nil || info.Mode().Perm() != want {
+			t.Errorf("%s: mode %v, %v; want %o", name, info.Mode().Perm(), err, want)
+		}
+	}
+	want := "    Bin bin/run.sh for package acme/tool is not executable, and Composer does not change the permissions of a symlinked package's files. Make it executable in its source directory.\n"
+	if errOut.String() != want {
+		t.Errorf("output\n got: %q\nwant: %q", errOut.String(), want)
+	}
+}

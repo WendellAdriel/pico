@@ -61,9 +61,18 @@
     },
     {
         "behavior": "An archive whose only top-level entry is a link to a directory",
-        "composer": "Follows the link and installs the directory it points to as the package.",
-        "pico": "Keeps the link as the package's only entry, so extraction never reads through a link.",
-        "decision": "0010"
+        "composer": "Composer 2.11.3 follows the link and installs the directory it points to as the package.",
+        "pico": "Fails the install with \"Installing NAME-VERSION failed as its archive contains a single top-level symlink instead of a directory, invalid package.\", as Composer's main branch does since a0cbd0659, because the package directory would point anywhere on disk. Pico extracts while downloading, so where Composer first prints `  - Installing NAME (VERSION): Extracting archive`, Pico prints \"Failed to download NAME from dist:\" with the same text. A package an earlier Pico stored from such an archive is refused the same way. Pico never extracts a link that leads out of the package either. This row goes away once a Composer release includes that commit."
+    },
+    {
+        "behavior": "A package from an http or https Composer repository with a path dist, or a `file:` or local source, dist or mirror URL",
+        "composer": "Composer 2.11.3 locks and installs it from this machine.",
+        "pico": "Refuses it while resolving, before anything is locked, with Composer's SecurityException message, as Composer's main branch does since a0cbd0659: once locked, nothing shows the package came from a remote repository. Like Composer, it checks only the last mirror of each kind. This row goes away once a Composer release includes that commit."
+    },
+    {
+        "behavior": "Bins of a package installed as a symlink, such as from a path repository",
+        "composer": "Composer 2.11.3 makes each bin executable, which changes files in the package's source directory.",
+        "pico": "Leaves their permissions alone and warns about a non-PHP bin that is not executable, as Composer's main branch does since a0cbd0659. This row goes away once a Composer release includes that commit."
     },
     {
         "behavior": "git commands in a repository that configures `core.fsmonitor`",

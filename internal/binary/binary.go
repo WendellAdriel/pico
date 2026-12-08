@@ -45,6 +45,18 @@ func (i *Installer) skipped(bin string, pkg packages.Interface, reason string) {
 		ui.Escape("Skipped "+bin+" of "+pkg.Name()), ui.Escape(strings.ToUpper(reason[:1])+reason[1:]+".")))
 }
 
+// notExecutable warns that a symlinked package's non-PHP bin cannot run, since Pico leaves its mode alone.
+func (i *Installer) notExecutable(pkg packages.Interface, bin, binPath string) {
+	composer := "    <warning>Bin " + bin + " for package " + pkg.Name() + " is not executable, and Composer does not change the permissions of a symlinked package's files. Make it executable in its source directory.</warning>"
+	source := binPath
+	if resolved, ok := fsutil.Realpath(binPath); ok {
+		source = resolved
+	}
+	ui.Report(i.IO, ui.Normal, ui.Warning(composer, "Bin is not executable",
+		"<pico-name>"+ui.Escape(pkg.Name())+"</pico-name> is a symlinked path package, so Pico leaves the permissions of "+ui.Escape(bin)+" alone. Make it executable in its source directory.",
+	).WithTry(ui.Escape("chmod +x "+source)))
+}
+
 // warn reports composer's line, or Pico's card titled title with body.
 func (i *Installer) warn(composer, title, body string) {
 	ui.Report(i.IO, ui.Normal, ui.Warning(composer, ui.Escape(title), ui.Escape(body)))
@@ -106,6 +118,13 @@ func (i *Installer) Install(pkg packages.Interface, installPath string, warnOnOv
 			return err
 		}
 		if !installed {
+			continue
+		}
+		// A symlinked install dir (path repositories) holds files Pico does not own, so their mode stays.
+		if isLink(strings.TrimRight(installPath, `/\`)) {
+			if head, err := readHead(binPath, 500); !fsutil.IsExecutable(binPath) && (err != nil || !phpOpening.MatchString(head)) {
+				i.notExecutable(pkg, bin, binPath)
+			}
 			continue
 		}
 		_ = os.Chmod(binPath, 0o777&^fsutil.Umask())

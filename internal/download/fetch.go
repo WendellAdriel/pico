@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"os"
+	"path"
 	"path/filepath"
+	"strings"
 
 	"github.com/WendellAdriel/pico/internal/archive"
 	"github.com/WendellAdriel/pico/internal/store"
@@ -50,6 +52,9 @@ func (d *Downloader) Fetch(ctx context.Context, s *store.Store, dist Dist, expec
 		if entry, found, err := s.Entry(record.Index); err != nil || found {
 			// A store hit announces nothing: once its turn comes it ends it, so later downloads don't wait.
 			turnTaken(ctx)()
+			if found && symlinkedRoot(entry) {
+				return nil, Fetched{}, symlinkRootError(dist)
+			}
 			return entry, Fetched{Provenance: record.Provenance, FromStore: found}, err
 		}
 	}
@@ -109,9 +114,31 @@ func (d *Downloader) unpack(ctx context.Context, s *store.Store, dist Dist, file
 		return nil, true, err
 	}
 	root, err := archive.ContentRoot(request.Dir)
+	if _, ok := errors.AsType[*archive.SymlinkRootError](err); ok {
+		return nil, false, symlinkRootError(dist)
+	}
 	if err != nil {
 		return nil, false, err
 	}
 	entry, err := s.Import(root, expected)
 	return entry, errors.As(err, &mismatch), err
+}
+
+// symlinkRootError is the dist's refusal for an archive whose only top-level entry is a symlink to a directory.
+func symlinkRootError(dist Dist) error {
+	unique := dist.Name
+	if pkg, ok := dist.Package.(interface{ Version() string }); ok {
+		unique += "-" + pkg.Version()
+	}
+	return &archive.SymlinkRootError{Package: unique, Name: dist.Name, PrettyVersion: dist.PrettyVersion}
+}
+
+// symlinkedRoot reports an entry an earlier Pico stored from such an archive: its only file is a top-level
+// link to the package itself, so the store must not serve it where the archive is now refused.
+func symlinkedRoot(e *store.Entry) bool {
+	if len(e.Files) != 1 || len(e.Dirs) != 0 {
+		return false
+	}
+	f := e.Files[0]
+	return f.Link != "" && !strings.Contains(f.Path, "/") && path.Join(".", f.Link) == "."
 }

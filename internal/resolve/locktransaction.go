@@ -6,6 +6,11 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/packages"
+	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/repository"
+	"github.com/WendellAdriel/pico/internal/transport"
+	"github.com/WendellAdriel/pico/internal/ui"
+	"github.com/WendellAdriel/pico/internal/vcs"
 )
 
 // LockTransaction is the solver's result: the operations from the lock file's packages to the solved
@@ -35,6 +40,9 @@ func newLockTransaction(pool *Pool, present, fixed []packages.Interface, decisio
 			continue
 		}
 		pkg := pool.LiteralToPackage(literal)
+		if err := validateLocalPaths(pkg); err != nil {
+			return nil, err
+		}
 		t.all = append(t.all, pkg)
 		if !t.unlockable[pkg.ID()] {
 			t.nonDev = append(t.nonDev, pkg)
@@ -171,4 +179,87 @@ func (t *LockTransaction) Aliases(aliases []packages.RootAlias) []packages.RootA
 	}
 	slices.SortStableFunc(used, func(a, b packages.RootAlias) int { return strings.Compare(a.Package, b.Package) })
 	return used
+}
+
+// LocalPathError is the SecurityException LockTransaction::validateLocalPaths throws (Composer a0cbd0659,
+// unreleased at 2.11.3): a package from a remote Composer repository with a path dist or a local URL.
+type LocalPathError struct {
+	// repo is the repository's name in Composer's message, repoURL its sanitized URL for Pico's card.
+	pkg, repo, repoURL, field, url string
+}
+
+func (e *LocalPathError) Error() string {
+	if e.field == "" {
+		return e.pkg + " from " + e.repo + " has a path dist, which is only allowed in local repositories."
+	}
+	return e.pkg + " from " + e.repo + " has a " + e.field + " pointing to a local path, which is only allowed in local repositories: " + e.url
+}
+
+// cardFields names Composer's fields in Pico's words.
+var cardFields = map[string]string{"source.url": "source URL", "dist.url": "dist URL", "source mirror": "source mirror", "dist mirror": "dist mirror"}
+
+func (e *LocalPathError) Card() ui.Card {
+	from := "<pico-name>" + ui.Escape(e.pkg) + "</pico-name> comes from " + ui.Escape(e.repoURL) + ", but its "
+	if e.field == "" {
+		from += "dist is a path on this machine."
+	} else {
+		from += cardFields[e.field] + " points to a path on this machine: " + ui.Escape(e.url)
+	}
+	return ui.Card{Tone: ui.ToneError, Title: "Local path in remote package", Body: []string{
+		from, "Only repositories on this machine may use local paths, so nothing was locked or installed.",
+	}}
+}
+
+var remoteURL = lazyregexp.New(`(?i)^https?://`)
+
+// phpTrim is PHP's trim() character list.
+const phpTrim = " \t\n\r\x00\v"
+
+// validateLocalPaths refuses a package from an http(s) Composer repository whose dist is a path or whose
+// source, dist or mirror URL is local: once locked, nothing says the package came from a remote repository.
+func validateLocalPaths(pkg packages.Interface) error {
+	if _, ok := pkg.(*packages.Alias); ok {
+		return nil
+	}
+	repo, ok := pkg.Repository().(*repository.Composer)
+	if !ok || !remoteURL.MatchString(repo.URL()) {
+		return nil
+	}
+	refuse := &LocalPathError{pkg: pkg.PrettyName(), repo: repo.Name(), repoURL: transport.Sanitize(repo.URL())}
+	data := pkg.Data()
+	if data.DistType != nil && strings.ToLower(strings.Trim(*data.DistType, phpTrim)) == "path" {
+		return refuse
+	}
+	// Composer keys the URLs by field, so of several mirrors of one kind only the last is checked.
+	for _, f := range []struct {
+		field string
+		url   *string
+	}{{"source.url", data.SourceURL}, {"dist.url", data.DistURL}, {"source mirror", lastMirrorURL(data.SourceMirrors)}, {"dist mirror", lastMirrorURL(data.DistMirrors)}} {
+		if f.url == nil {
+			continue
+		}
+		trimmed := strings.Trim(*f.url, phpTrim)
+		if (len(trimmed) >= 5 && strings.EqualFold(trimmed[:5], "file:")) || vcs.IsLocalPath(trimmed) {
+			refuse.field, refuse.url = f.field, *f.url
+			return refuse
+		}
+	}
+	return nil
+}
+
+// lastMirrorURL is the url of the last mirror in a package's mirror list, or nil without mirrors.
+func lastMirrorURL(mirrors any) *string {
+	list, _ := mirrors.(*phpjson.Array)
+	if list == nil {
+		return nil
+	}
+	var last *string
+	for _, value := range list.Values() {
+		if mirror, _ := value.(*phpjson.Array); mirror != nil {
+			raw, _ := mirror.GetString("url")
+			url := phpjson.ToString(raw)
+			last = &url
+		}
+	}
+	return last
 }

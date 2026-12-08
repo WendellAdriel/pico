@@ -104,9 +104,30 @@ func ContentRoot(dir string) (string, error) {
 		return dir, nil
 	}
 	only := filepath.Join(dir, content[0].Name())
-	// Composer's is_dir would also unwrap a link to a directory. Pico keeps the link, so the store never walks one.
 	if info, err := os.Lstat(only); err == nil && info.IsDir() {
 		return only, nil
 	}
+	// Unwrapping a link to a directory would make the package dir point anywhere, so it is refused.
+	if target, err := os.Stat(only); err == nil && target.IsDir() {
+		return "", &SymlinkRootError{}
+	}
 	return dir, nil
+}
+
+// SymlinkRootError is ArchiveDownloader's refusal of an archive whose only top-level entry is a symlink to a
+// directory (Composer a0cbd0659). The caller names the package.
+type SymlinkRootError struct {
+	// Package is Composer's name-version; Name and PrettyVersion are what Pico's card shows.
+	Package, Name, PrettyVersion string
+}
+
+func (e *SymlinkRootError) Error() string {
+	return "Installing " + e.Package + " failed as its archive contains a single top-level symlink instead of a directory, invalid package."
+}
+
+func (e *SymlinkRootError) Card() ui.Card {
+	return ui.Card{Tone: ui.ToneError, Title: "Unsafe package archive", Body: []string{
+		"The archive of <pico-name>" + ui.Escape(e.Name) + "</pico-name> " + ui.Escape(e.PrettyVersion) + " holds a single symlink at its top level instead of a directory.",
+		"Unwrapping it could point the package anywhere on disk, so it was not installed.",
+	}}
 }

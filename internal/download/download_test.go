@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/sha1" // #nosec G505 -- dist.shasum is SHA-1.
 	"encoding/hex"
+	"errors"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
@@ -16,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/WendellAdriel/pico/internal/archive"
 	"github.com/WendellAdriel/pico/internal/cache"
 	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/phpjson"
@@ -405,5 +407,32 @@ func TestStoreKeysLeaveCredentialsOut(t *testing.T) {
 	}
 	if _, _, err := f.d.Fetch(StoreOnly(context.Background()), s, dist(server.URL+"/a.zip"), ""); err != nil {
 		t.Errorf("the same dist without credentials missed the store: %v", err)
+	}
+}
+
+// A store entry an earlier Pico made from an archive whose only entry links to the package itself is
+// refused like the archive, so a warm store doesn't install what a fresh one refuses (Composer a0cbd0659).
+func TestStoreHitOfASymlinkedRootIsRefused(t *testing.T) {
+	f, server := newFixture(t, func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write(zipBytes(t)) })
+	s, err := store.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	tree := t.TempDir()
+	if err := os.Symlink(".", filepath.Join(tree, "pkg")); err != nil {
+		t.Fatal(err)
+	}
+	stored, err := s.Import(tree, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := dist(server.URL + "/a.zip")
+	if err := s.Remember(f.d.StoreKey(d), stored.ID(), store.Computed); err != nil {
+		t.Fatal(err)
+	}
+	_, _, err = f.d.Fetch(context.Background(), s, d, "")
+	var refused *archive.SymlinkRootError
+	if !errors.As(err, &refused) || refused.Name != "acme/pkg" {
+		t.Fatalf("err = %v, want the symlinked root refused", err)
 	}
 }

@@ -405,3 +405,22 @@ func TestFileDistKeepsTheURLsFileName(t *testing.T) {
 	}
 	assertTree(t, dir, map[string]string{"tool.phar": "file #!/usr/bin/env php"})
 }
+
+// An archive whose only entry is a symlink to a directory is refused rather than unwrapped (Composer
+// a0cbd0659); a link to a file or to nothing stays package content.
+func TestContentRootRefusesASymlinkedDirectory(t *testing.T) {
+	for _, c := range []struct {
+		target string
+		refuse bool
+	}{{".", true}, {t.TempDir(), true}, {"missing", false}} {
+		dir := t.TempDir()
+		if err := os.Symlink(c.target, filepath.Join(dir, "pkg")); err != nil {
+			t.Fatal(err)
+		}
+		root, err := ContentRoot(dir)
+		var refused *SymlinkRootError
+		if errors.As(err, &refused) != c.refuse || (!c.refuse && root != dir) {
+			t.Errorf("link to %q: root %q, err %v; want refused %v", c.target, root, err, c.refuse)
+		}
+	}
+}

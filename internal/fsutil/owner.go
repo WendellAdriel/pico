@@ -32,3 +32,8 @@ func keepOwner(handle *os.File, target fs.FileInfo) bool {
 func IsWritable(path string) bool {
 	return unix.Access(path, unix.W_OK) == nil
 }
+
+// IsExecutable reports whether the current user may execute path, as PHP's is_executable does.
+func IsExecutable(path string) bool {
+	return unix.Access(path, unix.X_OK) == nil
+}

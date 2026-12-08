@@ -115,9 +115,17 @@ func WithFallback(sources []string, prettyName string, out Output, download func
 		if errors.As(err, &irrecoverable) {
 			return err
 		}
-		ui.Report(out, ui.Normal, ui.Warning("    <warning>Failed to download "+prettyName+" from "+source+": "+err.Error()+"</warning>",
-			ui.Escape("Can't download "+prettyName+" from its "+source), ui.Escape(err.Error())))
-		if i+1 >= len(sources) || sources[i+1] != "dist" {
+		composer := "    <warning>Failed to download " + prettyName + " from " + source + ": " + err.Error() + "</warning>"
+		last := i+1 >= len(sources) || sources[i+1] != "dist"
+		// An error with its own card ends the run with that card, so a terminal shows it once, in Pico's words.
+		if _, carded := ui.CardOf(err); carded && last {
+			if cards, ok := out.(interface{ DrawsCards() bool }); !ok || !cards.DrawsCards() {
+				out.WriteErrorAt(ui.Normal, composer)
+			}
+			return err
+		}
+		ui.Report(out, ui.Normal, ui.Warning(composer, ui.Escape("Can't download "+prettyName+" from its "+source), ui.Escape(err.Error())))
+		if last {
 			return err
 		}
 	}
