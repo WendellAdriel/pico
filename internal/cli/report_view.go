@@ -134,8 +134,13 @@ func (r *reportView) flush() {
 			out = append(out, ui.Indent+line)
 		}
 	}
+	width := r.width + len(ui.Indent)
 	for _, card := range r.cards {
-		out = append(out, "", r.io.Scoped(card).Render(r.width+len(ui.Indent), r.io.ASCII, decorated))
+		card = r.io.Scoped(card)
+		// A card that has to wrap fills the width, as the panels do, instead of ending at its longest line.
+		unwrapped, _, _ := strings.Cut(card.Render(1<<16, r.io.ASCII, decorated), "\n")
+		card.Wide = card.Wide || ansi.StringWidth(unwrapped) > width
+		out = append(out, "", card.Render(width, r.io.ASCII, decorated))
 	}
 	if len(out) > 0 {
 		r.io.WriteBlock(strings.Join(out[1:], "\n"))

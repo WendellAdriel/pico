@@ -31,13 +31,13 @@ func TestDrawPlatformResultsShowsEachRequirementWithItsStatus(t *testing.T) {
 
   1 met  ·  2 not met
 
-  ╭─ ✗ 2 requirements not met ─────────────────────────────────────────────╮
-  │ Install or enable ext-intl, php for the PHP that runs this project, or │
-  │ skip the check for one install.                                        │
-  │                                                                        │
-  │ Try                                                                    │
-  │ › pico install --ignore-platform-req=ext-intl                          │
-  ╰────────────────────────────────────────────────────────────────────────╯
+  ╭─ ✗ 2 requirements not met ────────────────────────────────────────────────╮
+  │ Install or enable ext-intl, php for the PHP that runs this project, or    │
+  │ skip the check for one install.                                           │
+  │                                                                           │
+  │ Try                                                                       │
+  │ › pico install --ignore-platform-req=ext-intl                             │
+  ╰───────────────────────────────────────────────────────────────────────────╯
 
 `
 	if got := ansi.Strip(out.String()); got != want {
