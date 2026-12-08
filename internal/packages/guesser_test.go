@@ -243,10 +243,10 @@ func guessCases(environ []string) []guessCase {
 		}},
 		{"dubious-ownership", `{}`, dubious},
 		{"dubious-ownership-no-io", `{}`, dubious},
-		{"hg-default", `{}`, func(t *testing.T, dir string) { write(t, dir, ".hg-branch", "default\n") }},
-		{"hg-version", `{}`, func(t *testing.T, dir string) { write(t, dir, ".hg-branch", "1.2\n") }},
+		{"hg-default", `{}`, func(t *testing.T, dir string) { hgBranch(t, dir, "default\n") }},
+		{"hg-version", `{}`, func(t *testing.T, dir string) { hgBranch(t, dir, "1.2\n") }},
 		{"hg-feature", `{}`, func(t *testing.T, dir string) {
-			write(t, dir, ".hg-branch", "feature-x\n")
+			hgBranch(t, dir, "feature-x\n")
 			write(t, dir, ".hg-log-1.x", "a\nb\nc\n")
 			write(t, dir, ".hg-log-2.x", "a\n")
 			write(t, dir, ".hg-log-3.x", "")
@@ -275,6 +275,14 @@ func guessCases(environ []string) []guessCase {
 			write(t, dir, ".svn-info", svnInfo("https://svn.example.com/repo/head"))
 		}},
 	}
+}
+
+// hgBranch sets the working copy's branch where Pico reads it (.hg/branch, Composer 479ab66d8), and where
+// the hg stub answers the pinned Composer's hg branch.
+func hgBranch(t *testing.T, dir, branch string) {
+	t.Helper()
+	write(t, filepath.Join(dir, ".hg"), "branch", branch)
+	write(t, dir, ".hg-branch", branch)
 }
 
 func write(t *testing.T, dir, name, contents string) {
@@ -394,5 +402,42 @@ func TestGuesserNeverFetchesFromAPromisorRemote(t *testing.T) {
 	}
 	if _, err := os.Stat(marker); err == nil {
 		t.Error("the guesser fetched from the promisor remote")
+	}
+}
+
+// The root version comes from .hg/branch, found from a subdirectory, so hg never runs in the repository,
+// and the feature-branch listing skips the repository's hgrc (Composer 479ab66d8).
+func TestHgVersionReadsTheBranchFileAndSkipsTheRepositoryHgrc(t *testing.T) {
+	root := t.TempDir()
+	bin := filepath.Join(root, "bin")
+	log := filepath.Join(root, "hg.log")
+	write(t, bin, "hg", "#!/bin/sh\necho \"$1 HGRCSKIPREPO=$HGRCSKIPREPO\" >> '"+log+"'\nexit 1\n")
+	if err := os.Chmod(filepath.Join(bin, "hg"), 0o700); err != nil { // #nosec G302 -- a test executable.
+		t.Fatal(err)
+	}
+	repo := filepath.Join(root, "repo")
+	write(t, filepath.Join(repo, ".hg"), "branch", "feature-x\n")
+	dir := filepath.Join(repo, "sub")
+	write(t, dir, "composer.json", "{}")
+	environ := append(os.Environ(), "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"), "GIT_CEILING_DIRECTORIES="+root)
+	got, err := Guesser{Environ: environ}.Guess(t.Context(), phpjson.NewArray(), dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got == nil || got.Version != "dev-feature-x" {
+		t.Fatalf("got %+v, want dev-feature-x from .hg/branch", got)
+	}
+	calls, _ := os.ReadFile(log) // #nosec G304 -- the test's own log.
+	if strings.Contains(string(calls), "branch HGRCSKIPREPO") || !strings.Contains(string(calls), "branches HGRCSKIPREPO=1") {
+		t.Fatalf("hg calls:\n%s\nwant no hg branch, and hg branches with HGRCSKIPREPO=1", calls)
+	}
+
+	empty := filepath.Join(root, "default")
+	if err := os.MkdirAll(filepath.Join(empty, ".hg"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	got, err = Guesser{Environ: environ}.Guess(t.Context(), phpjson.NewArray(), empty)
+	if err != nil || got == nil || got.PrettyVersion != "dev-default" {
+		t.Fatalf("got %+v, %v; want dev-default without .hg/branch", got, err)
 	}
 }

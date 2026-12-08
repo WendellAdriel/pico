@@ -6,11 +6,13 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 	"sync"
 
+	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/gitutil"
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
@@ -171,11 +173,10 @@ func (r *vcs) gitVersion(config *phpjson.Array) (VersionData, error) {
 
 // hgVersion reads the Mercurial branch; for a feature branch it looks for the nearest version branch.
 func (r *vcs) hgVersion(config *phpjson.Array) (VersionData, bool, error) {
-	out, ok := r.run("hg", "branch")
+	branch, ok := readHgBranch(r.dir)
 	if !ok {
 		return VersionData{}, false, nil
 	}
-	branch := strings.Trim(out, phpTrimChars)
 	v := version.NormalizeBranch(branch)
 	if v == version.DefaultBranchAlias {
 		return VersionData{Version: v, PrettyVersion: "dev-" + branch}, true, nil
@@ -183,6 +184,10 @@ func (r *vcs) hgVersion(config *phpjson.Array) (VersionData, bool, error) {
 	if !strings.HasPrefix(v, "dev-") {
 		return VersionData{Version: v, PrettyVersion: v}, true, nil
 	}
+	// Listing branches needs none of the repository's own hgrc, such as its hooks (hg 5.7+).
+	environ := r.environ
+	r.environ = gitutil.SetEnv(environ, "HGRCSKIPREPO", "1")
+	defer func() { r.environ = environ }()
 	// Composer builds its HgDriver without initializing it, so these run in the current directory.
 	branchesOut, _, _ := r.execIn("", "hg", "branches")
 	bookmarksOut, _, _ := r.execIn("", "hg", "bookmarks")
@@ -196,6 +201,28 @@ func (r *vcs) hgVersion(config *phpjson.Array) (VersionData, bool, error) {
 		return []string{"hg", "log", "-r", "not ancestors('" + candidate + "') and ancestors('" + branch + "')", "--template", `"{node}\n"`}
 	})
 	return data, true, err
+}
+
+// readHgBranch reads the branch from the working copy dir is in, so hg never runs where there is no
+// repository: .hg/branch, or "default" when no branch was set. It reports false outside a working copy.
+func readHgBranch(dir string) (string, bool) {
+	dir, ok := fsutil.Realpath(dir)
+	for ok {
+		if info, err := os.Stat(filepath.Join(dir, ".hg")); err == nil && info.IsDir() {
+			branch := ""
+			if data, err := os.ReadFile(filepath.Join(dir, ".hg", "branch")); err == nil {
+				branch = strings.Trim(string(data), phpTrimChars)
+			}
+			if branch == "" {
+				branch = "default"
+			}
+			return branch, true
+		}
+		parent := filepath.Dir(dir)
+		ok = parent != dir
+		dir = parent
+	}
+	return "", false
 }
 
 func (r *vcs) fossilVersion() VersionData {
