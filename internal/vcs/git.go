@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/composerconfig"
+	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/gitutil"
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
@@ -401,7 +402,7 @@ func (g *Git) SyncMirror(ctx context.Context, rawURL, dir string) (bool, error) 
 			"Git mirror not synced", ui.Escape(transport.Sanitize(rawURL)+" keeps its cached copy because COMPOSER_DISABLE_NETWORK is set.")))
 		return false, nil
 	}
-	if isDir(dir) {
+	if fsutil.IsDir(dir) {
 		if out, ok := g.execute(ctx, dir, "git", "rev-parse", "--git-dir"); ok && strings.TrimSpace(out) == "." {
 			_, err := g.RunCommands(ctx, [][]string{
 				{"git", "remote", "set-url", "origin", "--", "%url%"},
@@ -463,7 +464,7 @@ func (g *Git) FetchRefOrSyncMirror(ctx context.Context, rawURL, dir, ref, pretty
 
 // refInMirror is checkRefIsInMirror.
 func (g *Git) refInMirror(ctx context.Context, dir, ref string) (bool, error) {
-	if isDir(dir) {
+	if fsutil.IsDir(dir) {
 		if out, ok := g.execute(ctx, dir, "git", "rev-parse", "--git-dir"); ok && strings.TrimSpace(out) == "." {
 			if _, ok := g.execute(ctx, dir, "git", "rev-parse", "--quiet", "--verify", ref+"^{commit}"); ok {
 				return true, nil
@@ -495,7 +496,7 @@ func (g *Git) MirrorDefaultBranch(ctx context.Context, rawURL, dir string, local
 			return ""
 		}
 	}
-	for _, line := range splitLines(output) {
+	for _, line := range gitutil.SplitLines(output) {
 		if m := headBranch.FindStringSubmatch(line); m != nil {
 			return m[1]
 		}
@@ -513,20 +514,6 @@ func indentLines(text string) string {
 		}
 	}
 	return strings.Join(lines, "\n")
-}
-
-// splitLines is ProcessExecutor::splitLines: the trimmed output's lines.
-func splitLines(output string) []string {
-	output = strings.Trim(output, " \t\n\r\x00\x0B")
-	if output == "" {
-		return nil
-	}
-	return regexp.MustCompile(`\r?\n`).Split(output, -1)
-}
-
-func isDir(path string) bool {
-	info, err := os.Stat(path)
-	return err == nil && info.IsDir()
 }
 
 // ArgumentError is InvalidArgumentException.

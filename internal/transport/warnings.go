@@ -7,7 +7,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/phpurl"
-	"github.com/WendellAdriel/pico/internal/platform"
+	"github.com/WendellAdriel/pico/internal/release"
 	"github.com/WendellAdriel/pico/internal/ui"
 	"github.com/WendellAdriel/pico/internal/version"
 )
@@ -110,7 +110,7 @@ func matchesComposer(versions string) bool {
 	if err != nil {
 		return false
 	}
-	normalized, err := version.Normalize(platform.ComposerVersion)
+	normalized, err := version.Normalize(release.ComposerVersion)
 	if err != nil {
 		return false
 	}

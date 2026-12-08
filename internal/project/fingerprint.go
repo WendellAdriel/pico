@@ -15,6 +15,7 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/filesig"
 	"github.com/WendellAdriel/pico/internal/fsutil"
+	"github.com/WendellAdriel/pico/internal/install"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/resolve"
@@ -181,7 +182,7 @@ func (p *Project) installOutputs(installers *Installers, installed []packages.In
 		return nil, err
 	}
 	paths = append(paths, lease)
-	for _, dir := range []string{filepath.Join(p.VendorDir, "composer"), filepath.Join(p.VendorDir, PicoDir), m.Binaries.BinDir} {
+	for _, dir := range []string{filepath.Join(p.VendorDir, "composer"), filepath.Join(p.VendorDir, install.PicoDir), m.Binaries.BinDir} {
 		paths = append(paths, dir)
 		entries, _ := os.ReadDir(dir)
 		for _, entry := range entries {

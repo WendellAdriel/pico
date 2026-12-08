@@ -127,7 +127,7 @@ func drawPlatformResults(c *Context, results []project.PlatformResult, source st
 	if len(failed) > 0 {
 		view.addSummary(badge("pico-danger", strconv.Itoa(len(failed))+" not met"))
 		try := []string{"pico install --ignore-platform-req=" + ui.Escape(failed[0])}
-		view.card(ui.Card{Tone: ui.ToneError, Title: ui.Escape(count(len(failed), "requirement")) + " not met",
+		view.card(ui.Card{Tone: ui.ToneError, Title: ui.Escape(ui.Count(len(failed), "requirement")) + " not met",
 			Body: []string{"Install or enable " + ui.Escape(strings.Join(failed, ", ")) + " for the PHP that runs this project, or skip the check for one install."}, Try: try})
 	}
 	view.flush()

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/project"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
@@ -126,7 +127,7 @@ func versionText(io *ui.IO, version, ref string) string {
 func indentChanges(changes string) string {
 	lines := strings.Split(changes, "\n")
 	for i, line := range lines {
-		lines[i] = "    " + strings.TrimLeft(line, " \t\n\r\x00\v")
+		lines[i] = "    " + strings.TrimLeft(line, phpjson.TrimSet)
 	}
 	return strings.Join(lines, "\n")
 }
@@ -149,7 +150,7 @@ func drawStatus(c *Context, view *reportView, report *project.StatusReport, verb
 			lines := changeLines(entry.Text)
 			row := reportRow{cells: []string{"<pico-name>" + ui.Escape(displayPath(c, entry.Path)) + "</pico-name>"}}
 			if len(lines) > 0 {
-				row.cells = append(row.cells, "<pico-muted>"+count(len(lines), "file")+"</pico-muted>")
+				row.cells = append(row.cells, "<pico-muted>"+ui.Count(len(lines), "file")+"</pico-muted>")
 			}
 			if verbose {
 				for _, line := range lines {
@@ -171,13 +172,13 @@ func drawStatus(c *Context, view *reportView, report *project.StatusReport, verb
 		view.section("Checked out at another version", rows)
 	}
 	if n := len(report.Changes); n > 0 {
-		view.addSummary("<pico-danger>" + count(n, "package") + " changed</pico-danger>")
+		view.addSummary("<pico-danger>" + ui.Count(n, "package") + " changed</pico-danger>")
 	}
 	if n := len(report.Unpushed); n > 0 {
-		view.addSummary("<pico-warning>" + count(n, "package") + " with unpushed commits</pico-warning>")
+		view.addSummary("<pico-warning>" + ui.Count(n, "package") + " with unpushed commits</pico-warning>")
 	}
 	if n := len(report.Versions); n > 0 {
-		view.addSummary("<pico-warning>" + count(n, "package") + " at another version</pico-warning>")
+		view.addSummary("<pico-warning>" + ui.Count(n, "package") + " at another version</pico-warning>")
 	}
 	if !verbose {
 		view.card(ui.Card{Tone: ui.ToneNote, Title: "See what changed", Try: []string{"<pico-name>pico status -v</pico-name>  <pico-muted>lists the changed files</pico-muted>"}})

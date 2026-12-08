@@ -66,9 +66,9 @@ func parseUserFilter(raw any) (userFilter, error) {
 
 // readPolicyRootData reads the security-advisories and filter keys of a metadata-url root file.
 func (r *Composer) readPolicyRootData(data *phpjson.Array) error {
-	if config, ok := get(data, "security-advisories").(*phpjson.Array); ok {
-		r.advisories = &advisoryConfig{metadata: phpjson.Truthy(get(config, "metadata"))}
-		if apiURL, ok := get(config, "api-url").(string); ok {
+	if config, ok := data.Value("security-advisories").(*phpjson.Array); ok {
+		r.advisories = &advisoryConfig{metadata: phpjson.Truthy(config.Value("metadata"))}
+		if apiURL, ok := config.Value("api-url").(string); ok {
 			canonical, err := r.canonicalizeURL(apiURL)
 			if err != nil {
 				return err
@@ -79,7 +79,7 @@ func (r *Composer) readPolicyRootData(data *phpjson.Array) error {
 			return errors.New("Invalid security advisory configuration on " + r.Name() + ": If the repository does not provide a security-advisories.api-url then available-packages or available-package-patterns are required to be provided for performance reason.")
 		}
 	}
-	if config, ok := get(data, "filter").(*phpjson.Array); ok {
+	if config, ok := data.Value("filter").(*phpjson.Array); ok {
 		info, err := filterlist.ReadRepositoryInfo(config, r.canonicalizeURL)
 		if err != nil {
 			return err
@@ -130,7 +130,7 @@ func (r *Composer) SecurityAdvisories(wanted *advisory.Wanted, allowPartial bool
 	if r.advisories.metadata && (allowPartial || r.advisories.apiURL == "") {
 		var names []string
 		for _, name := range wanted.Names() {
-			if lower := asciiLower(name); !packages.IsPlatformPackage(lower) && lower != "__root__" {
+			if lower := phpjson.Lower(name); !packages.IsPlatformPackage(lower) && lower != "__root__" {
 				names = append(names, lower)
 			}
 		}
@@ -163,7 +163,7 @@ func (r *Composer) SecurityAdvisories(wanted *advisory.Wanted, allowPartial bool
 		byName := advisory.NewWanted()
 		for _, name := range wanted.Names() {
 			constraint, _ := wanted.Get(name)
-			byName.Set(asciiLower(name), constraint)
+			byName.Set(phpjson.Lower(name), constraint)
 		}
 		if err := r.queryAdvisoryAPI(byName); err != nil {
 			return nil, err
@@ -234,12 +234,12 @@ func (r *Composer) queryAdvisoryAPI(wanted *advisory.Wanted) error {
 		if i == 0 {
 			r.dl.OutputWarnings(r.url, data)
 		}
-		advisories, _ := get(data, "advisories").(*phpjson.Array)
+		advisories, _ := data.Value("advisories").(*phpjson.Array)
 		if advisories == nil {
 			continue
 		}
 		for j, key := range advisories.Keys() {
-			name := asciiLower(key.String())
+			name := phpjson.Lower(key.String())
 			if !slices.Contains(query, name) {
 				// A name served from the earlier results was asked for, so it is not unexpected.
 				if _, asked := wanted.Get(name); !warned && !asked {
@@ -295,7 +295,7 @@ func (r *Composer) availableOnly(wanted *advisory.Wanted) *advisory.Wanted {
 	if !r.hasAvailableList {
 		return wanted
 	}
-	return wanted.Without(func(name string) bool { return !r.availableContains(asciiLower(name)) })
+	return wanted.Without(func(name string) bool { return !r.availableContains(phpjson.Lower(name)) })
 }
 
 // metadataFor reads the security-advisories key of each name's metadata file, at most metadataWorkers at
@@ -318,7 +318,7 @@ func (r *Composer) metadataKey(names []string, key string) ([]any, error) {
 				errs[i] = err
 				return
 			}
-			if value, ok := get(data, key).(*phpjson.Array); ok {
+			if value, ok := data.Value(key).(*phpjson.Array); ok {
 				results[i] = value
 			}
 		})
@@ -377,7 +377,7 @@ func (r *Composer) Filter(wanted *advisory.Wanted, lists []string) (filterlist.B
 			return nil, err
 		}
 		r.dl.OutputWarnings(r.url, data)
-		entries, ok := get(data, "filter").(*phpjson.Array)
+		entries, ok := data.Value("filter").(*phpjson.Array)
 		if !ok {
 			return nil, &transport.TransportError{Message: "Filter api-url " + r.filter.APIURL + " returned an unexpected response for " + r.Name()}
 		}
@@ -412,7 +412,7 @@ func (r *Composer) Filter(wanted *advisory.Wanted, lists []string) (filterlist.B
 	}
 	var names []string
 	for _, name := range wanted.Names() {
-		if lower := asciiLower(name); !packages.IsPlatformPackage(lower) && lower != "__root__" {
+		if lower := phpjson.Lower(name); !packages.IsPlatformPackage(lower) && lower != "__root__" {
 			names = append(names, lower)
 		}
 	}
@@ -445,7 +445,7 @@ func (r *Composer) loadFilterSummary() (map[string][][2]string, error) {
 	if contents, ok := r.cache.Read(cacheKey); ok {
 		if decoded, err := phpjson.Decode(contents, true); err == nil {
 			if cached, _ = decoded.(*phpjson.Array); cached != nil {
-				lastModified, _ = get(cached, "last-modified").(string)
+				lastModified, _ = cached.Value("last-modified").(string)
 			}
 		}
 	}
@@ -457,7 +457,7 @@ func (r *Composer) loadFilterSummary() (map[string][][2]string, error) {
 	if f.fresh {
 		data = cached
 	}
-	lists, ok := get(data, "filter").(*phpjson.Array)
+	lists, ok := data.Value("filter").(*phpjson.Array)
 	if !ok {
 		return nil, &transport.TransportError{Message: "Filter summary URL " + r.filter.SummaryURL + " returned 404 for " + r.Name(), StatusCode: 404}
 	}
@@ -476,7 +476,7 @@ func (r *Composer) loadFilterSummary() (map[string][][2]string, error) {
 			if packageKey.IsInt() || !ok {
 				return nil, errors.New("Invalid filter summary received from " + r.Name() + `: list "` + key.String() + `" entries must be strings`)
 			}
-			summary[key.String()] = append(summary[key.String()], [2]string{asciiLower(packageKey.String()), constraint})
+			summary[key.String()] = append(summary[key.String()], [2]string{phpjson.Lower(packageKey.String()), constraint})
 		}
 	}
 	return summary, nil

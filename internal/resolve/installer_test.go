@@ -114,11 +114,11 @@ func runInstallerFixture(t *testing.T, tree string, facts *platform.Facts, f fix
 	}
 
 	composer := decodeSection(t, f, "COMPOSER").(*phpjson.Array)
-	if repos, ok := get(composer, "repositories").(*phpjson.Array); ok {
+	if repos, ok := composer.Value("repositories").(*phpjson.Array); ok {
 		for _, raw := range repos.Values() {
 			repo, _ := raw.(*phpjson.Array)
-			url, isString := get(repo, "url").(string)
-			if get(repo, "type") == "composer" && isString && regexp.MustCompile(`^file://[^/]`).MatchString(url) {
+			url, isString := repo.Value("url").(string)
+			if repo.Value("type") == "composer" && isString && regexp.MustCompile(`^file://[^/]`).MatchString(url) {
 				repo.SetString("url", "file://"+filepath.ToSlash(filepath.Join(tree, "Fixtures", "installer"))+"/"+url[7:])
 			}
 		}
@@ -153,7 +153,7 @@ func runInstallerFixture(t *testing.T, tree string, facts *platform.Facts, f fix
 	}
 	manager := repository.NewManager(t.Context(), io, config, fileDownloader{}, os.Environ())
 	var repos []repository.Repository
-	if configs, ok := get(composer, "repositories").(*phpjson.Array); ok {
+	if configs, ok := composer.Value("repositories").(*phpjson.Array); ok {
 		named, err := repository.CreateRepos(manager, configs)
 		if err != nil {
 			t.Fatal(err)
@@ -248,7 +248,7 @@ func runInstallerFixture(t *testing.T, tree string, facts *platform.Facts, f fix
 			dumped = append(dumped, data)
 		}
 		slices.SortStableFunc(dumped, func(a, b *phpjson.Array) int {
-			return strings.Compare(phpjson.ToString(get(a, "name")), phpjson.ToString(get(b, "name")))
+			return strings.Compare(phpjson.ToString(a.Value("name")), phpjson.ToString(b.Value("name")))
 		})
 		for _, data := range dumped {
 			list.Append(data)
@@ -258,7 +258,7 @@ func runInstallerFixture(t *testing.T, tree string, facts *platform.Facts, f fix
 		}
 	}
 
-	if got, want := strings.Join(executor.trace, "\n"), strings.TrimRight(f.sections["EXPECT"], " \t\n\r\x00\x0B"); got != want {
+	if got, want := strings.Join(executor.trace, "\n"), strings.TrimRight(f.sections["EXPECT"], phpjson.TrimSet); got != want {
 		t.Errorf("trace:\n got  %q\n want %q\noutput:\n%s", got, want, output)
 	}
 
@@ -269,7 +269,7 @@ func runInstallerFixture(t *testing.T, tree string, facts *platform.Facts, f fix
 	if expectOutput != "" {
 		output = iniLine.ReplaceAllString(output, "__inilist__")
 		output = iniRun.ReplaceAllString(output, "__inilist__\n")
-		trim := " \t\n\r\x00\x0B"
+		trim := phpjson.TrimSet
 		if !matchesFormat(strings.TrimRight(expectOutput, trim), strings.TrimRight(output, trim)) {
 			t.Errorf("output:\n got:\n%s\n want:\n%s", strings.TrimRight(output, trim), strings.TrimRight(expectOutput, trim))
 		}
@@ -278,7 +278,7 @@ func runInstallerFixture(t *testing.T, tree string, facts *platform.Facts, f fix
 
 func assertException(t *testing.T, f fixture, err error) {
 	t.Helper()
-	want := strings.TrimRight(f.sections["EXPECT"], " \t\n\r\x00\x0B")
+	want := strings.TrimRight(f.sections["EXPECT"], phpjson.TrimSet)
 	if err == nil || !strings.Contains(err.Error(), want) {
 		t.Fatalf("expected %s %q, got %v", strings.TrimSpace(f.sections["EXPECT-EXCEPTION"]), want, err)
 	}

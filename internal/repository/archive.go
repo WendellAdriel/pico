@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 )
 
@@ -75,7 +76,7 @@ func locateZipFile(files []*zip.File, filename string) (*zip.File, error) {
 		if isMetadataPath(file.Name) {
 			continue
 		}
-		dir := phpDirname(file.Name)
+		dir := fsutil.Dirname(file.Name)
 		if dir == "." {
 			if err := add(file.Name); err != nil {
 				return nil, err
@@ -117,34 +118,6 @@ func readZipFile(file *zip.File) (string, bool) {
 	defer func() { _ = reader.Close() }()
 	data, err := io.ReadAll(reader)
 	return string(data), err == nil
-}
-
-// phpDirname is PHP's dirname with one level.
-func phpDirname(path string) string {
-	isSep := func(c byte) bool { return c == '/' }
-	if path == "" {
-		return ""
-	}
-	end := len(path)
-	for end > 0 && isSep(path[end-1]) {
-		end--
-	}
-	if end == 0 {
-		return path[:1]
-	}
-	for end > 0 && !isSep(path[end-1]) {
-		end--
-	}
-	if end == 0 {
-		return "."
-	}
-	for end > 0 && isSep(path[end-1]) {
-		end--
-	}
-	if end == 0 {
-		return path[:1]
-	}
-	return path[:end]
 }
 
 // pharTar is the view PharData gives of a tar archive: entries by stored name, and the root listing.
@@ -195,7 +168,7 @@ func readPharTar(path string) (*pharTar, error) {
 			return nil, err
 		}
 		archive.files[name] = string(data)
-		for dir := phpDirname(name); dir != "." && dir != "/" && dir != ""; dir = phpDirname(dir) {
+		for dir := fsutil.Dirname(name); dir != "." && dir != "/" && dir != ""; dir = fsutil.Dirname(dir) {
 			archive.dirs[dir] = true
 		}
 	}

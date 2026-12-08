@@ -287,12 +287,12 @@ func (d *diagnosis) summary() {
 		return
 	}
 	d.view.sections = d.areas
-	d.view.addSummary("<pico-success>" + count(d.passed, "check") + " passed</pico-success>")
+	d.view.addSummary("<pico-success>" + ui.Count(d.passed, "check") + " passed</pico-success>")
 	if d.warnings > 0 {
-		d.view.addSummary("<pico-warning>" + count(d.warnings, "warning") + "</pico-warning>")
+		d.view.addSummary("<pico-warning>" + ui.Count(d.warnings, "warning") + "</pico-warning>")
 	}
 	if d.failures > 0 {
-		d.view.addSummary("<pico-danger>" + count(d.failures, "failure") + "</pico-danger>")
+		d.view.addSummary("<pico-danger>" + ui.Count(d.failures, "failure") + "</pico-danger>")
 	}
 	d.view.flush()
 }
@@ -400,7 +400,7 @@ func (d *diagnosis) checkComposerSchema() checkResult {
 	for _, message := range result.Warnings {
 		output.WriteString(composerTagged("warning", message) + "\n")
 	}
-	return composerResult(strings.TrimRight(output.String(), " \t\n\r\x00\x0B"))
+	return composerResult(strings.TrimRight(output.String(), phpjson.TrimSet))
 }
 
 // lockPath is the lock file next to composer.json, or the file COMPOSER names.

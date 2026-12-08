@@ -30,7 +30,7 @@ func (e *ArgumentError) Error() string { return e.Message }
 func NewFilter(repo Repository, options *phpjson.Array) (*Filter, error) {
 	r := &Filter{repo: repo, canonical: true}
 	patterns := func(key string) (*regexp.Regexp, error) {
-		value := get(options, key)
+		value := options.Value(key)
 		if value == nil {
 			return nil, nil
 		}
@@ -54,7 +54,7 @@ func NewFilter(repo Repository, options *phpjson.Array) (*Filter, error) {
 	if r.only != nil && r.exclude != nil {
 		return nil, &ArgumentError{`Only one of "only" and "exclude" can be specified for repository ` + repo.Name()}
 	}
-	if value := get(options, "canonical"); value != nil {
+	if value := options.Value("canonical"); value != nil {
 		canonical, ok := value.(bool)
 		if !ok {
 			return nil, &ArgumentError{`"canonical" key for repository ` + repo.Name() + " should be a boolean"}

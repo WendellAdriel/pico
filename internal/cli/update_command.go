@@ -221,7 +221,7 @@ var (
 func parseNameVersionPairs(pairs []string) []nameVersion {
 	var result []nameVersion
 	for i := 0; i < len(pairs); i++ {
-		pair := pairSeparator.ReplaceAllString(strings.Trim(pairs[i], phpTrimSet), "$1 $2")
+		pair := pairSeparator.ReplaceAllString(strings.Trim(pairs[i], phpjson.TrimSet), "$1 $2")
 		if !strings.Contains(pair, " ") && i+1 < len(pairs) && !strings.Contains(pairs[i+1], "/") &&
 			!nameWildcard.MatchString(pairs[i+1]) && !packages.IsPlatformPackage(pairs[i+1]) {
 			pair += " " + pairs[i+1]
@@ -235,9 +235,6 @@ func parseNameVersionPairs(pairs []string) []nameVersion {
 	}
 	return result
 }
-
-// phpTrimSet is what PHP's trim removes by default.
-const phpTrimSet = " \t\n\r\x00\x0B"
 
 // temporaryConstraints parses --with constraints. A wildcard name applies to each root requirement it
 // matches. Each constraint must overlap the root requirement it narrows, or the update fails with code 1.

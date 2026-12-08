@@ -1,6 +1,7 @@
 package store
 
 import (
+	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
 	"errors"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"github.com/WendellAdriel/pico/internal/filesig"
+	"github.com/WendellAdriel/pico/internal/fsutil"
 )
 
 // sealEpoch and sealSpan bound the sealed times: whole even seconds between 1980 and 2020, which every
@@ -97,7 +99,7 @@ func (s *Store) CheckLinkable(entry *Entry, workers int) (LinkCheck, error) {
 		if info.Mode().IsRegular() && info.Mode().Perm() == 0o644 && info.Size() == f.Size && info.ModTime().Equal(sealTime(f.SHA256)) {
 			return nil
 		}
-		sum, err := fileSum(path)
+		sum, err := fsutil.HashFile(path, sha256.New())
 		if err != nil {
 			return err
 		}

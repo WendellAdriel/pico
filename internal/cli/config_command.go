@@ -15,8 +15,9 @@ import (
 	"github.com/WendellAdriel/pico/internal/jsonfile"
 	"github.com/WendellAdriel/pico/internal/jsonschema"
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
-	"github.com/WendellAdriel/pico/internal/manifest"
+	"github.com/WendellAdriel/pico/internal/manifestname"
 	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/script"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
@@ -147,7 +148,7 @@ func usesPicoAuth(yamlPath, authPath string) bool {
 	if fsutil.Exists(yamlPath) {
 		return true
 	}
-	return fsutil.Exists(filepath.Join(filepath.Dir(yamlPath), manifest.FileName)) && !fsutil.Exists(authPath)
+	return fsutil.Exists(filepath.Join(filepath.Dir(yamlPath), manifestname.DefaultYAML)) && !fsutil.Exists(authPath)
 }
 
 // composerConfigFile is the file the command edits: the global config.json, --file, or the project's.
@@ -276,7 +277,7 @@ func (cmd *configCommand) openEditor() error {
 	editor, ok := cmd.c.Env.Getenv("EDITOR")
 	switch {
 	case ok && editor != "":
-		editor = escapeShellArg(editor)
+		editor = script.Escape(editor)
 	default:
 		editor = ""
 		for _, candidate := range []string{"editor", "vim", "vi", "nano", "pico", "ed"} {
@@ -290,16 +291,11 @@ func (cmd *configCommand) openEditor() error {
 	if cmd.c.Input.OptionBool("auth") {
 		file = cmd.authFile.Path
 	}
-	line := editor + " " + escapeShellArg(file)
+	line := editor + " " + script.Escape(file)
 	shell := editorCommand(cmd.c.Ctx, line)
 	shell.Stdin, shell.Stdout, shell.Stderr = cmd.c.Env.Stdin, cmd.c.Env.Stdout, cmd.c.Env.Stderr
 	_ = shell.Run()
 	return nil
-}
-
-// escapeShellArg is PHP's escapeshellarg.
-func escapeShellArg(arg string) string {
-	return "'" + strings.ReplaceAll(arg, "'", `'\''`) + "'"
 }
 
 var (
@@ -506,12 +502,5 @@ func firstKeyNumeric(a *phpjson.Array) bool {
 		return false
 	}
 	first := a.Keys()[0]
-	return first.IsInt() || isNumeric(first.String())
-}
-
-var numericString = lazyregexp.New(`^[ \t\n\r\v\f]*[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?[ \t\n\r\v\f]*$`)
-
-// isNumeric is PHP 8's is_numeric for a string.
-func isNumeric(s string) bool {
-	return numericString.MatchString(s)
+	return first.IsInt() || phpjson.IsNumeric(first.String())
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/jsonlint"
 	"github.com/WendellAdriel/pico/internal/jsonschema"
+	"github.com/WendellAdriel/pico/internal/manifestname"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
@@ -62,7 +63,7 @@ func (e *ValidationError) Card() ui.Card {
 			card.Body = append(card.Body, ui.Escape(strings.Replace(line, "- ", "• ", 1)))
 		}
 	}
-	for _, name := range []string{"composer.json", "pico.yaml"} {
+	for _, name := range []string{"composer.json", manifestname.DefaultYAML} {
 		if strings.Contains(lines[0], name) {
 			card.Title = name + " doesn't match its schema"
 			card.Try = []string{"<pico-name>pico validate</pico-name> <pico-muted>checks it in detail</pico-muted>"}

@@ -87,9 +87,9 @@ func (s *show) drawTrees(trees []*phpjson.Array) {
 				if i == len(requires)-1 {
 					connector, next = last, "   "
 				}
-				name := phpjson.ToString(get(require, "name"))
-				line := prefix + "<pico-muted>" + connector + "</pico-muted><pico-name>" + ui.Escape(name) + "</pico-name> <pico-muted>" + ui.Escape(phpjson.ToString(get(require, "version"))) + "</pico-muted>"
-				if installed := get(require, "installed"); installed != nil {
+				name := phpjson.ToString(require.Value("name"))
+				line := prefix + "<pico-muted>" + connector + "</pico-muted><pico-name>" + ui.Escape(name) + "</pico-name> <pico-muted>" + ui.Escape(phpjson.ToString(require.Value("version"))) + "</pico-muted>"
+				if installed := require.Value("installed"); installed != nil {
 					line += " " + ui.Escape(phpjson.ToString(installed))
 				}
 				if slices.Contains(inTree, name) {
@@ -99,15 +99,15 @@ func (s *show) drawTrees(trees []*phpjson.Array) {
 				draw(require, prefix+"<pico-muted>"+next+"</pico-muted>", append(slices.Clone(inTree), name))
 			}
 		}
-		name := phpjson.ToString(get(tree, "name"))
-		if description := get(tree, "description"); description != nil && phpjson.ToString(description) != "" {
+		name := phpjson.ToString(tree.Value("name"))
+		if description := tree.Value("description"); description != nil && phpjson.ToString(description) != "" {
 			lines = append(lines, "<pico-muted>"+ui.Escape(strtok(phpjson.ToString(description)))+"</pico-muted>")
 		}
 		draw(tree, "", []string{name})
 		if len(lines) == 0 {
 			lines = append(lines, "<pico-muted>No requirements</pico-muted>")
 		}
-		s.view.textSection(name+" "+phpjson.ToString(get(tree, "version")), lines)
+		s.view.textSection(name+" "+phpjson.ToString(tree.Value("version")), lines)
 	}
 	s.view.flush()
 }
@@ -222,8 +222,8 @@ func (s *show) displayPackageTree(tree *phpjson.Array) {
 		if j == len(requires)-1 {
 			treeBar = "└"
 		}
-		requireName := phpjson.ToString(get(require, "name"))
-		s.writeTreeLine(treeBar + "──<fg=" + treeColors[1] + ">" + ui.Escape(requireName) + "</> " + ui.Escape(phpjson.ToString(get(require, "version"))))
+		requireName := phpjson.ToString(require.Value("name"))
+		s.writeTreeLine(treeBar + "──<fg=" + treeColors[1] + ">" + ui.Escape(requireName) + "</> " + ui.Escape(phpjson.ToString(require.Value("version"))))
 		treeBar = strings.ReplaceAll(treeBar, "└", " ")
 		s.displayTree(require, []string{phpjson.ToString(name), requireName}, treeBar, 2)
 	}
@@ -238,13 +238,13 @@ func (s *show) displayTree(pkg *phpjson.Array, inTree []string, previousTreeBar 
 		if i == len(requires)-1 {
 			treeBar = previousTreeBar + "  └"
 		}
-		requireName := phpjson.ToString(get(require, "name"))
+		requireName := phpjson.ToString(require.Value("name"))
 		circular := ""
 		if slices.Contains(inTree, requireName) {
 			circular = "(circular dependency aborted here)"
 		}
 		color := treeColors[level%len(treeColors)]
-		s.writeTreeLine(strings.TrimRight(treeBar+"──<fg="+color+">"+ui.Escape(requireName)+"</> "+ui.Escape(phpjson.ToString(get(require, "version")))+" "+circular, " \t\n\r\x00\x0B"))
+		s.writeTreeLine(strings.TrimRight(treeBar+"──<fg="+color+">"+ui.Escape(requireName)+"</> "+ui.Escape(phpjson.ToString(require.Value("version")))+" "+circular, phpjson.TrimSet))
 		treeBar = strings.ReplaceAll(treeBar, "└", " ")
 		s.displayTree(require, append(slices.Clone(inTree), requireName), treeBar, level+1)
 	}
@@ -258,7 +258,7 @@ func (s *show) writeTreeLine(line string) {
 }
 
 func treeRequires(node *phpjson.Array) []*phpjson.Array {
-	list, _ := get(node, "requires").(*phpjson.Array)
+	list, _ := node.Value("requires").(*phpjson.Array)
 	if list == nil {
 		return nil
 	}
@@ -269,9 +269,4 @@ func treeRequires(node *phpjson.Array) []*phpjson.Array {
 		}
 	}
 	return out
-}
-
-func get(a *phpjson.Array, key string) any {
-	value, _ := a.GetString(key)
-	return value
 }

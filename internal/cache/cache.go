@@ -353,15 +353,8 @@ func (c *Cache) sum(file string, h hash.Hash) (string, bool) {
 	if !c.Enabled() {
 		return "", false
 	}
-	f, err := os.Open(c.root + c.key(file))
-	if err != nil {
-		return "", false
-	}
-	defer func() { _ = f.Close() }()
-	if _, err := io.Copy(h, f); err != nil {
-		return "", false
-	}
-	return hex.EncodeToString(h.Sum(nil)), true
+	sum, err := fsutil.HashFile(c.root+c.key(file), h)
+	return sum, err == nil
 }
 
 func copyFile(source, target string) error {

@@ -244,7 +244,7 @@ func (p *parser) syntaxError(state, yylineno int) *Error {
 	default:
 		text += "Expected: " + strings.Join(expected, ", ")
 	}
-	if strings.HasSuffix(strings.Trim(l.pastInput(), " \t\n\r\x00\x0B"), ",") {
+	if strings.HasSuffix(strings.Trim(l.pastInput(), phpjson.TrimSet), ",") {
 		text += " - It appears you have an extra trailing comma"
 	}
 	return &Error{Message: text, Line: l.yylineno}

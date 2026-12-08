@@ -1,6 +1,9 @@
 package packages
 
-import "github.com/WendellAdriel/pico/internal/phpjson"
+import (
+	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/phpsort"
+)
 
 // Dump is Composer's ArrayDumper: the package as the lock file and installed.json store it.
 func Dump(pkg Interface) *phpjson.Array {
@@ -16,7 +19,7 @@ func Dump(pkg Interface) *phpjson.Array {
 	if p.SourceType != nil {
 		source := phpjson.NewArray()
 		source.SetString("type", *p.SourceType)
-		source.SetString("url", nullable(p.SourceURL))
+		source.SetString("url", phpjson.Nullable(p.SourceURL))
 		if p.SourceReference != nil {
 			source.SetString("reference", *p.SourceReference)
 		}
@@ -28,7 +31,7 @@ func Dump(pkg Interface) *phpjson.Array {
 	if p.DistType != nil {
 		dist := phpjson.NewArray()
 		dist.SetString("type", *p.DistType)
-		dist.SetString("url", nullable(p.DistURL))
+		dist.SetString("url", phpjson.Nullable(p.DistURL))
 		if p.DistReference != nil {
 			dist.SetString("reference", *p.DistReference)
 		}
@@ -50,10 +53,10 @@ func Dump(pkg Interface) *phpjson.Array {
 		for _, link := range links {
 			section.SetString(link.Target, link.PrettyConstraint)
 		}
-		data.SetString(kind.Section, KSort(section))
+		data.SetString(kind.Section, phpsort.KSort(section))
 	}
 	if p.Suggests.Len() > 0 {
-		data.SetString("suggest", KSort(p.Suggests))
+		data.SetString("suggest", phpsort.KSort(p.Suggests))
 	}
 	if p.ReleaseDate != nil {
 		data.SetString("time", FormatDate(*p.ReleaseDate))
@@ -94,7 +97,7 @@ func Dump(pkg Interface) *phpjson.Array {
 	setValue(data, "description", p.Description)
 	setValue(data, "homepage", p.Homepage)
 	if p.Keywords.Len() > 0 {
-		data.SetString("keywords", sortValues(p.Keywords))
+		data.SetString("keywords", phpsort.Sort(p.Keywords))
 	}
 	setValue(data, "repositories", p.Repositories)
 	setValue(data, "support", p.Support)
@@ -138,11 +141,4 @@ func setValue[T any](data *phpjson.Array, key string, value T) {
 		return
 	}
 	data.SetString(key, v)
-}
-
-func nullable(s *string) any {
-	if s == nil {
-		return nil
-	}
-	return *s
 }

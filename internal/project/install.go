@@ -31,9 +31,6 @@ import (
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
-// PicoDir is vendor/.pico, Pico's machine-local state for the project (decision 0002).
-const PicoDir = ".pico"
-
 // InstallOptions are the install command's switches, as InstallCommand passes them to the Installer.
 type InstallOptions struct {
 	DevMode, DryRun, DownloadOnly, Verbose bool
@@ -604,7 +601,7 @@ func (p *Project) rootAutoloadDirs() []string {
 // folder. Each vendor folder gets its own, and all share the classes found in the store's files.
 func (p *Project) autoloadCache(s *store.Store) *classmap.Cache {
 	// Caches up to Phase 9 lived in vendor/.pico.
-	_ = os.Remove(filepath.Join(p.VendorDir, PicoDir, "classmap.cache"))
+	_ = os.Remove(filepath.Join(p.VendorDir, install.PicoDir, "classmap.cache"))
 	cache := classmap.OpenCache(filepath.Join(p.autoloadDir(s.Root()), "cache"))
 	cache.Share(filepath.Join(s.Root(), "classes.cache"))
 	return cache
@@ -729,7 +726,7 @@ func (p *Project) writeIndex(fetched map[string]*store.Entry) error {
 	if err != nil {
 		return err
 	}
-	path := filepath.Join(p.VendorDir, PicoDir, "index.json")
+	path := filepath.Join(p.VendorDir, install.PicoDir, "index.json")
 	known := map[string]string{}
 	if data, err := os.ReadFile(path); err == nil { // #nosec G304 -- Pico's own index.
 		var previous lock.Index

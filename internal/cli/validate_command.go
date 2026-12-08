@@ -228,12 +228,12 @@ func validationSummary(view *reportView, name string, reports []validationReport
 		errors, warnings = errors+e, warnings+w
 		schema = schema || report.printURL
 	}
-	view.addSummary(count(len(reports), "file") + " checked")
+	view.addSummary(ui.Count(len(reports), "file") + " checked")
 	if errors > 0 {
-		view.addSummary(badge("pico-danger", count(errors, "error")))
+		view.addSummary(badge("pico-danger", ui.Count(errors, "error")))
 	}
 	if warnings > 0 {
-		view.addSummary(badge("pico-warning", count(warnings, "warning")))
+		view.addSummary(badge("pico-warning", ui.Count(warnings, "warning")))
 	}
 	if errors == 0 && warnings == 0 {
 		view.addSummary(badge("pico-success", "no problems"))

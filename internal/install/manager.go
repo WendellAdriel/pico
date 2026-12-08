@@ -15,6 +15,7 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/binary"
 	"github.com/WendellAdriel/pico/internal/download"
+	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/repository"
@@ -389,10 +390,10 @@ func (m *Manager) sourcesOf(operation resolve.Operation) (packages.Interface, []
 	}
 	var previous *download.Previous
 	if initial != nil {
-		previous = &download.Previous{Source: stringOf(initial.Data().InstallationSource), Dev: initial.IsDev()}
+		previous = &download.Previous{Source: phpjson.Deref(initial.Data().InstallationSource), Dev: initial.IsDev()}
 	}
 	data := pkg.Data()
-	candidate := download.Candidate{Name: pkg.Name(), Version: pkg.Version(), SourceType: stringOf(data.SourceType), DistType: stringOf(data.DistType), Dev: pkg.IsDev()}
+	candidate := download.Candidate{Name: pkg.Name(), Version: pkg.Version(), SourceType: phpjson.Deref(data.SourceType), DistType: phpjson.Deref(data.DistType), Dev: pkg.IsDev()}
 	sources, err := download.InstallSources(candidate, previous, m.PreferredInstall)
 	return pkg, sources, err
 }
@@ -435,7 +436,7 @@ func (m *Manager) fetch(ctx context.Context, pkg packages.Interface) error {
 	if isSource(pkg) {
 		source := m.source(kindOf(pkg))
 		if source == nil {
-			return fmt.Errorf("Unknown downloader type: %s. Available types: git, svn, fossil, hg, perforce, zip, rar, tar, gzip, xz, phar, file, path.", stringOf(pkg.Data().SourceType))
+			return fmt.Errorf("Unknown downloader type: %s. Available types: git, svn, fossil, hg, perforce, zip, rar, tar, gzip, xz, phar, file, path.", phpjson.Deref(pkg.Data().SourceType))
 		}
 		// VCS commands share mirrors in the VCS cache, so they run one at a time.
 		m.sourceMu.Lock()
@@ -475,14 +476,14 @@ func (m *Manager) fetch(ctx context.Context, pkg packages.Interface) error {
 func kindOf(pkg packages.Interface) string {
 	data := pkg.Data()
 	if isSource(pkg) {
-		return stringOf(data.SourceType)
+		return phpjson.Deref(data.SourceType)
 	}
-	return stringOf(data.DistType)
+	return phpjson.Deref(data.DistType)
 }
 
 // isSource reports a package installed from its VCS source.
 func isSource(pkg packages.Interface) bool {
-	return stringOf(pkg.Data().InstallationSource) == "source"
+	return phpjson.Deref(pkg.Data().InstallationSource) == "source"
 }
 
 // source is the downloader for a VCS type, nil when Pico has none.
@@ -726,7 +727,7 @@ func (m *Manager) install(local resolve.LocalRepository, pkg packages.Interface)
 		return addIfMissing(local, pkg)
 	}
 	path, _ := m.InstallPath(pkg)
-	if has, _ := local.HasPackage(pkg); has && !readable(path) {
+	if has, _ := local.HasPackage(pkg); has && !fsutil.Exists(path) {
 		if err := m.Binaries.Remove(pkg); err != nil {
 			return err
 		}
@@ -1011,23 +1012,18 @@ func addIfMissing(local resolve.LocalRepository, pkg packages.Interface) error {
 
 // archiveAppendix is ArchiveDownloader's ": Extracting archive". Other dist types print nothing more.
 func archiveAppendix(pkg packages.Interface) string {
-	switch stringOf(pkg.Data().DistType) {
+	switch phpjson.Deref(pkg.Data().DistType) {
 	case "zip", "tar", "gzip", "xz", "phar", "rar":
 		return ": Extracting archive"
 	}
 	return ""
 }
 
-func readable(path string) bool {
-	_, err := os.Stat(path)
-	return err == nil
-}
-
 func distOf(pkg packages.Interface) download.Dist {
 	data := pkg.Data()
 	return download.Dist{
-		Name: pkg.Name(), PrettyVersion: resolve.FullPrettyVersion(pkg, true, resolve.DisplaySourceRefIfDev), Type: stringOf(data.DistType), URL: stringOf(data.DistURL),
-		URLs: data.DistURLs(), Reference: stringOf(data.DistReference), Shasum: stringOf(data.DistSha1Checksum),
+		Name: pkg.Name(), PrettyVersion: resolve.FullPrettyVersion(pkg, true, resolve.DisplaySourceRefIfDev), Type: phpjson.Deref(data.DistType), URL: phpjson.Deref(data.DistURL),
+		URLs: data.DistURLs(), Reference: phpjson.Deref(data.DistReference), Shasum: phpjson.Deref(data.DistSha1Checksum),
 		Options: transport.OptionsFrom(data.TransportOptions), Package: pkg,
 	}
 }
@@ -1046,7 +1042,7 @@ func sourceOf(pkg packages.Interface) vcs.SourcePackage {
 	return vcs.SourcePackage{
 		Name: pkg.Name(), PrettyName: pkg.PrettyName(), PrettyVersion: pkg.PrettyVersion(),
 		FullPrettyVersion: resolve.FullPrettyVersion(pkg, true, resolve.DisplaySourceRefIfDev), Dev: pkg.IsDev(),
-		URLs: data.SourceURLs(), SourceURL: stringOf(data.SourceURL), Reference: stringOf(data.SourceReference),
+		URLs: data.SourceURLs(), SourceURL: phpjson.Deref(data.SourceURL), Reference: phpjson.Deref(data.SourceReference),
 		SingleUseClone: singleUse, NoSvnAuthCache: noSvnAuthCache(pkg),
 	}
 }
@@ -1059,13 +1055,6 @@ func noSvnAuthCache(pkg packages.Interface) bool {
 	}
 	value, set := repo.Config().GetString("svn-cache-credentials")
 	return set && !phpjson.Truthy(value)
-}
-
-func stringOf(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }
 
 // showOperation reports a package operation with its appendix, such as ": Extracting archive".

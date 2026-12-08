@@ -6,6 +6,7 @@ import (
 
 	"go.yaml.in/yaml/v4"
 
+	"github.com/WendellAdriel/pico/internal/manifestname"
 	"github.com/WendellAdriel/pico/internal/yamlfile"
 )
 
@@ -20,7 +21,7 @@ var yamlNames = map[string]string{
 // Locate finds the pico.yaml line of a composer.json property path, such as require.acme/lib or
 // autoload.psr-4, as the validator names it. It returns the line of the deepest part it finds, or 0.
 func Locate(picoYAML []byte, property string) int {
-	root, err := yamlfile.Parse(FileName, picoYAML)
+	root, err := yamlfile.Parse(manifestname.DefaultYAML, picoYAML)
 	if err != nil || root == nil || root.Kind != yaml.MappingNode {
 		return 0
 	}

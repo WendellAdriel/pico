@@ -54,7 +54,7 @@ type Plan struct {
 func Prepare(o Options) (*Plan, error) {
 	config := ReadConfig(o.Sources.Extra, o.Getenv)
 	cacheDir := o.CacheDir
-	if !isDir(cacheDir) {
+	if !fsutil.IsDir(cacheDir) {
 		cacheDir = os.TempDir()
 	}
 	plan := &Plan{

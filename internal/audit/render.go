@@ -57,10 +57,10 @@ func (r *Result) JSON() (string, error) {
 			entry.SetString("packageName", e.PackageName)
 			entry.SetString("listName", e.List)
 			entry.SetString("constraint", e.Constraint.PrettyString())
-			entry.SetString("url", optional(e.URL))
-			entry.SetString("reason", optional(e.Reason))
-			entry.SetString("id", optional(e.ID))
-			entry.SetString("source", optional(e.Source))
+			entry.SetString("url", phpjson.Nullable(e.URL))
+			entry.SetString("reason", phpjson.Nullable(e.Reason))
+			entry.SetString("id", phpjson.Nullable(e.ID))
+			entry.SetString("source", phpjson.Nullable(e.Source))
 			entries.Append(entry)
 		}
 		filter.SetString(f.Package, entries)
@@ -90,8 +90,8 @@ func advisoriesJSON(by advisory.ByPackage) *phpjson.Array {
 			entry.SetString("affectedVersions", a.Affected.PrettyString())
 			if a.Complete {
 				entry.SetString("title", a.Title)
-				entry.SetString("cve", optional(a.CVE))
-				entry.SetString("link", optional(a.Link))
+				entry.SetString("cve", phpjson.Nullable(a.CVE))
+				entry.SetString("link", phpjson.Nullable(a.Link))
 				entry.SetString("reportedAt", packages.FormatDate(a.ReportedAt))
 				sources := phpjson.NewArray()
 				for _, s := range a.Sources {
@@ -101,7 +101,7 @@ func advisoriesJSON(by advisory.ByPackage) *phpjson.Array {
 					sources.Append(source)
 				}
 				entry.SetString("sources", sources)
-				entry.SetString("severity", optional(a.Severity))
+				entry.SetString("severity", phpjson.Nullable(a.Severity))
 				if a.Ignored && a.IgnoreReason != nil {
 					entry.SetString("ignoreReason", *a.IgnoreReason)
 				}
@@ -111,13 +111,6 @@ func advisoriesJSON(by advisory.ByPackage) *phpjson.Array {
 		doc.SetString(p.Name, list)
 	}
 	return doc
-}
-
-func optional(s *string) any {
-	if s == nil {
-		return nil
-	}
-	return *s
 }
 
 func replacementOf(pkg packages.Interface) (string, bool) {
@@ -342,7 +335,7 @@ func writeFiltered(out Writer, filtered []Filtered, format string) {
 	table := ui.SymfonyTable{Headers: []string{"Package", "Versions", "List", "URL", "Reason", "ID", "Source"}, ColumnMaxWidths: map[int]int{4: 40}}
 	for _, f := range filtered {
 		for _, e := range f.Entries {
-			row := []string{e.PackageName, e.Constraint.PrettyString(), e.List, deref(e.URL), deref(e.Reason), deref(e.ID), deref(e.Source)}
+			row := []string{e.PackageName, e.Constraint.PrettyString(), e.List, phpjson.Deref(e.URL), phpjson.Deref(e.Reason), phpjson.Deref(e.ID), phpjson.Deref(e.Source)}
 			for i := range row {
 				row[i] = ui.Sanitize(row[i])
 			}
@@ -352,13 +345,6 @@ func writeFiltered(out Writer, filtered []Filtered, format string) {
 	for _, line := range table.Render() {
 		out.Write(line)
 	}
-}
-
-func deref(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }
 
 // Empty reports whether the audit found nothing to show.

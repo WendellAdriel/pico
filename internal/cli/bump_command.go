@@ -165,7 +165,7 @@ func drawBump(c *Context, view *reportView, updates []project.BumpUpdate, outcom
 			"<pico-accent>" + ui.Escape(update.To) + "</pico-accent>"}})
 	}
 	view.section("Constraints", rows)
-	changed := count(len(updates), "constraint")
+	changed := ui.Count(len(updates), "constraint")
 	if outcome.dryRun {
 		view.addSummary(changed+" would change", "<pico-muted>nothing written</pico-muted>", "<pico-muted>exit 1</pico-muted>")
 		view.card(ui.Card{Tone: ui.ToneNote, Title: "Write the change", Try: []string{"pico bump"}})

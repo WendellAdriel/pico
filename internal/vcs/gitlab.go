@@ -111,7 +111,7 @@ func (d *GitLabDriver) Initialize(ctx context.Context) error {
 	switch {
 	case m.scheme != "":
 		d.scheme = m.scheme
-	case get(d.repoConfig, "secure-http") == false:
+	case d.repoConfig.Value("secure-http") == false:
 		d.scheme = "http"
 	default:
 		d.scheme = "https"
@@ -151,7 +151,7 @@ func (e *LogicError) Error() string { return e.Message }
 
 func (d *GitLabDriver) projectValue(key string) any {
 	project, _ := d.project.(*phpjson.Array)
-	return get(project, key)
+	return project.Value(key)
 }
 
 func (d *GitLabDriver) projectIsset(key string) bool {
@@ -261,7 +261,7 @@ func (d *GitLabDriver) ChangeDate(ctx context.Context, identifier string) (*time
 	if !ok {
 		return nil, nil
 	}
-	raw := phpjson.ToString(get(commit, "committed_date"))
+	raw := phpjson.ToString(commit.Value("committed_date"))
 	date, err := time.Parse(time.RFC3339, raw)
 	if err != nil {
 		return nil, &RuntimeError{"DateTimeImmutable::__construct(): Failed to parse time string (" + raw + ")"}
@@ -382,9 +382,9 @@ func (d *GitLabDriver) references(ctx context.Context, kind string) (*Refs, erro
 		list, _ := data.(*phpjson.Array)
 		for _, item := range list.Values() {
 			datum, _ := item.(*phpjson.Array)
-			commit, _ := get(datum, "commit").(*phpjson.Array)
-			id := phpjson.ToString(get(commit, "id"))
-			refs.Set(phpjson.ToString(get(datum, "name")), id)
+			commit, _ := datum.Value("commit").(*phpjson.Array)
+			id := phpjson.ToString(commit.Value("id"))
+			refs.Set(phpjson.ToString(datum.Value("name")), id)
 			d.commits[id] = commit
 		}
 		resource = ""
@@ -412,7 +412,7 @@ func (d *GitLabDriver) fetchProject(ctx context.Context) error {
 }
 
 func (d *GitLabDriver) attemptCloneFallback(ctx context.Context) error {
-	if get(d.repoConfig, "allow-git-fallback") == false {
+	if d.repoConfig.Value("allow-git-fallback") == false {
 		return &RuntimeError{"Fallback to git driver disabled"}
 	}
 	url := d.sshURL()
@@ -501,12 +501,12 @@ func (d *GitLabDriver) checkProjectAccess(ctx context.Context, resp *transport.R
 		return resp, nil
 	}
 	if json.Isset("permissions") {
-		d.isPrivate = get(json, "visibility") != "public"
+		d.isPrivate = json.Value("visibility") != "public"
 		moreThanGuest := false
-		permissions, _ := get(json, "permissions").(*phpjson.Array)
+		permissions, _ := json.Value("permissions").(*phpjson.Array)
 		for _, permission := range permissions.Values() {
 			level, _ := permission.(*phpjson.Array)
-			if phpjson.Truthy(permission) && phpjson.ToInt(get(level, "access_level")) >= 20 {
+			if phpjson.Truthy(permission) && phpjson.ToInt(level.Value("access_level")) >= 20 {
 				moreThanGuest = true
 			}
 		}
@@ -520,10 +520,10 @@ func (d *GitLabDriver) checkProjectAccess(ctx context.Context, resp *transport.R
 			return &dummy, nil
 		}
 	}
-	if get(json, "repository_access_level") == "disabled" {
+	if json.Value("repository_access_level") == "disabled" {
 		return nil, &transport.TransportError{Message: "The GitLab repository is disabled in the project", StatusCode: 400}
 	}
-	if phpjson.Truthy(get(json, "id")) {
+	if phpjson.Truthy(json.Value("id")) {
 		d.isPrivate = false
 	}
 	return nil, &transport.TransportError{Message: "GitLab API seems to not be authenticated as it did not return a default_branch", StatusCode: 401}

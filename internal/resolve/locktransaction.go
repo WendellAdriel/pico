@@ -212,9 +212,6 @@ func (e *LocalPathError) Card() ui.Card {
 
 var remoteURL = lazyregexp.New(`(?i)^https?://`)
 
-// phpTrim is PHP's trim() character list.
-const phpTrim = " \t\n\r\x00\v"
-
 // validateLocalPaths refuses a package from an http(s) Composer repository whose dist is a path or whose
 // source, dist or mirror URL is local: once locked, nothing says the package came from a remote repository.
 func validateLocalPaths(pkg packages.Interface) error {
@@ -227,7 +224,7 @@ func validateLocalPaths(pkg packages.Interface) error {
 	}
 	refuse := &LocalPathError{pkg: pkg.PrettyName(), repo: repo.Name(), repoURL: transport.Sanitize(repo.URL())}
 	data := pkg.Data()
-	if data.DistType != nil && strings.ToLower(strings.Trim(*data.DistType, phpTrim)) == "path" {
+	if data.DistType != nil && strings.ToLower(strings.Trim(*data.DistType, phpjson.TrimSet)) == "path" {
 		return refuse
 	}
 	// Composer keys the URLs by field, so of several mirrors of one kind only the last is checked.
@@ -238,7 +235,7 @@ func validateLocalPaths(pkg packages.Interface) error {
 		if f.url == nil {
 			continue
 		}
-		trimmed := strings.Trim(*f.url, phpTrim)
+		trimmed := strings.Trim(*f.url, phpjson.TrimSet)
 		if (len(trimmed) >= 5 && strings.EqualFold(trimmed[:5], "file:")) || vcs.IsLocalPath(trimmed) {
 			refuse.field, refuse.url = f.field, *f.url
 			return refuse

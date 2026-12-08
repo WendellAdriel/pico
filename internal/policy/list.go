@@ -150,7 +150,7 @@ func ruleReasons(rules []IgnoreRule, operation string) []Reason {
 	var result []Reason
 	for _, rule := range rules {
 		if rule.appliesTo(operation) {
-			result = setReason(result, Reason{Key: rule.ID, Text: deref(rule.Reason), Set: rule.Reason != nil})
+			result = setReason(result, Reason{Key: rule.ID, Text: phpjson.Deref(rule.Reason), Set: rule.Reason != nil})
 		}
 	}
 	return result
@@ -160,7 +160,7 @@ func ruleReasons(rules []IgnoreRule, operation string) []Reason {
 func mergeReason(m []Reason, key string, reason *string) []Reason {
 	i := slices.IndexFunc(m, func(r Reason) bool { return r.Key == key })
 	if i < 0 {
-		return append(m, Reason{Key: key, Text: deref(reason), Set: reason != nil})
+		return append(m, Reason{Key: key, Text: phpjson.Deref(reason), Set: reason != nil})
 	}
 	existing := m[i]
 	switch {
@@ -169,7 +169,7 @@ func mergeReason(m []Reason, key string, reason *string) []Reason {
 		m[i] = Reason{Key: key, Text: *reason, Set: true}
 	default:
 		for part := range strings.SplitSeq(existing.Text, ";") {
-			if strings.Trim(part, " \t\n\r\x00\x0B") == *reason {
+			if strings.Trim(part, phpjson.TrimSet) == *reason {
 				return m
 			}
 		}
@@ -184,13 +184,6 @@ func setReason(m []Reason, r Reason) []Reason {
 		return m
 	}
 	return append(m, r)
-}
-
-func deref(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }
 
 func disabled(name string) List {

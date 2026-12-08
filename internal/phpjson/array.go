@@ -169,6 +169,30 @@ func (a *Array) GetString(key string) (any, bool) {
 	return a.Get(StrKey(key))
 }
 
+// StringList returns a PHP list holding values.
+func StringList(values []string) *Array {
+	a := NewArray()
+	for _, v := range values {
+		a.Append(v)
+	}
+	return a
+}
+
+// OrEmpty is a, or a new empty array when a is nil.
+func OrEmpty(a *Array) *Array {
+	if a == nil {
+		return NewArray()
+	}
+	return a
+}
+
+// Value is $a[$key] ?? null: the value under a string key, or nil when the key or the array is
+// missing.
+func (a *Array) Value(key string) any {
+	value, _ := a.GetString(key)
+	return value
+}
+
 // Has reports whether key exists, as array_key_exists does.
 func (a *Array) Has(key string) bool {
 	_, ok := a.GetString(key)

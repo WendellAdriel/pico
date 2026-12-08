@@ -11,11 +11,11 @@ import (
 // Microsoft, outside a container.
 var IsWindowsSubsystemForLinux = sync.OnceValue(func() bool {
 	version, err := os.ReadFile("/proc/version")
-	return err == nil && bytes.Contains(bytes.ToLower(version), []byte("microsoft")) && !isDocker()
+	return err == nil && bytes.Contains(bytes.ToLower(version), []byte("microsoft")) && !IsDocker()
 })
 
-// isDocker is Platform::isDocker.
-func isDocker() bool {
+// IsDocker is Platform::isDocker.
+func IsDocker() bool {
 	for _, marker := range []string{"/.dockerenv", "/run/.containerenv", "/var/run/.containerenv"} {
 		if Exists(marker) {
 			return true

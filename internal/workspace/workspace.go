@@ -14,6 +14,7 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/jsonfile"
 	"github.com/WendellAdriel/pico/internal/manifest"
+	"github.com/WendellAdriel/pico/internal/manifestname"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/picoconfig"
 )
@@ -238,7 +239,7 @@ func comparePaths(a, b string) int {
 }
 
 func hasManifest(dir string) bool {
-	for _, name := range []string{"composer.json", manifest.FileName} {
+	for _, name := range []string{"composer.json", manifestname.DefaultYAML} {
 		if info, err := os.Stat(filepath.Join(dir, name)); err == nil && info.Mode().IsRegular() {
 			return true
 		}
@@ -250,7 +251,7 @@ func hasManifest(dir string) bool {
 // is converted in memory, so reading writes nothing.
 func readMember(root, rel string) (*Member, error) {
 	dir := filepath.Join(root, filepath.FromSlash(rel))
-	file := manifest.FileName
+	file := manifestname.DefaultYAML
 	data, err := os.ReadFile(filepath.Join(dir, file)) // #nosec G304 -- a workspace member's manifest.
 	if errors.Is(err, fs.ErrNotExist) {
 		file = "composer.json"

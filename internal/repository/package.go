@@ -27,17 +27,17 @@ type Package struct {
 // NewPackage reads a "package" repository entry: one package definition or a list of them.
 func NewPackage(repoConfig *phpjson.Array) *Package {
 	r := &Package{}
-	definitions, _ := get(repoConfig, "package").(*phpjson.Array)
+	definitions, _ := repoConfig.Value("package").(*phpjson.Array)
 	switch {
 	case definitions == nil:
-		r.definitions = []any{get(repoConfig, "package")}
+		r.definitions = []any{repoConfig.Value("package")}
 	case definitions.Len() > 0 && definitions.Keys()[0].IsInt():
 		r.definitions = definitions.Values()
 	default:
 		r.definitions = []any{definitions}
 	}
-	r.securityAdvisories, _ = get(repoConfig, "security-advisories").(*phpjson.Array)
-	r.filter, _ = get(repoConfig, "filter").(*phpjson.Array)
+	r.securityAdvisories, _ = repoConfig.Value("security-advisories").(*phpjson.Array)
+	r.filter, _ = repoConfig.Value("filter").(*phpjson.Array)
 	r.owner, r.load = r, r.initialize
 	return r
 }

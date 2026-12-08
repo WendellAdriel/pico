@@ -7,6 +7,7 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/packages"
+	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/phpsort"
 	"github.com/WendellAdriel/pico/internal/repository"
 	"github.com/WendellAdriel/pico/internal/version"
@@ -134,7 +135,7 @@ func (p *Problem) PrettyString(ctx ProblemContext) string {
 		if priorityA, priorityB := rulePriority(a), rulePriority(b); priorityA != priorityB {
 			return priorityB - priorityA
 		}
-		return packages.CompareStrings(sortableString(ctx.Pool, a), sortableString(ctx.Pool, b))
+		return phpsort.CompareStrings(sortableString(ctx.Pool, a), sortableString(ctx.Pool, b))
 	})
 	return formatDeduplicatedRules(reasons, "    ", ctx) + policyExcludedConflictAlternatives(reasons, ctx)
 }
@@ -615,7 +616,7 @@ func checkForLowerPriorityRepository(ctx ProblemContext, name string, higher, al
 	if isLockRepository(next[0]) {
 		singular := len(higher) == 1
 		suggestion := "Make sure you either fix the " + reason + " or avoid updating this package to keep the one present in the lock file (" + nextList + ")."
-		if data := next[0].Data(); deref(data.DistType) == "path" && symlinked(data) {
+		if data := next[0].Data(); phpjson.Deref(data.DistType) == "path" && symlinked(data) {
 			suggestion = "Make sure you fix the " + reason + " as packages installed from symlinked path repos are updated even in partial updates and the one from the lock file can thus not be used."
 		}
 		doWord, isWord := "these do", "are"
@@ -652,7 +653,7 @@ func platformPackageVersion(pool *Pool, name string) (string, bool) {
 	data := selected.Data()
 	if data.Kind != packages.KindPackage && data.Extra != nil {
 		if value, ok := data.Extra.GetString("config.platform"); ok && value == true {
-			v += "; " + strings.ReplaceAll(deref(data.Description), "Package ", "")
+			v += "; " + strings.ReplaceAll(phpjson.Deref(data.Description), "Package ", "")
 		}
 	}
 	return v, true

@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
@@ -197,7 +198,7 @@ func (d *SvnDownloader) execute(ctx context.Context, pkg SourcePackage, baseURL 
 	return output, nil
 }
 
-func hasSvnMetadata(path string) bool { return isDir(path + "/.svn") }
+func hasSvnMetadata(path string) bool { return fsutil.IsDir(path + "/.svn") }
 
 // LocalChanges is getLocalChanges: svn status when it lists a change, "" otherwise.
 func (d *SvnDownloader) LocalChanges(ctx context.Context, path string) (string, error) {

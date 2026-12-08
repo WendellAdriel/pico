@@ -8,6 +8,7 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/install"
 	"github.com/WendellAdriel/pico/internal/packages"
+	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/repository"
 	"github.com/WendellAdriel/pico/internal/resolve"
 	"github.com/WendellAdriel/pico/internal/script"
@@ -145,18 +146,11 @@ func findDumped(raw json.RawMessage, candidates []packages.Interface, missing st
 	for _, pkg := range candidates {
 		data := pkg.Data()
 		if pkg.Name() != strings.ToLower(dumped.Name) || pkg.PrettyVersion() != dumped.Version ||
-			dumped.Source != nil && dumped.Source.Reference != ptrString(data.SourceReference) ||
-			dumped.Dist != nil && dumped.Dist.Reference != ptrString(data.DistReference) {
+			dumped.Source != nil && dumped.Source.Reference != phpjson.Deref(data.SourceReference) ||
+			dumped.Dist != nil && dumped.Dist.Reference != phpjson.Deref(data.DistReference) {
 			continue
 		}
 		return pkg, nil
 	}
 	return nil, fmt.Errorf("a plugin asked Pico to act on %s %s, %s", dumped.Name, dumped.Version, missing)
-}
-
-func ptrString(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }

@@ -35,7 +35,7 @@ func Of(info fs.FileInfo) Sig {
 	return s
 }
 
-// String encodes the Sig compactly; Parse reads it back.
+// String encodes the Sig compactly, as a comparison key.
 func (s Sig) String() string {
 	b := make([]byte, 0, 64)
 	b = append(b, s.Kind)

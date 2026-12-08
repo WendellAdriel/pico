@@ -3,6 +3,7 @@ package vcs
 import (
 	"testing"
 
+	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/testphp"
 )
 
@@ -26,8 +27,8 @@ func TestGitHubHelpersMatchPHP(t *testing.T) {
 		if strict != want.Strict[i] {
 			t.Errorf("base64DecodeStrict(%q) = %v, PHP %v", in, strict, want.Strict[i])
 		}
-		if got := phpBasename(in); got != want.Basename[i] {
-			t.Errorf("phpBasename(%q) = %q, PHP %q", in, got, want.Basename[i])
+		if got := fsutil.Basename(in); got != want.Basename[i] {
+			t.Errorf("fsutil.Basename(%q) = %q, PHP %q", in, got, want.Basename[i])
 		}
 	}
 }

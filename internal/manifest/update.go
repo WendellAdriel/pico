@@ -6,6 +6,7 @@ import (
 
 	"go.yaml.in/yaml/v4"
 
+	"github.com/WendellAdriel/pico/internal/manifestname"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/yamlfile"
 )
@@ -17,7 +18,7 @@ func Update(picoYAML, composerJSON []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	merged, ok := merge(picoYAML, fresh)
+	merged, ok := Merge(picoYAML, fresh)
 	if !ok {
 		return fresh, nil
 	}
@@ -33,14 +34,12 @@ type text []string
 
 // Merge carries fresh's entries into original, keeping original's text and comments where an entry is
 // unchanged. It reports false when either file is not a YAML mapping.
-func Merge(original, fresh []byte) ([]byte, bool) { return merge(original, fresh) }
-
-func merge(original, fresh []byte) ([]byte, bool) {
-	origRoot, err := yamlfile.Parse(FileName, original)
+func Merge(original, fresh []byte) ([]byte, bool) {
+	origRoot, err := yamlfile.Parse(manifestname.DefaultYAML, original)
 	if err != nil || origRoot == nil || origRoot.Kind != yaml.MappingNode {
 		return nil, false
 	}
-	freshRoot, err := yamlfile.Parse(FileName, fresh)
+	freshRoot, err := yamlfile.Parse(manifestname.DefaultYAML, fresh)
 	if err != nil || freshRoot == nil {
 		return nil, false
 	}
@@ -192,11 +191,11 @@ func sameEntry(path []string, origLines []string, o entry, freshLines []string, 
 	if errA == nil && errB == nil {
 		va, _ := phpjson.Parse(a)
 		vb, _ := phpjson.Parse(b)
-		return sameData(va, vb) && sameOrder(va, vb)
+		return SameData(va, vb) && sameOrder(va, vb)
 	}
 	ov, err1 := fromNode(o.value)
 	fv, err2 := fromNode(f.value)
-	return err1 == nil && err2 == nil && sameData(ov, fv) && sameOrder(ov, fv)
+	return err1 == nil && err2 == nil && SameData(ov, fv) && sameOrder(ov, fv)
 }
 
 // alone is an entry as a file of its own, under its parent keys.

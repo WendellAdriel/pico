@@ -29,7 +29,7 @@ type patchState struct {
 }
 
 func loadPatchState(vendorDir string) (*patchState, error) {
-	s := &patchState{path: filepath.Join(vendorDir, ".pico", "patches.json"), digests: map[string]string{}}
+	s := &patchState{path: filepath.Join(vendorDir, PicoDir, "patches.json"), digests: map[string]string{}}
 	data, err := os.ReadFile(s.path)
 	if errors.Is(err, os.ErrNotExist) {
 		return s, nil

@@ -263,7 +263,7 @@ func newProject(c *Context, cwd string, files, shown manifest.Files) error {
 			options.SetString(key, value)
 		case []string:
 			if len(value) > 0 {
-				options.SetString(key, stringList(value))
+				options.SetString(key, phpjson.StringList(value))
 			}
 		}
 		switch {

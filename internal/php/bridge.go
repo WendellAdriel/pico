@@ -130,7 +130,7 @@ func Start(ctx context.Context, opts Options) (*Bridge, error) {
 		Token string `json:"token"`
 		PHP   string `json:"php"`
 	}
-	if err := readJSON(conn, &hello); err != nil || hello.Token != token {
+	if err := readFrame(conn, &hello); err != nil || hello.Token != token {
 		b.kill()
 		return nil, b.exitError(errors.New("bridge host did not authenticate"))
 	}
@@ -186,7 +186,7 @@ func (s *Session) Call(ctx context.Context, method string, params, result any) e
 	}
 	for {
 		var msg message
-		if err := readJSON(s.conn, &msg); err != nil {
+		if err := readFrame(s.conn, &msg); err != nil {
 			return s.failure(ctx, err)
 		}
 		switch {
@@ -290,7 +290,7 @@ func (b *Bridge) Close() error {
 	return nil
 }
 
-func readJSON(r io.Reader, target any) error {
+func readFrame(r io.Reader, target any) error {
 	var header [4]byte
 	if _, err := io.ReadFull(r, header[:]); err != nil {
 		return err

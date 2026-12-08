@@ -14,9 +14,6 @@ import (
 	"github.com/WendellAdriel/pico/internal/yamlfile"
 )
 
-// FileName is the default name of the YAML manifest.
-const FileName = manifestname.DefaultYAML
-
 // yamlOnly are the pico.yaml keys that replace Composer keys, which pico.yaml does not accept.
 var yamlOnly = map[string]string{
 	"php":              "require",
@@ -78,7 +75,7 @@ func ToYAML(composerJSON []byte) ([]byte, error) {
 // ToJSON converts pico.yaml to the composer.json Composer reads, in Composer's usual key order and
 // JsonFile::encode formatting.
 func ToJSON(picoYAML []byte) ([]byte, error) {
-	root, err := yamlfile.Parse(FileName, picoYAML)
+	root, err := yamlfile.Parse(manifestname.DefaultYAML, picoYAML)
 	if err != nil {
 		return nil, err
 	}
@@ -88,7 +85,7 @@ func ToJSON(picoYAML []byte) ([]byte, error) {
 			return nil, err
 		}
 		if data.Kind != '{' {
-			return nil, yamlfile.Errorf(FileName, root, "the manifest must be a mapping")
+			return nil, yamlfile.Errorf(manifestname.DefaultYAML, root, "the manifest must be a mapping")
 		}
 	}
 	var out, require object
@@ -96,7 +93,7 @@ func ToJSON(picoYAML []byte) ([]byte, error) {
 	for i, key := range data.Keys {
 		value := data.Values[i]
 		if composerKey, ok := composerOnly[key]; ok {
-			return nil, fmt.Errorf("%s: use %s instead of %s", FileName, composerKey, key)
+			return nil, fmt.Errorf("%s: use %s instead of %s", manifestname.DefaultYAML, composerKey, key)
 		}
 		switch key {
 		case "php":
@@ -117,7 +114,7 @@ func ToJSON(picoYAML []byte) ([]byte, error) {
 			}
 			for j, name := range links.Keys {
 				if slices.Contains(require.keys, name) {
-					return nil, fmt.Errorf("%s: %s is required twice", FileName, name)
+					return nil, fmt.Errorf("%s: %s is required twice", manifestname.DefaultYAML, name)
 				}
 				require.set(name, links.Values[j])
 			}
@@ -234,7 +231,7 @@ func expandExtensions(require *object, extensions phpjson.Value) error {
 	case '[':
 		for _, item := range extensions.Values {
 			if item.Kind != '"' {
-				return fmt.Errorf("%s: extensions must list names, or map names to constraints", FileName)
+				return fmt.Errorf("%s: extensions must list names, or map names to constraints", manifestname.DefaultYAML)
 			}
 			require.set("ext-"+item.Text, phpjson.Value{Kind: '"', Text: "*"})
 		}
@@ -243,7 +240,7 @@ func expandExtensions(require *object, extensions phpjson.Value) error {
 			require.set("ext-"+name, linkValue(extensions.Values[i]))
 		}
 	default:
-		return fmt.Errorf("%s: extensions must list names, or map names to constraints", FileName)
+		return fmt.Errorf("%s: extensions must list names, or map names to constraints", manifestname.DefaultYAML)
 	}
 	return nil
 }
@@ -306,11 +303,11 @@ func lowerPSR4(autoload phpjson.Value) (phpjson.Value, error) {
 	}
 	if explicit, ok := autoload.Get("psr-4"); ok {
 		if explicit.Kind != '{' {
-			return autoload, fmt.Errorf("%s: psr-4 must be a mapping", FileName)
+			return autoload, fmt.Errorf("%s: psr-4 must be a mapping", manifestname.DefaultYAML)
 		}
 		for i, prefix := range explicit.Keys {
 			if slices.Contains(psr4.keys, prefix) {
-				return autoload, fmt.Errorf("%s: the PSR-4 prefix %s appears twice", FileName, prefix)
+				return autoload, fmt.Errorf("%s: the PSR-4 prefix %s appears twice", manifestname.DefaultYAML, prefix)
 			}
 			psr4.set(prefix, explicit.Values[i])
 		}
@@ -461,7 +458,7 @@ func longAuthors(authors phpjson.Value) (phpjson.Value, error) {
 		return out
 	})
 	if bad != "" {
-		return out, fmt.Errorf("%s: the author %q must read Name <email> (homepage)", FileName, bad)
+		return out, fmt.Errorf("%s: the author %q must read Name <email> (homepage)", manifestname.DefaultYAML, bad)
 	}
 	return out, nil
 }
@@ -474,7 +471,7 @@ func sameManifest(original, back []byte) error {
 	if err != nil {
 		return err
 	}
-	if !sameData(a, b) {
+	if !SameData(a, b) {
 		return fmt.Errorf("converting back gives different data")
 	}
 	hashA, errA := lock.ContentHash(original)
@@ -485,11 +482,8 @@ func sameManifest(original, back []byte) error {
 	return nil
 }
 
-// sameData compares two values, ignoring the order of object keys.
 // SameData reports whether a and b hold the same data, whatever the order of their keys.
-func SameData(a, b phpjson.Value) bool { return sameData(a, b) }
-
-func sameData(a, b phpjson.Value) bool {
+func SameData(a, b phpjson.Value) bool {
 	if a.Kind != b.Kind || len(a.Values) != len(b.Values) {
 		return false
 	}
@@ -497,13 +491,13 @@ func sameData(a, b phpjson.Value) bool {
 	case '{':
 		for i, key := range a.Keys {
 			j := slices.Index(b.Keys, key)
-			if j < 0 || !sameData(a.Values[i], b.Values[j]) {
+			if j < 0 || !SameData(a.Values[i], b.Values[j]) {
 				return false
 			}
 		}
 	case '[':
 		for i := range a.Values {
-			if !sameData(a.Values[i], b.Values[i]) {
+			if !SameData(a.Values[i], b.Values[i]) {
 				return false
 			}
 		}

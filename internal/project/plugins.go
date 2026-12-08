@@ -30,7 +30,7 @@ var pluginTypes = []string{"composer-plugin", "composer-installer"}
 // isPlugin reports whether pkg is a plugin that the bridge host would run: an allow-plugins rule may still
 // stop it, but none disables it, and Pico does not handle it natively.
 func isPlugin(pkg packages.Interface, allow any) bool {
-	return slices.Contains(pluginTypes, pkg.Data().PackageType()) && pluginEnabled(allow, pkg.Name()) && !nativePlugin(pkg)
+	return slices.Contains(pluginTypes, pkg.Data().PackageType()) && pluginEnabled(allow, pkg.Name()) && !handledNatively(pkg)
 }
 
 // LoadPlugins starts the bridge host and activates the installed plugins when any would run, as
@@ -201,7 +201,7 @@ func (p *Project) nativePlugin(name string) bool {
 	}
 	for _, pkg := range local {
 		if pkg.Name() == name {
-			return nativePlugin(pkg)
+			return handledNatively(pkg)
 		}
 	}
 	return false
@@ -215,7 +215,7 @@ type pluginInstaller struct {
 
 // Prepare implements install.PluginInstaller: a plugin that would not be allowed fails before it is placed.
 func (i pluginInstaller) Prepare(pkg packages.Interface) error {
-	if nativePlugin(pkg) || i.disabled {
+	if handledNatively(pkg) || i.disabled {
 		return nil
 	}
 	_, err := i.p.trustPlugin(script.TrustRequest{Package: pkg.Name(), Optional: pluginOptional(pkg), Prompt: true})
@@ -224,7 +224,7 @@ func (i pluginInstaller) Prepare(pkg packages.Interface) error {
 
 // Activate implements install.PluginInstaller, starting the host for the first plugin of the command.
 func (i pluginInstaller) Activate(local resolve.LocalRepository, pkg packages.Interface) error {
-	if nativePlugin(pkg) {
+	if handledNatively(pkg) {
 		return nil
 	}
 	if i.disabled {
@@ -244,7 +244,7 @@ func (i pluginInstaller) Activate(local resolve.LocalRepository, pkg packages.In
 
 // Deactivate implements install.PluginInstaller.
 func (i pluginInstaller) Deactivate(pkg packages.Interface) error {
-	if !i.p.PluginsLoaded() || nativePlugin(pkg) {
+	if !i.p.PluginsLoaded() || handledNatively(pkg) {
 		return nil
 	}
 	return i.p.scriptHost.Deactivate(i.p.scripts, dumpPackage(pkg))
@@ -252,7 +252,7 @@ func (i pluginInstaller) Deactivate(pkg packages.Interface) error {
 
 // Uninstall implements install.PluginInstaller.
 func (i pluginInstaller) Uninstall(pkg packages.Interface) error {
-	if !i.p.PluginsLoaded() || nativePlugin(pkg) {
+	if !i.p.PluginsLoaded() || handledNatively(pkg) {
 		return nil
 	}
 	return i.p.scriptHost.Uninstall(i.p.scripts, dumpPackage(pkg))

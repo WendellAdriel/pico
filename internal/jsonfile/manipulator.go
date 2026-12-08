@@ -20,7 +20,7 @@ type Manipulator struct {
 
 // NewManipulator starts from contents, which must be a JSON object.
 func NewManipulator(contents string) (*Manipulator, error) {
-	contents = strings.Trim(contents, " \t\n\r\x00\x0B")
+	contents = strings.Trim(contents, phpjson.TrimSet)
 	if contents == "" {
 		contents = "{}"
 	}
@@ -231,7 +231,7 @@ func (m *Manipulator) AddRepository(name string, config any, appendItem bool) (b
 // repositoryItem names an array config, or wraps false as {name: false}. insertRepository wraps false
 // under the key "name" instead, which falseKey selects.
 func repositoryItem(name string, config any, falseKey string) any {
-	if arr, ok := config.(*phpjson.Array); ok && !arr.Object && !isNumericString(name) && name != "" {
+	if arr, ok := config.(*phpjson.Array); ok && !arr.Object && !phpjson.IsNumeric(name) && name != "" {
 		named := phpjson.NewArray()
 		named.SetString("name", name)
 		return phpjson.Union(named, arr)
@@ -271,7 +271,7 @@ func (m *Manipulator) convertRepositoriesToList() (bool, error) {
 			wrapped := phpjson.NewArray()
 			wrapped.Set(key, repository)
 			item = wrapped
-		case key.IsInt() || isNumericString(key.String()):
+		case key.IsInt() || phpjson.IsNumeric(key.String()):
 			item = repository
 		default:
 			named := phpjson.NewArray()
@@ -826,7 +826,7 @@ func (m *Manipulator) InsertListItem(mainNode string, value any, index int) (boo
 	}
 	list, ok := section.(*phpjson.Array)
 	if !ok {
-		return false, errors.New("count(): Argument #1 ($value) must be of type Countable|array, " + typeName(section) + " given")
+		return false, errors.New("count(): Argument #1 ($value) must be of type Countable|array, " + phpjson.DebugType(section) + " given")
 	}
 	if list.Len() == index {
 		return m.AddListItem(mainNode, value, true)
@@ -856,22 +856,6 @@ func (m *Manipulator) InsertListItem(mainNode string, value any, index int) (boo
 	}
 	m.contents = m.contents[:node.contentStart] + children + m.contents[node.contentEnd:]
 	return true, nil
-}
-
-func typeName(v any) string {
-	switch v.(type) {
-	case nil:
-		return "null"
-	case bool:
-		return "bool"
-	case int64:
-		return "int"
-	case float64:
-		return "float"
-	case string:
-		return "string"
-	}
-	return "array"
 }
 
 // RemoveListItem removes the item at index from the mainNode list.
@@ -1078,41 +1062,4 @@ func (m *Manipulator) format(data any, depth int, wasObject bool) string {
 		elems = append(elems, strings.Repeat(m.indent, depth+2)+EncodeValue(k.String())+": "+m.format(v, depth+1, false))
 	}
 	return "{" + m.newline + strings.Join(elems, ","+m.newline) + m.newline + strings.Repeat(m.indent, depth+1) + "}"
-}
-
-// isNumericString is PHP's is_numeric for a string.
-func isNumericString(s string) bool {
-	trimmed := strings.Trim(s, " \t\n\r\v\f")
-	if trimmed == "" {
-		return false
-	}
-	i := 0
-	if trimmed[0] == '+' || trimmed[0] == '-' {
-		i++
-	}
-	digits := 0
-	for i < len(trimmed) && isDigit(trimmed[i]) {
-		i++
-		digits++
-	}
-	if i < len(trimmed) && trimmed[i] == '.' {
-		i++
-		for i < len(trimmed) && isDigit(trimmed[i]) {
-			i++
-			digits++
-		}
-	}
-	if digits == 0 {
-		return false
-	}
-	if i < len(trimmed) && (trimmed[i] == 'e' || trimmed[i] == 'E') {
-		j := i + 1
-		if j < len(trimmed) && (trimmed[j] == '+' || trimmed[j] == '-') {
-			j++
-		}
-		if j < len(trimmed) && isDigit(trimmed[j]) {
-			i = skipDigits(trimmed, j)
-		}
-	}
-	return i == len(trimmed)
 }

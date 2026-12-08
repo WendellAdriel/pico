@@ -341,7 +341,7 @@ func indentStatic(value string) string {
 		line = "    " + strings.Repeat(" ", 2*indent) + line[indent:]
 		lines[i] = strings.TrimRight(line, " ")
 	}
-	return strings.TrimLeft(strings.Join(lines, "\n"), " \t\n\r\x00\x0b")
+	return strings.TrimLeft(strings.Join(lines, "\n"), phpjson.TrimSet)
 }
 
 type staticMap struct {

@@ -4,12 +4,12 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
-	"net/netip"
 	"net/url"
 	"strconv"
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
+	"github.com/WendellAdriel/pico/internal/phpfilter"
 	"github.com/WendellAdriel/pico/internal/phpurl"
 )
 
@@ -154,13 +154,13 @@ func noProxyIPData(host string, allowPrefix bool) (*noProxyIP, bool) {
 			rest = rest[:next]
 		}
 		host = host[:slash]
-		n, valid := filterInt(rest, 0, 128)
+		n, valid := phpfilter.Int(rest, 0, 128)
 		if !allowPrefix || !valid {
 			return nil, false
 		}
 		prefix = int(n)
 	}
-	addr, valid := filterIP(host)
+	addr, valid := phpfilter.IP(host)
 	if !valid {
 		return nil, prefix < 0
 	}
@@ -208,7 +208,7 @@ func splitHostPort(hostName string) (string, int, bool) {
 	port := 0
 	if strings.Count(hostName, ":") == 1 {
 		index := strings.IndexByte(hostName, ':')
-		n, ok := filterInt(hostName[index+1:], 1, 65535)
+		n, ok := phpfilter.Int(hostName[index+1:], 1, 65535)
 		if !ok {
 			return "", 0, false
 		}
@@ -216,29 +216,6 @@ func splitHostPort(hostName string) (string, int, bool) {
 		hostName = hostName[:index]
 	}
 	return ip6 + hostName, port, true
-}
-
-// filterInt is filter_var with FILTER_VALIDATE_INT and a range.
-func filterInt(s string, lo, hi int64) (int64, bool) {
-	s = strings.Trim(s, " \t\r\v\n")
-	digits := strings.TrimLeft(s, "+-")
-	if len(s)-len(digits) > 1 || digits == "" || (digits[0] == '0' && len(digits) > 1) {
-		return 0, false
-	}
-	n, err := strconv.ParseInt(s, 10, 64)
-	if err != nil || n < lo || n > hi {
-		return 0, false
-	}
-	return n, true
-}
-
-// filterIP is filter_var with FILTER_VALIDATE_IP.
-func filterIP(s string) (netip.Addr, bool) {
-	addr, err := netip.ParseAddr(s)
-	if err != nil || addr.Zone() != "" {
-		return netip.Addr{}, false
-	}
-	return addr, true
 }
 
 // Proxy is the proxy Composer's ProxyManager picks for one request.

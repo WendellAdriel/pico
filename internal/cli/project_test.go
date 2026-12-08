@@ -8,6 +8,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
@@ -114,7 +115,7 @@ func asRoot(t *testing.T) *[]string {
 }
 
 func TestRootAbortsListWithoutInteraction(t *testing.T) {
-	if isDocker() {
+	if fsutil.IsDocker() {
 		t.Skip("Composer skips the root checks in containers")
 	}
 	ran := asRoot(t)
@@ -133,7 +134,7 @@ func TestRootAbortsListWithoutInteraction(t *testing.T) {
 }
 
 func TestRootWarnsAndDisablesPluginsWithoutInteraction(t *testing.T) {
-	if isDocker() {
+	if fsutil.IsDocker() {
 		t.Skip("Composer skips the root checks in containers")
 	}
 	asRoot(t)

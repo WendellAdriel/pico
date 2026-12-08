@@ -139,7 +139,7 @@ func configSummary(groups map[string][]configRow) []string {
 		}
 	}
 	slices.Sort(sources)
-	parts := []string{count(total, "setting")}
+	parts := []string{ui.Count(total, "setting")}
 	for _, source := range sources {
 		parts = append(parts, strconv.Itoa(bySource[source])+" from <pico-name>"+ui.Escape(source)+"</pico-name>")
 	}

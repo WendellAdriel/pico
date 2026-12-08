@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/WendellAdriel/pico/internal/fsutil"
 )
 
 // TreeHash is a package's integrity value: a SHA-256 over every file's relative path and content hash.
@@ -37,7 +39,7 @@ func TreeHash(dir string) (string, error) {
 				return err
 			}
 			sum = linkSum(target)
-		} else if sum, err = fileSum(path); err != nil {
+		} else if sum, err = fsutil.HashFile(path, sha256.New()); err != nil {
 			return err
 		}
 		lines = append(lines, treeLine(sum, rel))
@@ -67,17 +69,4 @@ func hashLines(lines []string) string {
 		_, _ = io.WriteString(h, line)
 	}
 	return "sha256-" + base64.StdEncoding.EncodeToString(h.Sum(nil))
-}
-
-func fileSum(path string) (string, error) {
-	f, err := os.Open(path) // #nosec G304 -- walking a directory Pico owns.
-	if err != nil {
-		return "", err
-	}
-	defer func() { _ = f.Close() }()
-	h := sha256.New()
-	if _, err := io.Copy(h, f); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(h.Sum(nil)), nil
 }

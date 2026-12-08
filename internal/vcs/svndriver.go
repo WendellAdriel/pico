@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/WendellAdriel/pico/internal/cache"
+	"github.com/WendellAdriel/pico/internal/gitutil"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
@@ -172,7 +173,7 @@ func (d *SvnDriver) FileContent(ctx context.Context, file, identifier string) (*
 	if err != nil {
 		return nil, &transport.TransportError{Message: err.Error()}
 	}
-	if strings.Trim(output, " \t\n\r\x00\x0B") == "" {
+	if strings.Trim(output, phpjson.TrimSet) == "" {
 		return nil, nil
 	}
 	return &output, nil
@@ -185,7 +186,7 @@ func (d *SvnDriver) ChangeDate(ctx context.Context, identifier string) (*time.Ti
 	if err != nil {
 		return nil, err
 	}
-	for _, line := range splitLines(output) {
+	for _, line := range gitutil.SplitLines(output) {
 		if m := svnChangeDate.FindStringSubmatch(line); m != nil {
 			date, err := time.Parse("2006-01-02 15:04:05 -0700", strings.TrimSpace(m[1]))
 			if err != nil {
@@ -203,8 +204,8 @@ func (d *SvnDriver) list(ctx context.Context, url string, each func(rev int, nam
 	if err != nil || output == "" {
 		return err
 	}
-	for _, line := range splitLines(output) {
-		line = strings.Trim(line, " \t\n\r\x00\x0B")
+	for _, line := range gitutil.SplitLines(output) {
+		line = strings.Trim(line, phpjson.TrimSet)
 		if m := svnListing.FindStringSubmatch(line); line != "" && m != nil {
 			if !each(phpInt(m[1]), m[2]) {
 				break

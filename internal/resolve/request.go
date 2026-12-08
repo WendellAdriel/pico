@@ -5,6 +5,7 @@ import (
 	"regexp"
 
 	"github.com/WendellAdriel/pico/internal/packages"
+	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/repository"
 	"github.com/WendellAdriel/pico/internal/version"
 )
@@ -44,7 +45,7 @@ func NewRequest(lockedRepository *repository.Lock) *Request {
 
 // RequireName requires a package name; a nil constraint accepts any version.
 func (r *Request) RequireName(name string, constraint version.Constraint) error {
-	name = asciiLower(name)
+	name = phpjson.Lower(name)
 	if constraint == nil {
 		constraint = &version.MatchAll{}
 	}
@@ -162,14 +163,4 @@ func (r *Request) RestrictedPackages() ([]string, bool) { return r.restricted, r
 func concat(a, b []packages.Interface) []packages.Interface {
 	out := make([]packages.Interface, 0, len(a)+len(b))
 	return append(append(out, a...), b...)
-}
-
-func asciiLower(s string) string {
-	b := []byte(s)
-	for i, c := range b {
-		if 'A' <= c && c <= 'Z' {
-			b[i] = c + 'a' - 'A'
-		}
-	}
-	return string(b)
 }

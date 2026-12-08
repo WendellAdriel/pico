@@ -348,7 +348,7 @@ func (s *selfUpdater) removeBackups(except string) {
 		}
 	} else if len(removed) > 0 {
 		s.header("--clean-backups")
-		s.step("Removed " + count(len(removed), "older backup"))
+		s.step("Removed " + ui.Count(len(removed), "older backup"))
 	}
 	if err != nil {
 		ui.Report(s.c.IO, ui.Quiet, ui.Warning("<warning>"+err.Error()+"</warning>", "A backup could not be removed", ui.Escape(err.Error())))

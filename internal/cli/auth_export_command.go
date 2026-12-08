@@ -10,7 +10,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/authfile"
 	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/fsutil"
-	"github.com/WendellAdriel/pico/internal/manifest"
+	"github.com/WendellAdriel/pico/internal/manifestname"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
@@ -41,7 +41,7 @@ func runAuthExport(c *Context) error {
 	if errors.Is(err, fs.ErrNotExist) {
 		missing := ui.Failure("<error>There is no "+authfile.FileName+" in "+dir+".</error>", "No "+authfile.FileName+" to export",
 			"This project keeps its credentials in auth.json, which Composer already reads.")
-		if fsutil.Exists(filepath.Join(dir, manifest.FileName)) {
+		if fsutil.Exists(filepath.Join(dir, manifestname.DefaultYAML)) {
 			missing = ui.Failure(missing.Composer, missing.Card.Title, "This project has no credentials yet, so there is nothing to write to auth.json.").
 				WithTry("pico config http-basic.<host> <username> <password>")
 		}
@@ -67,7 +67,7 @@ func runAuthExport(c *Context) error {
 	}
 	rows := credentialRows(auth)
 	if view == nil {
-		c.IO.WriteError("<info>Wrote auth.json from " + authfile.FileName + " (" + count(len(rows), "credential") + ").</info>")
+		c.IO.WriteError("<info>Wrote auth.json from " + authfile.FileName + " (" + ui.Count(len(rows), "credential") + ").</info>")
 		if ignored {
 			c.IO.WriteError("<info>Added auth.json to .gitignore.</info>")
 		}
@@ -133,7 +133,7 @@ func credentialSummary(setting string, credential any) string {
 		return summary
 	case "custom-headers":
 		if object != nil {
-			return count(object.Len(), "header") + " hidden"
+			return ui.Count(object.Len(), "header") + " hidden"
 		}
 	}
 	return "token hidden"

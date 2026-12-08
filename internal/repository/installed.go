@@ -226,16 +226,16 @@ func (r *Filesystem) readPackages() (*phpjson.Array, error) {
 	}
 	data, _ := parsed.(*phpjson.Array)
 	list := parsed
-	if v := get(data, "packages"); v != nil {
+	if v := data.Value("packages"); v != nil {
 		list = v
 	}
-	if names, ok := get(data, "dev-package-names").(*phpjson.Array); ok {
+	if names, ok := data.Value("dev-package-names").(*phpjson.Array); ok {
 		r.DevPackageNames = nil
 		for _, name := range names.Values() {
 			r.DevPackageNames = append(r.DevPackageNames, phpjson.ToString(name))
 		}
 	}
-	if dev := get(data, "dev"); dev != nil {
+	if dev := data.Value("dev"); dev != nil {
 		mode := phpjson.Truthy(dev)
 		r.DevMode = &mode
 	}

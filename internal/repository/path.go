@@ -41,32 +41,27 @@ func NewPath(ctx context.Context, repoConfig *phpjson.Array, io transport.IO, en
 		return nil, errors.New("You must specify the `url` configuration for the path repository")
 	}
 	env := composerconfig.Env(func(name string) (string, bool) { return gitutil.LookupEnv(environ, name) })
-	url, err := env.ExpandPath(phpjson.ToString(get(repoConfig, "url")))
+	url, err := env.ExpandPath(phpjson.ToString(repoConfig.Value("url")))
 	if err != nil {
 		return nil, err
 	}
-	options, _ := get(repoConfig, "options").(*phpjson.Array)
+	options, _ := repoConfig.Value("options").(*phpjson.Array)
 	if options == nil {
 		options = phpjson.NewObject()
 	} else {
 		options = options.DeepClone()
 	}
 	if !options.Isset("relative") {
-		options.SetString("relative", !isAbsolutePath(url))
+		options.SetString("relative", !fsutil.IsAbsolutePath(url))
 	}
 	r := &Path{ctx: ctx, url: url, repoConfig: repoConfig, options: options, environ: environ, io: io}
 	r.owner, r.load = r, r.initialize
 	return r, nil
 }
 
-// isAbsolutePath is Filesystem::isAbsolutePath.
-func isAbsolutePath(path string) bool {
-	return strings.HasPrefix(path, "/") || len(path) > 1 && path[1] == ':' || strings.HasPrefix(path, `\\`)
-}
-
 // Name is "path repo (<url>)", with the url as configured.
 func (r *Path) Name() string {
-	return "path repo (" + transport.Sanitize(phpjson.ToString(get(r.repoConfig, "url"))) + ")"
+	return "path repo (" + transport.Sanitize(phpjson.ToString(r.repoConfig.Value("url"))) + ")"
 }
 
 // Config is the repository's configuration.
@@ -147,7 +142,7 @@ func (r *Path) loadDirectory(git *gitutil.Git, url string) error {
 	}
 	config.SetString("transport-options", transportOptions)
 
-	if name, ok := get(config, "name").(string); ok {
+	if name, ok := config.Value("name").(string); ok {
 		if v := phpjson.Path(r.options, "versions", name); v != nil {
 			config.SetString("version", v)
 		}
@@ -166,7 +161,7 @@ func (r *Path) loadDirectory(git *gitutil.Git, url string) error {
 		local := *git
 		local.Environ = gitutil.SetEnv(git.Environ, "GIT_NO_LAZY_FETCH", "1")
 		if output, _, ok := local.Run(r.ctx, dir, command...); ok {
-			dist.SetString("reference", strings.Trim(git.ParseRevListOutput(output), " \t\n\r\x00\x0B"))
+			dist.SetString("reference", strings.Trim(git.ParseRevListOutput(output), phpjson.TrimSet))
 		}
 	}
 

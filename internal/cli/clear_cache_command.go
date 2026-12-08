@@ -105,7 +105,7 @@ func runClearCache(c *Context) error {
 	if gc {
 		verb = "garbage-collected"
 	}
-	view.addSummary("<pico-success>"+checkMark(c.IO)+" "+count(done, "cache")+" "+verb+"</pico-success>", "<pico-muted>"+humanBytes(uint64(freed))+" freed</pico-muted>")
+	view.addSummary("<pico-success>"+checkMark(c.IO)+" "+ui.Count(done, "cache")+" "+verb+"</pico-success>", "<pico-muted>"+humanBytes(uint64(freed))+" freed</pico-muted>")
 	if !gc {
 		body := "Pico's store is separate from Composer's caches. Installs keep using it."
 		if dir, err := store.DefaultDir(c.Env.Getenv); err == nil {
@@ -176,10 +176,10 @@ func ageText(d time.Duration) string {
 		name string
 	}{{30 * day, "month"}, {day, "day"}, {time.Hour, "hour"}, {time.Minute, "minute"}} {
 		if d >= unit.size && d%unit.size == 0 {
-			return count(int(d/unit.size), unit.name)
+			return ui.Count(int(d/unit.size), unit.name)
 		}
 	}
-	return count(int(d/time.Second), "second")
+	return ui.Count(int(d/time.Second), "second")
 }
 
 func seconds(value any) time.Duration { return time.Duration(phpjson.ToInt(value)) * time.Second }

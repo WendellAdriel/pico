@@ -125,11 +125,11 @@ func TestRootLoaderMatchesComposer(t *testing.T) {
 			Repositories: repositories,
 		}
 		pkg, err := loader.Load(decoded.(*phpjson.Array))
-		label := fmt.Sprintf("case %d %s (COMPOSER_ROOT_VERSION %v)", i, c.JSON, deref(c.Env))
+		label := fmt.Sprintf("case %d %s (COMPOSER_ROOT_VERSION %v)", i, c.JSON, phpjson.Nullable(c.Env))
 		if want.Error != nil || err != nil {
 			errorCount++
 			if want.Error == nil || err == nil || err.Error() != *want.Error {
-				t.Errorf("%s\n error %v\n want %s", label, err, deref(want.Error))
+				t.Errorf("%s\n error %v\n want %v", label, err, phpjson.Nullable(want.Error))
 			}
 			continue
 		}
@@ -141,7 +141,7 @@ func TestRootLoaderMatchesComposer(t *testing.T) {
 			Flags:        encode(root.StabilityFlags),
 			References:   encode(root.References),
 			PreferStable: root.PreferStable,
-			Config:       encode(orEmpty(root.Config)),
+			Config:       encode(phpjson.OrEmpty(root.Config)),
 			Warnings:     warnings.String(),
 		}
 		if got != *want.OK {
@@ -201,13 +201,6 @@ func rootAliases(aliases []RootAlias) *phpjson.Array {
 
 func encode(v any) string {
 	return phpjson.MustEncode(v, phpjson.UnescapedSlashes|phpjson.UnescapedUnicode)
-}
-
-func orEmpty(a *phpjson.Array) *phpjson.Array {
-	if a == nil {
-		return phpjson.NewArray()
-	}
-	return a
 }
 
 func ptr(s string) *string { return &s }

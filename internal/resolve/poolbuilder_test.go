@@ -129,7 +129,7 @@ func runPoolBuilderFixture(t *testing.T, f fixture) {
 		}
 	}
 	var aliases []packages.RootAlias
-	for _, raw := range arrayValues(get(root, "aliases")) {
+	for _, raw := range arrayValues(root.Value("aliases")) {
 		alias := raw.(*phpjson.Array)
 		pkgName, _ := alias.GetString("package")
 		ver, _ := alias.GetString("version")
@@ -145,7 +145,7 @@ func runPoolBuilderFixture(t *testing.T, f fixture) {
 		aliases = append(aliases, packages.RootAlias{Package: pkgName.(string), Version: normalized, Alias: as.(string), AliasNormalized: aliasNormalized})
 	}
 	references := map[string]string{}
-	if raw, ok := get(root, "references").(*phpjson.Array); ok {
+	if raw, ok := root.Value("references").(*phpjson.Array); ok {
 		for _, key := range raw.Keys() {
 			value, _ := raw.Get(key)
 			references[key.String()] = value.(string)
@@ -167,7 +167,7 @@ func runPoolBuilderFixture(t *testing.T, f fixture) {
 		pkgsData := repoData
 		if repoData.Isset("canonical") || repoData.Isset("only") || repoData.Isset("exclude") {
 			options := repoData.Clone()
-			pkgsData = get(options, "packages").(*phpjson.Array)
+			pkgsData = options.Value("packages").(*phpjson.Array)
 			options.DeleteString("packages")
 			filter, err := repository.NewFilter(array, options)
 			if err != nil {
@@ -187,25 +187,25 @@ func runPoolBuilderFixture(t *testing.T, f fixture) {
 	addRepository(t, set, locked)
 
 	requestData := decodeSection(t, f, "REQUEST").(*phpjson.Array)
-	for _, raw := range arrayValues(get(requestData, "locked")) {
+	for _, raw := range arrayValues(requestData.Value("locked")) {
 		if err := locked.AddPackage(loader.load(raw)); err != nil {
 			t.Fatal(err)
 		}
 	}
 	request := NewRequest(locked)
-	requires := get(requestData, "require").(*phpjson.Array)
+	requires := requestData.Value("require").(*phpjson.Array)
 	for _, key := range requires.Keys() {
 		constraint, _ := requires.Get(key)
 		if err := request.RequireName(key.String(), parseConstraint(t, constraint.(string))); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if allow, ok := get(requestData, "allowList").(*phpjson.Array); ok {
+	if allow, ok := requestData.Value("allowList").(*phpjson.Array); ok {
 		transitive := UpdateOnlyListed
-		if phpjson.Truthy(get(requestData, "allowTransitiveDepsNoRootRequire")) {
+		if phpjson.Truthy(requestData.Value("allowTransitiveDepsNoRootRequire")) {
 			transitive = UpdateListedWithTransitiveDepsNoRootRequire
 		}
-		if phpjson.Truthy(get(requestData, "allowTransitiveDeps")) {
+		if phpjson.Truthy(requestData.Value("allowTransitiveDeps")) {
 			transitive = UpdateListedWithTransitiveDeps
 		}
 		request.SetUpdateAllowList(stringList(allow), transitive)
@@ -229,14 +229,6 @@ func runPoolBuilderFixture(t *testing.T, f fixture) {
 	}
 	optimized := NewPoolOptimizer(NewDefaultPolicy(false, false, nil)).Optimize(request, pool)
 	assertPoolPackages(t, "optimized", optimized, loader.ids, expectOptimized)
-}
-
-func get(a *phpjson.Array, key string) any {
-	if a == nil {
-		return nil
-	}
-	v, _ := a.GetString(key)
-	return v
 }
 
 func assertPoolPackages(t *testing.T, what string, pool *Pool, ids map[packages.Interface]string, want []string) {

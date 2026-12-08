@@ -6,7 +6,6 @@ import (
 	"bufio"
 	"errors"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -100,7 +99,7 @@ func (i *Installer) Install(pkg packages.Interface, installPath string, warnOnOv
 		}
 		link := i.BinDir + "/" + fsutil.Basename(bin)
 		if fsutil.Exists(link) {
-			if !isLink(link) {
+			if !fsutil.IsLink(link) {
 				if warnOnOverwrite {
 					i.warn("    Skipped installation of bin "+bin+" for package "+pkg.Name()+": name conflicts with an existing file",
 						"Skipped "+bin+" of "+pkg.Name(), "A file with that name is already in the bin folder.")
@@ -121,7 +120,7 @@ func (i *Installer) Install(pkg packages.Interface, installPath string, warnOnOv
 			continue
 		}
 		// A symlinked install dir (path repositories) holds files Pico does not own, so their mode stays.
-		if isLink(strings.TrimRight(installPath, `/\`)) {
+		if fsutil.IsLink(strings.TrimRight(installPath, `/\`)) {
 			if head, err := readHead(binPath, 500); !fsutil.IsExecutable(binPath) && (err != nil || !phpOpening.MatchString(head)) {
 				i.notExecutable(pkg, bin, binPath)
 			}
@@ -193,7 +192,7 @@ func (i *Installer) Remove(pkg packages.Interface) error {
 	}
 	for _, bin := range binaries {
 		link := i.BinDir + "/" + fsutil.Basename(bin)
-		if isLink(link) || fsutil.Exists(link) {
+		if fsutil.IsLink(link) || fsutil.Exists(link) {
 			if err := os.Remove(link); err != nil {
 				return err
 			}
@@ -333,7 +332,7 @@ func (i *Installer) unixyProxy(bin, link string) (string, error) {
 		hack2 = phpunitStreamRead
 	}
 	hint, stream := "", ""
-	if strings.Trim(head[match[0]:match[1]], " \t\n\r\x00\x0b") != "<?php" {
+	if strings.Trim(head[match[0]:match[1]], phpjson.TrimSet) != "<?php" {
 		hint = " using a stream wrapper to prevent the shebang from being output on PHP<8\n *"
 		stream = strings.NewReplacer("@HACK1@", hack1, "@HACK2@", hack2, "@EXPORTED@", exported).Replace(streamProxy)
 	}
@@ -369,11 +368,6 @@ func sameRealpath(a, b string) bool {
 	ra, errA := realpath(a)
 	rb, errB := realpath(b)
 	return errA == nil && errB == nil && ra == rb
-}
-
-func isLink(path string) bool {
-	info, err := os.Lstat(path)
-	return err == nil && info.Mode()&fs.ModeSymlink != 0
 }
 
 const shellProxy = `#!/usr/bin/env sh

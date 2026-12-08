@@ -223,5 +223,5 @@ func drawSearchResults(view *reportView, query string, results []repository.Sear
 	if len(rows) == 1 {
 		verb = " matches "
 	}
-	view.addSummary(count(len(rows), "package") + verb + ui.Escape(query))
+	view.addSummary(ui.Count(len(rows), "package") + verb + ui.Escape(query))
 }

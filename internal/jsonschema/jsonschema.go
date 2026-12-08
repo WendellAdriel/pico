@@ -91,7 +91,7 @@ type schemaError struct {
 func (e schemaError) property() string {
 	var b strings.Builder
 	for _, segment := range e.path {
-		if isNumeric(segment) {
+		if phpjson.IsNumeric(segment) {
 			b.WriteString("[" + strconv.FormatInt(intval(segment), 10) + "]")
 		} else {
 			b.WriteString("." + segment)
@@ -414,7 +414,7 @@ func checkPropertyCount(errs []schemaError, obj, definition *phpjson.Array, path
 // containsLoose is in_array without strict mode on strings: numeric strings compare as numbers.
 func containsLoose(list []string, s string) bool {
 	for _, item := range list {
-		if item == s || (isNumeric(item) && isNumeric(s) && toFloat(item) == toFloat(s)) {
+		if item == s || (phpjson.IsNumeric(item) && phpjson.IsNumeric(s) && toFloat(item) == toFloat(s)) {
 			return true
 		}
 	}
@@ -613,51 +613,9 @@ func isNumericValue(v any) bool {
 	case int64, float64:
 		return true
 	case string:
-		return isNumeric(x)
+		return phpjson.IsNumeric(x)
 	}
 	return false
-}
-
-// isNumeric reports whether s is a PHP 8 numeric string: optional surrounding whitespace around an
-// integer or decimal number with an optional exponent.
-func isNumeric(s string) bool {
-	trimmed := strings.Trim(s, " \t\n\r\v\f")
-	if trimmed == "" {
-		return false
-	}
-	i := 0
-	if trimmed[0] == '+' || trimmed[0] == '-' {
-		i++
-	}
-	digits := 0
-	for i < len(trimmed) && trimmed[i] >= '0' && trimmed[i] <= '9' {
-		i++
-		digits++
-	}
-	if i < len(trimmed) && trimmed[i] == '.' {
-		i++
-		for i < len(trimmed) && trimmed[i] >= '0' && trimmed[i] <= '9' {
-			i++
-			digits++
-		}
-	}
-	if digits == 0 {
-		return false
-	}
-	if i < len(trimmed) && (trimmed[i] == 'e' || trimmed[i] == 'E') {
-		j := i + 1
-		if j < len(trimmed) && (trimmed[j] == '+' || trimmed[j] == '-') {
-			j++
-		}
-		start := j
-		for j < len(trimmed) && trimmed[j] >= '0' && trimmed[j] <= '9' {
-			j++
-		}
-		if j > start {
-			i = j
-		}
-	}
-	return i == len(trimmed)
 }
 
 func toFloat(v any) float64 {

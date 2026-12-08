@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/cache"
+	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/transport"
@@ -126,7 +127,7 @@ func (d *GitDownloader) Download(ctx context.Context, pkg SourcePackage) error {
 		if err != nil {
 			return err
 		}
-		if ok && isDir(mirror) {
+		if ok && fsutil.IsDir(mirror) {
 			d.cached[u+" "+pkg.Reference] = true
 		}
 		return nil
@@ -166,7 +167,7 @@ func (d *GitDownloader) FileAt(ctx context.Context, pkg SourcePackage, file, pat
 	}
 	read := func() ([]byte, bool) {
 		for _, dir := range repositories() {
-			if !isDir(dir) {
+			if !fsutil.IsDir(dir) {
 				continue
 			}
 			if _, _, ok := d.git.git.Run(ctx, dir, "git", "cat-file", "-e", pkg.Reference+"^{commit}"); !ok {
@@ -433,7 +434,7 @@ func shortHash(ref string) string {
 	return ref
 }
 
-func hasGitMetadata(path string) bool { return isDir(filepath.Join(path, ".git")) }
+func hasGitMetadata(path string) bool { return fsutil.IsDir(filepath.Join(path, ".git")) }
 
 // LocalChanges is getLocalChanges: modified tracked files, or "" when the checkout is clean.
 func (d *GitDownloader) LocalChanges(ctx context.Context, path string) (string, error) {

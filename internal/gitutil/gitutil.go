@@ -156,3 +156,14 @@ func UnsetEnv(environ []string, name string) []string {
 		return key == name
 	})
 }
+
+var lineBreak = lazyregexp.New(`\r?\n`)
+
+// SplitLines is ProcessExecutor::splitLines: the trimmed output's lines.
+func SplitLines(output string) []string {
+	output = strings.Trim(output, phpjson.TrimSet)
+	if output == "" {
+		return nil
+	}
+	return lineBreak.Split(output, -1)
+}

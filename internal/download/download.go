@@ -9,7 +9,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"strconv"
 	"strings"
@@ -18,6 +17,7 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/archive"
 	"github.com/WendellAdriel/pico/internal/cache"
+	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpurl"
 	"github.com/WendellAdriel/pico/internal/store"
@@ -237,7 +237,7 @@ func (d *Downloader) attempt(ctx context.Context, dist Dist, at *candidate, cano
 		return &finalError{fmt.Errorf("%s could not be saved to %s, make sure the directory is writable and you have internet connectivity", transport.Sanitize(url.base), fileName)}
 	}
 	if dist.Shasum != "" {
-		sum, err := fileSHA1(fileName)
+		sum, err := fsutil.HashFile(fileName, sha1.New()) // #nosec G401 -- dist.shasum is SHA-1.
 		if err != nil {
 			return &finalError{err}
 		}
@@ -270,19 +270,6 @@ func (d *Downloader) validate(dist Dist, fileName string) error {
 }
 
 var httpURL = lazyregexp.New(`^[hH][tT][tT][pP][sS]?://`)
-
-func fileSHA1(path string) (string, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return "", err
-	}
-	defer func() { _ = f.Close() }()
-	h := sha1.New() // #nosec G401 -- dist.shasum is SHA-1.
-	if _, err := io.Copy(h, f); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(h.Sum(nil)), nil
-}
 
 // origin is scheme://host:port with default ports filled in, or "" when the URL has no host.
 func origin(rawURL string) string {

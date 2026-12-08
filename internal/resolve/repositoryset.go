@@ -254,7 +254,7 @@ func (s *RepositorySet) CreatePoolForPackages(names []string, lockedRepo *reposi
 		if err := request.RequireName(name, nil); err != nil {
 			return nil, err
 		}
-		allowed = append(allowed, asciiLower(name))
+		allowed = append(allowed, phpjson.Lower(name))
 	}
 	if len(allowed) > 0 {
 		request.RestrictPackages(allowed)

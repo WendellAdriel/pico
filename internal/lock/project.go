@@ -31,7 +31,7 @@ func ProjectPaths(composerFile, composer string) Paths {
 		composerLock = strings.TrimSuffix(composerFile, "json") + "lock"
 	}
 	return Paths{
-		Composer: composerFile, ComposerLock: composerLock, PicoLock: filepath.Join(dir, "pico.lock"), PicoConfig: filepath.Join(dir, picoconfig.FileName),
+		Composer: composerFile, ComposerLock: composerLock, PicoLock: filepath.Join(dir, manifestname.PicoLock), PicoConfig: filepath.Join(dir, picoconfig.FileName),
 		YAML: manifestname.Source(composer, composerFile, fsutil.Exists),
 	}
 }

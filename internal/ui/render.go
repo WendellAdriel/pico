@@ -403,7 +403,7 @@ func (v *CommandView) Close(failed bool) {
 	counts := []count{stored, downloaded}
 	switch {
 	case v.installed && v.prefetched:
-		summary = "<pico-success>" + v.g.ok + " " + plural(v.installs+v.updates, "package") + " prefetched</pico-success>"
+		summary = "<pico-success>" + v.g.ok + " " + Count(v.installs+v.updates, "package") + " prefetched</pico-success>"
 		// Nothing was installed, so a package the store had was already there.
 		counts = []count{downloaded, {v.fromStore, "already in the store"}}
 	case v.installed:
@@ -412,7 +412,7 @@ func (v *CommandView) Close(failed bool) {
 	case v.patchWritten && v.reinstalled > 0:
 		summary = "<pico-success>" + v.g.ok + " Patch applied</pico-success>"
 	case v.reinstalled > 0:
-		summary = "<pico-success>" + v.g.ok + " " + plural(v.reinstalled, "package") + " reinstalled</pico-success>"
+		summary = "<pico-success>" + v.g.ok + " " + Count(v.reinstalled, "package") + " reinstalled</pico-success>"
 	case v.upToDate:
 		summary = "<pico-success>Up to date</pico-success>"
 	}
@@ -631,7 +631,7 @@ func (v *CommandView) counts(e Event) string {
 		noun string
 	}{{e.Installs, "install"}, {e.Updates, "update"}, {e.Removals, "removal"}} {
 		if part.n > 0 {
-			parts = append(parts, plural(part.n, part.noun))
+			parts = append(parts, Count(part.n, part.noun))
 		}
 	}
 	return "<pico-muted>" + strings.Join(parts, " "+v.g.dot+" ") + "</pico-muted>"
@@ -707,7 +707,8 @@ func (v *CommandView) print(formatted string) {
 	write(v.io.Err, formatted)
 }
 
-func plural(n int, noun string) string {
+// Count is "n noun", with an s unless n is one.
+func Count(n int, noun string) string {
 	if n != 1 {
 		noun += "s"
 	}

@@ -57,7 +57,7 @@ func Sync(files Files, picoLock, storeDir string, committed func(path string) bo
 	case bytes.Equal(bytes.ReplaceAll(current, []byte("\r\n"), []byte("\n")), generated):
 		// A CRLF checkout is left alone. Recorded even when unchanged, so a project without pico.lock, such
 		// as a library, can edit pico.yaml.
-		record(storeDir, files.JSON, generated)
+		RecordGenerated(storeDir, files.JSON, generated)
 		return nil
 	case !generatedEarlier(lock.TextDigest(current), picoLock, recordPath(storeDir, files.JSON)) && (committed == nil || !committed(files.JSON)):
 		return &HandEditError{Files: files}
@@ -137,13 +137,9 @@ func Write(path string, generated []byte, picoLock, storeDir string) error {
 			}
 		}
 	}
-	record(storeDir, path, generated)
+	RecordGenerated(storeDir, path, generated)
 	return nil
 }
-
-// RecordGenerated keeps the digest of a file Pico generated at path, such as the global config.json, under
-// dir.
-func RecordGenerated(dir, path string, generated []byte) { record(dir, path, generated) }
 
 // GeneratedLast reports whether data is the file Pico last generated at path, and whether dir has a record
 // of it at all.
@@ -155,10 +151,11 @@ func GeneratedLast(dir, path string, data []byte) (same, recorded bool) {
 	return string(record) == lock.TextDigest(data), true
 }
 
-// record keeps the digest of a generated composer.json in the store. It is best effort: without it, a
-// pico.yaml edit in a project without pico.lock counts as a hand edit.
-func record(storeDir, composerJSON string, generated []byte) {
-	path := recordPath(storeDir, composerJSON)
+// RecordGenerated keeps the digest of a file Pico generated, such as composer.json or the global
+// config.json, under storeDir. It is best effort: without it, a pico.yaml edit in a project without
+// pico.lock counts as a hand edit.
+func RecordGenerated(storeDir, file string, generated []byte) {
+	path := recordPath(storeDir, file)
 	if path == "" {
 		return
 	}

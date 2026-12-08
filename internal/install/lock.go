@@ -12,9 +12,12 @@ import (
 // that lock instead of waiting for it, as a nested Composer would not wait either.
 const HeldLockEnv = "PICO_HELD_PROJECT_LOCK"
 
+// PicoDir is vendor/.pico, Pico's machine-local state for the project (decision 0002).
+const PicoDir = ".pico"
+
 // ProjectLockPath is the lock file LockProject takes for vendorDir.
 func ProjectLockPath(vendorDir string) string {
-	return filepath.Join(vendorDir, ".pico", "project.lock")
+	return filepath.Join(vendorDir, PicoDir, "project.lock")
 }
 
 // LockProject holds the project for a whole install: the operations, installed.json and the lock files.

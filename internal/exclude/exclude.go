@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/WendellAdriel/pico/internal/phpjson"
 )
 
 type rule struct {
@@ -87,7 +89,7 @@ func GitFilter(source string) (*Filter, error) {
 		return nil, err
 	}
 	for _, line := range bytes.SplitAfter(data, []byte("\n")) {
-		text := strings.Trim(string(line), " \t\n\r\x00\x0b")
+		text := strings.Trim(string(line), phpjson.TrimSet)
 		if text == "" || text == "0" || strings.HasPrefix(text, "#") {
 			continue
 		}

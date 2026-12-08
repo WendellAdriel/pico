@@ -118,10 +118,10 @@ type RepositoryInfo struct {
 // name are dropped.
 func ReadRepositoryInfo(data *phpjson.Array, canonicalize func(string) (string, error)) (RepositoryInfo, error) {
 	var info RepositoryInfo
-	if lists, ok := get(data, "lists").(*phpjson.Array); ok {
+	if lists, ok := data.Value("lists").(*phpjson.Array); ok {
 		for i, key := range lists.Keys() {
 			config, ok := lists.Values()[i].(*phpjson.Array)
-			if key.IsInt() || !ok || !phpjson.Truthy(get(config, "enabled")) {
+			if key.IsInt() || !ok || !phpjson.Truthy(config.Value("enabled")) {
 				continue
 			}
 			name := key.String()
@@ -132,7 +132,7 @@ func ReadRepositoryInfo(data *phpjson.Array, canonicalize func(string) (string, 
 		}
 	}
 	for key, target := range map[string]*string{"summary-url": &info.SummaryURL, "api-url": &info.APIURL} {
-		if url, ok := get(data, key).(string); ok && url != "" {
+		if url, ok := data.Value(key).(string); ok && url != "" {
 			canonical, err := canonicalize(url)
 			if err != nil {
 				return info, err
@@ -140,16 +140,8 @@ func ReadRepositoryInfo(data *phpjson.Array, canonicalize func(string) (string, 
 			*target = canonical
 		}
 	}
-	info.Metadata = phpjson.Truthy(get(data, "metadata"))
+	info.Metadata = phpjson.Truthy(data.Value("metadata"))
 	return info, nil
-}
-
-func get(a *phpjson.Array, key string) any {
-	if a == nil {
-		return nil
-	}
-	v, _ := a.GetString(key)
-	return v
 }
 
 // Downloader sends the filter API's POST requests.
@@ -205,7 +197,7 @@ func (p *URLSourceProvider) Filter(wanted *advisory.Wanted, _ []string) (ByList,
 	if err != nil {
 		return nil, err
 	}
-	entries, ok := get(data, "filter").(*phpjson.Array)
+	entries, ok := data.Value("filter").(*phpjson.Array)
 	if !ok {
 		entries = phpjson.NewArray()
 	}

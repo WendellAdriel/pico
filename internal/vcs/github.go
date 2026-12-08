@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/WendellAdriel/pico/internal/cache"
+	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/phpurl"
@@ -70,7 +71,7 @@ func (d *GitHubDriver) Initialize(ctx context.Context) error {
 		d.allowGitFallback = false
 	}
 	useAPI, _ := d.env.Config.Get("use-github-api", 0)
-	if useAPI == false || phpjson.Truthy(get(d.repoConfig, "no-api")) {
+	if useAPI == false || phpjson.Truthy(d.repoConfig.Value("no-api")) {
 		return d.setupGitDriver(ctx, d.url)
 	}
 	return d.fetchRootIdentifier(ctx)
@@ -297,7 +298,7 @@ func (d *GitHubDriver) parseFunding(funding string) *phpjson.Array {
 	}
 	key, hasKey := "", false
 	for _, line := range lineBreak.Split(funding, -1) {
-		line = strings.Trim(line, phpTrimChars)
+		line = strings.Trim(line, phpjson.TrimSet)
 		if m := fundingEntry.FindStringSubmatch(line); m != nil {
 			if m[2] == "[" {
 				key, hasKey = m[1], true
@@ -305,7 +306,7 @@ func (d *GitHubDriver) parseFunding(funding string) *phpjson.Array {
 			}
 			if list := fundingList.FindStringSubmatch(m[2]); list != nil {
 				for _, item := range fundingListSplit.Split(list[1], -1) {
-					add(m[1], strings.Trim(item, phpTrimChars))
+					add(m[1], strings.Trim(item, phpjson.TrimSet))
 				}
 			} else if value := fundingValue.FindStringSubmatch(m[2]); value != nil {
 				add(m[1], value[1])
@@ -327,10 +328,10 @@ func (d *GitHubDriver) parseFunding(funding string) *phpjson.Array {
 	for _, k := range result.Keys() {
 		entry, _ := result.Get(k)
 		item := entry.(*phpjson.Array)
-		typ, url := phpjson.ToString(get(item, "type")), phpjson.ToString(get(item, "url"))
+		typ, url := phpjson.ToString(item.Value("type")), phpjson.ToString(item.Value("url"))
 		if target, ok := fundingURLs[typ]; ok {
 			if target.basename {
-				url = phpBasename(url)
+				url = fsutil.Basename(url)
 			}
 			item.SetString("url", target.prefix+url)
 			continue
@@ -352,14 +353,6 @@ func (d *GitHubDriver) parseFunding(funding string) *phpjson.Array {
 		}
 	}
 	return result
-}
-
-const phpTrimChars = " \t\n\r\x00\x0B"
-
-// phpBasename is PHP's basename on a POSIX system: the last path segment, trailing slashes ignored.
-func phpBasename(path string) string {
-	path = strings.TrimRight(path, "/")
-	return path[strings.LastIndexByte(path, '/')+1:]
 }
 
 // base64Decode is PHP's non-strict base64_decode: characters outside the alphabet are skipped and a
@@ -393,8 +386,8 @@ func (d *GitHubDriver) FileContent(ctx context.Context, file, identifier string)
 	if err != nil {
 		return nil, err
 	}
-	if content := get(resource, "content"); (content == nil || content == "") && get(resource, "encoding") == "none" && resource.Isset("git_url") {
-		if resource, err = d.decoded(ctx, phpjson.ToString(get(resource, "git_url"))); err != nil {
+	if content := resource.Value("content"); (content == nil || content == "") && resource.Value("encoding") == "none" && resource.Isset("git_url") {
+		if resource, err = d.decoded(ctx, phpjson.ToString(resource.Value("git_url"))); err != nil {
 			return nil, err
 		}
 	}
@@ -408,10 +401,10 @@ func (d *GitHubDriver) FileContent(ctx context.Context, file, identifier string)
 // decodeContents is decodeContentsResponse: the file a contents API response holds, or false for one
 // that is not a base64-encoded file, such as a directory listing or a symlink GitHub did not resolve.
 func decodeContents(resource *phpjson.Array) (string, bool) {
-	if resource == nil || !resource.Isset("content") || get(resource, "encoding") != "base64" {
+	if resource == nil || !resource.Isset("content") || resource.Value("encoding") != "base64" {
 		return "", false
 	}
-	return base64Decode(phpjson.ToString(get(resource, "content"))), true
+	return base64Decode(phpjson.ToString(resource.Value("content"))), true
 }
 
 func (d *GitHubDriver) decoded(ctx context.Context, rawURL string) (*phpjson.Array, error) {
@@ -451,7 +444,7 @@ func (d *GitHubDriver) Tags(ctx context.Context) (*Refs, error) {
 	}
 	if d.tags == nil {
 		tags, err := d.pages(ctx, d.repoAPI()+"/tags?per_page=100", func(refs *Refs, item *phpjson.Array) {
-			refs.Set(phpjson.ToString(get(item, "name")), phpjson.ToString(phpjson.Path(item, "commit", "sha")))
+			refs.Set(phpjson.ToString(item.Value("name")), phpjson.ToString(phpjson.Path(item, "commit", "sha")))
 		})
 		if err != nil {
 			return nil, err
@@ -468,7 +461,7 @@ func (d *GitHubDriver) Branches(ctx context.Context) (*Refs, error) {
 	}
 	if d.branches == nil {
 		branches, err := d.pages(ctx, d.repoAPI()+"/git/refs/heads?per_page=100", func(refs *Refs, item *phpjson.Array) {
-			ref := phpjson.ToString(get(item, "ref"))
+			ref := phpjson.ToString(item.Value("ref"))
 			name := ""
 			if len(ref) > 11 {
 				name = ref[11:]
@@ -623,18 +616,18 @@ func (d *GitHubDriver) fetchRootIdentifier(ctx context.Context) error {
 		return nil
 	}
 	d.owner = phpjson.ToString(phpjson.Path(d.repoData, "owner", "login"))
-	d.repository = phpjson.ToString(get(d.repoData, "name"))
-	d.isPrivate = phpjson.Truthy(get(d.repoData, "private"))
+	d.repository = phpjson.ToString(d.repoData.Value("name"))
+	d.isPrivate = phpjson.Truthy(d.repoData.Value("private"))
 	switch {
 	case d.repoData.Isset("default_branch"):
-		d.rootIdentifier = phpjson.ToString(get(d.repoData, "default_branch"))
+		d.rootIdentifier = phpjson.ToString(d.repoData.Value("default_branch"))
 	case d.repoData.Isset("master_branch"):
-		d.rootIdentifier = phpjson.ToString(get(d.repoData, "master_branch"))
+		d.rootIdentifier = phpjson.ToString(d.repoData.Value("master_branch"))
 	default:
 		d.rootIdentifier = "master"
 	}
-	d.hasIssues = phpjson.Truthy(get(d.repoData, "has_issues"))
-	d.isArchived = phpjson.Truthy(get(d.repoData, "archived"))
+	d.hasIssues = phpjson.Truthy(d.repoData.Value("has_issues"))
+	d.isArchived = phpjson.Truthy(d.repoData.Value("archived"))
 	return nil
 }
 

@@ -4,6 +4,8 @@ package fsutil
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"hash"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -111,4 +113,23 @@ func FilePutContentsIfModified(path string, content []byte) error {
 		return nil
 	}
 	return SafeFilePutContents(path, content, 0o666)
+}
+
+// IsLink reports whether path is a symbolic link, as PHP's is_link does.
+func IsLink(path string) bool {
+	info, err := os.Lstat(path)
+	return err == nil && info.Mode()&fs.ModeSymlink != 0
+}
+
+// HashFile returns the hex digest of the file's content under h, as PHP's hash_file does.
+func HashFile(path string, h hash.Hash) (string, error) {
+	f, err := os.Open(path) // #nosec G304 -- the caller names the file.
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = f.Close() }()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
 }

@@ -7,6 +7,7 @@ import (
 	"go.yaml.in/yaml/v4"
 
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
+	"github.com/WendellAdriel/pico/internal/manifestname"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/yamlfile"
 )
@@ -31,7 +32,7 @@ func encodeYAML(root phpjson.Value) []byte {
 // jsonNumber is the number syntax composer.json can hold.
 var jsonNumber = lazyregexp.New(`^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][-+]?[0-9]+)?$`)
 
-func fromNode(n *yaml.Node) (phpjson.Value, error) { return Value(FileName, n) }
+func fromNode(n *yaml.Node) (phpjson.Value, error) { return Value(manifestname.DefaultYAML, n) }
 
 // Value reads YAML from file into JSON data. Scalars take their YAML types; a number must be written as
 // JSON would write it, so it reads back the same.

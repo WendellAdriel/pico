@@ -136,7 +136,7 @@ func (m *Manager) RestoreHTTPHeaders(pkg packages.Interface) {
 	} else {
 		options = options.DeepClone()
 	}
-	http, _ := get(options, "http").(*phpjson.Array)
+	http, _ := options.Value("http").(*phpjson.Array)
 	if http == nil {
 		http = phpjson.NewArray()
 	}
@@ -153,8 +153,8 @@ func (m *Manager) RemoveRestorableHTTPHeaders(pkg packages.Interface, data *phpj
 		return data
 	}
 	data = data.DeepClone()
-	options, _ := get(data, "transport-options").(*phpjson.Array)
-	http, _ := get(options, "http").(*phpjson.Array)
+	options, _ := data.Value("transport-options").(*phpjson.Array)
+	http, _ := options.Value("http").(*phpjson.Array)
 	http.DeleteString("header")
 	if http.Len() == 0 {
 		options.DeleteString("http")

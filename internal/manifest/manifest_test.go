@@ -157,7 +157,7 @@ func TestManifestRoundTrip(t *testing.T) {
 		}
 		original, _ := phpjson.Parse(data)
 		generated, _ := phpjson.Parse(back)
-		if !sameData(original, generated) {
+		if !SameData(original, generated) {
 			t.Errorf("%s: data changed", name)
 		}
 		hashA, _ := lock.ContentHash(data)

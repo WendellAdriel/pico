@@ -9,12 +9,13 @@ import (
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/release"
 	"github.com/WendellAdriel/pico/internal/version"
 )
 
 // The versions Pico reports for Composer's own platform packages: those of the pinned Composer.
 const (
-	ComposerVersion   = "2.11.3"
+	ComposerVersion   = release.ComposerVersion
 	PluginAPIVersion  = "2.11.0"
 	RuntimeAPIVersion = "2.2.2"
 )

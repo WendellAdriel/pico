@@ -205,7 +205,7 @@ func (g *Generator) candidates(found []foundFile, excluded *regexp.Regexp) ([]ca
 // candidatePath is the path scanPaths parses a found file at, and whether it is a stream URL.
 func candidatePath(path, cwd string) (string, bool) {
 	isStream := strings.Contains(path, "://") && streamWrapper.MatchString(path)
-	if !isAbsolutePath(path) && !isStream {
+	if !fsutil.IsAbsolutePath(path) && !isStream {
 		return fsutil.NormalizePath(cwd + "/" + path), false
 	}
 	return collapseSlashes(path), isStream
@@ -420,11 +420,6 @@ func extension(path string) string {
 		return base[dot+1:]
 	}
 	return ""
-}
-
-// isAbsolutePath is ClassMapGenerator::isAbsolutePath.
-func isAbsolutePath(path string) bool {
-	return strings.HasPrefix(path, "/") || len(path) > 1 && path[1] == ':' || strings.HasPrefix(path, `\\`)
 }
 
 // collapseSlashes is preg_replace('{(?<![:/])[\\/]{2,}}', '/'): runs of separators become one slash,

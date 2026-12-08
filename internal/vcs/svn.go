@@ -73,7 +73,7 @@ func (s *Svn) executeWithAuthRetry(ctx context.Context, svnCommand []string, cwd
 	if ok {
 		return out, nil
 	}
-	full := strings.Trim(out+"\n"+s.errs, " \t\n\r\x00\x0B")
+	full := strings.Trim(out+"\n"+s.errs, phpjson.TrimSet)
 	lower := strings.ToLower(full)
 	if !strings.Contains(lower, "could not authenticate to server:") && !strings.Contains(lower, "authorization failed") &&
 		!strings.Contains(lower, "svn: e170001:") && !strings.Contains(lower, "svn: e215004:") {
@@ -174,8 +174,8 @@ func (s *Svn) auth(context.Context) (bool, error) {
 		if err != nil {
 			return false, err
 		}
-		if entry, ok := get(asArray(basic), transport.Host(s.url)).(*phpjson.Array); ok {
-			s.username, s.password = phpjson.ToString(get(entry, "username")), phpjson.ToString(get(entry, "password"))
+		if entry, ok := asArray(basic).Value(transport.Host(s.url)).(*phpjson.Array); ok {
+			s.username, s.password = phpjson.ToString(entry.Value("username")), phpjson.ToString(entry.Value("password"))
 			has = true
 			return true, nil
 		}

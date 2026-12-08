@@ -53,7 +53,7 @@ func TestComposerRepositoryURLsMatchComposer(t *testing.T) {
 		if err != nil {
 			got["error"] = err.Error()
 		} else {
-			got = map[string]string{"name": repo.Name(), "base": repo.BaseURL(), "json": repo.packagesJSONURL(), "cache": repo.cache.Root(), "config": phpjson.ToString(get(repo.Config(), "url"))}
+			got = map[string]string{"name": repo.Name(), "base": repo.BaseURL(), "json": repo.packagesJSONURL(), "cache": repo.cache.Root(), "config": phpjson.ToString(repo.Config().Value("url"))}
 		}
 		if !sameJSON(mustJSON(t, got), mustJSON(t, want[i])) {
 			t.Errorf("%q:\n pico     %v\n composer %v", input, got, want[i])

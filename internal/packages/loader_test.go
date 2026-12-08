@@ -129,7 +129,7 @@ func TestLoaderMatchesComposer(t *testing.T) {
 			label := fmt.Sprintf("config %d (%d) %s", i, j, raw)
 			if want.Error != nil || err != nil {
 				if want.Error == nil || err == nil || err.Error() != *want.Error {
-					t.Errorf("%s\n error %v\n want %s", label, err, deref(want.Error))
+					t.Errorf("%s\n error %v\n want %v", label, err, phpjson.Nullable(want.Error))
 				}
 				continue
 			}
@@ -287,11 +287,4 @@ func generatedConfigs(n int) []string {
 		configs = append(configs, "{"+strings.Join(fields, ", ")+"}")
 	}
 	return configs
-}
-
-func deref(s *string) string {
-	if s == nil {
-		return "<nil>"
-	}
-	return *s
 }

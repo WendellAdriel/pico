@@ -719,9 +719,9 @@ func (s *show) updateSummary(rows []showRow) {
 			safeCount++
 		}
 	}
-	v.addSummary(count(safeCount, "safe update"))
+	v.addSummary(ui.Count(safeCount, "safe update"))
 	if major > 0 {
-		v.addSummary("<pico-danger>" + count(major, "major update") + "</pico-danger>")
+		v.addSummary("<pico-danger>" + ui.Count(major, "major update") + "</pico-danger>")
 	}
 	if abandoned > 0 {
 		v.addSummary("<pico-warning>" + strconv.Itoa(abandoned) + " abandoned</pico-warning>")

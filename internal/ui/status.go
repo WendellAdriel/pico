@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
+	"github.com/WendellAdriel/pico/internal/phpjson"
 )
 
 // ProgramState is a state of Composer's ProgramStatus, reported to the terminal while a command runs.
@@ -194,7 +195,7 @@ func statusMessage(message string, maxBytes int) string {
 			message = message[:len(message)-1]
 		}
 	}
-	return strings.Trim(message, " \t\n\r\x00\x0b")
+	return strings.Trim(message, phpjson.TrimSet)
 }
 
 // EnableProgramStatus chooses the terminal status protocols from the environment. Status is only

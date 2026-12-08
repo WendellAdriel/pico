@@ -66,13 +66,13 @@ func runLicenses(c *Context) error {
 		for _, pkg := range pkgs {
 			entry := phpjson.NewArray()
 			entry.SetString("version", fullPrettyVersion(pkg))
-			entry.SetString("license", phpList(licensesOf(pkg)))
+			entry.SetString("license", phpjson.StringList(licensesOf(pkg)))
 			dependencies.SetString(pkg.PrettyName(), entry)
 		}
 		out := phpjson.NewArray()
 		out.SetString("name", root.PrettyName())
 		out.SetString("version", fullPrettyVersion(root))
-		out.SetString("license", phpList(licensesOf(root)))
+		out.SetString("license", phpjson.StringList(licensesOf(root)))
 		out.SetString("dependencies", dependencies)
 		encoded, err := jsonfile.Encode(out, jsonfile.DefaultIndent)
 		if err != nil {
@@ -128,14 +128,6 @@ func licensesOf(pkg packages.Interface) []string {
 	return phpStrings(pkg.Data().License)
 }
 
-func phpList(values []string) *phpjson.Array {
-	list := phpjson.NewArray()
-	for _, value := range values {
-		list.Append(value)
-	}
-	return list
-}
-
 type licenseCount struct {
 	license  string
 	packages int
@@ -183,7 +175,7 @@ func drawLicenses(view *reportView, root packages.Interface, pkgs []packages.Int
 			"<pico-muted>" + ui.Escape(ui.Sanitize(fullPrettyVersion(pkg))) + "</pico-muted>", licenseText(licenses)}})
 	}
 	view.section("Dependencies ("+strconv.Itoa(len(pkgs))+")", rows)
-	view.addSummary(count(len(licenseCounts(pkgs)), "license"))
+	view.addSummary(ui.Count(len(licenseCounts(pkgs)), "license"))
 	if unlicensed > 0 {
 		view.addSummary("<pico-warning>" + strconv.Itoa(unlicensed) + " without a license</pico-warning>")
 	}
@@ -193,10 +185,10 @@ func drawLicenses(view *reportView, root packages.Interface, pkgs []packages.Int
 func drawLicenseSummary(view *reportView, root packages.Interface, counts []licenseCount) {
 	var rows []reportRow
 	for _, c := range counts {
-		rows = append(rows, reportRow{cells: []string{licenseText([]string{c.license}), "<pico-muted>" + count(c.packages, "package") + "</pico-muted>"}})
+		rows = append(rows, reportRow{cells: []string{licenseText([]string{c.license}), "<pico-muted>" + ui.Count(c.packages, "package") + "</pico-muted>"}})
 	}
 	view.section("Licenses", rows)
-	view.addSummary(projectLicense(root), count(len(counts), "license"))
+	view.addSummary(projectLicense(root), ui.Count(len(counts), "license"))
 	view.flush()
 }
 

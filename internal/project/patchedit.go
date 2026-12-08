@@ -12,6 +12,7 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/gitutil"
+	"github.com/WendellAdriel/pico/internal/install"
 	"github.com/WendellAdriel/pico/internal/patches"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/store"
@@ -49,14 +50,14 @@ func (p *Project) StartPatch(name string) (string, error) {
 	if !fsutil.Exists(src) {
 		return "", fmt.Errorf("The files of %s are missing from %s. Run pico install first.", pkg.PrettyName(), src)
 	}
-	dir := filepath.Join(p.VendorDir, PicoDir, "patch", pkg.PrettyName())
+	dir := filepath.Join(p.VendorDir, install.PicoDir, "patch", pkg.PrettyName())
 	if fsutil.Exists(dir) {
 		return "", fmt.Errorf("%s is already being edited in %s. Run pico patch-commit on that folder, or delete it to start again.", pkg.PrettyName(), dir)
 	}
 	if err := os.MkdirAll(filepath.Dir(dir), 0o777); err != nil {
 		return "", err
 	}
-	if err := store.Materialize(src, dir, store.Copy); err != nil {
+	if err := store.MaterializeTree(src, dir, store.Copy); err != nil {
 		return "", err
 	}
 	// A source install's own repository would hide the edits from the one made here.
@@ -137,7 +138,7 @@ func (p *Project) CommitPatch(dir, description string) (string, string, error) {
 	if err := os.RemoveAll(dir); err != nil {
 		return "", "", err
 	}
-	removeEmptyParents(dir, filepath.Join(p.VendorDir, PicoDir, "patch"))
+	removeEmptyParents(dir, filepath.Join(p.VendorDir, install.PicoDir, "patch"))
 	return record.Package, path, nil
 }
 

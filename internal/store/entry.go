@@ -5,7 +5,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"path"
@@ -14,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
@@ -132,7 +132,7 @@ func scan(dir string) (*Entry, error) {
 		if f.Link != "" {
 			return nil
 		}
-		sum, err := fileSum(filepath.Join(dir, filepath.FromSlash(f.Path)))
+		sum, err := fsutil.HashFile(filepath.Join(dir, filepath.FromSlash(f.Path)), sha256.New())
 		f.SHA256 = sum
 		return err
 	})
@@ -294,19 +294,11 @@ func (e *Entry) treeHash() string {
 
 // verifyFile reports whether the stored file still has the content its name promises.
 func (s *Store) verifyFile(sum string) (bool, error) {
-	f, err := os.Open(s.filePath(sum))
+	got, err := fsutil.HashFile(s.filePath(sum), sha256.New())
 	if errors.Is(err, fs.ErrNotExist) {
 		return false, nil
 	}
-	if err != nil {
-		return false, err
-	}
-	defer func() { _ = f.Close() }()
-	h := sha256.New()
-	if _, err := io.Copy(h, f); err != nil {
-		return false, err
-	}
-	return hex.EncodeToString(h.Sum(nil)) == sum, nil
+	return got == sum, err
 }
 
 func sortedUnique(values []string) []string {

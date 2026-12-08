@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/packages"
+	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/project"
 	"github.com/WendellAdriel/pico/internal/repository"
 	"github.com/WendellAdriel/pico/internal/ui"
@@ -277,7 +278,7 @@ func dependentRows(results []repository.Dependent) []repository.Dependent {
 func writeDependentsTree(io *ui.IO, root packages.Interface, results []repository.Dependent) {
 	description := ""
 	if isComplete(root) {
-		description = deref(root.Data().Description)
+		description = phpjson.Deref(root.Data().Description)
 	}
 	io.Write(fmt.Sprintf("<info>%s</info> %s %s", ui.Escape(root.PrettyName()), ui.Escape(root.PrettyVersion()), ui.Escape(description)))
 	writeTreeLevel(io, results, "", 1)
@@ -337,9 +338,9 @@ func drawDependents(view *reportView, p *project.Project, needle, textConstraint
 	}
 	view.section(title, rows)
 	if inverted {
-		view.addSummary(count(len(rows), "blocker"))
+		view.addSummary(ui.Count(len(rows), "blocker"))
 	} else {
-		view.addSummary(count(len(rows), "requirement"))
+		view.addSummary(ui.Count(len(rows), "requirement"))
 	}
 }
 
@@ -362,8 +363,8 @@ func drawDependentsTree(view *reportView, p *project.Project, root packages.Inte
 		branch, last, pipe = "|- ", "`- ", "|  "
 	}
 	var lines []string
-	if isComplete(root) && deref(root.Data().Description) != "" {
-		lines = append(lines, "<pico-muted>"+ui.Escape(deref(root.Data().Description))+"</pico-muted>")
+	if isComplete(root) && phpjson.Deref(root.Data().Description) != "" {
+		lines = append(lines, "<pico-muted>"+ui.Escape(phpjson.Deref(root.Data().Description))+"</pico-muted>")
 	}
 	var draw func(results []repository.Dependent, prefix string)
 	draw = func(results []repository.Dependent, prefix string) {

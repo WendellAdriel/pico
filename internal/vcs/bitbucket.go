@@ -93,16 +93,16 @@ func (d *BitbucketDriver) fetchRepoData(ctx context.Context) (bool, error) {
 	clones, _ := phpjson.Path(repoData, "links", "clone").(*phpjson.Array)
 	for _, link := range clones.Values() {
 		link, _ := link.(*phpjson.Array)
-		if get(link, "name") == "https" {
-			d.cloneHTTPSURL = cloneUserinfo.ReplaceAllString(phpjson.ToString(get(link, "href")), "https://")
+		if link.Value("name") == "https" {
+			d.cloneHTTPSURL = cloneUserinfo.ReplaceAllString(phpjson.ToString(link.Value("href")), "https://")
 		}
 	}
-	d.hasIssues = phpjson.Truthy(get(repoData, "has_issues"))
+	d.hasIssues = phpjson.Truthy(repoData.Value("has_issues"))
 	d.branchesURL = phpjson.ToString(phpjson.Path(repoData, "links", "branches", "href"))
 	d.tagsURL = phpjson.ToString(phpjson.Path(repoData, "links", "tags", "href"))
 	d.homeURL = phpjson.ToString(phpjson.Path(repoData, "links", "html", "href"))
-	d.website = get(repoData, "website")
-	d.vcsType = get(repoData, "scm")
+	d.website = repoData.Value("website")
+	d.vcsType = repoData.Value("scm")
 	d.repoData = repoData
 	return true, nil
 }
@@ -241,7 +241,7 @@ func (d *BitbucketDriver) ChangeDate(ctx context.Context, identifier string) (*t
 		return nil, err
 	}
 	commit, _ := data.(*phpjson.Array)
-	raw := phpjson.ToString(get(commit, "date"))
+	raw := phpjson.ToString(commit.Value("date"))
 	date, err := time.Parse(time.RFC3339, raw)
 	if err != nil {
 		return nil, &RuntimeError{"DateTimeImmutable::__construct(): Failed to parse time string (" + raw + ")"}
@@ -316,12 +316,12 @@ func (d *BitbucketDriver) refs(ctx context.Context, resource string) (*Refs, err
 			return nil, err
 		}
 		page, _ := data.(*phpjson.Array)
-		values, _ := get(page, "values").(*phpjson.Array)
+		values, _ := page.Value("values").(*phpjson.Array)
 		for _, value := range values.Values() {
 			value, _ := value.(*phpjson.Array)
-			refs.Set(phpjson.ToString(get(value, "name")), phpjson.ToString(phpjson.Path(value, "target", "hash")))
+			refs.Set(phpjson.ToString(value.Value("name")), phpjson.ToString(phpjson.Path(value, "target", "hash")))
 		}
-		next := get(page, "next")
+		next := page.Value("next")
 		if !phpjson.Truthy(next) {
 			return refs, nil
 		}
@@ -361,7 +361,7 @@ func (d *BitbucketDriver) sshURL() string {
 }
 
 func (d *BitbucketDriver) attemptCloneFallback(ctx context.Context) error {
-	if get(d.repoConfig, "allow-git-fallback") == false {
+	if d.repoConfig.Value("allow-git-fallback") == false {
 		return &RuntimeError{"Fallback to git driver disabled"}
 	}
 	driver := NewGitDriver(ctx, d.env, phpjson.Pair("url", d.sshURL()))

@@ -72,7 +72,7 @@ func (s *show) writePackageInfo(pkg packages.Interface, versions []showVersion, 
 	}
 	fields := []infoField{
 		{"name", pkg.PrettyName(), false},
-		{"descrip.", ui.Escape(deref(data.Description)), data.Description == nil || *data.Description == ""},
+		{"descrip.", ui.Escape(phpjson.Deref(data.Description)), data.Description == nil || *data.Description == ""},
 		{"keywords", ui.Escape(strings.Join(phpStrings(data.Keywords), ", ")), len(phpStrings(data.Keywords)) == 0},
 		{"versions", versionList, false},
 	}
@@ -104,7 +104,7 @@ func (s *show) writePackageInfo(pkg packages.Interface, versions []showVersion, 
 		fields = append(fields, infoField{"license", ui.Escape(describeLicense(license)), false})
 	}
 	fields = append(fields,
-		infoField{"homepage", ui.Escape(deref(data.Homepage)), data.Homepage == nil || *data.Homepage == ""},
+		infoField{"homepage", ui.Escape(phpjson.Deref(data.Homepage)), data.Homepage == nil || *data.Homepage == ""},
 		infoField{"source", sourceLine(data.SourceType, data.SourceURL, data.SourceReference), data.SourceType == nil},
 		infoField{"dist", sourceLine(data.DistType, data.DistURL, data.DistReference), data.DistType == nil},
 	)
@@ -467,7 +467,7 @@ func describeLicense(id string) string {
 // sourceLine is a source or dist line of show: the type, the URL highlighted and the reference, each
 // escaped.
 func sourceLine(kind, url, reference *string) string {
-	return ui.Escape("["+deref(kind)+"] ") + "<comment>" + ui.Escape(deref(url)) + "</comment> " + ui.Escape(deref(reference))
+	return ui.Escape("["+phpjson.Deref(kind)+"] ") + "<comment>" + ui.Escape(phpjson.Deref(url)) + "</comment> " + ui.Escape(phpjson.Deref(reference))
 }
 
 func spdxURL(license packages.SPDXLicense) string {
@@ -539,11 +539,4 @@ func arrayKeys(a *phpjson.Array) []phpjson.Key {
 		return nil
 	}
 	return a.Keys()
-}
-
-func deref(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }

@@ -7,16 +7,15 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/release"
 	"github.com/WendellAdriel/pico/internal/transport"
 )
@@ -183,7 +182,7 @@ func (u *Updater) Verify(ctx context.Context, r Release, file string) error {
 	if want == "" {
 		return fmt.Errorf("%s of %s has no line for %s", checksumsFile, r.Tag, u.Asset)
 	}
-	got, err := sha256File(file)
+	got, err := fsutil.HashFile(file, sha256.New())
 	if err != nil {
 		return err
 	}
@@ -191,19 +190,6 @@ func (u *Updater) Verify(ctx context.Context, r Release, file string) error {
 		return &ChecksumError{File: filepath.Base(file), Want: want, Got: got}
 	}
 	return nil
-}
-
-func sha256File(path string) (string, error) {
-	f, err := os.Open(path) // #nosec G304 -- a download or backup of Pico's binary.
-	if err != nil {
-		return "", err
-	}
-	defer func() { _ = f.Close() }()
-	hash := sha256.New()
-	if _, err := io.Copy(hash, f); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(hash.Sum(nil)), nil
 }
 
 // Backup is where the binary of version goes before an update replaces it.
@@ -225,7 +211,7 @@ func (u *Updater) Backups() []string {
 }
 
 func (u *Updater) backupFile(version string) string {
-	if path := u.Backup(version); isFile(path) {
+	if path := u.Backup(version); fsutil.IsFile(path) {
 		return path
 	}
 	return ""
@@ -329,11 +315,6 @@ func copyFile(from, to string, mode os.FileMode) error {
 	return os.WriteFile(to, data, mode) // #nosec G306 G703 -- an executable copy of Pico.
 }
 
-func isFile(path string) bool {
-	info, err := os.Stat(path)
-	return err == nil && info.Mode().IsRegular()
-}
-
 // Channel is the channel stored by the last --stable or --preview, stable when none was.
 func (u *Updater) Channel() string {
 	data, _ := os.ReadFile(filepath.Join(u.Dir, "update-channel")) // #nosec G304 -- Pico's own data folder.
@@ -345,7 +326,7 @@ func (u *Updater) Channel() string {
 
 // SetChannel stores the channel for later runs and reports whether it changed.
 func (u *Updater) SetChannel(channel string) (bool, error) {
-	if u.Channel() == channel && isFile(filepath.Join(u.Dir, "update-channel")) {
+	if u.Channel() == channel && fsutil.IsFile(filepath.Join(u.Dir, "update-channel")) {
 		return false, nil
 	}
 	if err := os.MkdirAll(u.Dir, 0o755); err != nil {

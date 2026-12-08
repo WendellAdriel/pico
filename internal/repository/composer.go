@@ -138,7 +138,7 @@ var (
 // later through the repository use ctx.
 func NewComposer(ctx context.Context, repoConfig *phpjson.Array, io transport.IO, config *composerconfig.Config, dl Downloader) (*Composer, error) {
 	repoConfig = repoConfig.Clone()
-	url := phpjson.ToString(get(repoConfig, "url"))
+	url := phpjson.ToString(repoConfig.Value("url"))
 	if !hasScheme.MatchString(url) {
 		if local, ok := fsutil.Realpath(url); ok {
 			url = "file://" + local
@@ -157,7 +157,7 @@ func NewComposer(ctx context.Context, repoConfig *phpjson.Array, io transport.IO
 	if bits := phpurl.Parse(strings.ReplaceAll(url, `\`, "/")); bits == nil || bits.Scheme == nil || *bits.Scheme == "" || *bits.Scheme == "0" {
 		return nil, errors.New("Invalid url given for Composer repository: " + transport.Sanitize(url))
 	}
-	options, _ := get(repoConfig, "options").(*phpjson.Array)
+	options, _ := repoConfig.Value("options").(*phpjson.Array)
 	if options == nil {
 		options = phpjson.NewArray()
 		repoConfig.SetString("options", options)
@@ -168,13 +168,13 @@ func NewComposer(ctx context.Context, repoConfig *phpjson.Array, io transport.IO
 		freshMetadata: map[string]bool{}, packagesNotFound: map[string]bool{},
 	}
 	r.owner, r.load = r, r.initialize
-	filter, err := parseUserFilter(get(repoConfig, "filter"))
+	filter, err := parseUserFilter(repoConfig.Value("filter"))
 	if err != nil {
 		return nil, err
 	}
 	r.userFilter = filter
-	r.allowSSLDowngrade = get(repoConfig, "allow_ssl_downgrade") == true
-	r.requirePublishedTime = get(repoConfig, "require-published-time") != false
+	r.allowSSLDowngrade = repoConfig.Value("allow_ssl_downgrade") == true
+	r.requirePublishedTime = repoConfig.Value("require-published-time") != false
 	if m := packagistOrg.FindStringSubmatch(r.url); m != nil {
 		r.url = m[1] + "://repo.packagist.org"
 	}
@@ -191,14 +191,6 @@ func NewComposer(ctx context.Context, repoConfig *phpjson.Array, io transport.IO
 	}
 	r.cache = cache.New(io, phpjson.ToString(dir)+"/"+cache.DirName(transport.Sanitize(r.url)), cache.RepoAllowlist, phpjson.Truthy(readOnly))
 	return r, nil
-}
-
-func get(a *phpjson.Array, key string) any {
-	if a == nil {
-		return nil
-	}
-	v, _ := a.GetString(key)
-	return v
 }
 
 // Name is "composer repo (<url>)".
@@ -247,7 +239,7 @@ func (r *Composer) find(name string, constraint version.Constraint, first bool) 
 	if err != nil {
 		return nil, err
 	}
-	name = asciiLower(name)
+	name = phpjson.Lower(name)
 	if r.lazyURL != "" {
 		partial, err := r.partialPackages()
 		if err != nil {
@@ -477,7 +469,7 @@ func (r *Composer) loadPackageList(filter string) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		return stringList(get(result, "packageNames")), nil
+		return stringList(result.Value("packageNames")), nil
 	}
 	if names, ok := r.cachedList("package-list.txt"); ok {
 		return names, nil
@@ -486,7 +478,7 @@ func (r *Composer) loadPackageList(filter string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	names := stringList(get(result, "packageNames"))
+	names := stringList(result.Value("packageNames"))
 	if !r.cache.ReadOnly() {
 		r.cache.Write("package-list.txt", []byte(strings.Join(names, "\n")))
 	}
@@ -554,7 +546,7 @@ func (r *Composer) LoadPackages(req LoadRequest) (LoadResult, error) {
 	}
 	if r.lazyURL != "" && len(remaining) > 0 {
 		if r.hasAvailableList {
-			remaining = slices.DeleteFunc(slices.Clone(remaining), func(w Wanted) bool { return !r.availableContains(asciiLower(w.Name)) })
+			remaining = slices.DeleteFunc(slices.Clone(remaining), func(w Wanted) bool { return !r.availableContains(phpjson.Lower(w.Name)) })
 		}
 		loaded, err := r.loadAsyncPackages(remaining, req.Acceptable, req.Flags, req.AlreadyLoaded, req.Prefetch)
 		if err != nil {
@@ -587,14 +579,14 @@ func (r *Composer) Search(query string, mode SearchMode, packageType *string) ([
 		if err != nil {
 			return nil, err
 		}
-		results, _ := get(search, "results").(*phpjson.Array)
+		results, _ := search.Value("results").(*phpjson.Array)
 		var out []SearchResult
 		if results == nil {
 			return out, nil
 		}
 		for _, value := range results.Values() {
 			row := asArray(value)
-			if phpjson.Truthy(get(row, "virtual")) {
+			if phpjson.Truthy(row.Value("virtual")) {
 				continue
 			}
 			out = append(out, remoteResult(row))
@@ -619,7 +611,7 @@ func (r *Composer) Search(query string, mode SearchMode, packageType *string) ([
 				return nil, err
 			}
 			var out []SearchResult
-			for _, name := range stringList(get(result, "packageNames")) {
+			for _, name := range stringList(result.Value("packageNames")) {
 				out = append(out, SearchResult{Name: name, Description: new(string)})
 			}
 			return out, nil
@@ -649,11 +641,11 @@ func (r *Composer) grepNames(query string, names []string) ([]SearchResult, erro
 
 // remoteResult keeps a search API result's fields; Raw holds the whole entry.
 func remoteResult(row *phpjson.Array) SearchResult {
-	result := SearchResult{Name: phpjson.ToString(get(row, "name")), Raw: row}
-	if description, ok := get(row, "description").(string); ok {
+	result := SearchResult{Name: phpjson.ToString(row.Value("name")), Raw: row}
+	if description, ok := row.Value("description").(string); ok {
 		result.Description = &description
 	}
-	if abandoned := get(row, "abandoned"); abandoned != nil {
+	if abandoned := row.Value("abandoned"); abandoned != nil {
 		result.Abandoned = abandoned
 	}
 	return result
@@ -670,12 +662,12 @@ func (r *Composer) Providers(name string) ([]Provider, error) {
 		if err != nil || api == nil {
 			return result, err
 		}
-		providers, _ := get(api, "providers").(*phpjson.Array)
+		providers, _ := api.Value("providers").(*phpjson.Array)
 		if providers != nil {
 			for _, value := range providers.Values() {
 				row := asArray(value)
-				provider := Provider{Name: phpjson.ToString(get(row, "name")), Type: phpjson.ToString(get(row, "type"))}
-				if description, ok := get(row, "description").(string); ok {
+				provider := Provider{Name: phpjson.ToString(row.Value("name")), Type: phpjson.ToString(row.Value("type"))}
+				if description, ok := row.Value("description").(string); ok {
 					provider.Description = &description
 				}
 				result = mergeProvider(result, provider)
@@ -691,17 +683,17 @@ func (r *Composer) Providers(name string) ([]Provider, error) {
 		seen := map[string]bool{}
 		for _, pkgName := range r.partialNames {
 			for _, candidate := range r.partialByName[pkgName] {
-				candidateName := phpjson.ToString(get(candidate, "name"))
-				provide, _ := get(candidate, "provide").(*phpjson.Array)
+				candidateName := phpjson.ToString(candidate.Value("name"))
+				provide, _ := candidate.Value("provide").(*phpjson.Array)
 				if seen[candidateName] || provide == nil || !provide.Isset(name) {
 					continue
 				}
 				seen[candidateName] = true
 				description := ""
-				if d := get(candidate, "description"); d != nil {
+				if d := candidate.Value("description"); d != nil {
 					description = phpjson.ToString(d)
 				}
-				result = append(result, Provider{Name: candidateName, Description: &description, Type: phpjson.ToString(get(candidate, "type"))})
+				result = append(result, Provider{Name: candidateName, Description: &description, Type: phpjson.ToString(candidate.Value("type"))})
 			}
 		}
 	}
@@ -833,7 +825,7 @@ func (r *Composer) whatProvides(name string, acceptable map[string]bool, flags *
 				cached := decodeArray(contents)
 				if alreadyLoaded[name] != nil {
 					data, source = cached, cachedSource
-				} else if lastModified, ok := get(cached, "last-modified").(string); ok {
+				} else if lastModified, ok := cached.Value("last-modified").(string); ok {
 					fresh, response, err := r.fetchFileIfLastModified(url, cacheKey, lastModified)
 					if err != nil {
 						return nil, err
@@ -860,7 +852,7 @@ func (r *Composer) whatProvides(name string, acceptable map[string]bool, flags *
 				return nil, err
 			}
 		}
-		pkgs, _ := get(data, "packages").(*phpjson.Array)
+		pkgs, _ := data.Value("packages").(*phpjson.Array)
 		if pkgs != nil {
 			for _, versions := range pkgs.Values() {
 				if list, ok := versions.(*phpjson.Array); ok {
@@ -880,14 +872,14 @@ func (r *Composer) whatProvides(name string, acceptable map[string]bool, flags *
 	byUID := map[string]bool{}
 	next := 0
 	for _, v := range versionsData {
-		normalizedName := asciiLower(phpjson.ToString(get(v, "name")))
+		normalizedName := phpjson.Lower(phpjson.ToString(v.Value("name")))
 		if normalizedName != name {
 			continue
 		}
 		if !loadingPartial && partial && r.partialByName[normalizedName] != nil {
 			continue
 		}
-		uid := get(v, "uid")
+		uid := v.Value("uid")
 		uidKey := phpjson.ToString(uid)
 		if uid != nil && byUID[uidKey] {
 			continue
@@ -896,7 +888,7 @@ func (r *Composer) whatProvides(name string, acceptable map[string]bool, flags *
 		if err != nil {
 			return nil, err
 		}
-		if alreadyLoaded[name][phpjson.ToString(get(v, "version_normalized"))] {
+		if alreadyLoaded[name][phpjson.ToString(v.Value("version_normalized"))] {
 			continue
 		}
 		acceptable, err := r.isVersionAcceptable(nil, normalizedName, v, acceptable, flags)
@@ -950,10 +942,10 @@ func decodeArray(data []byte) *phpjson.Array {
 
 // withNormalizedVersion fills version_normalized, renormalizing the v1-compatibility default branch alias.
 func withNormalizedVersion(v *phpjson.Array) (*phpjson.Array, error) {
-	if v.Isset("version_normalized") && get(v, "version_normalized") != version.DefaultBranchAlias {
+	if v.Isset("version_normalized") && v.Value("version_normalized") != version.DefaultBranchAlias {
 		return v, nil
 	}
-	n, err := version.Normalize(phpjson.ToString(get(v, "version")))
+	n, err := version.Normalize(phpjson.ToString(v.Value("version")))
 	if err != nil {
 		return nil, err
 	}
@@ -1067,7 +1059,7 @@ func (r *Composer) loadMetadataFile(file metadataFile, acceptable map[string]boo
 		if err != nil {
 			return err
 		}
-		if alreadyLoaded[file.realName][phpjson.ToString(get(normalized, "version_normalized"))] {
+		if alreadyLoaded[file.realName][phpjson.ToString(normalized.Value("version_normalized"))] {
 			return nil
 		}
 		ok, err := r.isVersionAcceptable(file.constraint, file.realName, normalized, acceptable, flags)
@@ -1081,7 +1073,7 @@ func (r *Composer) loadMetadataFile(file metadataFile, acceptable map[string]boo
 		load = append(load, normalized)
 		return nil
 	}
-	if get(data, "minified") == "composer/2.0" {
+	if data.Value("minified") == "composer/2.0" {
 		err = eachExpanded(versions, func(v *phpjson.Array) error { return consider(v, true) })
 	} else {
 		for _, v := range versions.Values() {
@@ -1133,13 +1125,13 @@ func (r *Composer) fetchMetadata(file metadataFile) (*phpjson.Array, string, err
 func (r *Composer) fetchRequirements(versions []*phpjson.Array, acceptable map[string]bool, flags *phpjson.Array) {
 	var wanted []Wanted
 	for _, v := range versions {
-		requires, ok := get(v, "require").(*phpjson.Array)
+		requires, ok := v.Value("require").(*phpjson.Array)
 		if !ok {
 			continue
 		}
 		for _, key := range requires.Keys() {
 			name := key.String()
-			if packages.IsPlatformPackage(name) || r.hasAvailableList && !r.availableContains(asciiLower(name)) {
+			if packages.IsPlatformPackage(name) || r.hasAvailableList && !r.availableContains(phpjson.Lower(name)) {
 				continue
 			}
 			wanted = append(wanted, Wanted{Name: name})
@@ -1208,7 +1200,7 @@ func (r *Composer) metadataFiles(names []Wanted, acceptable map[string]bool, fla
 		if e.removed {
 			continue
 		}
-		name := asciiLower(e.name)
+		name := phpjson.Lower(e.name)
 		real := name
 		if loc := devSuffix.FindStringIndex(name); loc != nil {
 			real = name[:loc[0]] + name[loc[0]+4:]
@@ -1221,14 +1213,14 @@ func (r *Composer) metadataFiles(names []Wanted, acceptable map[string]bool, fla
 // startCachedAsyncDownload fetches one v2 metadata file, reusing the cached copy when the server
 // answers 304. It returns no data when the file does not describe the package.
 func (r *Composer) startCachedAsyncDownload(fileName, packageName string) (*phpjson.Array, string, error) {
-	name := asciiLower(fileName)
+	name := phpjson.Lower(fileName)
 	url := strings.ReplaceAll(r.lazyURL, "%package%", name)
 	cacheKey := "provider-" + strings.ReplaceAll(name, "/", "~") + ".json"
 	var cached *phpjson.Array
 	lastModified := ""
 	if contents, ok := r.cache.Read(cacheKey); ok && len(contents) > 0 && string(contents) != "0" {
 		cached = decodeArray(contents)
-		lastModified, _ = get(cached, "last-modified").(string)
+		lastModified, _ = cached.Value("last-modified").(string)
 	}
 	f, err := r.asyncFetchFile(url, cacheKey, lastModified)
 	if err != nil {
@@ -1240,14 +1232,14 @@ func (r *Composer) startCachedAsyncDownload(fileName, packageName string) (*phpj
 		source = "cached file (" + cacheKey + " originating from " + transport.Sanitize(url) + ")"
 		data = cached
 	}
-	if data == nil || phpjson.Path(data, "packages", packageName) == nil && get(data, "security-advisories") == nil && get(data, "filter") == nil {
+	if data == nil || phpjson.Path(data, "packages", packageName) == nil && data.Value("security-advisories") == nil && data.Value("filter") == nil {
 		return nil, source, nil
 	}
 	return data, source, nil
 }
 
 func (r *Composer) isVersionAcceptable(constraint version.Constraint, name string, data *phpjson.Array, acceptable map[string]bool, flags *phpjson.Array) (bool, error) {
-	versions := []string{phpjson.ToString(get(data, "version_normalized"))}
+	versions := []string{phpjson.ToString(data.Value("version_normalized"))}
 	alias, err := packages.BranchAlias(data)
 	if err != nil {
 		return false, err
@@ -1285,7 +1277,7 @@ func (r *Composer) loadRootServerFile(maxAge *int) (*phpjson.Array, error) {
 		cached := decodeArray(contents)
 		if age, ok := r.cache.Age("packages.json"); maxAge != nil && ok && age <= time.Duration(*maxAge)*time.Second {
 			data = cached
-		} else if lastModified, ok := get(cached, "last-modified").(string); ok {
+		} else if lastModified, ok := cached.Value("last-modified").(string); ok {
 			fresh, response, err := r.fetchFileIfLastModified(r.packagesJSONURL(), "packages.json", lastModified)
 			if err != nil {
 				return nil, err
@@ -1311,7 +1303,7 @@ func (r *Composer) loadRootServerFile(maxAge *int) (*phpjson.Array, error) {
 
 func (r *Composer) readRootData(data *phpjson.Array) error {
 	canonical := func(key string) (string, bool, error) {
-		value := get(data, key)
+		value := data.Value(key)
 		if !phpjson.Truthy(value) {
 			return "", false, nil
 		}
@@ -1333,7 +1325,7 @@ func (r *Composer) readRootData(data *phpjson.Array) error {
 	} else if ok {
 		r.searchURL = url
 	}
-	if mirrors, ok := get(data, "mirrors").(*phpjson.Array); ok && phpjson.Truthy(mirrors) {
+	if mirrors, ok := data.Value("mirrors").(*phpjson.Array); ok && phpjson.Truthy(mirrors) {
 		if err := r.readMirrors(mirrors); err != nil {
 			return err
 		}
@@ -1342,19 +1334,19 @@ func (r *Composer) readRootData(data *phpjson.Array) error {
 		return err
 	} else if ok {
 		r.lazyURL, r.hasProviders = url, true
-		r.hasPartialPackages = isNonEmptyArray(get(data, "packages"))
+		r.hasPartialPackages = isNonEmptyArray(data.Value("packages"))
 	}
 	if url, ok, err := canonical("metadata-url"); err != nil {
 		return err
 	} else if ok {
 		r.lazyURL, r.providersURL, r.hasProviders = url, "", false
-		r.hasPartialPackages = isNonEmptyArray(get(data, "packages"))
+		r.hasPartialPackages = isNonEmptyArray(data.Value("packages"))
 		r.allowSSLDowngrade = false
-		if available := get(data, "available-packages"); phpjson.Truthy(available) {
+		if available := data.Value("available-packages"); phpjson.Truthy(available) {
 			r.availablePackages = map[string]bool{}
 			r.availableNames = nil
 			for _, name := range stringList(available) {
-				name = asciiLower(name)
+				name = phpjson.Lower(name)
 				if !r.availablePackages[name] {
 					r.availableNames = append(r.availableNames, name)
 				}
@@ -1362,7 +1354,7 @@ func (r *Composer) readRootData(data *phpjson.Array) error {
 			}
 			r.hasAvailableList = true
 		}
-		if patterns := get(data, "available-package-patterns"); phpjson.Truthy(patterns) {
+		if patterns := data.Value("available-package-patterns"); phpjson.Truthy(patterns) {
 			for _, pattern := range stringList(patterns) {
 				r.availablePatterns = append(r.availablePatterns, packages.NameToRegexp(pattern))
 			}
@@ -1389,7 +1381,7 @@ func (r *Composer) readRootData(data *phpjson.Array) error {
 	} else if ok {
 		r.listURL = url
 	}
-	if phpjson.Truthy(get(data, "providers")) || phpjson.Truthy(get(data, "providers-includes")) {
+	if phpjson.Truthy(data.Value("providers")) || phpjson.Truthy(data.Value("providers-includes")) {
 		r.hasProviders = true
 	}
 	if url, ok, err := canonical("providers-api"); err != nil {
@@ -1414,9 +1406,9 @@ func (r *Composer) readMirrors(mirrors *phpjson.Array) error {
 	}
 	for _, value := range mirrors.Values() {
 		m := asArray(value)
-		preferred := phpjson.Truthy(get(m, "preferred"))
+		preferred := phpjson.Truthy(m.Value("preferred"))
 		for _, kind := range []string{"git", "hg"} {
-			if url := get(m, kind+"-url"); phpjson.Truthy(url) {
+			if url := m.Value(kind + "-url"); phpjson.Truthy(url) {
 				if r.sourceMirrors == nil {
 					r.sourceMirrors = map[string]*phpjson.Array{}
 				}
@@ -1426,7 +1418,7 @@ func (r *Composer) readMirrors(mirrors *phpjson.Array) error {
 				r.sourceMirrors[kind].Append(mirror(phpjson.ToString(url), preferred))
 			}
 		}
-		if url := get(m, "dist-url"); phpjson.Truthy(url) {
+		if url := m.Value("dist-url"); phpjson.Truthy(url) {
 			canonical, err := r.canonicalizeURL(phpjson.ToString(url))
 			if err != nil {
 				return err
@@ -1472,7 +1464,7 @@ func (r *Composer) initializePartialPackages() error {
 	}
 	r.partialLoaded = true
 	r.partialByName = map[string][]*phpjson.Array{}
-	pkgs := asArray(get(data, "packages"))
+	pkgs := asArray(data.Value("packages"))
 	for _, key := range pkgs.Keys() {
 		versions, _ := pkgs.Get(key)
 		list, _ := versions.(*phpjson.Array)
@@ -1481,14 +1473,14 @@ func (r *Composer) initializePartialPackages() error {
 		}
 		for _, value := range list.Values() {
 			v := asArray(value)
-			name := asciiLower(phpjson.ToString(get(v, "name")))
+			name := phpjson.Lower(phpjson.ToString(v.Value("name")))
 			if r.partialByName[name] == nil {
 				r.partialNames = append(r.partialNames, name)
 			}
 			r.partialByName[name] = append(r.partialByName[name], v)
-			if !r.warnedPackageIndex && name != asciiLower(key.String()) {
-				r.warn(keyMismatchNotice(fmt.Sprintf("<warning>Warning: the packages key '%s' doesn't match the name defined in the package metadata '%s' in repository %s</warning>", key.String(), phpjson.ToString(get(v, "name")), r.baseURL),
-					key.String(), phpjson.ToString(get(v, "name")), r.baseURL))
+			if !r.warnedPackageIndex && name != phpjson.Lower(key.String()) {
+				r.warn(keyMismatchNotice(fmt.Sprintf("<warning>Warning: the packages key '%s' doesn't match the name defined in the package metadata '%s' in repository %s</warning>", key.String(), phpjson.ToString(v.Value("name")), r.baseURL),
+					key.String(), phpjson.ToString(v.Value("name")), r.baseURL))
 				r.warnedPackageIndex = true
 			}
 		}
@@ -1510,13 +1502,13 @@ func (r *Composer) availableContains(name string) bool {
 }
 
 func (r *Composer) loadProviderListings(data *phpjson.Array) error {
-	if providers, ok := get(data, "providers").(*phpjson.Array); ok {
+	if providers, ok := data.Value("providers").(*phpjson.Array); ok {
 		if r.providerListing == nil {
 			r.providerListing = phpjson.NewObject()
 		}
 		r.providerListing = phpjson.Merge(r.providerListing, providers)
 	}
-	includes, _ := get(data, "provider-includes").(*phpjson.Array)
+	includes, _ := data.Value("provider-includes").(*phpjson.Array)
 	if r.providersURL == "" || includes == nil {
 		return nil
 	}
@@ -1556,7 +1548,7 @@ func (r *Composer) loadIncludes(data *phpjson.Array) ([]*phpjson.Array, error) {
 		}
 		return versions, nil
 	}
-	if pkgs, ok := get(data, "packages").(*phpjson.Array); ok {
+	if pkgs, ok := data.Value("packages").(*phpjson.Array); ok {
 		for _, key := range pkgs.Keys() {
 			list, _ := pkgs.Get(key)
 			entries, _ := list.(*phpjson.Array)
@@ -1566,8 +1558,8 @@ func (r *Composer) loadIncludes(data *phpjson.Array) ([]*phpjson.Array, error) {
 			for _, value := range entries.Values() {
 				v := asArray(value)
 				versions = append(versions, v)
-				name := phpjson.ToString(get(v, "name"))
-				if !r.warnedPackageIndex && asciiLower(key.String()) != asciiLower(name) {
+				name := phpjson.ToString(v.Value("name"))
+				if !r.warnedPackageIndex && phpjson.Lower(key.String()) != phpjson.Lower(name) {
 					r.warnedPackageIndex = true
 					r.warn(keyMismatchNotice(fmt.Sprintf("<warning>Warning: the packages key '%s' doesn't match the name defined in the package metadata '%s' in repository %s</warning>", key.String(), name, r.baseURL),
 						key.String(), name, r.baseURL))
@@ -1575,7 +1567,7 @@ func (r *Composer) loadIncludes(data *phpjson.Array) ([]*phpjson.Array, error) {
 			}
 		}
 	}
-	if includes, ok := get(data, "includes").(*phpjson.Array); ok {
+	if includes, ok := data.Value("includes").(*phpjson.Array); ok {
 		for _, key := range includes.Keys() {
 			include := key.String()
 			meta, _ := includes.Get(key)
@@ -1903,7 +1895,7 @@ func (r *Composer) RawOptions() *phpjson.Array { return r.rawOptions }
 
 // URL is the url of the repository's configuration, which the host finds its own copy by.
 func (r *Composer) URL() string {
-	url, _ := get(r.repoConfig, "url").(string)
+	url, _ := r.repoConfig.Value("url").(string)
 	return url
 }
 

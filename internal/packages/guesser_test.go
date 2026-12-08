@@ -114,7 +114,7 @@ func TestGuesserMatchesComposer(t *testing.T) {
 		}
 		if want.Error != nil || err != nil {
 			if want.Error == nil || err == nil || err.Error() != *want.Error {
-				t.Errorf("%s: error %v, want %s", c.name, err, deref(want.Error))
+				t.Errorf("%s: error %v, want %v", c.name, err, phpjson.Nullable(want.Error))
 			}
 			continue
 		}

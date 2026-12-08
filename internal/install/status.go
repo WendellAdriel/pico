@@ -46,8 +46,8 @@ func IsPathSymlink(pkg packages.Interface, path string) bool {
 	if err != nil {
 		return false
 	}
-	target, ok := realpath(path)
-	source, sourceOK := realpath(url)
+	target, ok := fsutil.Realpath(path)
+	source, sourceOK := fsutil.Realpath(url)
 	return ok && sourceOK && target == source
 }
 
@@ -111,11 +111,11 @@ func (m *Manager) pathChanges(pkg packages.Interface, path string) (string, erro
 	if err != nil {
 		return "", err
 	}
-	source, ok := realpath(url)
+	source, ok := fsutil.Realpath(url)
 	if !ok || !fsutil.IsDir(source) {
 		return "", fmt.Errorf("Source path %q is not found for package %s", url, pkg.Name())
 	}
-	if target, ok := realpath(path); ok && target == source {
+	if target, ok := fsutil.Realpath(path); ok && target == source {
 		return "", nil
 	}
 	compare := trimTrailingSlash(path) + "_compare"

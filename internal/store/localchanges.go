@@ -1,11 +1,14 @@
 package store
 
 import (
+	"crypto/sha256"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/WendellAdriel/pico/internal/fsutil"
 )
 
 // LocalChanges is FileDownloader::getLocalChanges for a dist install: the files under dir that differ
@@ -29,7 +32,7 @@ func (e *Entry) LocalChanges(dir string) (string, error) {
 		case f.Link != have.Link || f.Size != have.Size:
 			changed = append(changed, f.Path)
 		case f.Link == "":
-			sum, err := fileSum(filepath.Join(dir, filepath.FromSlash(f.Path)))
+			sum, err := fsutil.HashFile(filepath.Join(dir, filepath.FromSlash(f.Path)), sha256.New())
 			if err != nil {
 				return "", err
 			}

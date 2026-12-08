@@ -62,7 +62,7 @@ func (l Loader) create(config *phpjson.Array, kind Kind) (*Package, error) {
 	if !config.Isset("name") {
 		return nil, errors.New("Unknown package has no name defined (" + phpjson.MustEncode(config, 0) + ").")
 	}
-	name := phpjson.ToString(get(config, "name"))
+	name := phpjson.ToString(config.Value("name"))
 	rawVersion, ok := scalar(config, "version")
 	if !ok {
 		return nil, errors.New("Package " + name + " has no version defined.")
@@ -70,7 +70,7 @@ func (l Loader) create(config *phpjson.Array, kind Kind) (*Package, error) {
 	pretty := phpjson.ToString(rawVersion)
 
 	var normalized string
-	if v, ok := get(config, "version_normalized").(string); ok {
+	if v, ok := config.Value("version_normalized").(string); ok {
 		normalized = v
 		if normalized == version.DefaultBranchAlias {
 			var err error
@@ -88,19 +88,19 @@ func (l Loader) create(config *phpjson.Array, kind Kind) (*Package, error) {
 }
 
 func (l Loader) configure(p *Package, config *phpjson.Array) (Interface, error) {
-	name := phpjson.ToString(get(config, "name"))
+	name := phpjson.ToString(config.Value("name"))
 	p.Type = "library"
 	if config.Isset("type") {
-		p.Type = asciiLower(phpjson.ToString(get(config, "type")))
+		p.Type = asciiLower(phpjson.ToString(config.Value("type")))
 	}
 	p.TargetDir = optString(config, "target-dir")
-	if extra, ok := get(config, "extra").(*phpjson.Array); ok {
+	if extra, ok := config.Value("extra").(*phpjson.Array); ok {
 		p.Extra = extra
 	}
 	if config.Isset("bin") {
-		bins, ok := get(config, "bin").(*phpjson.Array)
+		bins, ok := config.Value("bin").(*phpjson.Array)
 		if !ok {
-			bins = phpjson.List(get(config, "bin"))
+			bins = phpjson.List(config.Value("bin"))
 		}
 		trimmed := phpjson.NewArray()
 		for _, key := range bins.Keys() {
@@ -110,65 +110,65 @@ func (l Loader) configure(p *Package, config *phpjson.Array) (Interface, error) 
 		p.Binaries = trimmed
 	}
 	p.InstallationSource = optString(config, "installation-source")
-	if get(config, "default-branch") == true {
+	if config.Value("default-branch") == true {
 		p.IsDefaultBranch = true
 	}
 
 	if config.Isset("source") {
-		source, _ := get(config, "source").(*phpjson.Array)
+		source, _ := config.Value("source").(*phpjson.Array)
 		if !source.Isset("type") || !source.Isset("url") || !source.Isset("reference") {
-			return nil, fmt.Errorf("Package %s's source key should be specified as {\"type\": ..., \"url\": ..., \"reference\": ...},\n%s given.", name, phpjson.MustEncode(get(config, "source"), 0))
+			return nil, fmt.Errorf("Package %s's source key should be specified as {\"type\": ..., \"url\": ..., \"reference\": ...},\n%s given.", name, phpjson.MustEncode(config.Value("source"), 0))
 		}
 		p.SourceType = optString(source, "type")
 		p.SourceURL = optString(source, "url")
 		p.SourceReference = optString(source, "reference")
 		if source.Isset("mirrors") {
-			p.SourceMirrors = get(source, "mirrors")
+			p.SourceMirrors = source.Value("mirrors")
 		}
 	}
 	if config.Isset("dist") {
-		dist, _ := get(config, "dist").(*phpjson.Array)
+		dist, _ := config.Value("dist").(*phpjson.Array)
 		if !dist.Isset("type") || !dist.Isset("url") {
-			return nil, fmt.Errorf("Package %s's dist key should be specified as {\"type\": ..., \"url\": ..., \"reference\": ..., \"shasum\": ...},\n%s given.", name, phpjson.MustEncode(get(config, "dist"), 0))
+			return nil, fmt.Errorf("Package %s's dist key should be specified as {\"type\": ..., \"url\": ..., \"reference\": ..., \"shasum\": ...},\n%s given.", name, phpjson.MustEncode(config.Value("dist"), 0))
 		}
 		p.DistType = nonEmpty(optString(dist, "type"))
 		p.DistURL = nonEmpty(optString(dist, "url"))
 		p.DistReference = optString(dist, "reference")
 		p.DistSha1Checksum = optString(dist, "shasum")
 		if dist.Isset("mirrors") {
-			p.DistMirrors = get(dist, "mirrors")
+			p.DistMirrors = dist.Value("mirrors")
 		}
 	}
 
-	if suggests, ok := get(config, "suggest").(*phpjson.Array); ok {
+	if suggests, ok := config.Value("suggest").(*phpjson.Array); ok {
 		suggests = suggests.Clone()
 		for _, key := range suggests.Keys() {
 			reason, _ := suggests.Get(key)
-			if strings.Trim(phpjson.ToString(reason), phpTrimChars) == "self.version" {
+			if strings.Trim(phpjson.ToString(reason), phpjson.TrimSet) == "self.version" {
 				suggests.Set(key, p.prettyVersion)
 			}
 		}
 		p.Suggests = suggests
 	}
 	if config.Isset("autoload") {
-		p.Autoload = get(config, "autoload")
+		p.Autoload = config.Value("autoload")
 	}
 	if config.Isset("autoload-dev") {
-		p.DevAutoload = get(config, "autoload-dev")
+		p.DevAutoload = config.Value("autoload-dev")
 	}
 	if config.Isset("include-path") {
-		p.IncludePaths = get(config, "include-path")
+		p.IncludePaths = config.Value("include-path")
 	}
 	if config.Isset("php-ext") {
-		p.PhpExt = get(config, "php-ext")
+		p.PhpExt = config.Value("php-ext")
 	}
-	switch t := get(config, "time").(type) {
+	switch t := config.Value("time").(type) {
 	case int64, string:
 		if phpjson.Truthy(t) {
 			p.ReleaseDate = ParseDate(phpjson.ToString(t))
 		}
 	}
-	switch t := get(config, "published-time").(type) {
+	switch t := config.Value("published-time").(type) {
 	case int64:
 		p.PublishedDate = ParseDate(phpjson.ToString(t))
 	case string:
@@ -176,7 +176,7 @@ func (l Loader) configure(p *Package, config *phpjson.Array) (Interface, error) 
 			p.PublishedDate = ParseDate(t)
 		}
 	}
-	if phpjson.Truthy(get(config, "notification-url")) {
+	if phpjson.Truthy(config.Value("notification-url")) {
 		p.NotificationURL = optString(config, "notification-url")
 	}
 
@@ -185,7 +185,7 @@ func (l Loader) configure(p *Package, config *phpjson.Array) (Interface, error) 
 	}
 
 	if l.LoadOptions {
-		if options, ok := get(config, "transport-options").(*phpjson.Array); ok {
+		if options, ok := config.Value("transport-options").(*phpjson.Array); ok {
 			// Callables that only Composer's own code may set, never package data (GHSA-jhfp-4ppm-crmm).
 			options = options.Clone()
 			options.DeleteString("prevent_url_access_callable")
@@ -205,15 +205,15 @@ func (l Loader) configure(p *Package, config *phpjson.Array) (Interface, error) 
 }
 
 func configureComplete(p *Package, config *phpjson.Array) {
-	if archive, ok := get(config, "archive").(*phpjson.Array); ok {
-		if phpjson.Truthy(get(archive, "name")) {
+	if archive, ok := config.Value("archive").(*phpjson.Array); ok {
+		if phpjson.Truthy(archive.Value("name")) {
 			p.ArchiveName = optString(archive, "name")
 		}
-		if excludes, ok := get(archive, "exclude").(*phpjson.Array); ok && phpjson.Truthy(excludes) {
+		if excludes, ok := archive.Value("exclude").(*phpjson.Array); ok && phpjson.Truthy(excludes) {
 			p.ArchiveExcludes = excludes
 		}
 	}
-	if scripts, ok := get(config, "scripts").(*phpjson.Array); ok {
+	if scripts, ok := config.Value("scripts").(*phpjson.Array); ok {
 		scripts = scripts.Clone()
 		for _, key := range scripts.Keys() {
 			listeners, _ := scripts.Get(key)
@@ -221,13 +221,13 @@ func configureComplete(p *Package, config *phpjson.Array) {
 		}
 		p.Scripts = scripts
 	}
-	if description, ok := get(config, "description").(string); ok && phpjson.Truthy(description) {
+	if description, ok := config.Value("description").(string); ok && phpjson.Truthy(description) {
 		p.Description = &description
 	}
-	if homepage, ok := get(config, "homepage").(string); ok && phpjson.Truthy(homepage) {
+	if homepage, ok := config.Value("homepage").(string); ok && phpjson.Truthy(homepage) {
 		p.Homepage = &homepage
 	}
-	if keywords, ok := get(config, "keywords").(*phpjson.Array); ok && phpjson.Truthy(keywords) {
+	if keywords, ok := config.Value("keywords").(*phpjson.Array); ok && phpjson.Truthy(keywords) {
 		strs := phpjson.NewArray()
 		for _, key := range keywords.Keys() {
 			keyword, _ := keywords.Get(key)
@@ -235,20 +235,20 @@ func configureComplete(p *Package, config *phpjson.Array) {
 		}
 		p.Keywords = strs
 	}
-	if license := get(config, "license"); phpjson.Truthy(license) {
+	if license := config.Value("license"); phpjson.Truthy(license) {
 		p.License = toArray(license)
 	}
-	if authors, ok := get(config, "authors").(*phpjson.Array); ok && phpjson.Truthy(authors) {
+	if authors, ok := config.Value("authors").(*phpjson.Array); ok && phpjson.Truthy(authors) {
 		p.Authors = authors
 	}
-	if support, ok := get(config, "support").(*phpjson.Array); ok {
+	if support, ok := config.Value("support").(*phpjson.Array); ok {
 		p.Support = support
 	}
-	if funding, ok := get(config, "funding").(*phpjson.Array); ok && phpjson.Truthy(funding) {
+	if funding, ok := config.Value("funding").(*phpjson.Array); ok && phpjson.Truthy(funding) {
 		p.Funding = funding
 	}
 	if config.Isset("abandoned") {
-		p.Abandoned = get(config, "abandoned")
+		p.Abandoned = config.Value("abandoned")
 	}
 }
 
@@ -266,7 +266,7 @@ type linkSection struct {
 
 func configureCachedLinks(cache *linkCache, p *Package, config *phpjson.Array) error {
 	for _, kind := range LinkKinds {
-		section, ok := get(config, kind.Section).(*phpjson.Array)
+		section, ok := config.Value(kind.Section).(*phpjson.Array)
 		if !ok {
 			if config.Isset(kind.Section) {
 				p.SetLinks(kind.Type, nil)
@@ -353,7 +353,7 @@ func CreateLink(source, sourceVersion, linkType, target, prettyConstraint string
 // linkTypeError is for a constraint that is not a string. PHP stops with a TypeError there, before
 // ArrayLoader's own message can show.
 func linkTypeError(source, linkType, target string, value any) error {
-	return fmt.Errorf("Link constraint in %s %s > %s should be a string, got %s", source, linkType, target, phpType(value))
+	return fmt.Errorf("Link constraint in %s %s > %s should be a string, got %s", source, linkType, target, phpjson.DebugType(value))
 }
 
 var nineSevens = lazyregexp.New(`(\.9{7})+`)
@@ -394,7 +394,7 @@ func BranchAlias(config *phpjson.Array) (string, error) {
 		}
 	}
 
-	if get(config, "default-branch") == true {
+	if config.Value("default-branch") == true {
 		if _, numeric := version.ParseNumericAliasPrefix(strings.TrimPrefix(v, "v")); !numeric {
 			return version.DefaultBranchAlias, nil
 		}
@@ -402,14 +402,9 @@ func BranchAlias(config *phpjson.Array) (string, error) {
 	return "", nil
 }
 
-func get(a *phpjson.Array, key string) any {
-	v, _ := a.GetString(key)
-	return v
-}
-
 // scalar is isset($config[key]) && is_scalar($config[key]).
 func scalar(a *phpjson.Array, key string) (any, bool) {
-	switch v := get(a, key).(type) {
+	switch v := a.Value(key).(type) {
 	case string, int64, float64, bool:
 		return v, true
 	}
@@ -417,7 +412,7 @@ func scalar(a *phpjson.Array, key string) (any, bool) {
 }
 
 func optString(a *phpjson.Array, key string) *string {
-	v := get(a, key)
+	v := a.Value(key)
 	if v == nil {
 		return nil
 	}
@@ -443,9 +438,6 @@ func toArray(v any) *phpjson.Array {
 	return phpjson.List(v)
 }
 
-// phpTrimChars are the characters PHP's trim strips by default.
-const phpTrimChars = " \t\n\r\x00\v"
-
 // asciiLower is PHP 8's strtolower, which only changes ASCII letters.
 func asciiLower(s string) string {
 	return strings.Map(func(r rune) rune {
@@ -458,20 +450,4 @@ func asciiLower(s string) string {
 
 func hasPrefixFold(s, prefix string) bool {
 	return len(s) >= len(prefix) && asciiLower(s[:len(prefix)]) == asciiLower(prefix)
-}
-
-func phpType(v any) string {
-	switch v.(type) {
-	case nil:
-		return "null"
-	case bool:
-		return "bool"
-	case int64:
-		return "int"
-	case float64:
-		return "float"
-	case *phpjson.Array:
-		return "array"
-	}
-	return "string"
 }

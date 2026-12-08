@@ -6,6 +6,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
+	"github.com/WendellAdriel/pico/internal/script"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
@@ -316,7 +317,7 @@ func escapeToken(token string) string {
 	if plainToken.MatchString(token) {
 		return token
 	}
-	return escapeShellArg(token)
+	return script.Escape(token)
 }
 
 // hasParameterOption follows ArgvInput::hasParameterOption, which matches raw tokens by prefix.

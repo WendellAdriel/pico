@@ -7,6 +7,7 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/phpsort"
 	"github.com/WendellAdriel/pico/internal/version"
 )
 
@@ -78,7 +79,7 @@ func (g *generator) platformCheck(packageMap []entry, checkExtensions bool, devN
 	for name := range extensions {
 		names = append(names, name)
 	}
-	slices.SortFunc(names, packages.CompareStrings)
+	slices.SortFunc(names, phpsort.CompareStrings)
 	requiredExtensions := ""
 	if len(names) > 0 {
 		var checks strings.Builder

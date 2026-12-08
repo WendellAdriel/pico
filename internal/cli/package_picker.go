@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
-	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/repository"
 	"github.com/WendellAdriel/pico/internal/ui"
@@ -93,7 +92,7 @@ func selectPackage(answer string, matches []repository.SearchResult) (string, er
 		return "", nil
 	}
 	// is_numeric, then isset($matches[(int) $selection]): the number is cut toward zero, so -0.5 is 0.
-	if packages.IsNumeric(answer) {
+	if phpjson.IsNumeric(answer) {
 		if n, _ := strconv.ParseFloat(strings.TrimSpace(answer), 64); n > -1 && n < float64(len(matches)) {
 			return matches[int(n)].Name, nil
 		}
@@ -135,7 +134,7 @@ func (d *packageDiscovery) pickRequirements(existing []string, preferredStabilit
 		found = slices.DeleteFunc(found, func(r repository.SearchResult) bool { return slices.Contains(existing, r.Name) })
 		items := make([]ui.PickItem, 0, len(found))
 		for _, result := range found {
-			item := ui.PickItem{Name: result.Name, Description: stringOrEmpty(result.Description)}
+			item := ui.PickItem{Name: result.Name, Description: phpjson.Deref(result.Description)}
 			switch {
 			case abandonedNote(result) != "":
 				item.Note, item.Warn = "abandoned", true
@@ -194,13 +193,6 @@ func (d *packageDiscovery) suggestConstraint(name, preferredStability string) (c
 	}
 	_, constraint, err = d.findBestVersionAndName(name, preferredStability, false)
 	return constraint, "", err
-}
-
-func stringOrEmpty(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }
 
 // shortCount writes a large count in three digits or fewer, such as 1.1B or 890M.

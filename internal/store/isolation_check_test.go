@@ -109,7 +109,7 @@ func checkOne(dir string, mode Mode, readOnly bool, mutation Mutation) (Result, 
 		return result, err
 	}
 	for _, project := range []string{"a", "b"} {
-		if err := Materialize(store, filepath.Join(root, project), mode); err != nil {
+		if err := MaterializeTree(store, filepath.Join(root, project), mode); err != nil {
 			if errors.Is(err, ErrCloneUnsupported) {
 				result.Outcome, result.Detail = Unsupported, err.Error()
 				return result, nil

@@ -40,15 +40,8 @@ type packageState struct {
 
 func stateOf(pkg packages.Interface) packageState {
 	data := pkg.Data()
-	return packageState{source: deref(data.InstallationSource), distURL: deref(data.DistURL), sourceURL: deref(data.SourceURL),
+	return packageState{source: phpjson.Deref(data.InstallationSource), distURL: phpjson.Deref(data.DistURL), sourceURL: phpjson.Deref(data.SourceURL),
 		extra: data.Extra, options: data.TransportOptions}
-}
-
-func deref(value *string) string {
-	if value == nil {
-		return ""
-	}
-	return *value
 }
 
 // encode fills the event's package fields from its EventPackages.

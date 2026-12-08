@@ -225,7 +225,7 @@ func (c *Context) drawScripts(rows [][2]string) error {
 	for _, row := range rows {
 		commands := scriptCommands(phpjson.Path(scripts, row[0]))
 		if isScriptEvent(row[0]) || slices.Contains(hookNames, row[0]) {
-			hooks = append(hooks, reportRow{cells: []string{"<pico-name>" + ui.Escape(row[0]) + "</pico-name>", badge("pico-muted", count(len(commands), "command"))}})
+			hooks = append(hooks, reportRow{cells: []string{"<pico-name>" + ui.Escape(row[0]) + "</pico-name>", badge("pico-muted", ui.Count(len(commands), "command"))}})
 			continue
 		}
 		// A described script wraps its description; one without shows its commands, cut to fit.
@@ -238,14 +238,14 @@ func (c *Context) drawScripts(rows [][2]string) error {
 		}
 		named = append(named, reportRow{cells: []string{"<pico-name>" + ui.Escape(row[0]) + "</pico-name>", description}, wrap: wrap})
 	}
-	view := startReport(c, "run-script", ui.ManifestName()+" · "+count(len(named), "script"))
+	view := startReport(c, "run-script", ui.ManifestName()+" · "+ui.Count(len(named), "script"))
 	if len(named) > 0 {
 		view.section("Scripts", named)
 	}
 	if len(hooks) > 0 {
 		view.section("Event hooks", hooks)
 	}
-	view.addSummary(count(len(named), "script"), count(len(hooks), "event hook"))
+	view.addSummary(ui.Count(len(named), "script"), ui.Count(len(hooks), "event hook"))
 	if first != "" {
 		view.card(ui.Card{Tone: ui.ToneNote, Title: "Run a script", Try: []string{"pico run-script " + first, "pico " + first}})
 	}

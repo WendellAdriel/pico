@@ -10,6 +10,7 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/download"
 	"github.com/WendellAdriel/pico/internal/packages"
+	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/vcs"
 )
 
@@ -17,7 +18,7 @@ import (
 // dist, fetched first when the store lacks it, from a path package's directory, or from git at the locked
 // commit. It is nil when the package has none.
 func (m *Manager) Manifest(pkg packages.Interface) ([]byte, error) {
-	switch stringOf(pkg.Data().DistType) {
+	switch phpjson.Deref(pkg.Data().DistType) {
 	case "path":
 		url, err := distURL(pkg)
 		if err != nil {
@@ -29,7 +30,7 @@ func (m *Manager) Manifest(pkg packages.Interface) ([]byte, error) {
 			// Reading it would sync the mirror; the offline check lists it with every other missing input.
 			return nil, download.ErrNotStored
 		}
-		reader, ok := m.source(stringOf(pkg.Data().SourceType)).(sourceFileReader)
+		reader, ok := m.source(phpjson.Deref(pkg.Data().SourceType)).(sourceFileReader)
 		if !ok {
 			return nil, fmt.Errorf("%s has no dist, and Pico cannot read a source-only package's composer.json without composer.lock yet", pkg.PrettyName())
 		}

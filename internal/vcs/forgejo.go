@@ -79,10 +79,10 @@ func (d *ForgejoDriver) fetchRepositoryData(ctx context.Context) error {
 		return err
 	}
 	data, _ := decoded.(*phpjson.Array)
-	str := func(key string) string { return phpjson.ToString(get(data, key)) }
+	str := func(key string) string { return phpjson.ToString(data.Value(key)) }
 	d.repoData = &forgejoRepository{
 		htmlURL: str("html_url"), httpCloneURL: str("clone_url"), sshURL: str("ssh_url"), defaultBranch: str("default_branch"),
-		isPrivate: phpjson.Truthy(get(data, "private")), hasIssues: phpjson.Truthy(get(data, "has_issues")), isArchived: phpjson.Truthy(get(data, "archived")),
+		isPrivate: phpjson.Truthy(data.Value("private")), hasIssues: phpjson.Truthy(data.Value("has_issues")), isArchived: phpjson.Truthy(data.Value("archived")),
 	}
 	return nil
 }
@@ -101,14 +101,14 @@ func (d *ForgejoDriver) FileContent(ctx context.Context, file, identifier string
 		empty := "[]"
 		return &empty, nil
 	}
-	if content := get(resource, "content"); (content == nil || content == "") && get(resource, "encoding") == "none" && resource.Isset("git_url") {
-		if decoded, err = d.decoded(ctx, phpjson.ToString(get(resource, "git_url"))); err != nil {
+	if content := resource.Value("content"); (content == nil || content == "") && resource.Value("encoding") == "none" && resource.Isset("git_url") {
+		if decoded, err = d.decoded(ctx, phpjson.ToString(resource.Value("git_url"))); err != nil {
 			return nil, err
 		}
 		resource, _ = decoded.(*phpjson.Array)
 	}
-	content, valid := base64DecodeStrict(phpjson.ToString(get(resource, "content")))
-	if !resource.Isset("content") || get(resource, "encoding") != "base64" || !valid {
+	content, valid := base64DecodeStrict(phpjson.ToString(resource.Value("content")))
+	if !resource.Isset("content") || resource.Value("encoding") != "base64" || !valid {
 		return nil, &RuntimeError{"Could not retrieve " + file + " for " + identifier}
 	}
 	return &content, nil
@@ -194,7 +194,7 @@ func (d *ForgejoDriver) pages(ctx context.Context, resource, idKey string) (*Ref
 		}
 		list, _ := data.(*phpjson.Array)
 		for _, item := range list.Values() {
-			refs.Set(phpjson.ToString(get(asArray(item), "name")), phpjson.ToString(phpjson.Path(item, "commit", idKey)))
+			refs.Set(phpjson.ToString(asArray(item).Value("name")), phpjson.ToString(phpjson.Path(item, "commit", idKey)))
 		}
 		resource = nextPage(resp)
 	}
@@ -352,7 +352,7 @@ func (d *ForgejoDriver) contents(ctx context.Context, rawURL string, fetchingRep
 }
 
 func (d *ForgejoDriver) attemptCloneFallback(ctx context.Context) error {
-	if get(d.repoConfig, "allow-git-fallback") == false {
+	if d.repoConfig.Value("allow-git-fallback") == false {
 		return &RuntimeError{"Fallback to git driver disabled"}
 	}
 	driver := NewGitDriver(ctx, d.env, phpjson.Pair("url", d.sshURL()))

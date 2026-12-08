@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
+	"github.com/WendellAdriel/pico/internal/phpjson"
 )
 
 // codingAgentEnvVars is Platform::CODING_AGENT_ENV_VARS: variables that coding agents set, in Composer's
@@ -85,14 +86,7 @@ const devinMarker = "/opt/.devin"
 func AIAgent(lookup func(string) (string, bool)) string {
 	fallback := ""
 	value, _ := lookup("AI_AGENT")
-	// strtolower changes ASCII letters only, byte by byte.
-	lower := []byte(strings.Trim(value, " \t\n\r\x00\x0b"))
-	for i, c := range lower {
-		if 'A' <= c && c <= 'Z' {
-			lower[i] = c + 'a' - 'A'
-		}
-	}
-	value = string(lower)
+	value = phpjson.Lower(strings.Trim(value, phpjson.TrimSet))
 	if !agentFalseValue[value] {
 		name, known := knownAIAgentNames[value]
 		if !known {

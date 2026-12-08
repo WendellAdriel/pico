@@ -195,7 +195,7 @@ func runLocal(t *testing.T, config string, environ []string) localResult {
 		Name() string
 		Packages() ([]packages.Interface, error)
 	}
-	if get(repoConfig, "type") == "path" {
+	if repoConfig.Value("type") == "path" {
 		r, err := NewPath(t.Context(), repoConfig, &quietIO{}, environ)
 		if err != nil {
 			result.Error = err.Error()

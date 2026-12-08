@@ -67,13 +67,13 @@ func Validate(file string, loaderFlags packages.ValidationFlags, checkVersion bo
 	if checkVersion && manifest.Isset("version") {
 		r.warn("The version field is present, it is recommended to leave it out if the package is published on Packagist.")
 	}
-	if name, ok := get(manifest, "name").(string); ok && phpjson.Truthy(name) && upperCase.MatchString(name) {
+	if name, ok := manifest.Value("name").(string); ok && phpjson.Truthy(name) && upperCase.MatchString(name) {
 		suggest := strings.ToLower(camelCase.ReplaceAllString(name, "${1}${3}-${2}${4}"))
 		r.PublishErrors = append(r.PublishErrors, fmt.Sprintf(
 			`Name "%s" does not match the best practice (e.g. lower-cased/with-dashes). We suggest using "%s" instead. As such you will not be able to submit it to Packagist.`,
 			name, suggest))
 	}
-	if get(manifest, "type") == "composer-installer" {
+	if manifest.Value("type") == "composer-installer" {
 		r.warn("The package type 'composer-installer' is deprecated. Please distribute your custom installers as plugins from now on. See https://getcomposer.org/doc/articles/plugins.md for plugin documentation.")
 	}
 	r.checkLinks(manifest)
@@ -110,14 +110,14 @@ func (r *Result) warn(message string) { r.Warnings = append(r.Warnings, message)
 
 // checkLicense asks for a license and points deprecated SPDX identifiers to their replacements.
 func (r *Result) checkLicense(manifest *phpjson.Array) {
-	license := get(manifest, "license")
+	license := manifest.Value("license")
 	if !phpjson.Truthy(license) {
 		r.warn(`No license specified, it is recommended to do so. For closed-source software you may use "proprietary" as license.`)
 		return
 	}
 	var licenses []any
 	if list, ok := license.(*phpjson.Array); ok {
-		licenses = values(list)
+		licenses = list.Values()
 	} else {
 		licenses = []any{license}
 	}
@@ -203,24 +203,10 @@ func (r *Result) checkScripts(manifest *phpjson.Array) {
 	}
 }
 
-func get(manifest *phpjson.Array, key string) any {
-	value, _ := manifest.GetString(key)
-	return value
-}
-
 // array is the array at key, or an empty one when the value is missing or not an array.
 func array(manifest *phpjson.Array, key string) *phpjson.Array {
-	if list, ok := get(manifest, key).(*phpjson.Array); ok {
+	if list, ok := manifest.Value(key).(*phpjson.Array); ok {
 		return list
 	}
 	return phpjson.NewArray()
-}
-
-func values(list *phpjson.Array) []any {
-	var out []any
-	for _, key := range list.Keys() {
-		value, _ := list.Get(key)
-		out = append(out, value)
-	}
-	return out
 }

@@ -74,20 +74,12 @@ type base struct {
 
 func newBase(env *Env, repoConfig *phpjson.Array) base {
 	repoConfig = repoConfig.Clone()
-	rawURL := phpjson.ToString(get(repoConfig, "url"))
+	rawURL := phpjson.ToString(repoConfig.Value("url"))
 	if IsLocalPath(rawURL) {
 		rawURL = PlatformPath(rawURL)
 		repoConfig.SetString("url", rawURL)
 	}
 	return base{env: env, url: rawURL, originURL: rawURL, repoConfig: repoConfig, infoCache: map[string]*phpjson.Array{}}
-}
-
-func get(a *phpjson.Array, key string) any {
-	if a == nil {
-		return nil
-	}
-	v, _ := a.GetString(key)
-	return v
 }
 
 var (
@@ -158,7 +150,7 @@ func (d *base) cachedComposerInformation(ctx context.Context, identifier string)
 
 // contents is VcsDriver::getContents: a GET with the repository's transport options.
 func (d *base) contents(ctx context.Context, rawURL string) (*transport.Response, error) {
-	options, _ := get(d.repoConfig, "options").(*phpjson.Array)
+	options, _ := d.repoConfig.Value("options").(*phpjson.Array)
 	return d.env.Downloader.Get(ctx, rawURL, transport.OptionsFrom(options))
 }
 
@@ -178,7 +170,7 @@ func (d *base) baseComposerInformation(ctx context.Context, identifier string) (
 	if !ok || composer.Len() == 0 {
 		return nil, nil
 	}
-	if !phpjson.Truthy(get(composer, "time")) {
+	if !phpjson.Truthy(composer.Value("time")) {
 		date, err := d.self.ChangeDate(ctx, identifier)
 		if err != nil {
 			return nil, err

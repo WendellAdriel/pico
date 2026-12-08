@@ -13,6 +13,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/jsonfile"
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/manifest"
+	"github.com/WendellAdriel/pico/internal/manifestname"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/picoconfig"
@@ -243,7 +244,7 @@ func (cp *projectCreator) installRoot() (bool, error) {
 		return false, err
 	}
 	cp.root = pkg
-	fromVCS := deref(pkg.Data().InstallationSource) == "source"
+	fromVCS := phpjson.Deref(pkg.Data().InstallationSource) == "source"
 	if !cp.drawn {
 		io.WriteError("<info>Created project in " + cp.dir + "</info>")
 	}
@@ -440,12 +441,12 @@ func (cp *projectCreator) place(p *project.Project, pkg packages.Interface) erro
 	step := "Downloaded " + packages.PrettyString(pkg)
 	data := pkg.Data()
 	switch {
-	case deref(data.InstallationSource) == "source":
+	case phpjson.Deref(data.InstallationSource) == "source":
 		step = "Cloned " + packages.PrettyString(pkg)
-		if ref := deref(data.SourceReference); len(ref) >= 7 {
+		if ref := phpjson.Deref(data.SourceReference); len(ref) >= 7 {
 			step += " (" + ref[:7] + ")"
 		}
-	case deref(data.DistType) == "path":
+	case phpjson.Deref(data.DistType) == "path":
 		step = "Copied " + packages.PrettyString(pkg)
 	}
 	cp.view.Step(step)
@@ -694,7 +695,7 @@ func (cp *projectCreator) created(noInstall bool) {
 	shown := cp.shownDir()
 	card := ui.Card{Tone: ui.ToneSuccess, Title: "Created " + ui.Escape(shown), Try: []string{ui.Escape("cd " + shown)}}
 	ready := packages.PrettyString(cp.root) + " is ready in " + tildePath(cp.c.Env, cp.dir) + "."
-	converted := fsutil.Exists(filepath.Join(cp.dir, "pico.yaml"))
+	converted := fsutil.Exists(filepath.Join(cp.dir, manifestname.DefaultYAML))
 	switch {
 	case noInstall:
 		card.Body = []string{"Dependencies are not installed yet (--no-install)."}

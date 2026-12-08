@@ -1,14 +1,14 @@
 package project
 
 import (
-	"io/fs"
-	"os"
 	"slices"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/gitutil"
 	"github.com/WendellAdriel/pico/internal/install"
 	"github.com/WendellAdriel/pico/internal/packages"
+	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/repository"
 )
 
@@ -71,7 +71,7 @@ func (p *Project) Status(debug bool) (*StatusReport, error) {
 			continue
 		}
 		if m.ReportsChanges(pkg) {
-			if isSymlink(path) && !install.IsPathSymlink(pkg, path) {
+			if fsutil.IsLink(path) && !install.IsPathSymlink(pkg, path) {
 				report.setChange(path, path+" is a symbolic link.")
 			}
 			changes, err := m.LocalChanges(pkg, path, debug)
@@ -117,27 +117,15 @@ func (p *Project) versionChange(guesser packages.Guesser, pkg packages.Interface
 	}
 	data := pkg.Data()
 	var previous *string
-	switch deref(data.InstallationSource) {
+	switch phpjson.Deref(data.InstallationSource) {
 	case "source":
 		previous = data.SourceReference
 	case "dist":
 		previous = data.DistReference
 	}
-	ref := deref(previous)
+	ref := phpjson.Deref(previous)
 	if ref == "" || ref == "0" || current.Commit == ref || current.PrettyVersion == ref {
 		return nil, nil
 	}
 	return &VersionChange{Path: path, PreviousVersion: pkg.PrettyVersion(), PreviousRef: ref, CurrentVersion: current.PrettyVersion, CurrentRef: current.Commit}, nil
-}
-
-func deref(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
-}
-
-func isSymlink(path string) bool {
-	info, err := os.Lstat(path)
-	return err == nil && info.Mode()&fs.ModeSymlink != 0
 }

@@ -26,7 +26,7 @@ func (p *Problem) explain(ctx ProblemContext, facts *tryFacts) []string {
 		if priorityA, priorityB := rulePriority(a), rulePriority(b); priorityA != priorityB {
 			return priorityB - priorityA
 		}
-		return packages.CompareStrings(sortableString(ctx.Pool, a), sortableString(ctx.Pool, b))
+		return phpsort.CompareStrings(sortableString(ctx.Pool, a), sortableString(ctx.Pool, b))
 	})
 	// Requirements that differ only in the source's version share one line, as Composer merges them.
 	var order []string

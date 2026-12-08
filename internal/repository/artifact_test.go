@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/testphp"
 )
 
@@ -161,16 +162,9 @@ func TestArchiveComposerJSONMatchesComposer(t *testing.T) {
 			}
 		}
 		if got != expected || (json == nil) != (want[i].JSON == nil) || json != nil && *json != *want[i].JSON {
-			t.Errorf("%s: json %v error %v, Composer json %v error %v", filepath.Base(file), deref(json), err, deref(want[i].JSON), deref(want[i].Error))
+			t.Errorf("%s: json %v error %v, Composer json %v error %v", filepath.Base(file), phpjson.Nullable(json), err, phpjson.Nullable(want[i].JSON), phpjson.Nullable(want[i].Error))
 		}
 	}
-}
-
-func deref(s *string) any {
-	if s == nil {
-		return nil
-	}
-	return *s
 }
 
 const artifactScript = `

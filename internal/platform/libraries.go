@@ -106,7 +106,7 @@ func (r *Repository) addLibraries(rt phpRuntime, name string) error {
 				if fips {
 					suffix, provides = "-fips", []string{"curl-openssl"}
 				}
-				lib(name+"-openssl"+suffix, nullable(parsed), "curl OpenSSL version ("+deref(parsed)+")", nil, provides)
+				lib(name+"-openssl"+suffix, phpjson.Nullable(parsed), "curl OpenSSL version ("+phpjson.Deref(parsed)+")", nil, provides)
 			} else {
 				short, sslLib := library, "curl-openssl"
 				if strings.HasPrefix(library, "(securetransport)") {
@@ -144,7 +144,7 @@ func (r *Repository) addLibraries(rt phpRuntime, name string) error {
 		lib(name, rt.constant("GD_VERSION"), "", nil, nil)
 		info := rt.info(name)
 		if v, ok := group(gdLibjpeg, info, "version"); ok {
-			lib(name+"-libjpeg", nullable(ParseLibjpeg(v)), "libjpeg version for gd", nil, nil)
+			lib(name+"-libjpeg", phpjson.Nullable(ParseLibjpeg(v)), "libjpeg version for gd", nil, nil)
 		}
 		lib(name+"-libpng", matched(gdLibpng, info, "version"), "libpng version for gd", nil, nil)
 		lib(name+"-freetype", matched(gdFreetype, info, "version"), "freetype version for gd", nil, nil)
@@ -228,7 +228,7 @@ func (r *Repository) addLibraries(rt phpRuntime, name string) error {
 			if fips {
 				suffix, provides = "-fips", []string{name}
 			}
-			lib(name+suffix, nullable(parsed), text, nil, provides)
+			lib(name+suffix, phpjson.Nullable(parsed), text, nil, provides)
 		}
 
 	case "pcre":
@@ -350,18 +350,4 @@ func alphaToInt(alpha string) int {
 // convertVersionID turns libxpm's and OpenLDAP's base-100 version ids into major.minor.patch.
 func convertVersionID(id int64) string {
 	return fmt.Sprintf("%d.%d.%d", id/10000, (id/100)%100, id%100)
-}
-
-func nullable(s *string) any {
-	if s == nil {
-		return nil
-	}
-	return *s
-}
-
-func deref(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }

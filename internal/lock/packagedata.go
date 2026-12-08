@@ -60,8 +60,8 @@ func (p Locked) PackageData(manifest *phpjson.Array) (*phpjson.Array, error) {
 	return data, nil
 }
 
-// Rebuild lays out composer.lock's data from pico.lock when no current composer.lock exists (Phase 9
-// kickoff decision 3), ready to encode. entries holds each package's data in pico.lock's order. pico.lock
+// Rebuild lays out composer.lock's data from pico.lock when no current composer.lock exists, ready to
+// encode. entries holds each package's data in pico.lock's order. pico.lock
 // keeps no root fields, so c gives them from composer.json, and prefer-lowest is always false.
 func (pl PicoLock) Rebuild(entries []*phpjson.Array, c Contents) *phpjson.Array {
 	locked, dev := phpjson.NewArray(), phpjson.NewArray()

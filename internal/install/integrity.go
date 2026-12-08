@@ -1,6 +1,9 @@
 package install
 
-import "github.com/WendellAdriel/pico/internal/packages"
+import (
+	"github.com/WendellAdriel/pico/internal/packages"
+	"github.com/WendellAdriel/pico/internal/phpjson"
+)
 
 // Integrity is a pico.lock integrity value with the version and dist reference it was recorded for.
 type Integrity struct {
@@ -11,7 +14,7 @@ type Integrity struct {
 // this version, such as during an update to another one.
 func (m *Manager) integrityOf(pkg packages.Interface) string {
 	i, ok := m.Integrity[pkg.Name()]
-	if !ok || i.Version != pkg.PrettyVersion() || i.Reference != stringOf(pkg.Data().DistReference) {
+	if !ok || i.Version != pkg.PrettyVersion() || i.Reference != phpjson.Deref(pkg.Data().DistReference) {
 		return ""
 	}
 	return i.Value

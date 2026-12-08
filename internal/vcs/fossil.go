@@ -53,7 +53,7 @@ func (d *FossilDriver) Initialize(ctx context.Context) error {
 	if err := d.env.Downloader.ProhibitURL(d.url, transport.SSLOptions{}); err != nil {
 		return err
 	}
-	if IsLocalPath(d.url) && isDir(d.url) {
+	if IsLocalPath(d.url) && fsutil.IsDir(d.url) {
 		d.checkoutDir = d.url
 	} else {
 		repoDir, err := d.env.Config.Get("cache-repo-dir", 0)
@@ -88,7 +88,7 @@ func (d *FossilDriver) updateLocalRepo(ctx context.Context) error {
 	if !fsutil.IsWritable(filepath.Dir(strings.TrimRight(d.checkoutDir, "/"))) {
 		return &RuntimeError{"Can not clone " + transport.Sanitize(d.url) + ` to access package information. The "` + d.checkoutDir + `" directory is not writable by the current user.`}
 	}
-	if fsutil.Exists(d.repoFile) && !isDir(d.repoFile) && isDir(d.checkoutDir) {
+	if fsutil.Exists(d.repoFile) && !fsutil.IsDir(d.repoFile) && fsutil.IsDir(d.checkoutDir) {
 		if _, ok := d.fossil.run(ctx, d.checkoutDir, "info"); ok {
 			if _, ok := d.fossil.run(ctx, d.checkoutDir, "pull"); !ok {
 				ui.Report(d.env.IO, ui.Normal, ui.Failure("<error>Failed to update "+transport.Sanitize(d.url)+", package information from this repository may be outdated ("+transport.Sanitize(d.fossil.errs)+")</error>",
@@ -130,7 +130,7 @@ func (d *FossilDriver) FileContent(ctx context.Context, file, identifier string)
 		return nil, &RuntimeError{"Invalid fossil identifier detected. Identifier must not start with a -, given: " + identifier}
 	}
 	content, _ := d.fossil.run(ctx, d.checkoutDir, "cat", "-r", identifier, "--", file)
-	if strings.Trim(content, " \t\n\r\x00\x0B") == "" {
+	if strings.Trim(content, phpjson.TrimSet) == "" {
 		return nil, nil
 	}
 	return &content, nil
@@ -140,7 +140,7 @@ func (d *FossilDriver) FileContent(ctx context.Context, file, identifier string)
 // Composer reads it.
 func (d *FossilDriver) ChangeDate(ctx context.Context, _ string) (*time.Time, error) {
 	out, _ := d.fossil.run(ctx, d.checkoutDir, "finfo", "-b", "-n", "1", "composer.json")
-	parts := strings.SplitN(strings.Trim(out, " \t\n\r\x00\x0B"), " ", 3)
+	parts := strings.SplitN(strings.Trim(out, phpjson.TrimSet), " ", 3)
 	if len(parts) < 2 {
 		return nil, nil
 	}
@@ -158,7 +158,7 @@ func (d *FossilDriver) Tags(ctx context.Context) (*Refs, error) {
 	}
 	tags := &Refs{}
 	out, _ := d.fossil.run(ctx, d.checkoutDir, "tag", "list")
-	for _, tag := range splitLines(out) {
+	for _, tag := range gitutil.SplitLines(out) {
 		tags.Set(tag, tag)
 	}
 	d.tags = tags
@@ -172,7 +172,7 @@ func (d *FossilDriver) Branches(ctx context.Context) (*Refs, error) {
 	}
 	branches := &Refs{}
 	out, _ := d.fossil.run(ctx, d.checkoutDir, "branch", "list")
-	for _, line := range splitLines(out) {
+	for _, line := range gitutil.SplitLines(out) {
 		branch := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(line), "*"))
 		branches.Set(branch, branch)
 	}
@@ -281,7 +281,7 @@ func (d *FossilDownloader) Update(ctx context.Context, initial, target SourcePac
 		}
 		stop := regexp.MustCompile(`\d\d:\d\d:\d\d\s+\[` + regexp.QuoteMeta(to) + `\]`)
 		var log strings.Builder
-		for _, line := range splitLines(out) {
+		for _, line := range gitutil.SplitLines(out) {
 			if stop.MatchString(line) {
 				break
 			}
@@ -292,7 +292,7 @@ func (d *FossilDownloader) Update(ctx context.Context, initial, target SourcePac
 }
 
 func hasFossilMetadata(path string) bool {
-	return fsutil.Exists(path+"/.fslckout") && !isDir(path+"/.fslckout") || fsutil.Exists(path+"/_FOSSIL_") && !isDir(path+"/_FOSSIL_")
+	return fsutil.Exists(path+"/.fslckout") && !fsutil.IsDir(path+"/.fslckout") || fsutil.Exists(path+"/_FOSSIL_") && !fsutil.IsDir(path+"/_FOSSIL_")
 }
 
 // LocalChanges is getLocalChanges: fossil changes, "" when the checkout is clean.
@@ -301,7 +301,7 @@ func (d *FossilDownloader) LocalChanges(ctx context.Context, path string) (strin
 		return "", nil
 	}
 	out, _ := (&fossil{env: d.env}).run(ctx, realpathOf(path), "changes")
-	return strings.Trim(out, " \t\n\r\x00\x0B"), nil
+	return strings.Trim(out, phpjson.TrimSet), nil
 }
 
 // Prepare is VcsDownloader::prepare with its default cleanChanges: local changes stop an update or

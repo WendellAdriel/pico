@@ -1,4 +1,4 @@
-package packages
+package phpsort
 
 import (
 	"cmp"
@@ -6,7 +6,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 )
 
@@ -23,8 +22,8 @@ func KSort(a *phpjson.Array) *phpjson.Array {
 	return sorted
 }
 
-// sortValues is PHP's sort of string values: a new list in PHP 8 comparison order.
-func sortValues(a *phpjson.Array) *phpjson.Array {
+// Sort is PHP's sort of string values: a new list in PHP 8 comparison order.
+func Sort(a *phpjson.Array) *phpjson.Array {
 	values := slices.Clone(a.Values())
 	slices.SortStableFunc(values, func(x, y any) int {
 		return CompareStrings(phpjson.ToString(x), phpjson.ToString(y))
@@ -37,7 +36,7 @@ func compareKeys(x, y phpjson.Key) int {
 	case x.IsInt() && y.IsInt():
 		return cmp.Compare(x.Int(), y.Int())
 	case x.IsInt():
-		if _, ok := numeric(y.String()); ok {
+		if _, ok := phpjson.Numeric(y.String()); ok {
 			return CompareStrings(x.String(), y.String())
 		}
 		return strings.Compare(x.String(), y.String())
@@ -49,8 +48,8 @@ func compareKeys(x, y phpjson.Key) int {
 
 // CompareStrings is PHP 8's == ordering for two strings: numeric strings compare as numbers.
 func CompareStrings(x, y string) int {
-	nx, xok := numeric(x)
-	ny, yok := numeric(y)
+	nx, xok := phpjson.Numeric(x)
+	ny, yok := phpjson.Numeric(y)
 	if !xok || !yok {
 		return strings.Compare(x, y)
 	}
@@ -62,21 +61,4 @@ func CompareStrings(x, y string) int {
 	fx, _ := strconv.ParseFloat(nx, 64)
 	fy, _ := strconv.ParseFloat(ny, 64)
 	return cmp.Compare(fx, fy)
-}
-
-var numericString = lazyregexp.New(`^[ \t\n\r\v\f]*([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)[ \t\n\r\v\f]*$`)
-
-// IsNumeric is PHP 8's is_numeric for strings.
-func IsNumeric(s string) bool {
-	_, ok := numeric(s)
-	return ok
-}
-
-// numeric returns the number in a PHP numeric string, without the whitespace around it.
-func numeric(s string) (string, bool) {
-	m := numericString.FindStringSubmatch(s)
-	if m == nil {
-		return "", false
-	}
-	return m[1], true
 }

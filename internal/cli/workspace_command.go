@@ -256,7 +256,7 @@ func (r *workspaceRun) reportErrors(errs []workspace.Problem) error {
 }
 
 func (r *workspaceRun) where(ws *workspace.Workspace, members int) string {
-	return tildePath(r.c.Env, ws.Root) + " · " + count(members, "member")
+	return tildePath(r.c.Env, ws.Root) + " · " + ui.Count(members, "member")
 }
 
 func (r *workspaceRun) list(ws *workspace.Workspace) error {
@@ -302,7 +302,7 @@ func (r *workspaceRun) list(ws *workspace.Workspace) error {
 	if edges == 1 {
 		noun = "local dependency"
 	}
-	view.addSummary("<pico-success>"+count(len(rows), "member")+"</pico-success>", strconv.Itoa(edges)+" "+noun)
+	view.addSummary("<pico-success>"+ui.Count(len(rows), "member")+"</pico-success>", strconv.Itoa(edges)+" "+noun)
 	for _, p := range ws.Errors() {
 		view.card(ui.Card{Tone: ui.ToneError, Title: ui.Escape(p.Title), Body: []string{ui.Escape(p.Message)}})
 	}
@@ -338,7 +338,7 @@ func (r *workspaceRun) validate(ws *workspace.Workspace) error {
 			}
 			r.c.IO.Write(ui.Escape(kind + p.Message))
 		}
-		r.c.IO.Write(ui.Escape(count(len(ws.Members), "member") + ", " + count(errs, "error") + ", " + count(warnings, "warning")))
+		r.c.IO.Write(ui.Escape(ui.Count(len(ws.Members), "member") + ", " + ui.Count(errs, "error") + ", " + ui.Count(warnings, "warning")))
 	} else {
 		view := startReport(r.c, r.typed+" validate", r.where(ws, len(ws.Members)))
 		for _, side := range []struct {
@@ -355,12 +355,12 @@ func (r *workspaceRun) validate(ws *workspace.Workspace) error {
 				view.section(side.title+" · "+strconv.Itoa(len(rows)), rows)
 			}
 		}
-		view.addSummary(count(len(ws.Members), "member") + " checked")
+		view.addSummary(ui.Count(len(ws.Members), "member") + " checked")
 		if errs > 0 {
-			view.addSummary(badge("pico-danger", count(errs, "error")))
+			view.addSummary(badge("pico-danger", ui.Count(errs, "error")))
 		}
 		if warnings > 0 {
-			view.addSummary(badge("pico-warning", count(warnings, "warning")))
+			view.addSummary(badge("pico-warning", ui.Count(warnings, "warning")))
 		}
 		if errs == 0 && warnings == 0 {
 			view.addSummary(badge("pico-success", "no problems"))
@@ -381,18 +381,18 @@ func (r *workspaceRun) showPlan(ws *workspace.Workspace, order []*workspace.Memb
 		}
 		return nil
 	}
-	members := count(len(order), "member")
+	members := ui.Count(len(order), "member")
 	if len(order) < len(ws.Members) {
-		members = strconv.Itoa(len(order)) + " of " + count(len(ws.Members), "member")
+		members = strconv.Itoa(len(order)) + " of " + ui.Count(len(ws.Members), "member")
 	}
-	view := startReport(r.c, r.typed+" "+r.command[0], "--plan · "+members+" · "+count(r.jobs, "job"))
+	view := startReport(r.c, r.typed+" "+r.command[0], "--plan · "+members+" · "+ui.Count(r.jobs, "job"))
 	var rows []reportRow
 	for i, m := range order {
 		rows = append(rows, reportRow{cells: []string{"<pico-muted>" + strconv.Itoa(i+1) + "</pico-muted>", ui.Escape(m.Path),
 			"<pico-name>" + ui.Escape(m.Name) + "</pico-name>", ui.Escape(command)}, wrap: true})
 	}
 	view.section("Plan", rows)
-	view.addSummary("<pico-success>"+count(len(order), "member")+"</pico-success>", "nothing ran")
+	view.addSummary("<pico-success>"+ui.Count(len(order), "member")+"</pico-success>", "nothing ran")
 	for _, cycle := range ws.Cycles() {
 		view.card(ui.Card{Tone: ui.ToneWarning, Title: "Members depend on each other",
 			Body: []string{ui.Escape(workspace.CycleText(cycle) + ". They run one after another in path order.")}})

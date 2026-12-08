@@ -196,7 +196,7 @@ func rollOver(s string) (time.Time, bool) {
 
 // IsUnversionedBranch is RepositorySet::isUnversionedBranch.
 func IsUnversionedBranch(normalizedVersion string) bool {
-	return strings.HasPrefix(normalizedVersion, "dev-") || normalizedVersion == "9999999-dev"
+	return strings.HasPrefix(normalizedVersion, "dev-") || normalizedVersion == version.DefaultBranchAlias
 }
 
 // Provider is AdvisoryProviderInterface: a repository that publishes security advisories.

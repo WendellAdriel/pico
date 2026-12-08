@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/WendellAdriel/pico/internal/packages"
+	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/version"
 )
 
@@ -224,7 +225,7 @@ func isRootPackage(pkg packages.Interface) bool {
 func lowerAll(names []string) []string {
 	lowered := make([]string, len(names))
 	for i, name := range names {
-		lowered[i] = asciiLower(name)
+		lowered[i] = phpjson.Lower(name)
 	}
 	return lowered
 }

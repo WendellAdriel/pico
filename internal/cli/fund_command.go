@@ -156,7 +156,7 @@ func fundingJSON(fundings []vendorFunding) *phpjson.Array {
 	for _, vendor := range fundings {
 		links := phpjson.NewArray()
 		for _, link := range vendor.links {
-			links.SetString(link.url, phpList(link.packages))
+			links.SetString(link.url, phpjson.StringList(link.packages))
 		}
 		out.SetString(vendor.vendor, links)
 	}
@@ -189,6 +189,6 @@ func drawFunding(view *reportView, fundings []vendorFunding) {
 		}
 		view.section(vendor.vendor, rows)
 	}
-	view.addSummary(count(len(funded), "package")+" from "+count(len(fundings), "vendor")+" accept funding",
+	view.addSummary(ui.Count(len(funded), "package")+" from "+ui.Count(len(fundings), "vendor")+" accept funding",
 		"<pico-muted>thank you for supporting them</pico-muted>")
 }

@@ -104,7 +104,7 @@ func SettingsFrom(config *composerconfig.Config, getenv func(string) (string, bo
 		return v
 	}
 	s.DisableNetwork = phpjson.Truthy(env("COMPOSER_DISABLE_NETWORK"))
-	if raw, ok := getenv("COMPOSER_MAX_PARALLEL_HTTP"); ok && isNumeric(raw) {
+	if raw, ok := getenv("COMPOSER_MAX_PARALLEL_HTTP"); ok && phpjson.IsNumeric(raw) {
 		s.MaxJobs = int(max(1, min(50, phpjson.ToInt(raw))))
 	}
 	if raw := env("COMPOSER_HTTP_STALL_TIMEOUT"); raw != "" && strings.Trim(raw, "0123456789") == "" {
@@ -138,13 +138,6 @@ func SettingsFrom(config *composerconfig.Config, getenv func(string) (string, bo
 		}
 	}
 	return s, nil
-}
-
-var numericString = lazyregexp.New(`^[ \t\n\r\v\f]*[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?[ \t\n\r\v\f]*$`)
-
-// isNumeric is PHP 8's is_numeric for a string.
-func isNumeric(s string) bool {
-	return numericString.MatchString(s)
 }
 
 // Downloader is Composer's HttpDownloader and CurlDownloader: it runs at most MaxJobs requests at
@@ -904,7 +897,7 @@ func (d *Downloader) ProhibitURL(rawURL string, ssl SSLOptions) error {
 	}
 	scheme := strings.ToLower(m[1])
 	host := Host(checked)
-	u := urlHost(checked)
+	u := hasURLHost(checked)
 	if slices.Contains([]string{"http", "git", "ftp", "svn"}, scheme) {
 		if d.settings.SecureHTTP {
 			if scheme == "svn" {
@@ -955,7 +948,7 @@ func (d *Downloader) ProhibitURL(rawURL string, ssl SSLOptions) error {
 }
 
 // urlHost reports whether parse_url finds a host, which Composer needs before it warns.
-func urlHost(rawURL string) bool {
+func hasURLHost(rawURL string) bool {
 	u := phpurl.Parse(rawURL)
 	return u != nil && u.Host != nil
 }

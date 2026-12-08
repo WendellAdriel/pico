@@ -205,7 +205,7 @@ func (i *Installer) showProblems(problems *SolverProblemsError, ctx ProblemConte
 }
 
 func (i *Installer) emitCounts(kind ui.EventKind, label string, installs, updates, removals int) {
-	text := "<info>" + label + ": " + countLabel(installs, "install") + ", " + countLabel(updates, "update") + ", " + countLabel(removals, "removal") + "</info>"
+	text := "<info>" + label + ": " + ui.Count(installs, "install") + ", " + ui.Count(updates, "update") + ", " + ui.Count(removals, "removal") + "</info>"
 	i.emit(ui.Event{Kind: kind, Text: text, Installs: installs, Updates: updates, Removals: removals, DownloadOnly: i.DownloadOnly})
 }
 
@@ -485,7 +485,7 @@ func (i *Installer) warnAbandoned() error {
 }
 
 func (i *Installer) outputFunding() error {
-	if fund := os.Getenv("COMPOSER_FUND"); packages.IsNumeric(fund) && phpjson.ToInt(fund) == 0 {
+	if fund := os.Getenv("COMPOSER_FUND"); phpjson.IsNumeric(fund) && phpjson.ToInt(fund) == 0 {
 		return nil
 	}
 	pkgs, err := i.Local.Packages()
@@ -692,13 +692,6 @@ func (i *Installer) outputLockOperations(transaction *LockTransaction) {
 		row.Note = strings.TrimPrefix(sourceRepo, " ")
 		i.emit(ui.Event{Kind: ui.EventLockOperation, Text: "  - " + operation.Show(true) + sourceRepo, Row: row})
 	}
-}
-
-func countLabel(n int, noun string) string {
-	if n != 1 {
-		noun += "s"
-	}
-	return strconv.Itoa(n) + " " + noun
 }
 
 func (i *Installer) listNames(label string, names []string) {
@@ -986,7 +979,7 @@ func (i *Installer) createRepositorySet(forUpdate bool, platformRepo *repository
 	var flags *phpjson.Array
 	var requires []Requirement
 	if forUpdate {
-		minimumStability, flags = root.MinimumStability, orEmptyArray(root.StabilityFlags).Clone()
+		minimumStability, flags = root.MinimumStability, phpjson.OrEmpty(root.StabilityFlags).Clone()
 		for _, link := range mergeLinks(i.Root.Links(packages.Require), i.Root.Links(packages.DevRequire)) {
 			requires = append(requires, Requirement{link.Target, link.Constraint})
 		}
@@ -1089,13 +1082,6 @@ func setRootLinks(pkg packages.Interface, linkType string, links packages.Links)
 	case *packages.Alias:
 		p.SetLinks(linkType, links)
 	}
-}
-
-func orEmptyArray(a *phpjson.Array) *phpjson.Array {
-	if a == nil {
-		return phpjson.NewArray()
-	}
-	return a
 }
 
 func (i *Installer) createPolicy(forUpdate bool, request *Request) (*DefaultPolicy, error) {

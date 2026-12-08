@@ -2,10 +2,8 @@ package repository
 
 import (
 	"crypto/sha1" // #nosec G505 -- Composer's dist shasum is SHA-1.
-	"encoding/hex"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -37,7 +35,7 @@ type Artifact struct {
 // NewArtifact configures an artifact repository; environ expands a leading ~ or variables in its url.
 func NewArtifact(repoConfig *phpjson.Array, io transport.IO, environ []string) (*Artifact, error) {
 	env := composerconfig.Env(func(name string) (string, bool) { return gitutil.LookupEnv(environ, name) })
-	lookup, err := env.ExpandPath(phpjson.ToString(get(repoConfig, "url")))
+	lookup, err := env.ExpandPath(phpjson.ToString(repoConfig.Value("url")))
 	if err != nil {
 		return nil, err
 	}
@@ -135,7 +133,7 @@ func (r *Artifact) composerInformation(pathname string) (packages.Interface, err
 		return nil, errors.New("Failed loading package in " + pathname + ": the composer.json is not an object")
 	}
 	config.DeleteString("published-time")
-	shasum, err := fileSHA1(pathname)
+	shasum, err := fsutil.HashFile(pathname, sha1.New()) // #nosec G401 -- Composer's dist shasum is SHA-1.
 	if err != nil {
 		return nil, err
 	}
@@ -149,17 +147,4 @@ func (r *Artifact) composerInformation(pathname string) (packages.Interface, err
 		return nil, &LoadError{Message: "Failed loading package in " + pathname + ": " + err.Error(), Err: err}
 	}
 	return pkg, nil
-}
-
-func fileSHA1(path string) (string, error) {
-	file, err := os.Open(path) // #nosec G304 -- an archive inside the configured artifact directory.
-	if err != nil {
-		return "", err
-	}
-	defer func() { _ = file.Close() }()
-	hash := sha1.New() // #nosec G401 -- Composer's dist shasum.
-	if _, err := io.Copy(hash, file); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(hash.Sum(nil)), nil
 }

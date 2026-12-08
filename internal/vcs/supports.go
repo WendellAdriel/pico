@@ -3,6 +3,7 @@ package vcs
 import (
 	"context"
 
+	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/gitutil"
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 )
@@ -32,7 +33,7 @@ func localRepository(ctx context.Context, env *Env, url string, args ...string) 
 		return false
 	}
 	dir := PlatformPath(url)
-	if !isDir(dir) {
+	if !fsutil.IsDir(dir) {
 		return false
 	}
 	_, ok := probe(ctx, env, dir, args...)

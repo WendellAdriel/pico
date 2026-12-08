@@ -36,22 +36,17 @@ func distURL(pkg packages.Interface) (string, error) {
 	return "", fmt.Errorf("The package %s has no dist url configured, cannot install.", pkg.PrettyName())
 }
 
-// realpath is PHP's realpath: false for a missing path.
-func realpath(path string) (string, bool) {
-	return fsutil.Realpath(path)
-}
-
 // check is PathDownloader::download: the source must exist and must not contain the install path.
 func (d *pathDownloader) check(pkg packages.Interface, path string) error {
 	url, err := distURL(pkg)
 	if err != nil {
 		return err
 	}
-	realURL, ok := realpath(url)
+	realURL, ok := fsutil.Realpath(url)
 	if !ok || !fsutil.IsDir(realURL) {
 		return fmt.Errorf("Source path %q is not found for package %s", url, pkg.Name())
 	}
-	realPath, _ := realpath(trimTrailingSlash(path))
+	realPath, _ := fsutil.Realpath(trimTrailingSlash(path))
 	if realPath == realURL {
 		return nil
 	}
@@ -68,8 +63,8 @@ func (d *pathDownloader) present(pkg packages.Interface, path string) bool {
 	if err != nil {
 		return false
 	}
-	realURL, ok := realpath(url)
-	realPath, found := realpath(trimTrailingSlash(path))
+	realURL, ok := fsutil.Realpath(url)
+	realPath, found := fsutil.Realpath(trimTrailingSlash(path))
 	return ok && found && realPath == realURL
 }
 
@@ -93,7 +88,7 @@ func (d *pathDownloader) place(pkg packages.Interface, path, stage string, outpu
 	if err != nil {
 		return "", err
 	}
-	realURL, ok := realpath(url)
+	realURL, ok := fsutil.Realpath(url)
 	if !ok {
 		return "", fmt.Errorf("Failed to realpath %s", url)
 	}
@@ -211,7 +206,7 @@ func (d *pathDownloader) appendix(pkg packages.Interface, path string) (string, 
 	if err != nil {
 		return "", err
 	}
-	if _, ok := realpath(url); !ok {
+	if _, ok := fsutil.Realpath(url); !ok {
 		return "", fmt.Errorf("Failed to realpath %s", url)
 	}
 	if d.present(pkg, path) {

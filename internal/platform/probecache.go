@@ -7,11 +7,11 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/WendellAdriel/pico/internal/filesig"
 	"github.com/WendellAdriel/pico/internal/fsutil"
+	"github.com/WendellAdriel/pico/internal/gitutil"
 )
 
 // probeEnv are the variables that change what PHP loads at startup, besides the PHP binary itself.
@@ -58,12 +58,7 @@ func lookup(environ []string, name string) (string, bool) {
 	if environ == nil {
 		return os.LookupEnv(name)
 	}
-	for i := len(environ) - 1; i >= 0; i-- {
-		if value, ok := strings.CutPrefix(environ[i], name+"="); ok {
-			return value, true
-		}
-	}
-	return "", false
+	return gitutil.LookupEnv(environ, name)
 }
 
 func readCachedProbe(path string) ([]byte, bool) {

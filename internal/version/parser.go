@@ -63,7 +63,7 @@ func (p pcreRegexp) matches(s string) bool { return p.re.MatchString(s) }
 
 // ParseStability returns the stability of a version: stable, RC, beta, alpha or dev.
 func ParseStability(version string) string {
-	if isNumeric(version) {
+	if isNumericRelease(version) {
 		return "stable"
 	}
 	if m := refSuffix.re.FindStringIndex(version); m != nil {
@@ -118,7 +118,7 @@ func Normalize(version string) (string, error) {
 
 // NormalizeFull is Normalize with the full original string, such as "1.0 as 2.0", for error messages.
 func NormalizeFull(version, fullVersion string) (string, error) {
-	version = phpTrim(version)
+	version = strings.Trim(version, phpjson.TrimSet)
 	original := version
 	if fullVersion == "" {
 		fullVersion = version
@@ -241,7 +241,7 @@ func ParseNumericAliasPrefix(branch string) (string, bool) {
 // NormalizeBranch turns a branch name into a version: "1.x" becomes "1.9999999.9999999.9999999-dev", and
 // any other name gets a "dev-" prefix.
 func NormalizeBranch(name string) string {
-	name = phpTrim(name)
+	name = strings.Trim(name, phpjson.TrimSet)
 	m := numericBranch.find(name)
 	if m == nil {
 		return "dev-" + name
@@ -286,7 +286,7 @@ func ParseConstraints(constraints string) (Constraint, error) {
 
 func parseConstraints(constraints string) (Constraint, error) {
 	var orGroups []Constraint
-	for _, orConstraint := range orSeparator.Split(phpTrim(constraints), -1) {
+	for _, orConstraint := range orSeparator.Split(strings.Trim(constraints, phpjson.TrimSet), -1) {
 		var objects []Constraint
 		for _, andConstraint := range SplitAnd(orConstraint) {
 			parsed, err := parseConstraint(andConstraint)
@@ -557,16 +557,13 @@ func orDefault(s, fallback string) string {
 // empty is PHP's empty() for a matched group: "" and "0" are empty.
 func empty(s string) bool { return s == "" || s == "0" }
 
-// phpTrim is PHP's trim(), which strips NUL and vertical tab but not form feed.
-func phpTrim(s string) string { return strings.Trim(s, " \t\n\r\x00\v") }
-
 func hasPrefixFold(s, prefix string) bool {
 	return len(s) >= len(prefix) && strings.EqualFold(s[:len(prefix)], prefix)
 }
 
-// isNumeric reports a version of only digits and dots, such as a normalized release. It is always
+// isNumericRelease reports a version of only digits and dots, such as a normalized release. It is always
 // stable, which the regular expressions would find much more slowly.
-func isNumeric(version string) bool {
+func isNumericRelease(version string) bool {
 	if version == "" {
 		return false
 	}

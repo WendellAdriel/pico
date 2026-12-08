@@ -3,7 +3,6 @@ package cli
 import (
 	"errors"
 	"fmt"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -450,16 +449,8 @@ func (s *show) installPath(pkg packages.Interface) (path string, ok, resolved bo
 	if path, ok = s.p.InstallPath(pkg); !ok {
 		return "", false, false
 	}
-	real, err := realpath(path)
-	return real, true, err == nil
-}
-
-func realpath(path string) (string, error) {
-	abs, err := filepath.Abs(path)
-	if err != nil {
-		return "", err
-	}
-	return filepath.EvalSymlinks(abs)
+	real, resolved := fsutil.Realpath(path)
+	return real, true, resolved
 }
 
 // terminalWidth is BaseCommand::getTerminalWidth: at least 80 columns.

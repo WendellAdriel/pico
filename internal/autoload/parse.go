@@ -88,7 +88,7 @@ func listOf(v any) []string {
 // krsort orders string keys from highest to lowest, as PHP compares non-numeric strings.
 func krsort(a *phpjson.Array) *phpjson.Array {
 	keys := a.Keys()
-	slices.SortStableFunc(keys, func(x, y phpjson.Key) int { return -packages.CompareStrings(x.String(), y.String()) })
+	slices.SortStableFunc(keys, func(x, y phpjson.Key) int { return -phpsort.CompareStrings(x.String(), y.String()) })
 	sorted := phpjson.NewArray()
 	for _, key := range keys {
 		value, _ := a.Get(key)

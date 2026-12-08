@@ -12,6 +12,7 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/cache"
 	"github.com/WendellAdriel/pico/internal/fsutil"
+	"github.com/WendellAdriel/pico/internal/gitutil"
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/transport"
@@ -51,7 +52,7 @@ func (d *GitDriver) Initialize(ctx context.Context) error {
 	var cacheURL string
 	if IsLocalPath(d.url) {
 		d.url = gitSuffix.ReplaceAllString(d.url, "")
-		if !isDir(d.url) {
+		if !fsutil.IsDir(d.url) {
 			return &RuntimeError{"Failed to read package information from " + transport.Sanitize(d.url) + " as the path does not exist"}
 		}
 		d.repoDir = d.url
@@ -76,13 +77,13 @@ func (d *GitDriver) Initialize(ctx context.Context) error {
 			return &ArgumentError{"The source URL " + transport.Sanitize(d.url) + ` is invalid, ssh URLs should have a port number after ":".` + "\n" +
 				"Use ssh://git@example.com:22/path or just git@example.com:path if you do not want to provide a password or custom port."}
 		}
-		fresh := !isDir(d.repoDir)
+		fresh := !fsutil.IsDir(d.repoDir)
 		synced, err := d.git.SyncMirror(ctx, d.url, d.repoDir)
 		if err != nil {
 			return err
 		}
 		if !synced {
-			if !isDir(d.repoDir) {
+			if !fsutil.IsDir(d.repoDir) {
 				return &RuntimeError{"Failed to clone " + transport.Sanitize(d.url) + " to read package information from it"}
 			}
 			ui.Report(d.env.IO, ui.Normal, ui.Failure("<error>Failed to update "+transport.Sanitize(d.url)+", package information from this repository may be outdated</error>",
@@ -120,7 +121,7 @@ func (d *GitDriver) RootIdentifier(ctx context.Context) (string, error) {
 		}
 	}
 	output, _ := d.git.execute(ctx, d.repoDir, "git", "branch", "--no-color")
-	branches := splitLines(output)
+	branches := gitutil.SplitLines(output)
 	if !slices.Contains(branches, "* master") {
 		for _, branch := range branches {
 			if m := currentHead.FindStringSubmatch(branch); branch != "" && m != nil {
@@ -157,7 +158,7 @@ func (d *GitDriver) FileContent(ctx context.Context, file, identifier string) (*
 		return nil, err
 	}
 	content, _ := d.git.execute(ctx, d.repoDir, "git", "show", identifier+":"+file)
-	if strings.Trim(content, " \t\n\r\x00\x0B") == "" {
+	if strings.Trim(content, phpjson.TrimSet) == "" {
 		return nil, nil
 	}
 	return &content, nil
@@ -170,7 +171,7 @@ func (d *GitDriver) ChangeDate(ctx context.Context, identifier string) (*time.Ti
 	}
 	command := d.git.git.RevListCommand("-n1", "--format=%at", identifier)
 	output, _ := d.git.execute(ctx, d.repoDir, command...)
-	stamp := strings.Trim(d.git.git.ParseRevListOutput(output), " \t\n\r\x00\x0B")
+	stamp := strings.Trim(d.git.git.ParseRevListOutput(output), phpjson.TrimSet)
 	seconds, err := strconv.ParseInt(stamp, 10, 64)
 	if err != nil {
 		return nil, &RuntimeError{"DateTimeImmutable::__construct(): Failed to parse time string (@" + stamp + ")"}
@@ -186,7 +187,7 @@ func (d *GitDriver) Tags(ctx context.Context) (*Refs, error) {
 	}
 	d.tags = &Refs{}
 	output, _ := d.git.execute(ctx, d.repoDir, "git", "show-ref", "--tags", "--dereference")
-	for _, line := range splitLines(output) {
+	for _, line := range gitutil.SplitLines(output) {
 		if m := gitTag.FindStringSubmatch(line); m != nil {
 			d.tags.Set(m[2], m[1])
 		}
@@ -201,7 +202,7 @@ func (d *GitDriver) Branches(ctx context.Context) (*Refs, error) {
 	}
 	branches := &Refs{}
 	output, _ := d.git.execute(ctx, d.repoDir, "git", "branch", "--no-color", "--no-abbrev", "-v")
-	for _, line := range splitLines(output) {
+	for _, line := range gitutil.SplitLines(output) {
 		if line == "" || remoteHEAD.MatchString(line) {
 			continue
 		}
@@ -222,7 +223,7 @@ func SupportsGit(ctx context.Context, env *Env, rawURL string, deep bool) (bool,
 	git := NewGit(ctx, env)
 	if IsLocalPath(rawURL) {
 		path := PlatformPath(rawURL)
-		if !isDir(path) {
+		if !fsutil.IsDir(path) {
 			return false, nil
 		}
 		if _, ok := git.execute(ctx, path, "git", "tag"); ok {

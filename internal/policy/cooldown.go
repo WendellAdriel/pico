@@ -9,7 +9,6 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
-	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/version"
 )
@@ -91,7 +90,7 @@ func ParseDuration(duration any) (int64, error) {
 	if durationSeconds.MatchString(s) {
 		return phpjson.ToInt(s), nil
 	}
-	if packages.IsNumeric(s) {
+	if phpjson.IsNumeric(s) {
 		if phpjson.ToFloat(s) < 0 {
 			return 0, fmt.Errorf("Invalid policy.cooldown.period: duration cannot be negative (%s).", s)
 		}

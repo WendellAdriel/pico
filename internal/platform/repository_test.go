@@ -165,7 +165,7 @@ func TestRepositoryMatchesComposer(t *testing.T) {
 		}
 		if want.Error != nil || err != nil {
 			if want.Error == nil || err == nil || err.Error() != *want.Error {
-				t.Errorf("%s: error %v, want %s", c.Name, err, deref(want.Error))
+				t.Errorf("%s: error %v, want %s", c.Name, err, phpjson.Deref(want.Error))
 			}
 			continue
 		}
@@ -176,7 +176,7 @@ func TestRepositoryMatchesComposer(t *testing.T) {
 			t.Errorf("%s: disabled\n got %v\nwant %v", c.Name, g, w)
 		}
 		// The last seen php is a static in Composer, so it only says something when this case set it.
-		if lastSeen := deref(want.OK.LastSeenPHP); got.PHPVersion != "" && got.PHPVersion != lastSeen {
+		if lastSeen := phpjson.Deref(want.OK.LastSeenPHP); got.PHPVersion != "" && got.PHPVersion != lastSeen {
 			t.Errorf("%s: php version %q, want %q", c.Name, got.PHPVersion, lastSeen)
 		}
 	}

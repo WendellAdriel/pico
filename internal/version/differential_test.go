@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/testphp"
 )
 
@@ -142,7 +143,7 @@ func TestMatchesComposer(t *testing.T) {
 		parsed, err := ParseConstraints(c)
 		if want.Error != nil || err != nil {
 			if want.Error == nil || err == nil || err.Error() != *want.Error {
-				t.Errorf("ParseConstraints(%q) error %v, want %v", c, err, deref(want.Error))
+				t.Errorf("ParseConstraints(%q) error %v, want %v", c, err, phpjson.Nullable(want.Error))
 			}
 			continue
 		}
@@ -284,10 +285,3 @@ func marshal(t *testing.T, v any) string {
 }
 
 func quote(s string) string { return `"` + s + `"` }
-
-func deref(s *string) string {
-	if s == nil {
-		return "<nil>"
-	}
-	return *s
-}

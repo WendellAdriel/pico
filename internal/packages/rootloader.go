@@ -30,10 +30,10 @@ func (r RootLoader) Load(config *phpjson.Array) (Interface, error) {
 	config = config.Clone()
 	if !config.Isset("name") {
 		config.SetString("name", "__root__")
-	} else if err := NamingError(phpjson.ToString(get(config, "name")), false); err != "" {
+	} else if err := NamingError(phpjson.ToString(config.Value("name")), false); err != "" {
 		return nil, errors.New("Your package name " + err)
 	}
-	name := phpjson.ToString(get(config, "name"))
+	name := phpjson.ToString(config.Value("name"))
 
 	autoVersioned := false
 	if !config.Isset("version") {
@@ -52,7 +52,7 @@ func (r RootLoader) Load(config *phpjson.Array) (Interface, error) {
 			}
 		}
 		if !config.Isset("version") {
-			if r.Warn != nil && name != "__root__" && get(config, "type") != "project" {
+			if r.Warn != nil && name != "__root__" && config.Value("type") != "project" {
 				r.Warn(ui.Warning(fmt.Sprintf("<warning>Composer could not detect the root package (%s) version, defaulting to '1.0.0'. See https://getcomposer.org/root-version</warning>", name),
 					ui.Escape(name+" has no version"), "Pico uses 1.0.0. Set a version in "+ui.Escape(ui.ManifestName())+" or COMPOSER_ROOT_VERSION to choose one."))
 			}
@@ -79,7 +79,7 @@ func (r RootLoader) Load(config *phpjson.Array) (Interface, error) {
 		root.ReplaceVersion(root.Version(), RootPackageDefaultPrettyVersion)
 	}
 	if config.Isset("minimum-stability") {
-		stability, err := version.NormalizeStability(phpjson.ToString(get(config, "minimum-stability")))
+		stability, err := version.NormalizeStability(phpjson.ToString(config.Value("minimum-stability")))
 		if err != nil {
 			return nil, err
 		}
@@ -106,7 +106,7 @@ func (r RootLoader) Load(config *phpjson.Array) (Interface, error) {
 		}
 	}
 	for _, kind := range LinkKinds {
-		section, ok := get(config, kind.Section).(*phpjson.Array)
+		section, ok := config.Value(kind.Section).(*phpjson.Array)
 		if !ok {
 			continue
 		}
@@ -121,9 +121,9 @@ func (r RootLoader) Load(config *phpjson.Array) (Interface, error) {
 	root.StabilityFlags = flags
 	root.References = references
 	if config.Isset("prefer-stable") {
-		root.PreferStable = phpjson.Truthy(get(config, "prefer-stable"))
+		root.PreferStable = phpjson.Truthy(config.Value("prefer-stable"))
 	}
-	if settings, ok := get(config, "config").(*phpjson.Array); ok {
+	if settings, ok := config.Value("config").(*phpjson.Array); ok {
 		root.Config = settings
 	}
 	root.Repositories = r.Repositories
@@ -176,7 +176,7 @@ func ExtractStabilityFlags(requires *phpjson.Array, minimumStability string, fla
 	for _, key := range requires.Keys() {
 		value, _ := requires.Get(key)
 		var constraints []string
-		for _, or := range orSeparator.Split(strings.Trim(phpjson.ToString(value), phpTrimChars), -1) {
+		for _, or := range orSeparator.Split(strings.Trim(phpjson.ToString(value), phpjson.TrimSet), -1) {
 			constraints = append(constraints, version.SplitAnd(or)...)
 		}
 		name := asciiLower(key.String())

@@ -11,7 +11,6 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 )
 
@@ -21,7 +20,7 @@ var processSlots = sync.OnceValue(func() chan struct{} { return make(chan struct
 // maxProcesses reads COMPOSER_MAX_PARALLEL_PROCESSES as ProcessExecutor::resetMaxJobs does: 10 by default, kept between 1 and 50.
 func maxProcesses(getenv func(string) string) int {
 	value := getenv("COMPOSER_MAX_PARALLEL_PROCESSES")
-	if !packages.IsNumeric(value) {
+	if !phpjson.IsNumeric(value) {
 		return 10
 	}
 	return int(max(1, min(50, phpjson.ToInt(value))))

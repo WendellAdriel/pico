@@ -5,6 +5,8 @@ package manifestname
 import (
 	"path/filepath"
 	"strings"
+
+	"github.com/WendellAdriel/pico/internal/phpjson"
 )
 
 const (
@@ -12,6 +14,8 @@ const (
 	DefaultYAML = "pico.yaml"
 	// DefaultJSON is Composer's manifest without COMPOSER.
 	DefaultJSON = "./composer.json"
+	// PicoLock is Pico's lock file, beside the manifest.
+	PicoLock = "pico.lock"
 )
 
 // Pair is a project's manifests. YAML is empty when the JSON file is the manifest.
@@ -21,7 +25,7 @@ type Pair struct {
 
 // Trim is COMPOSER as Composer reads it, with PHP's default trim set removed.
 func Trim(composer string) string {
-	return strings.Trim(composer, " \t\n\r\x00\x0B")
+	return strings.Trim(composer, phpjson.TrimSet)
 }
 
 // Select picks the manifest from a trimmed COMPOSER: x.yaml or x.yml with x.json, any other value as JSON,

@@ -139,7 +139,7 @@ func (r *Array) FindPackages(name string, constraint version.Constraint) ([]pack
 	if err != nil {
 		return nil, err
 	}
-	name = asciiLower(name)
+	name = phpjson.Lower(name)
 	var found []packages.Interface
 	for _, pkg := range pkgs {
 		if pkg.Name() == name && matchesVersion(constraint, pkg.Version()) {
@@ -302,14 +302,4 @@ func providerOf(pkg packages.Interface) Provider {
 		provider.Description = data.Description
 	}
 	return provider
-}
-
-func asciiLower(s string) string {
-	b := []byte(s)
-	for i, c := range b {
-		if 'A' <= c && c <= 'Z' {
-			b[i] = c + 'a' - 'A'
-		}
-	}
-	return string(b)
 }

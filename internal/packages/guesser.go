@@ -1,11 +1,9 @@
 package packages
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -39,17 +37,18 @@ type Guesser struct {
 
 // Guess returns the version of the checkout at dir, or nil when no VCS knows it.
 func (g Guesser) Guess(ctx context.Context, config *phpjson.Array, dir string) (*VersionData, error) {
-	r := &vcs{ctx: ctx, dir: dir, environ: g.Environ, warn: g.Warn}
-	if r.environ == nil {
-		r.environ = os.Environ()
+	environ := g.Environ
+	if environ == nil {
+		environ = os.Environ()
 	}
-	r.cleanGitEnv()
+	// GitUtil::cleanEnv: no credential prompts, no hook variables, C messages.
+	r := &vcs{ctx: ctx, dir: dir, git: gitutil.New(ctx, environ), warn: g.Warn}
 
 	// Guessing only reads local data, so a partial clone must not fetch from its promisor remote.
-	environ := r.environ
-	r.environ = gitutil.SetEnv(environ, "GIT_NO_LAZY_FETCH", "1")
+	environ = r.git.Environ
+	r.git.Environ = gitutil.SetEnv(environ, "GIT_NO_LAZY_FETCH", "1")
 	data, err := r.gitVersion(config)
-	r.environ = environ
+	r.git.Environ = environ
 	if err != nil || data.Version != "" {
 		return postprocess(data), err
 	}
@@ -87,7 +86,6 @@ var (
 	listedBranch  = lazyregexp.New(`^(?:\* )? *((?:remotes/(?:origin|upstream)/)?[^\s/]+) *([a-f0-9]+) .*$`)
 	remotePrefix  = lazyregexp.New(`^remotes/\S+/`)
 	commitHeader  = lazyregexp.New(`(?m)^commit [a-f0-9]{40}\n?`)
-	lineBreak     = lazyregexp.New(`\r?\n`)
 )
 
 func (r *vcs) gitVersion(config *phpjson.Array) (VersionData, error) {
@@ -96,7 +94,7 @@ func (r *vcs) gitVersion(config *phpjson.Array) (VersionData, error) {
 	if out, ok := r.run("git", "branch", "-a", "--no-color", "--no-abbrev", "-v"); ok {
 		var branches []string
 		feature := false
-		for _, line := range splitLines(out) {
+		for _, line := range gitutil.SplitLines(out) {
 			if m := currentBranch.FindStringSubmatch(line); phpjson.Truthy(line) && m != nil {
 				if m[1] == "(no branch)" || strings.HasPrefix(m[1], "(detached ") || strings.HasPrefix(m[1], "(HEAD detached at") {
 					data.Version = "dev-" + m[2]
@@ -141,7 +139,7 @@ func (r *vcs) gitVersion(config *phpjson.Array) (VersionData, error) {
 
 	if data.Version == "" || detached {
 		if out, ok := r.run("git", "describe", "--exact-match", "--tags"); ok {
-			tag := strings.Trim(out, phpTrimChars)
+			tag := strings.Trim(out, phpjson.TrimSet)
 			if normalized, err := version.Normalize(tag); err == nil {
 				data.Version, data.PrettyVersion = normalized, tag
 				data.FeatureVersion, data.FeaturePrettyVersion = "", ""
@@ -151,18 +149,18 @@ func (r *vcs) gitVersion(config *phpjson.Array) (VersionData, error) {
 
 	if data.Commit == "" {
 		args := []string{"git", "rev-list"}
-		if r.gitAtLeast("2.33.0-rc0") {
+		if r.git.AtLeast("2.33.0-rc0") {
 			args = append(args, "--no-commit-header")
 		}
 		args = append(args, "--format=%H", "-n1", "HEAD")
-		if r.gitAtLeast("2.10.0-rc0") {
+		if r.git.AtLeast("2.10.0-rc0") {
 			args = append(args, "--no-show-signature")
 		}
 		if out, ok := r.run(args...); ok {
-			if !r.gitAtLeast("2.33.0-rc0") {
+			if !r.git.AtLeast("2.33.0-rc0") {
 				out = commitHeader.ReplaceAllString(out, "")
 			}
-			data.Commit = strings.Trim(out, phpTrimChars)
+			data.Commit = strings.Trim(out, phpjson.TrimSet)
 			if !phpjson.Truthy(data.Commit) {
 				data.Commit = ""
 			}
@@ -185,12 +183,12 @@ func (r *vcs) hgVersion(config *phpjson.Array) (VersionData, bool, error) {
 		return VersionData{Version: v, PrettyVersion: v}, true, nil
 	}
 	// Listing branches needs none of the repository's own hgrc, such as its hooks (hg 5.7+).
-	environ := r.environ
-	r.environ = gitutil.SetEnv(environ, "HGRCSKIPREPO", "1")
-	defer func() { r.environ = environ }()
+	environ := r.git.Environ
+	r.git.Environ = gitutil.SetEnv(environ, "HGRCSKIPREPO", "1")
+	defer func() { r.git.Environ = environ }()
 	// Composer builds its HgDriver without initializing it, so these run in the current directory.
-	branchesOut, _, _ := r.execIn("", "hg", "branches")
-	bookmarksOut, _, _ := r.execIn("", "hg", "bookmarks")
+	branchesOut, _, _ := r.git.Run(r.ctx, "", "hg", "branches")
+	bookmarksOut, _, _ := r.git.Run(r.ctx, "", "hg", "bookmarks")
 	var branches []string
 	for _, key := range HgBranches(branchesOut, bookmarksOut).Keys() {
 		branches = append(branches, key.String())
@@ -211,7 +209,7 @@ func readHgBranch(dir string) (string, bool) {
 		if info, err := os.Stat(filepath.Join(dir, ".hg")); err == nil && info.IsDir() {
 			branch := ""
 			if data, err := os.ReadFile(filepath.Join(dir, ".hg", "branch")); err == nil {
-				branch = strings.Trim(string(data), phpTrimChars)
+				branch = strings.Trim(string(data), phpjson.TrimSet)
 			}
 			if branch == "" {
 				branch = "default"
@@ -228,11 +226,11 @@ func readHgBranch(dir string) (string, bool) {
 func (r *vcs) fossilVersion() VersionData {
 	var data VersionData
 	if out, ok := r.run("fossil", "branch", "list"); ok {
-		branch := strings.Trim(out, phpTrimChars)
+		branch := strings.Trim(out, phpjson.TrimSet)
 		data.Version, data.PrettyVersion = version.NormalizeBranch(branch), "dev-"+branch
 	}
 	if out, ok := r.run("fossil", "tag", "list"); ok {
-		tag := strings.Trim(out, phpTrimChars)
+		tag := strings.Trim(out, phpjson.TrimSet)
 		if normalized, err := version.Normalize(tag); err == nil {
 			data.Version, data.PrettyVersion = normalized, tag
 		}
@@ -247,7 +245,7 @@ func (r *vcs) svnVersion(config *phpjson.Array) (VersionData, bool, error) {
 	}
 	path := func(key, fallback string) string {
 		if config.Isset(key) {
-			return pregQuote(phpjson.ToString(get(config, key)))
+			return pregQuote(phpjson.ToString(config.Value(key)))
 		}
 		return fallback
 	}
@@ -266,7 +264,7 @@ func (r *vcs) svnVersion(config *phpjson.Array) (VersionData, bool, error) {
 			return VersionData{Version: version.NormalizeBranch(name), PrettyVersion: "dev-" + name}, true, nil
 		}
 	}
-	pretty := strings.Trim(out[m[2]:m[3]], phpTrimChars)
+	pretty := strings.Trim(out[m[2]:m[3]], phpjson.TrimSet)
 	if pretty == "trunk" {
 		return VersionData{Version: "dev-trunk", PrettyVersion: pretty}, true, nil
 	}
@@ -360,7 +358,7 @@ func (r *vcs) featureVersion(config *phpjson.Array, v string, branches []string,
 func (r *vcs) isFeatureBranch(config *phpjson.Array, branch string) (bool, error) {
 	if r.nonFeature == nil {
 		custom := ""
-		if names, ok := get(config, "non-feature-branches").(*phpjson.Array); ok && names.Len() > 0 {
+		if names, ok := config.Value("non-feature-branches").(*phpjson.Array); ok && names.Len() > 0 {
 			parts := make([]string, 0, names.Len())
 			for _, name := range names.Values() {
 				parts = append(parts, phpjson.ToString(name))
@@ -378,24 +376,14 @@ func (r *vcs) isFeatureBranch(config *phpjson.Array, branch string) (bool, error
 }
 
 type vcs struct {
-	ctx     context.Context
-	dir     string
-	environ []string
-	stderr  string
-	git     string
-	warn    func(ui.Notice)
+	ctx    context.Context
+	dir    string
+	stderr string
+	// git runs every VCS command, in GitUtil::cleanEnv's environment.
+	git  *gitutil.Git
+	warn func(ui.Notice)
 	// nonFeature is the compiled non-feature-branches pattern.
 	nonFeature *regexp.Regexp
-}
-
-// cleanGitEnv is GitUtil::cleanEnv: no credential prompts, no hook variables, C messages.
-func (r *vcs) cleanGitEnv() {
-	g := gitutil.New(r.ctx, r.environ)
-	r.environ, r.git = g.Environ, g.Version
-}
-
-func (r *vcs) gitAtLeast(min string) bool {
-	return r.git != "" && version.VersionCompare(r.git, min, ">=")
 }
 
 // run executes a command in the checkout, keeping its error output as ProcessExecutor does.
@@ -412,34 +400,10 @@ func (r *vcs) output(args ...string) (string, bool) {
 }
 
 func (r *vcs) exec(args ...string) (string, string, bool) {
-	return r.execIn(r.dir, args...)
+	return r.git.Run(r.ctx, r.dir, args...)
 }
 
-// execIn runs a command in dir; an empty dir is the current directory.
-func (r *vcs) execIn(dir string, args ...string) (string, string, bool) {
-	program, err := gitutil.LookPath(args[0], r.environ)
-	if err != nil {
-		return "", "", false
-	}
-	cmd := exec.CommandContext(r.ctx, program, args[1:]...) // #nosec G204 -- fixed VCS commands.
-	cmd.Dir = dir
-	cmd.Env = r.environ
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	err = cmd.Run()
-	return stdout.String(), stderr.String(), err == nil
-}
-
-// splitLines is ProcessExecutor::splitLines.
-func splitLines(output string) []string {
-	output = strings.Trim(output, phpTrimChars)
-	if output == "" {
-		return nil
-	}
-	return lineBreak.Split(output, -1)
-}
-
-// pregQuote is preg_quote with "#" as the delimiter.
+// pregQuote is preg_quote with "/" as the delimiter; "#" is always quoted.
 func pregQuote(s string) string {
 	var b strings.Builder
 	for i := range len(s) {

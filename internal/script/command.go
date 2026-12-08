@@ -112,5 +112,5 @@ func symfonyEscape(argument string) string {
 	if argument == "" {
 		return `""`
 	}
-	return "'" + strings.ReplaceAll(argument, "'", `'\''`) + "'"
+	return Escape(argument)
 }

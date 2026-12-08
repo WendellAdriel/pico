@@ -91,14 +91,14 @@ type VCS struct {
 // NewVCS configures a VCS repository. Its url expands ~ and variables from env.Environ.
 func NewVCS(ctx context.Context, repoConfig *phpjson.Array, env *vcs.Env, drivers []DriverType) (*VCS, error) {
 	expand := composerconfig.Env(func(name string) (string, bool) { return gitutil.LookupEnv(env.Environ, name) })
-	url, err := expand.ExpandPath(phpjson.ToString(get(repoConfig, "url")))
+	url, err := expand.ExpandPath(phpjson.ToString(repoConfig.Value("url")))
 	if err != nil {
 		return nil, err
 	}
 	repoConfig = repoConfig.Clone()
 	repoConfig.SetString("url", url)
 	typ := "vcs"
-	if t := get(repoConfig, "type"); t != nil {
+	if t := repoConfig.Value("type"); t != nil {
 		typ = phpjson.ToString(t)
 	}
 	if drivers == nil {
@@ -117,7 +117,7 @@ func NewVCS(ctx context.Context, repoConfig *phpjson.Array, env *vcs.Env, driver
 
 // branchFilter is createBranchFilterRegex: case-sensitive branch name patterns.
 func (r *VCS) branchFilter(key string) (*regexp.Regexp, error) {
-	value := get(r.repoConfig, key)
+	value := r.repoConfig.Value(key)
 	if value == nil {
 		return nil, nil
 	}
@@ -241,7 +241,7 @@ func isTransport(err error) bool {
 	return errors.As(err, &transportErr)
 }
 
-func isSecurity(err error) bool {
+func isRepositorySecurityError(err error) bool {
 	var security *SecurityError
 	return errors.As(err, &security)
 }
@@ -263,12 +263,12 @@ func (r *VCS) initialize() error {
 	}
 	if err == nil && hasRootComposer {
 		var data *phpjson.Array
-		if data, err = driver.ComposerInformation(ctx, root); err == nil && phpjson.Truthy(get(data, "name")) {
-			r.packageName = phpjson.ToString(get(data, "name"))
+		if data, err = driver.ComposerInformation(ctx, root); err == nil && phpjson.Truthy(data.Value("name")) {
+			r.packageName = phpjson.ToString(data.Value("name"))
 		}
 	}
 	if err != nil {
-		if isSecurity(err) || isTransport(err) && shouldRethrow(err) {
+		if isRepositorySecurityError(err) || isTransport(err) && shouldRethrow(err) {
 			return err
 		}
 		if verbosity(r.env.IO) >= ui.VeryVerbose {
@@ -303,7 +303,7 @@ func (r *VCS) initialize() error {
 		}
 		r.env.IO.WriteErrorAt(ui.Verbose, message)
 		if err := r.loadTag(driver, &loader, tag, parsedTag, identifier); err != nil {
-			if isSecurity(err) {
+			if isRepositorySecurityError(err) {
 				return err
 			}
 			if isTransport(err) {
@@ -314,8 +314,8 @@ func (r *VCS) initialize() error {
 				if shouldRethrow(err) {
 					return err
 				}
-				r.skipped(ui.Warning("<warning>Skipped tag "+tag+", no composer file was found ("+itoa(transport.StatusCode(err))+" HTTP status code)</warning>",
-					ui.Escape("Skipped tag "+tag), "It has no composer.json (HTTP "+itoa(transport.StatusCode(err))+")."))
+				r.skipped(ui.Warning("<warning>Skipped tag "+tag+", no composer file was found ("+strconv.Itoa(transport.StatusCode(err))+" HTTP status code)</warning>",
+					ui.Escape("Skipped tag "+tag), "It has no composer.json (HTTP "+strconv.Itoa(transport.StatusCode(err))+")."))
 				continue
 			}
 			r.skipped(ui.Warning("<warning>Skipped tag "+tag+", "+err.Error()+"</warning>", ui.Escape("Skipped tag "+tag), ui.Escape(err.Error())))
@@ -370,11 +370,11 @@ func (r *VCS) initialize() error {
 			if shouldRethrow(err) {
 				return err
 			}
-			r.skipped(ui.Warning("<warning>Skipped branch "+name+", no composer file was found ("+itoa(transport.StatusCode(err))+" HTTP status code)</warning>",
-				ui.Escape("Skipped branch "+name), "It has no composer.json (HTTP "+itoa(transport.StatusCode(err))+")."))
+			r.skipped(ui.Warning("<warning>Skipped branch "+name+", no composer file was found ("+strconv.Itoa(transport.StatusCode(err))+" HTTP status code)</warning>",
+				ui.Escape("Skipped branch "+name), "It has no composer.json (HTTP "+strconv.Itoa(transport.StatusCode(err))+")."))
 			continue
 		}
-		if isSecurity(err) {
+		if isRepositorySecurityError(err) {
 			return err
 		}
 		r.BranchErrorOccurred = true
@@ -406,7 +406,7 @@ func (r *VCS) loadTag(driver vcs.Driver, loader *packages.Loader, tag, parsedTag
 		return nil
 	}
 	data = data.DeepClone()
-	if v := get(data, "version"); v != nil {
+	if v := data.Value("version"); v != nil {
 		normalized, err := version.Normalize(phpjson.ToString(v))
 		if err != nil {
 			return err
@@ -416,8 +416,8 @@ func (r *VCS) loadTag(driver vcs.Driver, loader *packages.Loader, tag, parsedTag
 		data.SetString("version", tag)
 		data.SetString("version_normalized", parsedTag)
 	}
-	data.SetString("version", tagDevSuffix.ReplaceAllString(phpjson.ToString(get(data, "version")), ""))
-	normalized := devAffix.ReplaceAllString(phpjson.ToString(get(data, "version_normalized")), "")
+	data.SetString("version", tagDevSuffix.ReplaceAllString(phpjson.ToString(data.Value("version")), ""))
+	normalized := devAffix.ReplaceAllString(phpjson.ToString(data.Value("version_normalized")), "")
 	data.SetString("version_normalized", normalized)
 	data.DeleteString("default-branch")
 	if normalized != parsedTag {
@@ -431,7 +431,7 @@ func (r *VCS) loadTag(driver vcs.Driver, loader *packages.Loader, tag, parsedTag
 	}
 	name := r.packageName
 	if name == "" {
-		name = phpjson.ToString(get(data, "name"))
+		name = phpjson.ToString(data.Value("name"))
 	}
 	constraint, err := version.ParseConstraints(normalized)
 	if err != nil {
@@ -490,7 +490,7 @@ func (r *VCS) preProcess(driver vcs.Driver, data *phpjson.Array, identifier stri
 	if r.packageName != "" {
 		data.SetString("name", r.packageName)
 	} else {
-		data.SetString("name", get(data, "name"))
+		data.SetString("name", data.Value("name"))
 	}
 	data.DeleteString("published-time")
 	if !data.Isset("dist") {
@@ -507,7 +507,7 @@ func (r *VCS) preProcess(driver vcs.Driver, data *phpjson.Array, identifier stri
 	if !data.Isset("source") {
 		data.SetString("source", driver.Source(identifier))
 	}
-	dist, _ := get(data, "dist").(*phpjson.Array)
+	dist, _ := data.Value("dist").(*phpjson.Array)
 	if dist != nil && !dist.Isset("reference") {
 		if reference := phpjson.Path(data, "source", "reference"); reference != nil {
 			dist.SetString("reference", reference)
@@ -539,5 +539,3 @@ func (r *VCS) filterBranches(branches *vcs.Refs, root string) []string {
 	}
 	return kept
 }
-
-func itoa(n int) string { return strconv.Itoa(n) }

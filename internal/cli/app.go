@@ -16,6 +16,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/platform"
 	"github.com/WendellAdriel/pico/internal/project"
 	"github.com/WendellAdriel/pico/internal/release"
@@ -656,7 +657,7 @@ func (a *App) runCommand(ctx context.Context, command, helpTarget *Command, defa
 func (a *App) scriptFailure(out *ui.IO, env *Env, err error) (int, error) {
 	var failed *script.ExecutionError
 	if errors.As(err, &failed) {
-		if a.NoPlugins && isRoot() && !out.Interactive && !isDocker() {
+		if a.NoPlugins && isRoot() && !out.Interactive && !fsutil.IsDocker() {
 			if allowed, _ := env.Getenv("COMPOSER_ALLOW_SUPERUSER"); !phpTruthy(allowed) {
 				out.Notify(ui.Quiet, ui.Failure("<error>Plugins have been disabled automatically as you are running as root, this may be the cause of the script failure.</error>\n<error>See also https://getcomposer.org/root</error>",
 					"Plugins were off for this root run", "That may be why the script failed. See https://getcomposer.org/root."))

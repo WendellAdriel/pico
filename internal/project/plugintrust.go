@@ -9,6 +9,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/jsonfile"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/phpsort"
 	"github.com/WendellAdriel/pico/internal/script"
 	"github.com/WendellAdriel/pico/internal/ui"
 	"github.com/WendellAdriel/pico/internal/version"
@@ -224,7 +225,7 @@ func (p *Project) writeAllowPlugin(name string, allow, global bool) error {
 	list = list.Clone()
 	list.SetString(name, allow)
 	if sorted, _ := config.Get("sort-packages", 0); phpjson.Truthy(sorted) {
-		list = packages.KSort(list)
+		list = phpsort.KSort(list)
 	}
 	if global && !jsonfile.New(file).Exists() {
 		if err := os.MkdirAll(filepath.Dir(file), 0o777); err != nil { // #nosec G301 -- Composer's mode; the umask applies.

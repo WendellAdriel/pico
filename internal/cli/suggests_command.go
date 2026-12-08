@@ -318,11 +318,11 @@ func drawSuggestions(view *reportView, all []suggestion, mode int, installed []p
 		}
 	}
 	if len(suggestions) > 0 {
-		view.addSummary(count(len(groupSuggestions(suggestions, true)), "suggested package"))
+		view.addSummary(ui.Count(len(groupSuggestions(suggestions, true)), "suggested package"))
 	}
 	if onlyDependentsOf != nil {
 		if diff := len(filterSuggestions(all, installed, nil)) - len(suggestions); diff != 0 {
-			view.card(ui.Card{Tone: ui.ToneNote, Title: "More suggestions", Body: []string{count(diff, "more suggestion") + " from indirect dependencies."},
+			view.card(ui.Card{Tone: ui.ToneNote, Title: "More suggestions", Body: []string{ui.Count(diff, "more suggestion") + " from indirect dependencies."},
 				Try: []string{"<pico-name>pico suggests --all</pico-name>  <pico-muted>lists them too</pico-muted>"}})
 		}
 	}

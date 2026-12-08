@@ -26,7 +26,7 @@ func (p *Package) urls(base *string, mirrors any, reference, kind *string, urlTy
 	}
 	first := *base
 	if urlType == "dist" && strings.Contains(first, "%") {
-		first = processMirrorURL(first, p.name, p.version, stringOf(reference), stringOf(kind), p.prettyVersion)
+		first = processMirrorURL(first, p.name, p.version, phpjson.Deref(reference), phpjson.Deref(kind), p.prettyVersion)
 	}
 	urls := []string{first}
 	list, _ := mirrors.(*phpjson.Array)
@@ -42,9 +42,9 @@ func (p *Package) urls(base *string, mirrors any, reference, kind *string, urlTy
 		mirrorURL, _ := raw.(string)
 		switch {
 		case urlType == "dist":
-			mirrorURL = processMirrorURL(mirrorURL, p.name, p.version, stringOf(reference), stringOf(kind), p.prettyVersion)
-		case stringOf(kind) == "git" || stringOf(kind) == "hg":
-			mirrorURL = processGitMirrorURL(mirrorURL, p.name, first, stringOf(kind))
+			mirrorURL = processMirrorURL(mirrorURL, p.name, p.version, phpjson.Deref(reference), phpjson.Deref(kind), p.prettyVersion)
+		case phpjson.Deref(kind) == "git" || phpjson.Deref(kind) == "hg":
+			mirrorURL = processGitMirrorURL(mirrorURL, p.name, first, phpjson.Deref(kind))
 		default:
 			continue
 		}
@@ -58,13 +58,6 @@ func (p *Package) urls(base *string, mirrors any, reference, kind *string, urlTy
 		}
 	}
 	return urls
-}
-
-func stringOf(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }
 
 var hexReference = lazyregexp.New(`^([a-f0-9]*|%reference%)$`)

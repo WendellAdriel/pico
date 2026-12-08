@@ -2,7 +2,6 @@ package cli
 
 import (
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/charmbracelet/x/ansi"
@@ -296,12 +295,4 @@ func wrapRenderedLine(text string, width int) []string {
 // badge is a short colored label, such as a version change's size.
 func badge(style, text string) string {
 	return "<" + style + ">" + ui.Escape(text) + "</" + style + ">"
-}
-
-// count is "n noun", with an s unless n is one.
-func count(n int, noun string) string {
-	if n == 1 {
-		return "1 " + noun
-	}
-	return strconv.Itoa(n) + " " + noun + "s"
 }

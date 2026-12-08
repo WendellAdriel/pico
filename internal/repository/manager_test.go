@@ -414,9 +414,9 @@ func runManagerScenarios(t *testing.T, input managerInput) map[string]json.RawMe
 		}
 		m.RestoreHTTPHeaders(pkg)
 		restored := pkg.(*packages.Package).TransportOptions
-		removed := get(m.RemoveRestorableHTTPHeaders(pkg, packages.Dump(pkg)), "transport-options")
+		removed := m.RemoveRestorableHTTPHeaders(pkg, packages.Dump(pkg)).Value("transport-options")
 		headers = append(headers, map[string]json.RawMessage{
-			"restored": json.RawMessage(phpjson.MustEncode(orEmptyArray(restored), 0)),
+			"restored": json.RawMessage(phpjson.MustEncode(phpjson.OrEmpty(restored), 0)),
 			"removed":  json.RawMessage(phpjson.MustEncode(removed, 0)),
 		})
 	}
@@ -432,8 +432,8 @@ func runManagerScenarios(t *testing.T, input managerInput) map[string]json.RawMe
 	}
 	plain.RestoreHTTPHeaders(pkg)
 	headers = append(headers, map[string]json.RawMessage{
-		"restored": json.RawMessage(phpjson.MustEncode(orEmptyArray(pkg.(*packages.Package).TransportOptions), 0)),
-		"removed":  json.RawMessage(phpjson.MustEncode(get(plain.RemoveRestorableHTTPHeaders(pkg, packages.Dump(pkg)), "transport-options"), 0)),
+		"restored": json.RawMessage(phpjson.MustEncode(phpjson.OrEmpty(pkg.(*packages.Package).TransportOptions), 0)),
+		"removed":  json.RawMessage(phpjson.MustEncode(plain.RemoveRestorableHTTPHeaders(pkg, packages.Dump(pkg)).Value("transport-options"), 0)),
 	})
 	out["headers"] = mustJSON(t, headers)
 	return out
@@ -444,11 +444,4 @@ func orEmpty(list []string) []string {
 		return []string{}
 	}
 	return list
-}
-
-func orEmptyArray(a *phpjson.Array) *phpjson.Array {
-	if a == nil {
-		return phpjson.NewArray()
-	}
-	return a
 }

@@ -5,6 +5,7 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/project"
+	"github.com/WendellAdriel/pico/internal/script"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
@@ -97,10 +98,9 @@ func shellWord(s string) string {
 	if plainWord.MatchString(s) {
 		return s
 	}
-	return escapeShellArg(s)
+	return script.Escape(s)
 }
 
-// displayPath is path relative to the working directory when it is inside it.
 // shortPath is displayPath, with the home directory written as ~ for a path outside the project.
 func shortPath(c *Context, path string) string {
 	shown := displayPath(c, path)
@@ -117,6 +117,7 @@ func shortPath(c *Context, path string) string {
 	return shown
 }
 
+// displayPath is path relative to the working directory when it is inside it.
 func displayPath(c *Context, path string) string {
 	if rel, err := filepath.Rel(getwd(c.Env), path); err == nil && filepath.IsLocal(rel) {
 		return rel

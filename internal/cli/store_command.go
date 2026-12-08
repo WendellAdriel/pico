@@ -15,6 +15,7 @@ import (
 	"golang.org/x/sys/unix"
 
 	"github.com/WendellAdriel/pico/internal/lock"
+	"github.com/WendellAdriel/pico/internal/manifestname"
 	"github.com/WendellAdriel/pico/internal/store"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
@@ -183,13 +184,13 @@ func (r *storeRun) storeNames(leases []store.ProjectLease) map[string]storedName
 		}
 	}
 	for _, dir := range dirs {
-		data, err := os.ReadFile(filepath.Join(dir, "pico.lock")) // #nosec G304 -- a project's own lock file.
+		data, err := os.ReadFile(filepath.Join(dir, manifestname.PicoLock)) // #nosec G304 -- a project's own lock file.
 		if err != nil {
 			continue
 		}
 		pl, err := lock.ParsePicoLock(data)
 		if err != nil {
-			r.c.IO.WriteErrorAt(ui.Verbose, "<pico-muted>Skipped "+ui.Escape(filepath.Join(dir, "pico.lock"))+": "+ui.Escape(err.Error())+"</pico-muted>")
+			r.c.IO.WriteErrorAt(ui.Verbose, "<pico-muted>Skipped "+ui.Escape(filepath.Join(dir, manifestname.PicoLock))+": "+ui.Escape(err.Error())+"</pico-muted>")
 			continue
 		}
 		for _, p := range pl.Packages {
@@ -266,7 +267,7 @@ func (r *storeRun) status() error {
 		unused := 0
 		for _, e := range sortedEntries(status.Entries, names) {
 			total += e.DiskBytes
-			users := "<pico-muted>" + count(e.Projects, "project") + "</pico-muted>"
+			users := "<pico-muted>" + ui.Count(e.Projects, "project") + "</pico-muted>"
 			if e.Projects == 0 {
 				users, unused = "<pico-muted>no project uses it</pico-muted>", unused+1
 			}
@@ -277,7 +278,7 @@ func (r *storeRun) status() error {
 			}
 		}
 		r.view.section("Packages · "+strconv.Itoa(len(rows)), rows)
-		r.view.addSummary("<pico-success>"+count(len(rows), "package")+"</pico-success>", diskSize(total))
+		r.view.addSummary("<pico-success>"+ui.Count(len(rows), "package")+"</pico-success>", diskSize(total))
 		if unused > 0 {
 			r.view.addSummary(strconv.Itoa(unused) + " unused")
 		}
@@ -297,15 +298,15 @@ func (r *storeRun) status() error {
 		{cells: []string{"Projects", grouped(live), "<pico-muted>" + gone + "</pico-muted>"}},
 	})
 	reuse := []reportRow{
-		{cells: []string{"Linked", count(modes.linked, "project"), "<pico-muted>" + diskSize(status.ReusedBytes) + " not stored twice</pico-muted>"}},
-		{cells: []string{"Cloned", count(modes.cloned, "project"), "<pico-muted>shared blocks, not counted</pico-muted>"}},
-		{cells: []string{"Copied", count(modes.copied, "project"), "<pico-muted>no reuse, or clones on btrfs and XFS</pico-muted>"}},
+		{cells: []string{"Linked", ui.Count(modes.linked, "project"), "<pico-muted>" + diskSize(status.ReusedBytes) + " not stored twice</pico-muted>"}},
+		{cells: []string{"Cloned", ui.Count(modes.cloned, "project"), "<pico-muted>shared blocks, not counted</pico-muted>"}},
+		{cells: []string{"Copied", ui.Count(modes.copied, "project"), "<pico-muted>no reuse, or clones on btrfs and XFS</pico-muted>"}},
 	}
 	if modes.older > 0 {
-		reuse = append(reuse, reportRow{cells: []string{"Earlier", count(modes.older, "project"), "<pico-muted>installed before Pico recorded how</pico-muted>"}})
+		reuse = append(reuse, reportRow{cells: []string{"Earlier", ui.Count(modes.older, "project"), "<pico-muted>installed before Pico recorded how</pico-muted>"}})
 	}
 	r.view.section("Disk reuse", reuse)
-	r.view.addSummary("<pico-success>"+count(status.Packages, "package")+"</pico-success>", diskSize(status.DiskBytes), diskSize(status.ReusedBytes)+" reused")
+	r.view.addSummary("<pico-success>"+ui.Count(status.Packages, "package")+"</pico-success>", diskSize(status.DiskBytes), diskSize(status.ReusedBytes)+" reused")
 	if status.Unused > 0 {
 		body := "No project uses " + itThem(status.Unused) + "."
 		switch {
@@ -314,7 +315,7 @@ func (r *storeRun) status() error {
 		case status.StaleLeases > 1:
 			body += " " + strconv.Itoa(status.StaleLeases) + " leases are left from deleted projects."
 		}
-		r.view.card(ui.Card{Tone: ui.ToneNote, Title: count(status.Unused, "package") + " " + isAre(status.Unused) + " unused", Body: []string{body},
+		r.view.card(ui.Card{Tone: ui.ToneNote, Title: ui.Count(status.Unused, "package") + " " + isAre(status.Unused) + " unused", Body: []string{body},
 			Try: []string{"<pico-name>pico store prune</pico-name> <pico-muted>removes what no project used in the last 7 days</pico-muted>"}})
 	}
 	r.view.flush()
@@ -471,12 +472,12 @@ func (r *storeRun) verify() error {
 			r.c.IO.WriteError(ui.Escape(plainProblem(p, names)))
 		}
 		if len(problems) == 0 {
-			r.c.IO.Write(ui.Escape(fmt.Sprintf("%s verified, %d files", count(status.Packages, "package"), status.Files)))
+			r.c.IO.Write(ui.Escape(fmt.Sprintf("%s verified, %d files", ui.Count(status.Packages, "package"), status.Files)))
 		} else {
-			r.c.IO.WriteError(ui.Escape(count(len(problems), "problem") + `; run "pico store repair" to remove them`))
+			r.c.IO.WriteError(ui.Escape(ui.Count(len(problems), "problem") + `; run "pico store repair" to remove them`))
 		}
 	} else if len(problems) == 0 {
-		r.view.addSummary("<pico-success>"+checkMark(r.c.IO)+" "+count(status.Packages, "package")+" verified</pico-success>",
+		r.view.addSummary("<pico-success>"+checkMark(r.c.IO)+" "+ui.Count(status.Packages, "package")+" verified</pico-success>",
 			grouped(status.Files)+" files", ui.FormatElapsed(time.Since(started)))
 		r.view.flush()
 	} else {
@@ -486,7 +487,7 @@ func (r *storeRun) verify() error {
 			rows = append(rows, reportRow{cells: []string{"<pico-name>" + ui.Escape(who) + "</pico-name>", ui.Escape(version), "<pico-muted>" + ui.Escape(what) + "</pico-muted>"}, wrap: true})
 		}
 		r.view.section("Problems · "+strconv.Itoa(len(problems)), rows)
-		r.view.card(ui.Card{Tone: ui.ToneError, Title: count(len(problems), "problem") + " in the store", Body: []string{"Verify changed nothing."},
+		r.view.card(ui.Card{Tone: ui.ToneError, Title: ui.Count(len(problems), "problem") + " in the store", Body: []string{"Verify changed nothing."},
 			Try: []string{"<pico-name>pico store repair</pico-name> <pico-muted>removes " + itThem(len(problems)) + "; the next install downloads " + itThem(len(problems)) + " again</pico-muted>"}})
 		r.view.flush()
 	}
@@ -582,7 +583,7 @@ func (r *storeRun) prune() error {
 		{cells: []string{"Files", grouped(report.Files), "<pico-muted>" + diskSize(report.Bytes) + " freed</pico-muted>"}},
 		{cells: []string{"Leases", grouped(report.Leases), "<pico-muted>projects that no longer exist</pico-muted>"}},
 	})
-	r.view.addSummary("<pico-success>"+checkMark(r.c.IO)+" "+diskSize(report.Bytes)+" freed</pico-success>", count(report.Kept, "package")+" kept")
+	r.view.addSummary("<pico-success>"+checkMark(r.c.IO)+" "+diskSize(report.Bytes)+" freed</pico-success>", ui.Count(report.Kept, "package")+" kept")
 	r.view.flush()
 	return nil
 }
@@ -653,7 +654,7 @@ func (r *storeRun) delete() error {
 		e := sizes[id]
 		users := "<pico-muted>no project used it</pico-muted>"
 		if e.Projects > 0 {
-			users = "<pico-muted>was used by " + count(e.Projects, "project") + "</pico-muted>"
+			users = "<pico-muted>was used by " + ui.Count(e.Projects, "project") + "</pico-muted>"
 		}
 		if name, ok := nameOf(names, id); ok {
 			rows = append(rows, reportRow{cells: []string{"<pico-name>" + ui.Escape(name.name) + "</pico-name>", ui.Escape(name.version), diskSize(e.DiskBytes), users}})
@@ -662,7 +663,7 @@ func (r *storeRun) delete() error {
 		}
 	}
 	r.view.section("Deleted", rows)
-	r.view.addSummary("<pico-success>"+checkMark(r.c.IO)+" "+count(len(ids), "package")+" deleted</pico-success>",
+	r.view.addSummary("<pico-success>"+checkMark(r.c.IO)+" "+ui.Count(len(ids), "package")+" deleted</pico-success>",
 		"<pico-muted>files no other package uses go with the next prune</pico-muted>")
 	r.view.flush()
 	return nil
@@ -689,7 +690,7 @@ func matchEntries(arg string, entries []store.EntryStatus, names map[string]stor
 func (r *storeRun) projectIDs(s *store.Store) ([]string, error) {
 	cwd := getwd(r.c.Env)
 	if _, err := os.Stat(filepath.Join(cwd, "composer.json")); err != nil {
-		if _, err := os.Stat(filepath.Join(cwd, "pico.yaml")); err != nil {
+		if _, err := os.Stat(filepath.Join(cwd, manifestname.DefaultYAML)); err != nil {
 			return nil, r.fail(ui.Failure("<error>There is no project here; pass --all to export every package in the store.</error>",
 				"No project here", "Export writes the packages of the project in this directory, and there is none.").
 				WithTry("<pico-name>pico store export " + ui.Escape(r.args[0]) + " --all</pico-name> <pico-muted>exports every package</pico-muted>"))
@@ -838,7 +839,7 @@ func onTarget(err error, target string) error {
 
 func (r *storeRun) exported(report store.ExportReport, target string) error {
 	if r.view == nil {
-		line := ui.Escape(fmt.Sprintf("exported %s, %d files, %d bytes to %s", count(report.Packages, "package"), report.Files, report.Bytes, target))
+		line := ui.Escape(fmt.Sprintf("exported %s, %d files, %d bytes to %s", ui.Count(report.Packages, "package"), report.Files, report.Bytes, target))
 		if target == "-" {
 			r.c.IO.WriteError(line)
 		} else {
@@ -846,7 +847,7 @@ func (r *storeRun) exported(report store.ExportReport, target string) error {
 		}
 		return nil
 	}
-	r.view.addSummary("<pico-success>"+checkMark(r.c.IO)+" "+count(report.Packages, "package")+" exported</pico-success>",
+	r.view.addSummary("<pico-success>"+checkMark(r.c.IO)+" "+ui.Count(report.Packages, "package")+" exported</pico-success>",
 		grouped(report.Files)+" files", diskSize(report.Bytes), "<pico-muted>no leases, lock files or credentials</pico-muted>")
 	r.view.flush()
 	return nil
@@ -892,10 +893,10 @@ func (r *storeRun) importExport() error {
 			ui.Escape(err.Error()+". No key from the export was recorded.")))
 	}
 	if r.view == nil {
-		r.c.IO.Write(ui.Escape(fmt.Sprintf("imported %s: %d new, %d already stored", count(report.Packages, "package"), report.New, report.Packages-report.New)))
+		r.c.IO.Write(ui.Escape(fmt.Sprintf("imported %s: %d new, %d already stored", ui.Count(report.Packages, "package"), report.New, report.Packages-report.New)))
 		return nil
 	}
-	r.view.addSummary("<pico-success>"+checkMark(r.c.IO)+" "+count(report.Packages, "package")+" imported</pico-success>",
+	r.view.addSummary("<pico-success>"+checkMark(r.c.IO)+" "+ui.Count(report.Packages, "package")+" imported</pico-success>",
 		strconv.Itoa(report.New)+" new", strconv.Itoa(report.Packages-report.New)+" already stored", "every file checked against its hash")
 	r.view.flush()
 	return nil

@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
-	"strings"
 
 	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/fsutil"
@@ -176,7 +175,7 @@ func projectFiles(env *Env) ui.ProjectFiles {
 	files := manifestname.Select(composer, exists)
 	if !exists(files.JSON) && (files.YAML == "" || !exists(files.YAML)) {
 		names := manifestname.ForInit(composer)
-		return ui.ProjectFiles{Manifest: filepath.Base(names.YAML), Lock: "pico.lock"}
+		return ui.ProjectFiles{Manifest: filepath.Base(names.YAML), Lock: manifestname.PicoLock}
 	}
 	manifest := filepath.Base(files.JSON)
 	if files.YAML != "" && exists(files.YAML) {
@@ -191,7 +190,7 @@ func projectFiles(env *Env) ui.ProjectFiles {
 	if writesComposerLock {
 		return ui.ProjectFiles{Manifest: manifest, Lock: filepath.Base(composerLock)}
 	}
-	return ui.ProjectFiles{Manifest: manifest, Lock: "pico.lock"}
+	return ui.ProjectFiles{Manifest: manifest, Lock: manifestname.PicoLock}
 }
 
 func getwd(env *Env) string {
@@ -227,7 +226,7 @@ func userHome(env *Env) string {
 func (a *App) rootChecks(ctx context.Context, input *Input, out *ui.IO, env *Env, command string, found bool) (bool, error) {
 	allowed, _ := env.Getenv("COMPOSER_ALLOW_SUPERUSER")
 	root := false
-	if !phpTruthy(allowed) && !isDocker() {
+	if !phpTruthy(allowed) && !fsutil.IsDocker() {
 		root = isRoot()
 		// Nothing Pico runs before Run returns can use sudo yet, so the clearing overlaps the command.
 		cleared := make(chan struct{})
@@ -343,25 +342,6 @@ var (
 		_ = exec.Command(path, args...).Run() // #nosec G204 -- fixed sudo arguments.
 	}
 )
-
-// isDocker is Platform::isDocker: container marker files, or Docker paths in the cgroup tables.
-func isDocker() bool {
-	for _, marker := range []string{"/.dockerenv", "/run/.containerenv", "/var/run/.containerenv"} {
-		if _, err := os.Stat(marker); err == nil {
-			return true
-		}
-	}
-	for _, table := range []string{"/proc/self/mountinfo", "/proc/1/cgroup"} {
-		data, err := os.ReadFile(table)
-		if err != nil {
-			continue
-		}
-		if strings.Contains(string(data), "/var/lib/docker/") || strings.Contains(string(data), "/io.containerd.snapshotter") {
-			return true
-		}
-	}
-	return false
-}
 
 // tryProject loads the project as BaseCommand::initialize does before every command: a composer.json that
 // is not valid JSON stops the command, while a missing or invalid one falls back to the global project in

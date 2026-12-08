@@ -268,7 +268,7 @@ func (v *validation) checkSPDX(license string) {
 	candidate := strings.ReplaceAll(license, "proprietary", "MIT")
 	switch {
 	case ValidSPDXLicense(candidate):
-	case ValidSPDXLicense(strings.Trim(candidate, " \t\n\r\x00\v")):
+	case ValidSPDXLicense(strings.Trim(candidate, phpjson.TrimSet)):
 		v.warningf("License ", phpjson.MustEncode(license, 0), " must not contain extra spaces, make sure to trim it.")
 	default:
 		v.warningf("License ", phpjson.MustEncode(license, 0), " is not a valid SPDX license identifier, see https://spdx.org/licenses/ if you use an open license.\n",
@@ -772,7 +772,7 @@ func (v *validation) validateString(property string, mandatory ...bool) bool {
 		v.config.DeleteString(property)
 		return false
 	}
-	if value == nil || strings.Trim(value.(string), " \t\n\r\x00\x0B") == "" {
+	if value == nil || strings.Trim(value.(string), phpjson.TrimSet) == "" {
 		if len(mandatory) > 0 && mandatory[0] {
 			v.errorf(property, " : must be present")
 		}

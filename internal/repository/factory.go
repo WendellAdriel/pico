@@ -34,7 +34,7 @@ func ConfigFromString(repository string, allowFilesystem bool) (*phpjson.Array, 
 		if err != nil {
 			return nil, err
 		}
-		if phpjson.Truthy(get(data, "packages")) || phpjson.Truthy(get(data, "includes")) || phpjson.Truthy(get(data, "provider-includes")) {
+		if phpjson.Truthy(data.Value("packages")) || phpjson.Truthy(data.Value("includes")) || phpjson.Truthy(data.Value("provider-includes")) {
 			real, _ := fsutil.Realpath(repository)
 			config.SetString("type", "composer")
 			config.SetString("url", "file://"+strings.ReplaceAll(real, `\`, "/"))
@@ -103,17 +103,17 @@ func CreateRepos(m *Manager, configs *phpjson.Array) ([]Named, error) {
 		}
 		name := index
 		if key.IsInt() && config.Isset("url") {
-			name = httpPrefix.ReplaceAllString(phpjson.ToString(get(config, "url")), "")
+			name = httpPrefix.ReplaceAllString(phpjson.ToString(config.Value("url")), "")
 		}
 		for taken[name] {
 			name += "2"
 		}
 		taken[name] = true
-		typ := phpjson.ToString(get(config, "type"))
+		typ := phpjson.ToString(config.Value("type"))
 		var repo Repository
 		var err error
 		if typ == "filesystem" {
-			path, isPath := get(config, "json").(string)
+			path, isPath := config.Value("json").(string)
 			if !isPath {
 				return nil, errors.New(`Repository "` + index + `" of type "filesystem" needs the path of a JSON file`)
 			}

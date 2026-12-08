@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/binary"
+	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/ui"
@@ -283,7 +284,7 @@ func (d *Dispatcher) Dispatch(e *Event) (code int, err error) {
 		var stopped bool
 		if listener.plugin >= 0 {
 			if label := plugins[listener.plugin].Label; label != nil {
-				d.IO.WriteErrorAt(ui.Verbose, "> "+e.Name+withArgs(e.Args)+": "+*label)
+				d.IO.WriteErrorAt(ui.Verbose, "> "+e.Name+argsSuffix(e.Args)+": "+*label)
 			}
 			code, stopped, err = d.Plugins.Call(d, e, e.id, listener.plugin)
 		} else {
@@ -392,7 +393,7 @@ func mergeListeners(plugins []PluginListener, scripts int) []listener {
 	return merged
 }
 
-func withArgs(args []string) string {
+func argsSuffix(args []string) string {
 	if len(args) == 0 {
 		return ""
 	}
@@ -597,7 +598,7 @@ func (d *Dispatcher) phpCommand() (string, error) {
 // "@php phpunit" runs the phpunit on PATH.
 func (d *Dispatcher) phpTarget(pathAndArgs string) string {
 	match := bareCommand.FindString(pathAndArgs)
-	if match == "" || exists(filepath.Join(d.Dir, match)) {
+	if match == "" || fsutil.Exists(filepath.Join(d.Dir, match)) {
 		return pathAndArgs
 	}
 	found, ok := findExecutable(match, d.Env, d.Dir)
@@ -605,11 +606,6 @@ func (d *Dispatcher) phpTarget(pathAndArgs string) string {
 		return pathAndArgs
 	}
 	return found + pathAndArgs[len(match):]
-}
-
-func exists(path string) bool {
-	_, err := os.Stat(path)
-	return err == nil
 }
 
 // memoryLimit is the memory_limit Composer's bin/composer sets: COMPOSER_MEMORY_LIMIT, or at least 1536M.

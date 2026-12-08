@@ -138,7 +138,7 @@ func (c *Context) listBinaries(bins []execBinary, binDir string) error {
 	}
 	view := startReport(c, "exec", ui.ManifestName()+" · --list")
 	view.section("Binaries", rows)
-	view.addSummary(binaryCount(len(bins)), badge("pico-muted", fmt.Sprintf("%s, %d from %s", count(local, "project bin"), len(bins)-local, shortPath(c, binDir))))
+	view.addSummary(binaryCount(len(bins)), badge("pico-muted", fmt.Sprintf("%s, %d from %s", ui.Count(local, "project bin"), len(bins)-local, shortPath(c, binDir))))
 	view.card(ui.Card{Tone: ui.ToneNote, Title: "Run a binary", Try: []string{"pico exec " + ui.Escape(bins[0].name+" -- <args>")}})
 	view.flush()
 	return nil

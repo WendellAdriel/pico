@@ -110,7 +110,7 @@ func (d *HgDriver) Initialize(ctx context.Context) error {
 	if IsLocalPath(d.url) {
 		d.repoDir = d.url
 		// Composer's process runner refuses a missing working directory.
-		if !isDir(d.repoDir) {
+		if !fsutil.IsDir(d.repoDir) {
 			return &RuntimeError{`The provided cwd "` + d.repoDir + `" does not exist.`}
 		}
 	} else {
@@ -130,7 +130,7 @@ func (d *HgDriver) Initialize(ctx context.Context) error {
 		if err := d.env.Downloader.ProhibitURL(d.url, transport.SSLOptions{}); err != nil {
 			return err
 		}
-		if _, ok := d.hg.run(ctx, d.repoDir, "hg", "summary"); isDir(d.repoDir) && ok {
+		if _, ok := d.hg.run(ctx, d.repoDir, "hg", "summary"); fsutil.IsDir(d.repoDir) && ok {
 			if _, ok := d.hg.run(ctx, d.repoDir, "hg", "pull"); !ok {
 				ui.Report(d.env.IO, ui.Normal, ui.Failure("<error>Failed to update "+transport.Sanitize(d.url)+", package information from this repository may be outdated ("+transport.Sanitize(d.hg.errs)+")</error>",
 					"Can't update "+ui.Escape(transport.Sanitize(d.url)), "Pico uses its cached copy, so package versions from it may be out of date."))
@@ -154,7 +154,7 @@ func (d *HgDriver) Initialize(ctx context.Context) error {
 func (d *HgDriver) RootIdentifier(ctx context.Context) (string, error) {
 	if d.rootIdentifier == "" {
 		out, _ := d.hg.run(ctx, d.repoDir, "hg", "tip", "--template", "{node}")
-		if lines := splitLines(out); len(lines) > 0 {
+		if lines := gitutil.SplitLines(out); len(lines) > 0 {
 			d.rootIdentifier = lines[0]
 		}
 	}
@@ -186,7 +186,7 @@ func (d *HgDriver) FileContent(ctx context.Context, file, identifier string) (*s
 		return nil, err
 	}
 	content, _ := d.hg.run(ctx, d.repoDir, "hg", "cat", "-r", identifier, "--", file)
-	if strings.Trim(content, " \t\n\r\x00\x0B") == "" {
+	if strings.Trim(content, phpjson.TrimSet) == "" {
 		return nil, nil
 	}
 	return &content, nil
@@ -198,7 +198,7 @@ func (d *HgDriver) ChangeDate(ctx context.Context, identifier string) (*time.Tim
 		return nil, err
 	}
 	out, _ := d.hg.run(ctx, d.repoDir, "hg", "log", "--template", "{date|rfc3339date}", "-r", identifier)
-	stamp := strings.Trim(out, " \t\n\r\x00\x0B")
+	stamp := strings.Trim(out, phpjson.TrimSet)
 	date, err := time.Parse(time.RFC3339, stamp)
 	if err != nil {
 		return nil, &RuntimeError{"DateTimeImmutable::__construct(): Failed to parse time string (" + stamp + ")"}
@@ -213,7 +213,7 @@ func (d *HgDriver) Tags(ctx context.Context) (*Refs, error) {
 	}
 	tags := &Refs{}
 	out, _ := d.hg.run(ctx, d.repoDir, "hg", "tags")
-	for _, line := range splitLines(out) {
+	for _, line := range gitutil.SplitLines(out) {
 		if m := hgTag.FindStringSubmatch(line); line != "" && m != nil && m[1] != "tip" {
 			tags.Set(m[1], m[2])
 		}
@@ -231,7 +231,7 @@ func (d *HgDriver) Branches(ctx context.Context) (*Refs, error) {
 	branches := map[string]string{}
 	var branchNames []string
 	out, _ := d.hg.run(ctx, d.repoDir, "hg", "branches")
-	for _, line := range splitLines(out) {
+	for _, line := range gitutil.SplitLines(out) {
 		if m := hgBranch.FindStringSubmatch(line); line != "" && m != nil && m[1][0] != '-' {
 			if _, ok := branches[m[1]]; !ok {
 				branchNames = append(branchNames, m[1])
@@ -240,7 +240,7 @@ func (d *HgDriver) Branches(ctx context.Context) (*Refs, error) {
 		}
 	}
 	out, _ = d.hg.run(ctx, d.repoDir, "hg", "bookmarks")
-	for _, line := range splitLines(out) {
+	for _, line := range gitutil.SplitLines(out) {
 		if m := hgBookmark.FindStringSubmatch(line); line != "" && m != nil && m[1][0] != '-' {
 			refs.Set(m[1], m[2])
 		}
@@ -354,7 +354,7 @@ func (d *HgDownloader) Update(ctx context.Context, initial, target SourcePackage
 	}, initial.Reference, target.Reference)
 }
 
-func hasHgMetadata(path string) bool { return isDir(path + "/.hg") }
+func hasHgMetadata(path string) bool { return fsutil.IsDir(path + "/.hg") }
 
 // LocalChanges is getLocalChanges: hg st, "" when the checkout is clean.
 func (d *HgDownloader) LocalChanges(ctx context.Context, path string) (string, error) {
@@ -362,7 +362,7 @@ func (d *HgDownloader) LocalChanges(ctx context.Context, path string) (string, e
 		return "", nil
 	}
 	out, _ := NewHg(d.env).run(ctx, realpathOf(path), "hg", "st")
-	return strings.Trim(out, " \t\n\r\x00\x0B"), nil
+	return strings.Trim(out, phpjson.TrimSet), nil
 }
 
 // Prepare is VcsDownloader::prepare with its default cleanChanges: local changes stop an update or

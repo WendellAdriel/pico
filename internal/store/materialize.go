@@ -28,9 +28,9 @@ const (
 // ErrCloneUnsupported means the filesystem cannot clone this file, so a clone mode would have to fall back.
 var ErrCloneUnsupported = errors.New("filesystem cannot clone files")
 
-// Materialize recreates the tree at src under dst. Directories are always new and private to the project;
+// MaterializeTree recreates the tree at src under dst. Directories are always new and private to the project;
 // only regular files are copied or cloned.
-func Materialize(src, dst string, mode Mode) error {
+func MaterializeTree(src, dst string, mode Mode) error {
 	return filepath.WalkDir(src, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -52,7 +52,7 @@ func Materialize(src, dst string, mode Mode) error {
 			if err != nil {
 				return err
 			}
-			return os.Symlink(link, target) // #nosec G122 -- walks Pico's own store; root-scoped materialization is Phase 7 work.
+			return os.Symlink(link, target) // #nosec G122 -- recreates a link found in Pico's own store; the link is copied, not followed.
 		case !entry.Type().IsRegular():
 			return fmt.Errorf("%s: unsupported file type %v", path, entry.Type())
 		}

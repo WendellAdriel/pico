@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/gitutil"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
@@ -43,7 +44,7 @@ func (a *patcher) apply(p *Patch, dir string) bool {
 
 // gitApply is GitPatcher::apply: a dry run first, then git apply in a directory that is a git repository.
 func (a *patcher) gitApply(p *Patch, dir string) bool {
-	if !isDir(filepath.Join(dir, ".git")) {
+	if !fsutil.IsDir(filepath.Join(dir, ".git")) {
 		a.out.WriteAt(ui.Verbose, dir+" is not a git repo. Skipping Git patcher.")
 		return false
 	}
@@ -60,7 +61,7 @@ func (a *patcher) gitApply(p *Patch, dir string) bool {
 // the project itself is a repository.
 func (a *patcher) gitInitApply(p *Patch, dir string) bool {
 	gitDir := filepath.Join(dir, ".git")
-	if isDir(gitDir) {
+	if fsutil.IsDir(gitDir) {
 		return false
 	}
 	a.out.WriteAt(ui.Verbose, "Creating temporary git repo in "+dir+" to apply patch")
@@ -81,9 +82,4 @@ func (a *patcher) run(args ...string) (string, string, bool) {
 		a.out.WriteAt(ui.Verbose, ui.Escape(output))
 	}
 	return stdout, stderr, ok
-}
-
-func isDir(path string) bool {
-	info, err := os.Stat(path)
-	return err == nil && info.IsDir()
 }

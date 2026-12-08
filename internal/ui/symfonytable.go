@@ -6,6 +6,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
+	"github.com/WendellAdriel/pico/internal/phpjson"
 )
 
 // SymfonyTable is Symfony's Table in its default style, for cells of Composer markup. Render returns the
@@ -269,7 +270,7 @@ func applyWrapped(text, current string, width int, lineLength *int) string {
 		return ""
 	}
 	if *lineLength == 0 && current != "" {
-		text = strings.TrimLeft(text, " \t\n\r\x00\x0B")
+		text = strings.TrimLeft(text, phpjson.TrimSet)
 	}
 	prefix := ""
 	if *lineLength > 0 {

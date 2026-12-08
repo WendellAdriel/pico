@@ -66,7 +66,7 @@ var booleanRule = rule{isBoolean, normalizeBool}
 
 // uniqueConfigValues are the config settings that take one value.
 var uniqueConfigValues = map[string]rule{
-	"process-timeout":             {isNumeric, phpIntval},
+	"process-timeout":             {phpjson.IsNumeric, phpIntval},
 	"use-include-path":            booleanRule,
 	"use-github-api":              booleanRule,
 	"preferred-install":           {oneOf("auto", "source", "dist"), keep},
@@ -82,8 +82,8 @@ var uniqueConfigValues = map[string]rule{
 	"cache-files-dir":             {anyString, keep},
 	"cache-repo-dir":              {anyString, keep},
 	"cache-vcs-dir":               {anyString, keep},
-	"cache-ttl":                   {isNumeric, phpIntval},
-	"cache-files-ttl":             {isNumeric, phpIntval},
+	"cache-ttl":                   {phpjson.IsNumeric, phpIntval},
+	"cache-files-ttl":             {phpjson.IsNumeric, phpIntval},
 	"cache-files-maxsize":         {composerconfig.MaxSizePattern.MatchString, keep},
 	"bin-compat":                  {oneOf("auto", "full", "proxy", "symlink"), keep},
 	"discard-changes":             {oneOf("stash", "true", "false", "1", "0"), keepOr("stash")},
@@ -193,14 +193,14 @@ func validCooldown(v string) bool {
 	if v == "null" || v == "" || v == "0" || digitsOnly.MatchString(v) {
 		return true
 	}
-	return !isNumeric(v) && cooldownUnits.MatchString(v)
+	return !phpjson.IsNumeric(v) && cooldownUnits.MatchString(v)
 }
 
 func normalizeCooldown(v string) any {
 	if v == "null" || v == "" {
 		return nil
 	}
-	if isNumeric(v) {
+	if phpjson.IsNumeric(v) {
 		return phpIntval(v)
 	}
 	return v
@@ -263,7 +263,7 @@ func (cmd *configCommand) set(key string, values []string) error {
 					return ui.Failure("valid values for "+key+" include: "+strings.Join(ignoreUnreachableUses, ", "), ui.Escape("Invalid value for "+key), ui.Escape("Use one of: "+strings.Join(ignoreUnreachableUses, ", ")+".")).Err()
 				}
 			}
-			return cmd.configSource.AddConfigSetting(key, stringList(values))
+			return cmd.configSource.AddConfigSetting(key, phpjson.StringList(values))
 		}
 	}
 
@@ -426,7 +426,7 @@ func (cmd *configCommand) setProperty(key string, values []string) error {
 			return cmd.configSource.RemoveProperty(key)
 		}
 		if len(values) > 1 {
-			return cmd.configSource.AddProperty(key, stringList(values))
+			return cmd.configSource.AddProperty(key, phpjson.StringList(values))
 		}
 		return cmd.configSource.AddProperty(key, values[0])
 	}
@@ -540,7 +540,7 @@ func (cmd *configCommand) setAuth(kind, key string, values []string) error {
 				return ui.Failure(`Header "`+header+`" is not in "Header-Name: Header-Value" format`, "Header format is wrong", ui.Escape(header+" should look like Header-Name: Header-Value.")).Err()
 			}
 		}
-		value = stringList(values)
+		value = phpjson.StringList(values)
 	case kind == "forgejo-token":
 		if len(values) != 2 {
 			return ui.Failure(fmt.Sprintf("Expected two arguments (username, access token), got %d", len(values)), "Pass a username and an access token", fmt.Sprintf("Pico got %d values.", len(values))).Err()
@@ -575,16 +575,16 @@ func (cmd *configCommand) handleSingleValue(key string, r rule, values []string,
 
 func (cmd *configCommand) handleMultiValue(key string, r multiRule, values []string, apply func(string, any) error) error {
 	if reason := r.validate(values); reason != "" {
-		return ui.Failure(fmt.Sprintf("%s is an invalid value (%s)", phpjson.MustEncode(stringList(values), 0), reason), ui.Escape("Invalid value for "+key), ui.Escape(reason)).Err()
+		return ui.Failure(fmt.Sprintf("%s is an invalid value (%s)", phpjson.MustEncode(phpjson.StringList(values), 0), reason), ui.Escape("Invalid value for "+key), ui.Escape(reason)).Err()
 	}
-	return apply(key, stringList(values))
+	return apply(key, phpjson.StringList(values))
 }
 
 // jsonValue returns the values as a list, or with --json the first value decoded, which must be an array
 // or object.
 func (cmd *configCommand) jsonValue(key string, values []string, notArray string) (any, error) {
 	if !cmd.c.Input.OptionBool("json") {
-		return stringList(values), nil
+		return phpjson.StringList(values), nil
 	}
 	value, err := jsonfile.ParseJSON(values[0], "")
 	if err != nil {
@@ -627,12 +627,4 @@ func mergeLists(key string, current, value any) (any, error) {
 		return phpjson.Union(valueArray, currentArray), nil
 	}
 	return nil, ui.Failure("Cannot merge array and object for "+key, ui.Escape("Can't merge "+key), "One side is a list and the other an object.").Err()
-}
-
-func stringList(values []string) *phpjson.Array {
-	list := phpjson.NewArray()
-	for _, v := range values {
-		list.Append(v)
-	}
-	return list
 }

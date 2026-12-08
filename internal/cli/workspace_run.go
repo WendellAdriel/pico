@@ -253,7 +253,7 @@ type memberRow struct {
 // members that failed (of every member with -v) and the summary.
 func (r *workspaceRun) runDrawn(ws *workspace.Workspace, order []*workspace.Member, start time.Time) []workspace.Result {
 	o := r.c.IO
-	o.WriteHeader(ui.Header("pico", r.typed+" "+r.command[0], count(len(order), "member")+" · "+count(r.jobs, "job")))
+	o.WriteHeader(ui.Header("pico", r.typed+" "+r.command[0], ui.Count(len(order), "member")+" · "+ui.Count(r.jobs, "job")))
 	var mu sync.Mutex
 	rows := make([]memberRow, len(order))
 	render := func(spin string) []string {

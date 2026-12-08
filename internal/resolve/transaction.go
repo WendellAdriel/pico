@@ -129,7 +129,7 @@ const (
 // FullPrettyVersion is getFullPrettyVersion: the pretty version with the reference of dev versions.
 func FullPrettyVersion(pkg packages.Interface, truncate bool, mode int) string {
 	data := pkg.Data()
-	sourceType, distReference := deref(data.SourceType), deref(data.DistReference)
+	sourceType, distReference := phpjson.Deref(data.SourceType), phpjson.Deref(data.DistReference)
 	if mode == DisplaySourceRefIfDev && (!pkg.IsDev() || sourceType != "hg" && sourceType != "git" && (sourceType != "" || distReference == "")) {
 		return pkg.PrettyVersion()
 	}
@@ -137,7 +137,7 @@ func FullPrettyVersion(pkg packages.Interface, truncate bool, mode int) string {
 	switch mode {
 	case DisplaySourceRefIfDev:
 		reference = data.DistReference
-		if deref(data.SourceReference) != "" {
+		if phpjson.Deref(data.SourceReference) != "" {
 			reference = data.SourceReference
 		}
 	case DisplaySourceRef:
@@ -152,13 +152,6 @@ func FullPrettyVersion(pkg packages.Interface, truncate bool, mode int) string {
 		return pkg.PrettyVersion() + " " + (*reference)[:7]
 	}
 	return pkg.PrettyVersion() + " " + *reference
-}
-
-func deref(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }
 
 // Transaction is the operations that turn the present packages into the result packages.
@@ -432,7 +425,7 @@ func ValidateResolvedPackage(pkg packages.Interface) error {
 			return fmt.Errorf(`%s has an invalid %s, it must not start with a "-": %s`, pkg.Name(), field.name, *field.value)
 		}
 	}
-	if deref(data.SourceType) == "perforce" && data.SourceURL != nil && !packages.IsValidPerforcePort(*data.SourceURL) {
+	if phpjson.Deref(data.SourceType) == "perforce" && data.SourceURL != nil && !packages.IsValidPerforcePort(*data.SourceURL) {
 		return fmt.Errorf("%s has an invalid source.url, it must be a Perforce port of the form [tcp|ssl:][host:]port: %s", pkg.Name(), *data.SourceURL)
 	}
 	if data.Binaries != nil {

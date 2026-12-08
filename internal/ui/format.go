@@ -170,7 +170,7 @@ func Escape(text string) string {
 	return strings.ReplaceAll(trimmed, "\x00", "") + strings.Repeat("\x00", len(text)-len(trimmed))
 }
 
-// StripANSI removes terminal escape sequences, for tests and for measuring printed width.
+// StripANSI removes terminal escape sequences, for tests that compare printed text.
 func StripANSI(text string) string {
 	return ansi.Strip(text)
 }

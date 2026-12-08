@@ -103,9 +103,9 @@ func (l *Locker) LockedRepository(withDevReqs bool) (*repository.Lock, error) {
 		return nil, err
 	}
 	repo := repository.NewLock()
-	locked := arrayValues(get(data, "packages"))
+	locked := arrayValues(data.Value("packages"))
 	if withDevReqs {
-		dev, ok := get(data, "packages-dev").(*phpjson.Array)
+		dev, ok := data.Value("packages-dev").(*phpjson.Array)
 		if !data.Isset("packages-dev") || !ok {
 			return nil, errors.New("The lock file does not contain require-dev information, run install with the --no-dev option or delete it and run composer update to generate a new lock file.")
 		}
@@ -129,13 +129,13 @@ func (l *Locker) LockedRepository(withDevReqs bool) (*repository.Lock, error) {
 		}
 		byName[pkg.Name()] = pkg.Data()
 	}
-	for _, raw := range arrayValues(get(data, "aliases")) {
+	for _, raw := range arrayValues(data.Value("aliases")) {
 		alias, _ := raw.(*phpjson.Array)
-		of, ok := byName[phpjson.ToString(get(alias, "package"))]
+		of, ok := byName[phpjson.ToString(alias.Value("package"))]
 		if !ok {
 			continue
 		}
-		aliasPkg := packages.NewAlias(of, phpjson.ToString(get(alias, "alias_normalized")), phpjson.ToString(get(alias, "alias")))
+		aliasPkg := packages.NewAlias(of, phpjson.ToString(alias.Value("alias_normalized")), phpjson.ToString(alias.Value("alias")))
 		aliasPkg.RootPackageAlias = true
 		if err := repo.AddPackage(aliasPkg); err != nil {
 			return nil, err
@@ -151,8 +151,8 @@ func (l *Locker) DevPackageNames() ([]string, error) {
 		return nil, err
 	}
 	var names []string
-	for _, raw := range arrayValues(get(data, "packages-dev")) {
-		names = append(names, strings.ToLower(phpjson.ToString(get(raw.(*phpjson.Array), "name"))))
+	for _, raw := range arrayValues(data.Value("packages-dev")) {
+		names = append(names, strings.ToLower(phpjson.ToString(raw.(*phpjson.Array).Value("name"))))
 	}
 	return names, nil
 }
@@ -184,7 +184,7 @@ func (l *Locker) StabilityFlags() (*phpjson.Array, error) {
 	if err != nil {
 		return nil, err
 	}
-	if flags, ok := get(data, "stability-flags").(*phpjson.Array); ok {
+	if flags, ok := data.Value("stability-flags").(*phpjson.Array); ok {
 		return flags, nil
 	}
 	return phpjson.NewArray(), nil
@@ -201,7 +201,7 @@ func (l *Locker) optionalBool(key string) (*bool, error) {
 	if err != nil {
 		return nil, err
 	}
-	value := get(data, key)
+	value := data.Value(key)
 	if value == nil {
 		return nil, nil
 	}
@@ -215,7 +215,7 @@ func (l *Locker) PlatformOverrides() (*phpjson.Array, error) {
 	if err != nil {
 		return nil, err
 	}
-	overrides, _ := get(data, "platform-overrides").(*phpjson.Array)
+	overrides, _ := data.Value("platform-overrides").(*phpjson.Array)
 	return overrides, nil
 }
 
@@ -226,13 +226,13 @@ func (l *Locker) Aliases() ([]packages.RootAlias, error) {
 		return nil, err
 	}
 	var aliases []packages.RootAlias
-	for _, raw := range arrayValues(get(data, "aliases")) {
+	for _, raw := range arrayValues(data.Value("aliases")) {
 		alias, _ := raw.(*phpjson.Array)
 		aliases = append(aliases, packages.RootAlias{
-			Package:         phpjson.ToString(get(alias, "package")),
-			Version:         phpjson.ToString(get(alias, "version")),
-			Alias:           phpjson.ToString(get(alias, "alias")),
-			AliasNormalized: phpjson.ToString(get(alias, "alias_normalized")),
+			Package:         phpjson.ToString(alias.Value("package")),
+			Version:         phpjson.ToString(alias.Value("version")),
+			Alias:           phpjson.ToString(alias.Value("alias")),
+			AliasNormalized: phpjson.ToString(alias.Value("alias_normalized")),
 		})
 	}
 	return aliases, nil
@@ -323,14 +323,14 @@ func lockData(contentHash string, locked, dev *phpjson.Array, c Contents) *phpjs
 	data.SetString("packages-dev", nil)
 	data.SetString("aliases", aliases)
 	data.SetString("minimum-stability", c.MinimumStability)
-	data.SetString("stability-flags", orEmpty(c.StabilityFlags).Clone())
+	data.SetString("stability-flags", phpjson.OrEmpty(c.StabilityFlags).Clone())
 	data.SetString("prefer-stable", c.PreferStable)
 	data.SetString("prefer-lowest", c.PreferLowest)
 	if dev != nil {
 		data.SetString("packages-dev", dev)
 	}
-	data.SetString("platform", orEmpty(c.Platform).Clone())
-	data.SetString("platform-dev", orEmpty(c.PlatformDev).Clone())
+	data.SetString("platform", phpjson.OrEmpty(c.Platform).Clone())
+	data.SetString("platform-dev", phpjson.OrEmpty(c.PlatformDev).Clone())
 	if c.PlatformOverrides.Len() > 0 {
 		data.SetString("platform-overrides", c.PlatformOverrides)
 	}
@@ -342,11 +342,11 @@ func lockData(contentHash string, locked, dev *phpjson.Array, c Contents) *phpjs
 // fixupJSONDataType writes empty maps as JSON objects and sorts the stability flags.
 func fixupJSONDataType(data *phpjson.Array) {
 	for _, key := range []string{"stability-flags", "platform", "platform-dev"} {
-		if value, ok := get(data, key).(*phpjson.Array); ok && !value.Object && value.Len() == 0 {
+		if value, ok := data.Value(key).(*phpjson.Array); ok && !value.Object && value.Len() == 0 {
 			data.SetString(key, phpjson.NewObject())
 		}
 	}
-	flags, ok := get(data, "stability-flags").(*phpjson.Array)
+	flags, ok := data.Value("stability-flags").(*phpjson.Array)
 	if !ok || flags.Object {
 		return
 	}
@@ -382,10 +382,10 @@ func (l *Locker) lockPackages(pkgs []packages.Interface) (*phpjson.Array, error)
 			"Keep credentials in auth.json or in the repository's options instead."))
 	}
 	phpsort.Usort(locked, func(a, b *phpjson.Array) int {
-		if c := strings.Compare(phpjson.ToString(get(a, "name")), phpjson.ToString(get(b, "name"))); c != 0 {
+		if c := strings.Compare(phpjson.ToString(a.Value("name")), phpjson.ToString(b.Value("name"))); c != 0 {
 			return c
 		}
-		return strings.Compare(phpjson.ToString(get(a, "version")), phpjson.ToString(get(b, "version")))
+		return strings.Compare(phpjson.ToString(a.Value("version")), phpjson.ToString(b.Value("version")))
 	})
 	list := phpjson.NewArray()
 	for _, spec := range locked {
@@ -498,26 +498,11 @@ func providerDescription(provider packages.Interface, target string) string {
 	return provider.PrettyVersion()
 }
 
-func get(a *phpjson.Array, key string) any {
-	if a == nil {
-		return nil
-	}
-	value, _ := a.GetString(key)
-	return value
-}
-
 func arrayValues(v any) []any {
 	if a, ok := v.(*phpjson.Array); ok {
 		return a.Values()
 	}
 	return nil
-}
-
-func orEmpty(a *phpjson.Array) *phpjson.Array {
-	if a == nil {
-		return phpjson.NewArray()
-	}
-	return a
 }
 
 // UpdateHash is Locker::updateHash: it records the content hash of the new composer.json contents
@@ -548,7 +533,7 @@ func (l *Locker) UpdateHash(composerContents []byte, process func(data *phpjson.
 // SetStabilityFlags sets lock data's stability flags for the given packages, keeping the others.
 func SetStabilityFlags(data *phpjson.Array, flags *phpjson.Array) {
 	merged := phpjson.NewArray()
-	if current, ok := get(data, "stability-flags").(*phpjson.Array); ok {
+	if current, ok := data.Value("stability-flags").(*phpjson.Array); ok {
 		for _, key := range current.Keys() {
 			value, _ := current.Get(key)
 			merged.Set(key, value)

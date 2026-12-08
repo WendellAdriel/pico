@@ -5,6 +5,7 @@ import (
 	"sync/atomic"
 
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
+	"github.com/WendellAdriel/pico/internal/manifestname"
 )
 
 // ProjectFiles are the manifest and lock file names a project uses, as Pico's cards and descriptions name them.
@@ -13,7 +14,7 @@ type ProjectFiles struct {
 }
 
 // defaultProjectFiles are what a new Pico project starts with, named when there is no project.
-var defaultProjectFiles = ProjectFiles{Manifest: "pico.yaml", Lock: "pico.lock"}
+var defaultProjectFiles = ProjectFiles{Manifest: manifestname.DefaultYAML, Lock: manifestname.PicoLock}
 
 var projectFiles atomic.Pointer[ProjectFiles]
 

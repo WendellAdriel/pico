@@ -61,7 +61,7 @@ func (r *Filesystem) Write(devMode bool, paths InstallPaths, cwd string) error {
 			installPath = &shortest
 		}
 		installPaths[pkg.Name()] = installPath
-		data.SetString("install-path", nullable(installPath))
+		data.SetString("install-path", phpjson.Nullable(installPath))
 		dumped = append(dumped, data)
 		if slices.Contains(r.DevPackageNames, pkg.Name()) {
 			devNames = append(devNames, pkg.Name())
@@ -69,7 +69,7 @@ func (r *Filesystem) Write(devMode bool, paths InstallPaths, cwd string) error {
 	}
 	slices.Sort(devNames)
 	slices.SortFunc(dumped, func(a, b *phpjson.Array) int {
-		return strings.Compare(phpjson.ToString(get(a, "name")), phpjson.ToString(get(b, "name")))
+		return strings.Compare(phpjson.ToString(a.Value("name")), phpjson.ToString(b.Value("name")))
 	})
 	list := phpjson.NewArray()
 	for _, data := range dumped {
@@ -98,13 +98,6 @@ func (r *Filesystem) Write(devMode bool, paths InstallPaths, cwd string) error {
 		return err
 	}
 	return fsutil.FilePutContentsIfModified(filepath.Join(repoDir, "InstalledVersions.php"), phpruntime.InstalledVersions)
-}
-
-func nullable(s *string) any {
-	if s == nil {
-		return nil
-	}
-	return *s
 }
 
 // installedVersions is generateInstalledVersions: the data InstalledVersions answers from at runtime.
@@ -180,7 +173,7 @@ func installedPackage(pkg packages.Interface, installPath *string, devRequiremen
 	data.SetString("version", pkg.Version())
 	data.SetString("reference", installedReference(pkg.Data()))
 	data.SetString("type", pkg.Data().PackageType())
-	data.SetString("install_path", nullable(installPath))
+	data.SetString("install_path", phpjson.Nullable(installPath))
 	data.SetString("aliases", phpjson.NewArray())
 	data.SetString("dev_requirement", devRequirement)
 	return data

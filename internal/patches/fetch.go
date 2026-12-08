@@ -3,9 +3,7 @@ package patches
 import (
 	"context"
 	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -57,7 +55,7 @@ func (f *fetcher) localFile(url string) string {
 // checksum learns a patch's SHA-256 without applying it: a local file is hashed, a remote one fetched.
 func (f *fetcher) checksum(p *Patch) error {
 	if path := f.localFile(p.URL); path != "" {
-		sum, err := fileSHA256(path)
+		sum, err := fsutil.HashFile(path, sha256.New())
 		if err != nil {
 			return fmt.Errorf("The patch %s for %s cannot be read: %w", p.URL, p.Package, err)
 		}
@@ -104,7 +102,7 @@ func (f *fetcher) fetch(p *Patch) error {
 	if _, err := f.http.Copy(f.ctx, p.URL, name, transport.Options{}); err != nil {
 		return err
 	}
-	sum, err := fileSHA256(name)
+	sum, err := fsutil.HashFile(name, sha256.New())
 	if err != nil {
 		return err
 	}
@@ -125,17 +123,4 @@ func (f *fetcher) fetch(p *Patch) error {
 // hashMismatch is the plugin's HashMismatchException.
 func hashMismatch(url, got, expected string) error {
 	return fmt.Errorf("Hash mismatch for patch downloaded from %s. Got %s; expected %s", url, got, expected)
-}
-
-func fileSHA256(path string) (string, error) {
-	file, err := os.Open(path) // #nosec G304 -- a patch file the project names.
-	if err != nil {
-		return "", err
-	}
-	defer func() { _ = file.Close() }()
-	hash := sha256.New()
-	if _, err := io.Copy(hash, file); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(hash.Sum(nil)), nil
 }
