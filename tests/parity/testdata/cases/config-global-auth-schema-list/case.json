@@ -1,0 +1,8 @@
+{
+    "description": "config --global --list warns about an auth.json that does not match the schema.",
+    "pico": true,
+    "compare_output": true,
+    "env": {"COMPOSER_HOME": "{project}", "COMPOSER_CACHE_DIR": "{project}/cache"},
+    "run": ["config", "--global", "--list"],
+    "expect": {"exit_code": 0}
+}

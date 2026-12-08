@@ -105,7 +105,8 @@ func initialized(run func(*Context) error) func(*Context) error {
 			// Only the load speaks Pico's words; these commands print config values as they are.
 			wording := c.IO.Wording
 			c.IO.Wording = PicoWording
-			_, _ = c.loadProjectFile(c.Command.Name, file, false, nil)
+			_, err := c.loadProjectFile(c.Command.Name, file, false, nil)
+			c.initLoaded = err == nil
 			c.IO.Wording = wording
 		}
 		return run(c)

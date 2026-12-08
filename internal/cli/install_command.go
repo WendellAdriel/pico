@@ -196,7 +196,7 @@ func (c *Context) openProjectIn(command, file, cwd string, frozen bool, facts fu
 	}
 	opts := project.Options{
 		Ctx: c.Ctx, IO: c.IO, Getenv: c.Env.Getenv, Environ: environOf(c.Env), Command: command, Frozen: frozen, PlatformFacts: facts,
-		ScriptRun: c.scriptOptions(), Host: c.pluginHost(), GlobalProject: c.globalProject,
+		ScriptRun: c.scriptOptions(), Host: c.pluginHost(), GlobalProject: func() (*composerconfig.Project, error) { return c.globalProject(loaded.Config) },
 		OpenProject: c.factoryProject(command), CreateConfig: c.createConfig,
 	}
 	if c.Env.DetachNotifications && c.Env.Executable != "" {
@@ -205,7 +205,7 @@ func (c *Context) openProjectIn(command, file, cwd string, frozen bool, facts fu
 	p, err := project.Load(loaded, opts)
 	if p != nil {
 		c.loaded = append(c.loaded, p)
-		p.Global = c.inComposerHome(file)
+		p.Global = inComposerHome(loaded.Config, file)
 	}
 	return p, err
 }
@@ -224,7 +224,7 @@ func (c *Context) factoryProject(command string) func(file, cwd string, full boo
 		if err != nil {
 			return nil, err
 		}
-		p.Global = c.inComposerHome(file)
+		p.Global = inComposerHome(loaded.Config, file)
 		return p, nil
 	}
 }
@@ -233,14 +233,15 @@ func (c *Context) createConfig(cwd string) (*composerconfig.Config, error) {
 	return c.App.factory(c.IO, c.Env).CreateConfig(cwd)
 }
 
-// inComposerHome reports whether file is the global project's composer.json, as Factory::createComposer decides.
-func (c *Context) inComposerHome(file string) bool {
-	home, err := c.composerHome()
+// inComposerHome reports whether file is the global project's composer.json, as Factory::createComposer
+// decides from the home setting of the config it loaded the project with.
+func inComposerHome(config *composerconfig.Config, file string) bool {
+	home, err := config.Get("home", 0)
 	if err != nil {
 		return false
 	}
 	dir, dirOK := fsutil.Realpath(filepath.Dir(file))
-	real, homeOK := fsutil.Realpath(home)
+	real, homeOK := fsutil.Realpath(phpjson.ToString(home))
 	return dirOK && homeOK && dir == real
 }
 
@@ -248,6 +249,7 @@ func (c *Context) inComposerHome(file string) bool {
 // Factory::createGlobal does. It is nil when it fails to load, a missing composer.json included, which
 // only shows in debug output.
 func (c *Context) globalPluginProject(command string) *project.Project {
+	c.initLoaded = true
 	home, err := c.composerHome()
 	if err != nil {
 		return nil
@@ -274,12 +276,14 @@ func (c *Context) composerHome() (string, error) {
 	return phpjson.ToString(home), err
 }
 
-// globalProject is the COMPOSER_HOME project whose plugins load with every project, nil without one.
-func (c *Context) globalProject() (*composerconfig.Project, error) {
-	home, err := c.composerHome()
+// globalProject is the COMPOSER_HOME project whose plugins load with every project, nil without one. Its
+// home comes from the config the project loaded with, as Factory::createGlobalComposer reads it.
+func (c *Context) globalProject(config *composerconfig.Config) (*composerconfig.Project, error) {
+	value, err := config.Get("home", 0)
 	if err != nil {
 		return nil, err
 	}
+	home := phpjson.ToString(value)
 	file := home + "/composer.json"
 	if !fsutil.Exists(file) {
 		return nil, nil

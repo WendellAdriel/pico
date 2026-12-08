@@ -1,0 +1,8 @@
+{
+    "description": "config --global --list outside a project warns about the global auth.json as often as Composer when COMPOSER_HOME holds a composer.json.",
+    "pico": true,
+    "compare_output": true,
+    "env": {"COMPOSER_HOME": "{project}/local", "COMPOSER_CACHE_DIR": "{project}/cache"},
+    "run": ["config", "--global", "--list"],
+    "expect": {"exit_code": 0}
+}

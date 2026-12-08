@@ -74,6 +74,9 @@ type Context struct {
 	preloadedProject bool
 	// probes wait for the platform probes the command started.
 	probes []func()
+	// initLoaded records that the project BaseCommand::initialize loads once per command has loaded: the
+	// local one, or the global one when there is none.
+	initLoaded bool
 }
 
 // platformProbe starts probing the PHP on the PATH for the command. The command's end waits for it, so

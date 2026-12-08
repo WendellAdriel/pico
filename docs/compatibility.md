@@ -89,6 +89,7 @@ These outputs differ from Composer on purpose.
 | `--profile` memory figures | PHP's memory_get_usage() in each line's prefix and in the closing line, and memory_get_peak_usage() as the peak. | The Go heap in use in each line's prefix and in the closing line, and the memory Pico took from the system as the peak. |
 | `non-feature-branches` patterns that need PCRE-only syntax | Matches them with PCRE, including lookarounds and backreferences. | Reports the pattern as an error: Go's regular expressions have no lookarounds or backreferences. Other patterns match as in Composer. |
 | `browse` of a URL that is not http or https, such as a `file://` homepage | Composer 2.11.3 hands any URL that passes FILTER_VALIDATE_URL to the system opener. | Opens only http and https URLs and warns about the others, as Composer's main branch does since ef70e6e96, because the system opener may execute other kinds. This row goes away once a Composer release includes that commit. |
+| An `auth.json` credential of the wrong type, such as a number for a GitHub token | Warns that `auth.json` does not match the schema, then stops with a PHP TypeError when it loads the credentials (exit 1), or with a PHP fatal error when a whole section is not an object (exit 255). | Warns the same number of times. A wrong credential does not stop a command such as `config --list` (exit 0); a section that is not an object stops it with an error that names the setting (exit 1). |
 
 ## Commands
 

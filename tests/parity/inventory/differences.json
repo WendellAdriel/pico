@@ -314,5 +314,10 @@
         "behavior": "`browse` of a URL that is not http or https, such as a `file://` homepage",
         "composer": "Composer 2.11.3 hands any URL that passes FILTER_VALIDATE_URL to the system opener.",
         "pico": "Opens only http and https URLs and warns about the others, as Composer's main branch does since ef70e6e96, because the system opener may execute other kinds. This row goes away once a Composer release includes that commit."
+    },
+    {
+        "behavior": "An `auth.json` credential of the wrong type, such as a number for a GitHub token",
+        "composer": "Warns that `auth.json` does not match the schema, then stops with a PHP TypeError when it loads the credentials (exit 1), or with a PHP fatal error when a whole section is not an object (exit 255).",
+        "pico": "Warns the same number of times. A wrong credential does not stop a command such as `config --list` (exit 0); a section that is not an object stops it with an error that names the setting (exit 1)."
     }
 ]

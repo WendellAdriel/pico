@@ -1,0 +1,6 @@
+{
+    "description": "Composer stops with a PHP TypeError when the global auth.json holds a GitHub token that is not a string. Pico warns and goes on (Deliberate differences).",
+    "env": {"COMPOSER_HOME": "{project}", "COMPOSER_CACHE_DIR": "{project}/cache"},
+    "run": ["config", "--global", "--list"],
+    "expect": {"exit_code": 1, "oracle_output_contains": ["does not match the expected JSON schema", "TypeError"]}
+}

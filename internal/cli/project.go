@@ -365,8 +365,13 @@ func isDocker() bool {
 
 // tryProject loads the project as BaseCommand::initialize does before every command: a composer.json that
 // is not valid JSON stops the command, while a missing or invalid one falls back to the global project in
-// the home directory, whose errors are only reported in debug output.
+// the home directory, whose errors are only reported in debug output. It loads nothing again when the
+// command's plugins already loaded the project.
 func (c *Context) tryProject() (*composerconfig.Project, error) {
+	// The project already loaded for the command's plugins, as Composer keeps the one it loaded.
+	if c.initLoaded {
+		return nil, nil
+	}
 	factory := c.App.factory(c.IO, c.Env)
 	cwd := getwd(c.Env)
 	file, err := composerconfig.ComposerFile(composerconfig.Env(c.Env.Getenv))
@@ -377,15 +382,11 @@ func (c *Context) tryProject() (*composerconfig.Project, error) {
 			return project, loadErr
 		}
 	}
-	config, err := factory.CreateConfig(cwd)
-	if err != nil {
-		return nil, err
-	}
-	home, err := config.Get("home", 0)
+	home, err := c.composerHome()
 	if err != nil {
 		return nil, err
 	}
 	// A failed global load is reported once, by globalPluginProject, as createGlobalComposer does.
-	project, _ := factory.LoadProject(phpjson.ToString(home)+"/composer.json", phpjson.ToString(home), true)
+	project, _ := factory.LoadProject(home+"/composer.json", home, true)
 	return project, nil
 }
