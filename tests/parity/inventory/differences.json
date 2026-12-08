@@ -97,6 +97,12 @@
         "decision": "0010"
     },
     {
+        "behavior": "Class map on PHP older than 8.1",
+        "composer": "Follows the running PHP. Below PHP 8.1 the class map leaves out `enum` declarations, and below PHP 8.0 `#[` starts a comment, so a class declared after an attribute on the same line is left out too.",
+        "pico": "Scans files as PHP 8.1 and later do on every PHP: enums are listed and `#[` starts an attribute. The class maps match Composer's on PHP 8.1 and later.",
+        "decision": "0018"
+    },
+    {
         "behavior": "`installed.json` without `composer.lock`",
         "composer": "Builds `installed.json` from the lock or the repository metadata, with `time`, `notification-url`, `support`, `funding` and `license` as the registry gives them.",
         "pico": "Builds it from `composer.lock` while that file is current. With `composer-lock` off in `pico.config.yaml`, it builds it from `pico.lock` and each package's own `composer.json`: `time` and `notification-url` are missing, `support` and `funding` are missing when the package's `composer.json` lacks them, and `license` keeps the package's own spelling.",

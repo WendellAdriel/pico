@@ -2,8 +2,8 @@ package classmap
 
 import "strings"
 
-// typeKeywords are the declarations PhpFileCleaner and the parser look for. enum counts because Pico
-// targets PHP 8.1 and later.
+// typeKeywords are the declarations PhpFileCleaner and the parser look for. enum always counts: Pico
+// scans as PHP 8.1 and later do on every PHP, a deliberate difference (decision 0018).
 var typeKeywords = []string{"class", "interface", "trait", "enum"}
 
 // rejectBytes are the bytes clean stops at: the starts of strings, comments, heredocs and closing

@@ -31,6 +31,8 @@ The script installs to `~/.local/bin`. Set `INSTALL_DIR` to choose another folde
 
 Pico runs on Linux and macOS. It doesn't support Windows, so on Windows install and run it inside WSL.
 
+Pico is a Go binary, so it starts without PHP. It uses your PHP to check platform requirements and to run plugins and PHP scripts, and it supports the same PHP versions as Composer 2.11: 7.2.5 and later.
+
 The binaries are not signed. macOS may block a binary downloaded with a browser.
 
 ## Check the install
