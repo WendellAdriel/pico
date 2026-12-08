@@ -6,6 +6,10 @@ FUZZTIME ?= 30s
 # Go minimizes each new input for up to 60s by default, which would use up a short FUZZTIME.
 FUZZMINIMIZETIME ?= 1s
 BENCH_RUNS ?= 5
+# Tests fail, never skip, when the sandbox or the VCS tools are missing. Set either to 0 to allow the skips.
+PICO_REQUIRE_SANDBOX ?= 1
+PICO_REQUIRE_VCS_TOOLS ?= 1
+export PICO_REQUIRE_SANDBOX PICO_REQUIRE_VCS_TOOLS
 
 .PHONY: fmt fmt-check lint hawk test test-race coverage vuln verify build build-all check bench fuzz parity
 

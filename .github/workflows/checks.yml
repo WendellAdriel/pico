@@ -18,8 +18,6 @@ jobs:
     runs-on: ubuntu-latest
     # make check and make coverage each run the parity suite, which needs up to 40 minutes.
     timeout-minutes: 120
-    env:
-      PICO_REQUIRE_VCS_TOOLS: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -125,13 +123,11 @@ jobs:
           git init --quiet "$COMPOSER_SOURCE"
           git -C "$COMPOSER_SOURCE" fetch --quiet --depth 1 https://github.com/composer/composer.git "$commit"
           git -C "$COMPOSER_SOURCE" checkout --quiet FETCH_HEAD
-      # Linux runs the svn, hg, fossil and Perforce tests and fails when a tool is missing; macOS skips them.
+      # The svn, hg, fossil and Perforce tests run on Linux and macOS; the Makefile fails them when a tool is missing.
       - name: Install the VCS tools
-        if: runner.os == 'Linux'
         run: |
           scripts/vcs-tools.sh
           echo "$GITHUB_WORKSPACE/.cache/tools" >> "$GITHUB_PATH"
-          echo "PICO_REQUIRE_VCS_TOOLS=1" >> "$GITHUB_ENV"
       - run: go env GOOS GOARCH
       - run: make test
       - run: make test-race

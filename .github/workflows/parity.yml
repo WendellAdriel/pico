@@ -41,12 +41,10 @@ jobs:
           git init --quiet "$COMPOSER_SOURCE"
           git -C "$COMPOSER_SOURCE" fetch --quiet --depth 1 https://github.com/composer/composer.git "$commit"
           git -C "$COMPOSER_SOURCE" checkout --quiet FETCH_HEAD
-      # Linux runs the svn, hg, fossil and Perforce cases and fails when a tool is missing; macOS skips them.
+      # The svn, hg, fossil and Perforce cases run on Linux and macOS; the Makefile fails them when a tool is missing.
       - name: Install the VCS tools
-        if: runner.os == 'Linux'
         run: |
           scripts/vcs-tools.sh
           echo "$GITHUB_WORKSPACE/.cache/tools" >> "$GITHUB_PATH"
-          echo "PICO_REQUIRE_VCS_TOOLS=1" >> "$GITHUB_ENV"
       # The same command as make parity. The suite downloads and verifies the pinned PHAR itself.
       - run: make parity
