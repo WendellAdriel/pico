@@ -27,6 +27,7 @@ use Composer\Package\AliasPackage;
 use Composer\Package\CompleteAliasPackage;
 use Composer\Package\CompletePackage;
 use Composer\Package\Dumper\ArrayDumper;
+use Composer\Package\Link;
 use Composer\Package\Loader\ArrayLoader;
 use Composer\Package\PackageInterface;
 use Composer\PartialComposer;
@@ -41,6 +42,9 @@ use Composer\Repository\ConfigurableRepositoryInterface;
 use Composer\Repository\InstalledRepositoryInterface;
 use Composer\Repository\RepositoryInterface;
 use Composer\Script\Event as ScriptEvent;
+use Composer\Semver\Constraint\Constraint;
+use Composer\Semver\Constraint\ConstraintInterface;
+use Composer\Semver\Constraint\MultiConstraint;
 use Composer\Semver\VersionParser;
 use Composer\Util\Http\Response;
 use Composer\Util\Platform;
@@ -98,10 +102,10 @@ final class ComposerHost
     private $downloadPackageDump;
 
     /**
-     * @var array<int, list<mixed>> the property values of those packages, to find the ones a listener changed: without
-     * the names, which every package of a class shares, they are a third of a full copy's size
+     * @var array<int, string|null> a hash of the state of those packages, links, constraints and dates included, to find
+     * the ones a listener changed, even in place
      */
-    private $poolProperties = [];
+    private $poolStates = [];
 
     /** @var array<int, PackageInterface> the packages Go sent by number, loaded once and shared by later events */
     private $refs = [];
@@ -690,7 +694,7 @@ final class ComposerHost
             $result['packages'] = $this->poolPackages($event->getPackages());
             $result['unacceptable'] = $this->poolPackages($event->getUnacceptableFixedPackages());
             // The pool is the largest thing the host builds, and nothing reads it once Go has the result.
-            $this->poolIndexes = $this->poolProperties = [];
+            $this->poolIndexes = $this->poolStates = [];
             unset($event);
             gc_mem_caches();
         } elseif ($event instanceof PreFileDownloadEvent) {
@@ -740,7 +744,7 @@ final class ComposerHost
      */
     private function rememberPool(array $packages): void
     {
-        $this->poolIndexes = $this->poolProperties = [];
+        $this->poolIndexes = $this->poolStates = [];
         foreach ($packages as $index => $package) {
             $this->poolIndexes[spl_object_id($package)] = $index;
             // Composer parses the dates on first read, which listeners such as laravel/vet do.
@@ -748,12 +752,13 @@ final class ComposerHost
             if (method_exists($package, 'getPublishedDate')) {
                 $package->getPublishedDate();
             }
-            $this->poolProperties[$index] = array_values((array) $package);
+            $this->poolStates[$index] = self::poolState($package);
         }
     }
 
     /**
-     * Pool packages as Go knows them: the index of a package Go sent, or the dump of one a plugin made.
+     * Pool packages as Go knows them: the index of a package Go sent, the index and dump of one a listener edited,
+     * or the dump of one a plugin made.
      *
      * @param array<PackageInterface> $packages
      * @return list<int|array>
@@ -764,12 +769,75 @@ final class ComposerHost
         $result = [];
         foreach ($packages as $package) {
             $index = $this->poolIndexes[spl_object_id($package)] ?? null;
-            // A setter replaces a property value, so the values stay identical until a listener edits one.
-            $sent = $index !== null && array_values((array) $package) === $this->poolProperties[$index];
-            $result[] = $sent ? $index : $dumper->dump($package);
+            $sent = $index !== null && $this->poolStates[$index] !== null && self::poolState($package) === $this->poolStates[$index];
+            if ($sent) {
+                $result[] = $index;
+            } elseif ($index !== null) {
+                // Go gives the edited package the repository of the one it sent, as Composer's object keeps its own.
+                $result[] = ['of' => $index, 'dump' => $dumper->dump($package)];
+            } else {
+                $result[] = $dumper->dump($package);
+            }
         }
 
         return $result;
+    }
+
+    /**
+     * Hashes a package's properties and the objects in them, so an edit in place, such as a listener changing a
+     * link's constraint or modifying the release date, changes the hash. A package or repository it points to
+     * counts by identity: serializing it would copy it whole. Null when the package holds something serialize
+     * refuses, such as a closure a listener put in its extra, which counts as a change.
+     */
+    private static function poolState(PackageInterface $package): ?string
+    {
+        static $algorithm = null;
+        if ($algorithm === null) {
+            $algorithm = in_array('xxh128', hash_algos(), true) ? 'xxh128' : 'md5';
+        }
+        $properties = (array) $package;
+        foreach ($properties as $key => $value) {
+            if ($value instanceof PackageInterface || $value instanceof RepositoryInterface) {
+                $properties[$key] = spl_object_id($value);
+            } elseif (is_array($value)) {
+                foreach ($value as $link) {
+                    if ($link instanceof Link) {
+                        self::forgetConstraintCaches($link->getConstraint());
+                    }
+                }
+            }
+        }
+        try {
+            return hash($algorithm, serialize($properties), true);
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * Clears what constraints work out on first read, their bounds and string, so a listener that only reads a
+     * constraint leaves the hash alone. The next read works them out again.
+     */
+    private static function forgetConstraintCaches(ConstraintInterface $constraint): void
+    {
+        static $single = null, $multi = null;
+        if ($single === null) {
+            $single = Closure::bind(static function (Constraint $constraint): void {
+                $constraint->lowerBound = $constraint->upperBound = null;
+            }, null, Constraint::class);
+            $multi = Closure::bind(static function (MultiConstraint $constraint): array {
+                $constraint->string = $constraint->lowerBound = $constraint->upperBound = null;
+
+                return $constraint->constraints;
+            }, null, MultiConstraint::class);
+        }
+        if ($constraint instanceof MultiConstraint) {
+            foreach ($multi($constraint) as $inner) {
+                self::forgetConstraintCaches($inner);
+            }
+        } elseif ($constraint instanceof Constraint) {
+            $single($constraint);
+        }
     }
 
     /** @param array{name: string, dev?: bool, operation: array, operations?: list<array>} $params */

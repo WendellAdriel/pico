@@ -53,6 +53,7 @@
                     "name": "acme/lib",
                     "version": "1.1.0",
                     "description": "Acme lib, faster",
+                    "time": "2024-05-06 07:08:09",
                     "keywords": [
                         "acme",
                         "lib"

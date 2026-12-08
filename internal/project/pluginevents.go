@@ -92,8 +92,9 @@ func poolAliases(list []packages.Interface) (rootAt, rootAliasAt *int, aliases [
 	return rootAt, rootAliasAt, aliases
 }
 
-// poolPackages maps the host's pool list back to Go packages: an index names one Go sent, an object is a
-// package a plugin created.
+// poolPackages maps the host's pool list back to Go packages: an index names one Go sent, an index with a
+// dump one a listener edited, which keeps the sent package's repository as Composer's object does, and any
+// other object is a package a plugin created.
 func poolPackages(list []json.RawMessage, sent []packages.Interface) ([]packages.Interface, error) {
 	result := make([]packages.Interface, 0, len(list))
 	for _, raw := range list {
@@ -104,6 +105,17 @@ func poolPackages(list []json.RawMessage, sent []packages.Interface) ([]packages
 			}
 			result = append(result, sent[index])
 			continue
+		}
+		var edited struct {
+			Of   *int            `json:"of"`
+			Dump json.RawMessage `json:"dump"`
+		}
+		var from packages.Interface
+		if json.Unmarshal(raw, &edited) == nil && edited.Of != nil && len(edited.Dump) > 0 {
+			if *edited.Of < 0 || *edited.Of >= len(sent) {
+				return nil, errors.New("the host returned an unknown pool package")
+			}
+			from, raw = sent[*edited.Of], edited.Dump
 		}
 		value, err := decodeJSON(raw)
 		if err != nil {
@@ -116,6 +128,11 @@ func poolPackages(list []json.RawMessage, sent []packages.Interface) ([]packages
 		pkg, err := packages.Loader{}.Load(config, packages.KindComplete)
 		if err != nil {
 			return nil, err
+		}
+		if from != nil && from.Repository() != nil {
+			if err := pkg.SetRepository(from.Repository()); err != nil {
+				return nil, err
+			}
 		}
 		result = append(result, pkg)
 	}

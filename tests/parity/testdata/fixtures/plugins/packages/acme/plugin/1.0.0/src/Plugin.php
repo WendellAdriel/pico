@@ -125,6 +125,14 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable
                 }
             }
         }
+        // Edits an object a package holds, its release date, in place: Composer locks the new date.
+        if (getenv('ACME_EDIT_POOL_IN_PLACE')) {
+            foreach ($event->getPackages() as $package) {
+                if ($package->getName() === 'acme/lib' && $package->getReleaseDate() instanceof \DateTime) {
+                    $package->getReleaseDate()->modify('+1 day');
+                }
+            }
+        }
     }
 
     public function onPreFileDownload(PreFileDownloadEvent $event)
