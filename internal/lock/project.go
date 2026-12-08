@@ -8,10 +8,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/WendellAdriel/pico/internal/config"
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/manifestname"
 	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/picoconfig"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
@@ -31,7 +31,7 @@ func ProjectPaths(composerFile, composer string) Paths {
 		composerLock = strings.TrimSuffix(composerFile, "json") + "lock"
 	}
 	return Paths{
-		Composer: composerFile, ComposerLock: composerLock, PicoLock: filepath.Join(dir, "pico.lock"), PicoConfig: filepath.Join(dir, config.FileName),
+		Composer: composerFile, ComposerLock: composerLock, PicoLock: filepath.Join(dir, "pico.lock"), PicoConfig: filepath.Join(dir, picoconfig.FileName),
 		YAML: manifestname.Source(composer, composerFile, fsutil.Exists),
 	}
 }
@@ -104,7 +104,7 @@ func Load(paths Paths, frozen bool) (*Loaded, error) {
 	if err != nil {
 		return nil, err
 	}
-	settings, err := config.Load(filepath.Dir(paths.PicoConfig))
+	settings, err := picoconfig.Load(filepath.Dir(paths.PicoConfig))
 	if err != nil {
 		return nil, err
 	}
@@ -216,7 +216,7 @@ func Save(paths Paths, lock PicoLock, composerLock []byte) error {
 		lock.ComposerLock = TextDigest(composerLock)
 	}
 	if first {
-		if err := config.RecordComposerLock(filepath.Dir(paths.PicoConfig), composerLock != nil); err != nil {
+		if err := picoconfig.RecordComposerLock(filepath.Dir(paths.PicoConfig), composerLock != nil); err != nil {
 			return err
 		}
 	}
@@ -226,7 +226,7 @@ func Save(paths Paths, lock PicoLock, composerLock []byte) error {
 // SavePicoLock writes pico.lock alone, keeping the composer.lock digest it already records, as an install
 // does after it imports a lock or fills in integrity values.
 func SavePicoLock(paths Paths, lock PicoLock, writesComposerLock bool) error {
-	if err := config.RecordComposerLock(filepath.Dir(paths.PicoConfig), writesComposerLock); err != nil {
+	if err := picoconfig.RecordComposerLock(filepath.Dir(paths.PicoConfig), writesComposerLock); err != nil {
 		return err
 	}
 	digest, err := composerJSONDigest(paths)

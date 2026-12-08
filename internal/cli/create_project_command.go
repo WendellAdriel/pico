@@ -9,13 +9,13 @@ import (
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/composerconfig"
-	"github.com/WendellAdriel/pico/internal/config"
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/manifest"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/picoconfig"
 	"github.com/WendellAdriel/pico/internal/platform"
 	"github.com/WendellAdriel/pico/internal/policy"
 	"github.com/WendellAdriel/pico/internal/project"
@@ -617,7 +617,7 @@ func (cp *projectCreator) editManifest() error {
 	if !fsutil.Exists(lockFile) {
 		return nil
 	}
-	if err := config.RecordComposerLock(filepath.Dir(file), true); err != nil {
+	if err := picoconfig.RecordComposerLock(filepath.Dir(file), true); err != nil {
 		return err
 	}
 	return os.Remove(lockFile)

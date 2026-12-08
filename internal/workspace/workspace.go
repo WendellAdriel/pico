@@ -12,10 +12,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/WendellAdriel/pico/internal/config"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
 	"github.com/WendellAdriel/pico/internal/manifest"
 	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/picoconfig"
 )
 
 // ErrNoWorkspace is returned by Find when no pico.config.yaml above the folder lists members.
@@ -86,10 +86,10 @@ func Find(dir string) (*Workspace, error) {
 
 // memberGlobs is the workspace list of dir/pico.config.yaml, or nil without one.
 func memberGlobs(dir string) ([]string, error) {
-	if _, err := os.Stat(filepath.Join(dir, config.FileName)); errors.Is(err, fs.ErrNotExist) {
+	if _, err := os.Stat(filepath.Join(dir, picoconfig.FileName)); errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
-	settings, err := config.Load(dir)
+	settings, err := picoconfig.Load(dir)
 	return settings.Workspace, err
 }
 
@@ -141,7 +141,7 @@ func (ws *Workspace) discover(rel string, seen map[string]bool) ([]string, error
 	}
 	if err != nil {
 		// A member's broken settings concern that member; the rest of the workspace still loads.
-		ws.Problems = append(ws.Problems, Problem{Error: true, Title: "Can't read " + joinRel(rel, config.FileName), Message: "In " + rel + ": " + err.Error()})
+		ws.Problems = append(ws.Problems, Problem{Error: true, Title: "Can't read " + joinRel(rel, picoconfig.FileName), Message: "In " + rel + ": " + err.Error()})
 	}
 	found := map[string]bool{}
 	if hasManifest(dir) {

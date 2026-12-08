@@ -11,7 +11,6 @@ import (
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/composerconfig"
-	"github.com/WendellAdriel/pico/internal/config"
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/gitutil"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
@@ -19,6 +18,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/manifest"
 	"github.com/WendellAdriel/pico/internal/manifestname"
 	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/picoconfig"
 	"github.com/WendellAdriel/pico/internal/store"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
@@ -183,7 +183,7 @@ func projectFiles(env *Env) ui.ProjectFiles {
 		manifest = filepath.Base(files.YAML)
 	}
 	composerLock := lock.ProjectPaths(files.JSON, composer).ComposerLock
-	settings, _ := config.Load(filepath.Dir(inDirectory(getwd(env), files.JSON)))
+	settings, _ := picoconfig.Load(filepath.Dir(inDirectory(getwd(env), files.JSON)))
 	writesComposerLock := exists(composerLock)
 	if settings.ComposerLock != nil {
 		writesComposerLock = *settings.ComposerLock

@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/authfile"
-	"github.com/WendellAdriel/pico/internal/config"
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/gitutil"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
@@ -19,6 +18,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/manifest"
 	"github.com/WendellAdriel/pico/internal/manifestname"
 	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/picoconfig"
 	"github.com/WendellAdriel/pico/internal/repository"
 	"github.com/WendellAdriel/pico/internal/store"
 	"github.com/WendellAdriel/pico/internal/ui"
@@ -233,7 +233,7 @@ func writeManifests(c *Context, files manifest.Files, yaml, generated []byte) er
 	if err := manifest.Write(files.JSON, generated, lock.ProjectPaths(files.JSON, composerValue(c.Env)).PicoLock, storeDir); err != nil {
 		return err
 	}
-	return config.RecordComposerLock(dir, fsutil.Exists(filepath.Join(dir, "composer.lock")))
+	return picoconfig.RecordComposerLock(dir, fsutil.Exists(filepath.Join(dir, "composer.lock")))
 }
 
 // newProject builds composer.json as InitCommand::execute does, from the options or the answers askInit

@@ -1,4 +1,5 @@
-package config
+// Package picoconfig reads and writes pico.config.yaml, the settings only Pico reads.
+package picoconfig
 
 import (
 	"errors"
