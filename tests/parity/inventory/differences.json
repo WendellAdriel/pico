@@ -279,6 +279,17 @@
         "pico": "Ignored, so a setting meant for composer.phar never makes Pico overwrite it. `PICO_SELF_UPDATE_TARGET` names the file instead."
     },
     {
+        "behavior": "Tar and phar dists on PHP older than 8.0",
+        "composer": "Refuses to extract them, because PHP's phar reader unserializes metadata, unless `COMPOSER_ALLOW_UNSAFE_PHAR_METADATA` is set.",
+        "pico": "Extracts them on every PHP without the variable: Pico reads tar and phar archives in Go and never unserializes their metadata.",
+        "decision": "0018"
+    },
+    {
+        "behavior": "Xdebug warning",
+        "composer": "With Xdebug left on by `COMPOSER_ALLOW_XDEBUG`, prints `Composer is operating slower than normal because you have Xdebug enabled` on stderr, unless `COMPOSER_DISABLE_XDEBUG_WARN` is set.",
+        "pico": "Never prints it, since Xdebug only slows the plugin host and scripts, so `COMPOSER_DISABLE_XDEBUG_WARN` has nothing to turn off."
+    },
+    {
         "behavior": "`update -v` of an svn package between two revisions",
         "composer": "Switches the checkout, then fails reading the commit log: it passes svn log an empty URL, which svn rejects (E200007).",
         "pico": "Switches the checkout and shows the commit log."

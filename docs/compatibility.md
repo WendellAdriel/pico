@@ -15,7 +15,7 @@ Pico is compared against Composer 2.11.3 (commit `e4a580d4d41edb0eb5a470f441c978
 | Global options | 11 | 11 | 0 | 0 | 0 |
 | composer.json properties | 39 | 39 | 0 | 0 | 0 |
 | Config keys | 61 | 61 | 0 | 0 | 0 |
-| Environment variables | 90 | 82 | 0 | 3 | 5 |
+| Environment variables | 90 | 85 | 0 | 0 | 5 |
 | composer.lock properties | 13 | 13 | 0 | 0 | 0 |
 | Repository types | 15 | 14 | 0 | 0 | 1 |
 | Downloaders | 13 | 13 | 0 | 0 | 0 |
@@ -82,6 +82,8 @@ These outputs differ from Composer on purpose.
 | `self-update` | Downloads composer.phar from getcomposer.org, checks its signature with Composer's public keys, keeps backups as `<data-dir>/<date>-<version>-old.phar` and the channel in `COMPOSER_HOME/update-channel`. | Downloads Pico's binary from its GitHub releases and checks it against the release's checksums.txt. Backups are `<data-dir>/pico/<version>-old` and the channel is `<data-dir>/pico/update-channel`, so Composer's own install is never touched. Messages name Pico and its tags. |
 | `self-update --snapshot`, `--1`, `--2`, `--2.2`, `--update-keys` | Switch to Composer's snapshot channel or a major line, or ask for new signing keys. | Fail with exit code 1: Pico publishes stable releases and previews only, and has no signing keys. |
 | `COMPOSER_SELF_UPDATE_TARGET` | The file self-update replaces. | Ignored, so a setting meant for composer.phar never makes Pico overwrite it. `PICO_SELF_UPDATE_TARGET` names the file instead. |
+| Tar and phar dists on PHP older than 8.0 | Refuses to extract them, because PHP's phar reader unserializes metadata, unless `COMPOSER_ALLOW_UNSAFE_PHAR_METADATA` is set. | Extracts them on every PHP without the variable: Pico reads tar and phar archives in Go and never unserializes their metadata. |
+| Xdebug warning | With Xdebug left on by `COMPOSER_ALLOW_XDEBUG`, prints `Composer is operating slower than normal because you have Xdebug enabled` on stderr, unless `COMPOSER_DISABLE_XDEBUG_WARN` is set. | Never prints it, since Xdebug only slows the plugin host and scripts, so `COMPOSER_DISABLE_XDEBUG_WARN` has nothing to turn off. |
 | `update -v` of an svn package between two revisions | Switches the checkout, then fails reading the commit log: it passes svn log an empty URL, which svn rejects (E200007). | Switches the checkout and shows the commit log. |
 | `--profile` memory figures | PHP's memory_get_usage() in each line's prefix and in the closing line, and memory_get_peak_usage() as the peak. | The Go heap in use in each line's prefix and in the closing line, and the memory Pico took from the system as the peak. |
 | `non-feature-branches` patterns that need PCRE-only syntax | Matches them with PCRE, including lookarounds and backreferences. | Reports the pattern as an error: Go's regular expressions have no lookarounds or backreferences. Other patterns match as in Composer. |
@@ -633,7 +635,7 @@ These outputs differ from Composer on purpose.
 | `CI` | done | Adds `; CI` to the User-Agent header as Composer does. Pico draws no install progress bar, so there is nothing for it to hide. The dependency commands read it. |
 | `COMPOSER` | done | Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer). |
 | `COMPOSER_ALLOW_SUPERUSER` | done | Skips the root checks (TestAllowedSuperuserSkipsRootChecks). |
-| `COMPOSER_ALLOW_UNSAFE_PHAR_METADATA` | missing | Controls PHAR handling in Composer's own PHP process. Its meaning for Pico is not decided yet. |
+| `COMPOSER_ALLOW_UNSAFE_PHAR_METADATA` | done | Pico reads tar and phar archives in Go, which never unserializes phar metadata, so it extracts them on every PHP without the variable. A plugin that calls Composer's Tar or Phar classes itself still gets Composer's check, which honors it. Listed under differences. |
 | `COMPOSER_ALLOW_XDEBUG` | done | Pico's plugin and script host turns Xdebug off unless this is set, as Composer restarts without it. Processes the host starts keep the user's Xdebug settings. |
 | `COMPOSER_AUDIT_ABANDONED` | done | Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer). |
 | `COMPOSER_AUTH` | done | Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer). |
@@ -655,7 +657,7 @@ These outputs differ from Composer on purpose.
 | `COMPOSER_DEFAULT_VENDOR` | done | The vendor of init's default package name (TestInitStartsANewProjectLikeComposer, TestInitAsksLikeComposer). |
 | `COMPOSER_DEV_MODE` | done | Set for scripts as Composer sets it. |
 | `COMPOSER_DISABLE_NETWORK` | done | Network requests fail with Composer's 499 error while local files still load, and git skips remote updates (TestDisabledNetwork). The dependency commands read it. |
-| `COMPOSER_DISABLE_XDEBUG_WARN` | missing | Controls Composer's own PHP process. Its meaning for Pico is not decided yet. |
+| `COMPOSER_DISABLE_XDEBUG_WARN` | done | Pico never prints Composer's Xdebug warning, so the variable has nothing to turn off. Listed under differences. |
 | `COMPOSER_DISCARD_CHANGES` | done | Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer). |
 | `COMPOSER_FUND` | done | 0 hides the funding message after install, as Composer's Installer reads it (TestInstallerFixtures). |
 | `COMPOSER_HOME` | done | Read as Composer reads it (TestFactoryMatchesComposer, TestConfigMatchesComposer). |
@@ -666,7 +668,7 @@ These outputs differ from Composer on purpose.
 | `COMPOSER_IPRESOLVE` | done | Restricts connections to IPv4 or IPv6 as Composer's CURLOPT_IPRESOLVE does (TestIPResolveKeepsToOneIPVersion). |
 | `COMPOSER_MAX_PARALLEL_HTTP` | done | Limits parallel requests, clamped to 1-50 as in Composer (TestParallelRequestsStayWithinMaxJobs). The default is 50, where Composer uses 12 (TestMaxJobsDefaultsTo50). The dependency commands read it. |
 | `COMPOSER_MAX_PARALLEL_PROCESSES` | done | Bounds the xz and rar extraction tools running at once, read as ProcessExecutor reads it: 10 by default, kept between 1 and 50 (TestMaxProcessesFollowsComposer). Pico runs git one command at a time and unzips natively, so nothing else needs bounding. |
-| `COMPOSER_MEMORY_LIMIT` | missing | Pico already applies it to the PHP that runs @php scripts, as bin/composer does (scripts-php); Composer's own process does not exist in Pico. Decided in phase 16. |
+| `COMPOSER_MEMORY_LIMIT` | done | Applies to the PHP that runs @php scripts and to the plugin and script host, which both start with bin/composer's memory_limit: the variable, or at least 1536M (scripts-php, TestHostSetsComposersMemoryLimit). |
 | `COMPOSER_MINIMAL_CHANGES` | done | Sets --minimal-changes through the shared environment options, which TestInstallReadsOptionsFromTheEnvironment covers for COMPOSER_NO_DEV. |
 | `COMPOSER_MIRROR_PATH_REPOS` | done | Makes path packages mirror instead of symlink, as PathDownloader does (TestPathInstallMatchesComposer). The dependency commands read it. |
 | `COMPOSER_NO_AUDIT` | done | Sets --no-audit (TestUpdateAudits). |

@@ -41,6 +41,32 @@ if ($xdebugMode !== false) {
     unset($_SERVER['PICO_XDEBUG_MODE'], $_ENV['PICO_XDEBUG_MODE']);
 }
 
+// bin/composer's memory limit: COMPOSER_MEMORY_LIMIT, or at least 1536M, when ini_set is available.
+if (function_exists('ini_set')) {
+    $memoryLimit = getenv('COMPOSER_MEMORY_LIMIT');
+    if ($memoryLimit) {
+        @ini_set('memory_limit', $memoryLimit);
+    } else {
+        $memoryLimit = trim((string) ini_get('memory_limit'));
+        $memoryInBytes = (int) $memoryLimit;
+        switch (strtolower((string) substr($memoryLimit, -1, 1))) {
+            case 'g':
+                $memoryInBytes *= 1024;
+                // no break
+            case 'm':
+                $memoryInBytes *= 1024;
+                // no break
+            case 'k':
+                $memoryInBytes *= 1024;
+        }
+        if ($memoryLimit != -1 && $memoryInBytes < 1024 * 1024 * 1536) {
+            @ini_set('memory_limit', '1536M');
+        }
+        unset($memoryInBytes);
+    }
+    unset($memoryLimit);
+}
+
 $channel = Channel::connect($address, $token);
 Pico\Bridge\TestMethods::register($channel);
 Pico\Bridge\ComposerHost::register($channel);

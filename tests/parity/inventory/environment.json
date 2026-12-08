@@ -26,8 +26,8 @@
     {
         "name": "COMPOSER_ALLOW_UNSAFE_PHAR_METADATA",
         "phase": 16,
-        "status": "missing",
-        "notes": "Controls PHAR handling in Composer's own PHP process. Its meaning for Pico is not decided yet."
+        "status": "done",
+        "notes": "Pico reads tar and phar archives in Go, which never unserializes phar metadata, so it extracts them on every PHP without the variable. A plugin that calls Composer's Tar or Phar classes itself still gets Composer's check, which honors it. Listed under differences."
     },
     {
         "name": "COMPOSER_ALLOW_XDEBUG",
@@ -170,8 +170,8 @@
     {
         "name": "COMPOSER_DISABLE_XDEBUG_WARN",
         "phase": 16,
-        "status": "missing",
-        "notes": "Controls Composer's own PHP process. Its meaning for Pico is not decided yet."
+        "status": "done",
+        "notes": "Pico never prints Composer's Xdebug warning, so the variable has nothing to turn off. Listed under differences."
     },
     {
         "name": "COMPOSER_DISCARD_CHANGES",
@@ -236,8 +236,8 @@
     {
         "name": "COMPOSER_MEMORY_LIMIT",
         "phase": 16,
-        "status": "missing",
-        "notes": "Pico already applies it to the PHP that runs @php scripts, as bin/composer does (scripts-php); Composer's own process does not exist in Pico. Decided in phase 16."
+        "status": "done",
+        "notes": "Applies to the PHP that runs @php scripts and to the plugin and script host, which both start with bin/composer's memory_limit: the variable, or at least 1536M (scripts-php, TestHostSetsComposersMemoryLimit)."
     },
     {
         "name": "COMPOSER_MINIMAL_CHANGES",

@@ -50,7 +50,7 @@ func TestHostGetsIniSettingsAndRestoresXdebugMode(t *testing.T) {
 	}
 	var stderr safeBuffer
 	b, err := Start(context.Background(), Options{
-		PHP: testPHP(t), Script: script, Dir: t.TempDir(), Stderr: &stderr, Ini: []string{"memory_limit=123M"},
+		PHP: testPHP(t), Script: script, Dir: t.TempDir(), Stderr: &stderr, Ini: []string{"precision=9"},
 		Env: []string{"XDEBUG_MODE=off", "PICO_XDEBUG_MODE=debug"},
 	})
 	if err != nil {
@@ -58,11 +58,56 @@ func TestHostGetsIniSettingsAndRestoresXdebugMode(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = b.Close() })
 	var got map[string]any
-	if err := b.Call(context.Background(), "test.settings", map[string]any{"ini": "memory_limit", "env": "XDEBUG_MODE"}, &got); err != nil {
+	if err := b.Call(context.Background(), "test.settings", map[string]any{"ini": "precision", "env": "XDEBUG_MODE"}, &got); err != nil {
 		t.Fatal(err)
 	}
-	if got["ini"] != "123M" || got["env"] != "debug" || got["carried"] != false {
-		t.Fatalf("got %v, want memory_limit 123M, XDEBUG_MODE debug and no PICO_XDEBUG_MODE", got)
+	if got["ini"] != "9" || got["env"] != "debug" || got["carried"] != false {
+		t.Fatalf("got %v, want precision 9, XDEBUG_MODE debug and no PICO_XDEBUG_MODE", got)
+	}
+}
+
+// The host sets memory_limit as bin/composer does: COMPOSER_MEMORY_LIMIT, or at least 1536M.
+func TestHostSetsComposersMemoryLimit(t *testing.T) {
+	script, err := filepath.Abs(filepath.Join("..", "..", "bridge", "host.php"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var environ []string
+	for _, kv := range os.Environ() {
+		if !strings.HasPrefix(kv, "COMPOSER_MEMORY_LIMIT=") {
+			environ = append(environ, kv)
+		}
+	}
+	for _, tc := range []struct{ ini, env, disabled, want string }{
+		{ini: "123M", want: "1536M"},
+		{ini: "2G", want: "2G"},
+		{ini: "-1", want: "-1"},
+		{ini: "-1", env: "256M", want: "256M"},
+		{ini: "123M", env: "0", want: "1536M"},
+		// bin/composer leaves the limit alone when ini_set is disabled, and the host still starts.
+		{ini: "123M", env: "256M", disabled: "ini_set", want: "123M"},
+	} {
+		var stderr safeBuffer
+		var env []string
+		if tc.env != "" {
+			env = []string{"COMPOSER_MEMORY_LIMIT=" + tc.env}
+		}
+		b, err := Start(context.Background(), Options{
+			PHP: testPHP(t), Script: script, Dir: t.TempDir(), Stderr: &stderr,
+			Ini: []string{"memory_limit=" + tc.ini, "disable_functions=" + tc.disabled}, Environ: environ, Env: env,
+		})
+		if err != nil {
+			t.Fatalf("%v\n%s", err, stderr.String())
+		}
+		var got map[string]any
+		err = b.Call(context.Background(), "test.settings", map[string]any{"ini": "memory_limit", "env": "COMPOSER_MEMORY_LIMIT"}, &got)
+		_ = b.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got["ini"] != tc.want {
+			t.Errorf("memory_limit %s with COMPOSER_MEMORY_LIMIT %q: got %v, want %s", tc.ini, tc.env, got["ini"], tc.want)
+		}
 	}
 }
 
