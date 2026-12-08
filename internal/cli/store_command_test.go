@@ -144,3 +144,64 @@ func readOnly(t *testing.T, dir string) {
 		t.Fatal(err)
 	}
 }
+
+// Export writes beside the target and renames it into place: a failed export leaves an existing file as it
+// was, a successful one replaces it with the file's permissions, no temporary file is left either way, and
+// a file the user may not write stays refused.
+func TestStoreExportReplacesTheFileOnlyWhenItSucceeds(t *testing.T) {
+	dir, _ := offlineProject(t)
+	storeDir := filepath.Join(t.TempDir(), "store")
+	env := withEnv("PICO_STORE_DIR", storeDir)
+	if r := runApp(t, []string{"install", "--no-scripts", "--no-dev"}, inDir(dir), env); r.code != 0 {
+		t.Fatalf("install: code %d\n%s", r.code, r.stderr)
+	}
+	out := t.TempDir()
+	target := filepath.Join(out, "store.tar")
+	if err := os.WriteFile(target, []byte("earlier export"), 0o640); err != nil {
+		t.Fatal(err)
+	}
+	// A stored file that went missing makes the export fail halfway.
+	files, err := filepath.Glob(filepath.Join(storeDir, "*", "files", "*", "*"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no stored files under %s (%v)", storeDir, err)
+	}
+	stored, err := os.ReadFile(files[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(files[0]); err != nil {
+		t.Fatal(err)
+	}
+	if r := runApp(t, []string{"store", "export", target}, inDir(dir), env); r.code == 0 {
+		t.Fatal("the export succeeded without a stored file")
+	}
+	if data, err := os.ReadFile(target); err != nil || string(data) != "earlier export" {
+		t.Fatalf("the failed export changed the file: %q (%v)", data, err)
+	}
+	if err := os.WriteFile(files[0], stored, 0o444); err != nil { // #nosec G703 -- a file in the test's own store.
+		t.Fatal(err)
+	}
+	if r := runApp(t, []string{"store", "export", target}, inDir(dir), env); r.code != 0 {
+		t.Fatalf("export: code %d\n%s", r.code, r.stderr)
+	}
+	if data, err := os.ReadFile(target); err != nil || !strings.HasPrefix(string(data), "pico-store-export") {
+		t.Fatalf("the export did not replace the file (%v)", err)
+	}
+	if info, err := os.Stat(target); err != nil || info.Mode().Perm() != 0o640 {
+		t.Errorf("the replaced file's mode is %v (%v), want 0640", info.Mode().Perm(), err)
+	}
+	if entries, _ := os.ReadDir(out); len(entries) != 1 {
+		t.Errorf("left %d files beside the export, want only store.tar", len(entries))
+	}
+	// A file the user may not write stays refused, although the folder would take the renamed export.
+	readOnly := filepath.Join(out, "read-only.tar")
+	if err := os.WriteFile(readOnly, []byte("kept"), 0o444); err != nil {
+		t.Fatal(err)
+	}
+	if r := runApp(t, []string{"store", "export", readOnly}, inDir(dir), env); r.code == 0 {
+		t.Error("the export replaced a read-only file")
+	}
+	if data, _ := os.ReadFile(readOnly); string(data) != "kept" {
+		t.Errorf("the read-only file changed to %d bytes", len(data))
+	}
+}

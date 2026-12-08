@@ -738,24 +738,10 @@ func (r *storeRun) export() error {
 	}
 	target := r.args[0]
 	if target != "-" {
-		f, err := os.Create(target) // #nosec G304 -- the file the user named.
+		report, err := exportToFile(s, ids, target)
 		if err != nil {
 			return err
 		}
-		defer func() {
-			if f != nil {
-				_ = f.Close()
-				_ = os.Remove(target)
-			}
-		}()
-		report, err := s.Export(f, ids)
-		if err == nil {
-			err = f.Close()
-		}
-		if err != nil {
-			return err
-		}
-		f = nil
 		return r.exported(report, target)
 	}
 	report, err := s.Export(r.c.IO.Out, ids)
@@ -763,6 +749,91 @@ func (r *storeRun) export() error {
 		return err
 	}
 	return r.exported(report, target)
+}
+
+// exportToFile writes the export beside target and renames it into place, so a failed export leaves an
+// existing file as it was. A link is followed to the file it names. The export is written into target
+// itself when a rename cannot replace it: target is not a regular file, such as /dev/null or a pipe, a
+// link names a file that does not exist yet, or its folder takes no new files.
+func exportToFile(s *store.Store, ids []string, target string) (store.ExportReport, error) {
+	if resolved, err := filepath.EvalSymlinks(target); err == nil {
+		target = resolved
+	}
+	existing, statErr := os.Stat(target)
+	if statErr == nil && !existing.Mode().IsRegular() {
+		return exportInPlace(s, ids, target, false)
+	}
+	if statErr == nil {
+		// A file the user may not write stays refused, as writing into it refused it.
+		probe, err := os.OpenFile(target, os.O_WRONLY, 0) // #nosec G304 -- the file the user named.
+		if err != nil {
+			return store.ExportReport{}, err
+		}
+		_ = probe.Close()
+	} else if link, err := os.Lstat(target); err == nil && link.Mode()&fs.ModeSymlink != 0 {
+		return exportInPlace(s, ids, target, true)
+	}
+	// The export gets the mode a new file gets, not CreateTemp's 0600.
+	var f *os.File
+	var err error
+	for i := 0; ; i++ {
+		name := filepath.Join(filepath.Dir(target), ".pico-export-"+strconv.Itoa(os.Getpid())+"-"+strconv.Itoa(i))
+		f, err = os.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o666) // #nosec G302 G304 -- the user's umask applies.
+		if !errors.Is(err, fs.ErrExist) {
+			break
+		}
+	}
+	if errors.Is(err, fs.ErrPermission) {
+		return exportInPlace(s, ids, target, statErr != nil)
+	}
+	if err != nil {
+		return store.ExportReport{}, onTarget(err, target)
+	}
+	defer func() { _ = os.Remove(f.Name()) }()
+	if statErr == nil {
+		// Replacing a file keeps its permissions, as writing into it did.
+		if err := f.Chmod(existing.Mode().Perm()); err != nil {
+			_ = f.Close()
+			return store.ExportReport{}, onTarget(err, target)
+		}
+	}
+	report, err := s.Export(f, ids)
+	if closeErr := f.Close(); err == nil {
+		err = onTarget(closeErr, target)
+	}
+	if err != nil {
+		return store.ExportReport{}, err
+	}
+	return report, onTarget(os.Rename(f.Name(), target), target)
+}
+
+// exportInPlace writes the export into target, removing it after a failure when the export created it.
+func exportInPlace(s *store.Store, ids []string, target string, created bool) (store.ExportReport, error) {
+	f, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o666) // #nosec G302 G304 -- the file the user named; the umask applies.
+	if err != nil {
+		return store.ExportReport{}, err
+	}
+	report, err := s.Export(f, ids)
+	if closeErr := f.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil && created {
+		_ = os.Remove(target)
+	}
+	return report, err
+}
+
+// onTarget names target in an error about the export's temporary file, which the user never named.
+func onTarget(err error, target string) error {
+	var pathErr *fs.PathError
+	var linkErr *os.LinkError
+	switch {
+	case errors.As(err, &pathErr):
+		return &fs.PathError{Op: pathErr.Op, Path: target, Err: pathErr.Err}
+	case errors.As(err, &linkErr):
+		return &fs.PathError{Op: "rename", Path: target, Err: linkErr.Err}
+	}
+	return err
 }
 
 func (r *storeRun) exported(report store.ExportReport, target string) error {
