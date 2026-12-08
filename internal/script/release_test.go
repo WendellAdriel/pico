@@ -1,13 +1,17 @@
 package script
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 
+	"github.com/WendellAdriel/pico/internal/php"
 	"github.com/WendellAdriel/pico/internal/phpjson"
+	"github.com/WendellAdriel/pico/internal/testphp"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
@@ -41,21 +45,24 @@ func TestTheHostStopsAfterTheLastPHPCallback(t *testing.T) {
 		scripts string
 		plugins bool
 		want    []string
+		event   string
 	}{
 		{"command lines after the last callback", `{"post-autoload-dump": ["App\\Hook::run", "true"]}`, false,
-			[]string{"App\\Hook::run", "release"}},
-		{"no callback at all", `{"post-autoload-dump": ["true"]}`, false, []string{"release"}},
+			[]string{"App\\Hook::run", "release"}, "post-autoload-dump"},
+		{"no callback at all", `{"post-autoload-dump": ["true"]}`, false, []string{"release"}, "post-autoload-dump"},
 		{"a later callback in the same event", `{"post-autoload-dump": ["true", "App\\Hook::run"]}`, false,
-			[]string{"App\\Hook::run"}},
+			[]string{"App\\Hook::run"}, "post-autoload-dump"},
 		{"a later event's referenced callback", `{"post-autoload-dump": ["App\\Hook::run", "true"],
-			"post-install-cmd": "@later", "later": ["true", "App\\Hook::later"]}`, false, []string{"App\\Hook::run"}},
+			"post-install-cmd": "@later", "later": ["true", "App\\Hook::later"]}`, false, []string{"App\\Hook::run"}, "post-autoload-dump"},
 		{"a later event's command class", `{"post-autoload-dump": ["App\\Hook::run", "true"],
-			"post-create-project-cmd": "App\\SetupCommand"}`, false, []string{"App\\Hook::run"}},
+			"post-create-project-cmd": "App\\SetupCommand"}`, false, []string{"App\\Hook::run"}, "post-autoload-dump"},
 		{"a file download listener, which the audit can reach", `{"post-autoload-dump": ["App\\Hook::run", "true"],
-			"pre-file-download": "App\\Hook::download"}`, false, []string{"App\\Hook::run"}},
+			"pre-file-download": "App\\Hook::download"}`, false, []string{"App\\Hook::run"}, "post-autoload-dump"},
 		{"a later @composer call", `{"post-autoload-dump": ["App\\Hook::run", "true"],
-			"post-install-cmd": "@composer --version"}`, false, []string{"App\\Hook::run", "release"}},
-		{"loaded plugins", `{"post-autoload-dump": ["App\\Hook::run", "true"]}`, true, []string{"App\\Hook::run"}},
+			"post-install-cmd": "@composer --version"}`, false, []string{"App\\Hook::run", "release"}, "post-autoload-dump"},
+		{"loaded plugins", `{"post-autoload-dump": ["App\\Hook::run", "true"]}`, true, []string{"App\\Hook::run"}, "post-autoload-dump"},
+		{"an event a script references", `{"build": ["@post-autoload-dump", "App\\Hook::after"],
+			"post-autoload-dump": ["App\\Hook::run", "true"]}`, false, []string{"App\\Hook::run", "App\\Hook::after"}, "build"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			scripts, err := phpjson.Decode([]byte(test.scripts), true)
@@ -70,12 +77,48 @@ func TestTheHostStopsAfterTheLastPHPCallback(t *testing.T) {
 			if test.plugins {
 				d.Plugins = idlePlugins{}
 			}
-			if _, err := d.Dispatch(&Event{Name: "post-autoload-dump"}); err != nil {
+			if _, err := d.Dispatch(&Event{Name: test.event}); err != nil {
 				t.Fatal(err)
 			}
 			if !slices.Equal(runner.log, test.want) {
 				t.Errorf("got %q, want %q", runner.log, test.want)
 			}
 		})
+	}
+}
+
+// Release keeps the host while anything a later call reaches is in progress or held: a plugin call, a
+// PHP call Pico is answering, a dispatch, plugins, or a Composer object a plugin built. Once nothing
+// is, it stops the host.
+func TestHostReleaseRefusesWhileTheHostIsInUse(t *testing.T) {
+	script, err := filepath.Abs(filepath.Join("..", "..", "bridge", "host.php"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	bridge, err := php.Start(context.Background(), php.Options{PHP: testphp.Binary(), Script: script, Dir: t.TempDir(), Stderr: io.Discard})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = bridge.Close() })
+	h := &Host{bridge: bridge}
+	for name, hold := range map[string]func() func(){
+		"a plugin call":        func() func() { h.depth = 1; return func() { h.depth = 0 } },
+		"an answered PHP call": func() func() { h.answering = &php.Session{}; return func() { h.answering = nil } },
+		"a dispatch":           func() func() { h.dispatcher = &Dispatcher{}; return func() { h.dispatcher = nil } },
+		"loaded plugins":       func() func() { h.pluginOptions = &PluginOptions{}; return func() { h.pluginOptions = nil } },
+		"a plugin's Composer":  func() func() { h.slots = []*composerSlot{{}}; return func() { h.slots = nil } },
+	} {
+		release := hold()
+		if err := h.Release(); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		var got map[string]any
+		if h.bridge == nil || bridge.Call(context.Background(), "test.echo", map[string]any{"alive": true}, &got) != nil {
+			t.Errorf("Release stopped the host during %s", name)
+		}
+		release()
+	}
+	if err := h.Release(); err != nil || h.bridge != nil {
+		t.Fatalf("Release kept an idle host (%v)", err)
 	}
 }
