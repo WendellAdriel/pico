@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/binary"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
@@ -474,8 +475,8 @@ func (d *Dispatcher) runListener(e *Event, callable string) (int, error) {
 }
 
 var (
-	noAdditionalArgs = regexp.MustCompile(` ?@no_additional_args`)
-	bareCommand      = regexp.MustCompile(`^[^'"\t\n\v\f\r /\\]+`)
+	noAdditionalArgs = lazyregexp.New(` ?@no_additional_args`)
+	bareCommand      = lazyregexp.New(`^[^'"\t\n\v\f\r /\\]+`)
 )
 
 // withArgs adds the escaped user arguments in place of @additional_args, or at the end.

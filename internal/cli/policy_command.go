@@ -1,16 +1,16 @@
 package cli
 
 import (
-	"regexp"
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/jsonfile"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/policy"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
-var jsonObjectStart = regexp.MustCompile(`^\s*\{`)
+var jsonObjectStart = lazyregexp.New(`^\s*\{`)
 
 // runPolicy is PolicyCommand::execute: add-source adds a URL source to a custom dependency policy.
 func runPolicy(c *Context) error {

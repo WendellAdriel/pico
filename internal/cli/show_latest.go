@@ -1,11 +1,11 @@
 package cli
 
 import (
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/policy"
@@ -31,8 +31,8 @@ type withheldRelease struct {
 }
 
 var (
-	majorTarget   = regexp.MustCompile(`^((?:0\.)+)?(\d+)\.`)
-	trailingZeros = regexp.MustCompile(`(\.0)+$`)
+	majorTarget   = lazyregexp.New(`^((?:0\.)+)?(\d+)\.`)
+	trailingZeros = lazyregexp.New(`(\.0)+$`)
 )
 
 // latestSelector is the VersionSelector findLatestPackage asks, over the project's repositories with the

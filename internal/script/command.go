@@ -1,8 +1,9 @@
 package script
 
 import (
-	"regexp"
 	"strings"
+
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 )
 
 // isPHPScript reports a Class::method callback.
@@ -26,7 +27,7 @@ type CommandClasses interface {
 	CommandClass(d *Dispatcher, name, class string) (description string, ok bool, err error)
 }
 
-var className = regexp.MustCompile(`^\\?[A-Za-z_\x{80}-\x{10FFFF}][A-Za-z0-9_\x{80}-\x{10FFFF}]*(?:\\[A-Za-z_\x{80}-\x{10FFFF}][A-Za-z0-9_\x{80}-\x{10FFFF}]*)+$`)
+var className = lazyregexp.New(`^\\?[A-Za-z_\x{80}-\x{10FFFF}][A-Za-z0-9_\x{80}-\x{10FFFF}]*(?:\\[A-Za-z_\x{80}-\x{10FFFF}][A-Za-z0-9_\x{80}-\x{10FFFF}]*)+$`)
 
 // IsClassName reports a script that may name a command class: a namespaced PHP class name.
 func IsClassName(value string) bool {
@@ -49,7 +50,7 @@ func isScriptReference(callable string) bool {
 }
 
 // scriptArgs matches EventDispatcher::splitScriptArgs's tokens; PCRE's \s includes \v.
-var scriptArgs = regexp.MustCompile(`(?:[^\t\n\v\f\r "']+|"[^"]*"|'[^']*'|["'])+`)
+var scriptArgs = lazyregexp.New(`(?:[^\t\n\v\f\r "']+|"[^"]*"|'[^']*'|["'])+`)
 
 // splitScriptArgs is EventDispatcher::splitScriptArgs: it splits on whitespace, keeping quoted parts
 // together and unquoting them.
@@ -79,7 +80,7 @@ func unquote(token string) string {
 }
 
 // placeholder is Symfony Process's "${:NAME}" parameter.
-var placeholder = regexp.MustCompile(`"\$\{:([_a-zA-Z]+[_a-zA-Z0-9]*)\}"`)
+var placeholder = lazyregexp.New(`"\$\{:([_a-zA-Z]+[_a-zA-Z0-9]*)\}"`)
 
 // replacePlaceholders is Process::replacePlaceholders: each "${:NAME}" becomes the escaped value of the
 // environment variable NAME.

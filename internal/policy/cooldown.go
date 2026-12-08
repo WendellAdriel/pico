@@ -3,20 +3,20 @@ package policy
 import (
 	"errors"
 	"fmt"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/WendellAdriel/pico/internal/composerconfig"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/version"
 )
 
 var (
-	durationSeconds = regexp.MustCompile(`^\d+$`)
-	durationUnits   = regexp.MustCompile(`^(\d+)\s*(second|minute|hour|day|week)s?$`)
+	durationSeconds = lazyregexp.New(`^\d+$`)
+	durationUnits   = lazyregexp.New(`^(\d+)\s*(second|minute|hour|day|week)s?$`)
 	unitSeconds     = map[string]int64{"second": 1, "minute": 60, "hour": 3600, "day": 86400, "week": 604800}
 )
 

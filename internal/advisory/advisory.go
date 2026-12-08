@@ -4,11 +4,11 @@ package advisory
 
 import (
 	"errors"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/transport"
@@ -120,7 +120,7 @@ func Merge(lists ...ByPackage) ByPackage {
 	return merged
 }
 
-var leadingVersion = regexp.MustCompile(`^([>=<^~]*[\d.]+)(?s:.*)`)
+var leadingVersion = lazyregexp.New(`^([>=<^~]*[\d.]+)(?s:.*)`)
 
 // Create is PartialSecurityAdvisory::create: an advisory from repository data. Affected versions that
 // don't parse fall back to their leading version, then to a constraint no version matches.
@@ -180,7 +180,7 @@ func parseReportedAt(s string) time.Time {
 	return time.Time{}
 }
 
-var dateTimeParts = regexp.MustCompile(`^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})$`)
+var dateTimeParts = lazyregexp.New(`^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})$`)
 
 func rollOver(s string) (time.Time, bool) {
 	m := dateTimeParts.FindStringSubmatch(s)

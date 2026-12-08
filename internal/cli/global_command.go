@@ -6,17 +6,17 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/fsutil"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
 // globalPrefix is the "global" GlobalCommand removes from the command line: the first word that starts it.
-var globalPrefix = regexp.MustCompile(`\bg(?:l(?:o(?:b(?:a(?:l)?)?)?)?)?\b`)
+var globalPrefix = lazyregexp.New(`\bg(?:l(?:o(?:b(?:a(?:l)?)?)?)?)?\b`)
 
 // runGlobal is GlobalCommand::run: it changes to COMPOSER_HOME and runs the rest of the command line there,
 // without the COMPOSER variable, as a new run of the application.

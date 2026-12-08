@@ -5,7 +5,6 @@ import (
 	"os"
 	"os/user"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -14,6 +13,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/gitutil"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
 	"github.com/WendellAdriel/pico/internal/jsonschema"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/lock"
 	"github.com/WendellAdriel/pico/internal/manifest"
 	"github.com/WendellAdriel/pico/internal/manifestname"
@@ -28,10 +28,10 @@ import (
 var initOptions = []string{"name", "description", "author", "type", "homepage", "require", "require-dev", "stability", "license", "autoload"}
 
 var (
-	packageName     = regexp.MustCompile(`^[a-z0-9]([_.-]?[a-z0-9]+)*/[a-z0-9](([_.]|-{1,2})?[a-z0-9]+)*$`)
-	authorString    = regexp.MustCompile(`^([- .,\p{L}\p{N}\p{Mn}'’"()]+)(?:\s+<(.+?)>)?$`)
-	emailAddress    = regexp.MustCompile(`^[^@\s]+@[^@\s]+\.[^@\s]+$`)
-	notAlphanumeric = regexp.MustCompile(`(?i)[^a-z0-9]`)
+	packageName     = lazyregexp.New(`^[a-z0-9]([_.-]?[a-z0-9]+)*/[a-z0-9](([_.]|-{1,2})?[a-z0-9]+)*$`)
+	authorString    = lazyregexp.New(`^([- .,\p{L}\p{N}\p{Mn}'’"()]+)(?:\s+<(.+?)>)?$`)
+	emailAddress    = lazyregexp.New(`^[^@\s]+@[^@\s]+\.[^@\s]+$`)
+	notAlphanumeric = lazyregexp.New(`(?i)[^a-z0-9]`)
 )
 
 // runInit converts composer.json into pico.yaml, or builds a new project as Composer's init does, asking
@@ -556,9 +556,9 @@ func envValue(env *Env, name string) string {
 }
 
 var (
-	camelBoundary = regexp.MustCompile(`([a-z])([A-Z])|([A-Z])([A-Z][a-z])`)
-	edgeOrInvalid = regexp.MustCompile(`^[_.-]+|[_.-]+$|[^a-z0-9_.-]`)
-	repeated      = regexp.MustCompile(`([_.-]){2,}`)
+	camelBoundary = lazyregexp.New(`([a-z])([A-Z])|([A-Z])([A-Z][a-z])`)
+	edgeOrInvalid = lazyregexp.New(`^[_.-]+|[_.-]+$|[^a-z0-9_.-]`)
+	repeated      = lazyregexp.New(`([_.-]){2,}`)
 )
 
 // sanitizeNameComponent is InitCommand::sanitizePackageNameComponent.

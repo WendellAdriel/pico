@@ -4,10 +4,10 @@ package manifest
 
 import (
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/lock"
 	"github.com/WendellAdriel/pico/internal/manifestname"
 	"github.com/WendellAdriel/pico/internal/phpjson"
@@ -408,7 +408,7 @@ func mapKey(v phpjson.Value, key string, f func(phpjson.Value) phpjson.Value) ph
 }
 
 // author reads "Name <email> (homepage)", each part after the name optional.
-var author = regexp.MustCompile(`^([^<>()]*[^<>()\s])(?: <([^<>]+)>)?(?: \(([^()]+)\))?$`)
+var author = lazyregexp.New(`^([^<>()]*[^<>()\s])(?: <([^<>]+)>)?(?: \(([^()]+)\))?$`)
 
 var authorFields = []string{"name", "email", "homepage"}
 

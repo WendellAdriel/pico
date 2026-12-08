@@ -5,11 +5,11 @@ import (
 	"errors"
 	"os"
 	"os/exec"
-	"regexp"
 	"strconv"
 	"syscall"
 	"time"
 
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/transport"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
@@ -165,7 +165,7 @@ func (d *Dispatcher) execute(commandline string) (int, error) {
 	return exitCode(cmd.ProcessState), nil
 }
 
-var passwordArgument = regexp.MustCompile(`--password (.*[^\\]') `)
+var passwordArgument = lazyregexp.New(`--password (.*[^\\]') `)
 
 // rawWriter passes a child's output to Pico's output, which hides it under --quiet as Composer does.
 type rawWriter struct{ write func(string) }

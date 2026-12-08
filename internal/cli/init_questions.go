@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/fsutil"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/platform"
@@ -21,9 +21,9 @@ import (
 )
 
 var (
-	autoloadFolder = regexp.MustCompile(`^[^/][A-Za-z0-9\-_/]+/$`)
-	vendorIgnored  = regexp.MustCompile(`^/?vendor(/\*?)?$`)
-	lockAttributes = regexp.MustCompile(`^/?composer\.lock(\s.*)$`)
+	autoloadFolder = lazyregexp.New(`^[^/][A-Za-z0-9\-_/]+/$`)
+	vendorIgnored  = lazyregexp.New(`^/?vendor(/\*?)?$`)
+	lockAttributes = lazyregexp.New(`^/?composer\.lock(\s.*)$`)
 )
 
 // askInit is InitCommand::interact: it asks for each option of a new project, with the options given as

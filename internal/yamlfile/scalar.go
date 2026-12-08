@@ -1,10 +1,10 @@
 package yamlfile
 
 import (
-	"regexp"
 	"strings"
 	"unicode/utf8"
 
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 )
 
@@ -18,7 +18,7 @@ func init() {
 }
 
 // number matches YAML 1.1 and 1.2 integers (binary, octal, hex, sexagesimal), floats, infinity and NaN.
-var number = regexp.MustCompile(`^(?:` +
+var number = lazyregexp.New(`^(?:` +
 	`[-+]?(?:0b[01_]+|0o?[0-7_]+|0x[0-9a-fA-F_]+|[0-9][0-9_]*(?::[0-5]?[0-9])*)` +
 	`|[-+]?(?:[0-9][0-9_]*(?::[0-5]?[0-9])*)?\.[0-9_]*(?:[eE][-+]?[0-9]+)?` +
 	`|[-+]?[0-9][0-9_]*[eE][-+]?[0-9]+` +
