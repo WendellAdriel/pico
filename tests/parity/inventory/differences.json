@@ -66,6 +66,11 @@
         "decision": "0010"
     },
     {
+        "behavior": "git commands in a repository that configures `core.fsmonitor`",
+        "composer": "Composer 2.11.3 lets git run the repository's fsmonitor command.",
+        "pico": "Sets `core.fsmonitor=false` through `GIT_CONFIG_COUNT` on git 2.31 and later, unless the environment already sets that key, as Composer's main branch does since edd5e626d. This row goes away once a Composer release includes that commit."
+    },
+    {
         "behavior": "File modes of extracted packages",
         "composer": "Keeps each tar and phar entry's permission bits, so a 0600 file stays 0600. Zip files keep their modes when `unzip` extracts them, and get 0666 minus the umask when PHP's zip extension does.",
         "pico": "Writes every package file as 0644, or 0755 when any execute bit is set, whatever the archive type and umask. The store keeps only the execute bit.",
