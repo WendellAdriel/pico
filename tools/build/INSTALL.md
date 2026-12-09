@@ -19,4 +19,4 @@ The binary is not signed or notarized. If macOS blocks it after a browser downlo
 
 Run `pico --version` to check the install and `pico list` to see the commands.
 
-The full guide is at https://pico.wendelladriel.com/getting-started/installation
+The full guide is at https://picophp.dev/getting-started/installation
