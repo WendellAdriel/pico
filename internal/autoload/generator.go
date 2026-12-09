@@ -117,29 +117,10 @@ func Dump(io Writer, local *repository.InstalledFilesystem, root packages.Interf
 		return classMap, nil
 	}
 
-	if err := os.MkdirAll(opts.VendorDir, 0o777); err != nil { // #nosec G301 -- the umask applies.
-		return nil, err
-	}
-	if g.realCwd, err = g.realpath(opts.Cwd); err != nil {
-		return nil, err
-	}
-	g.basePath = fsutil.NormalizePath(g.realCwd)
-	vendorReal, err := g.realpath(opts.VendorDir)
+	vendorPathToTargetDirCode, err := g.setPaths(opts)
 	if err != nil {
 		return nil, err
 	}
-	g.vendorPath = fsutil.NormalizePath(vendorReal)
-	g.targetDir = g.vendorPath + "/composer"
-	if err := os.MkdirAll(g.targetDir, 0o777); err != nil { // #nosec G301 -- the umask applies.
-		return nil, err
-	}
-	realTarget, err := g.realpath(g.targetDir)
-	if err != nil {
-		return nil, err
-	}
-	g.vendorPathCode = fsutil.FindShortestPathCode(realTarget, g.vendorPath, true, false, false)
-	vendorPathToTargetDirCode := fsutil.FindShortestPathCode(g.vendorPath, realTarget, true, false, false)
-	g.appBaseDirCode = strings.ReplaceAll(fsutil.FindShortestPathCode(g.vendorPath, g.basePath, true, false, false), "__DIR__", "$vendorDir")
 
 	packageMap, err := buildPackageMap(root, canonical, paths)
 	if err != nil {
@@ -163,44 +144,12 @@ func Dump(io Writer, local *repository.InstalledFilesystem, root packages.Interf
 	namespacesFile := g.namespaceFile("autoload_namespaces.php", parsed.psr0)
 	psr4File := g.namespaceFile("autoload_psr4.php", parsed.psr4)
 
-	dirLoader := ""
-	mainAutoload, _ := root.Data().Autoload.(*phpjson.Array)
-	if target := root.Data().CleanTargetDir(); target != nil && phpjson.Truthy(*target) {
-		if psr0, ok := phpjson.Path(mainAutoload, "psr-0").(*phpjson.Array); ok && psr0.Len() > 0 {
-			levels := strings.Count(fsutil.NormalizePath(*target), "/") + 1
-			var prefixes []string
-			for _, key := range psr0.Keys() {
-				prefixes = append(prefixes, exportKey(key))
-			}
-			dirLoader = targetDirLoader(fsutil.FindShortestPathCode(g.targetDir, g.basePath, true, false, false), prefixes, levels)
-		}
-	}
+	dirLoader := g.rootDirLoader(root)
 
-	scanner := classmap.NewGenerator([]string{"php", "inc", "hh"}, opts.Cwd)
-	scanner.Cache = opts.Cache
-	prefetch := slices.Clone(parsed.classmap)
-	if optimize {
-		prefetch = append(prefetch, g.psrDirs(parsed)...)
+	classMap, err := g.scan(opts, parsed, optimize)
+	if err != nil {
+		return nil, err
 	}
-	scanner.Prefetch(prefetch)
-	for _, dir := range parsed.classmap {
-		if err := scanner.ScanPaths(dir, g.exclusionRegex(dir, parsed.exclude), classmap.TypeClassmap, ""); err != nil {
-			return nil, err
-		}
-	}
-	if optimize {
-		if err := g.scanPsr(scanner, parsed); err != nil {
-			return nil, err
-		}
-	}
-	classMap := scanner.Map
-	classMap.AddClass(`Composer\InstalledVersions`, g.vendorPath+"/composer/InstalledVersions.php")
-	g.warnAmbiguous(classMap, !opts.StrictAmbiguous)
-	classMap.ClearPsrViolationsByPath(g.vendorPath)
-	for _, violation := range classMap.PsrViolations() {
-		g.warn(ui.Warning("<warning>"+violation+"</warning>", "Class skipped by autoload", ui.Escape(violation)))
-	}
-	classMap.Sort()
 	classes := classMap.Classes()
 	classPaths := map[string]string{}
 	for _, class := range classes {
@@ -263,9 +212,6 @@ func Dump(io Writer, local *repository.InstalledFilesystem, root packages.Interf
 		return nil, err
 	}
 
-	if err := g.put(g.vendorPath+"/autoload.php", autoloadFile(vendorPathToTargetDirCode, suffix)); err != nil {
-		return nil, err
-	}
 	prepend := "true"
 	if !opts.PrependAutoloader {
 		prepend = "false"
@@ -276,13 +222,7 @@ func Dump(io Writer, local *repository.InstalledFilesystem, root packages.Interf
 	if opts.Apcu {
 		real.apcuPrefix = apcuPrefix(opts.ApcuPrefix)
 	}
-	if err := g.put(g.targetDir+"/autoload_real.php", autoloadRealFile(real)); err != nil {
-		return nil, err
-	}
-	if err := g.put(g.targetDir+"/ClassLoader.php", string(phpruntime.ClassLoader)); err != nil {
-		return nil, err
-	}
-	if err := g.put(g.targetDir+"/LICENSE", string(phpruntime.License)); err != nil {
+	if err := g.writeLoader(vendorPathToTargetDirCode, real); err != nil {
 		return nil, err
 	}
 	if opts.Cache != nil {
@@ -293,6 +233,99 @@ func Dump(io Writer, local *repository.InstalledFilesystem, root packages.Interf
 		}
 	}
 	return dumped(classMap)
+}
+
+// setPaths creates vendor/composer and sets the dump's real paths and the PHP code that names them. It
+// returns the code that names the target folder from the vendor folder.
+func (g *generator) setPaths(opts Options) (vendorPathToTargetDirCode string, err error) {
+	if err := os.MkdirAll(opts.VendorDir, 0o777); err != nil { // #nosec G301 -- the umask applies.
+		return "", err
+	}
+	if g.realCwd, err = g.realpath(opts.Cwd); err != nil {
+		return "", err
+	}
+	g.basePath = fsutil.NormalizePath(g.realCwd)
+	vendorReal, err := g.realpath(opts.VendorDir)
+	if err != nil {
+		return "", err
+	}
+	g.vendorPath = fsutil.NormalizePath(vendorReal)
+	g.targetDir = g.vendorPath + "/composer"
+	if err := os.MkdirAll(g.targetDir, 0o777); err != nil { // #nosec G301 -- the umask applies.
+		return "", err
+	}
+	realTarget, err := g.realpath(g.targetDir)
+	if err != nil {
+		return "", err
+	}
+	g.vendorPathCode = fsutil.FindShortestPathCode(realTarget, g.vendorPath, true, false, false)
+	vendorPathToTargetDirCode = fsutil.FindShortestPathCode(g.vendorPath, realTarget, true, false, false)
+	g.appBaseDirCode = strings.ReplaceAll(fsutil.FindShortestPathCode(g.vendorPath, g.basePath, true, false, false), "__DIR__", "$vendorDir")
+	return vendorPathToTargetDirCode, nil
+}
+
+// rootDirLoader is the loader a root package with target-dir and PSR-0 prefixes needs, or "".
+func (g *generator) rootDirLoader(root packages.Interface) string {
+	mainAutoload, _ := root.Data().Autoload.(*phpjson.Array)
+	if target := root.Data().CleanTargetDir(); target != nil && phpjson.Truthy(*target) {
+		if psr0, ok := phpjson.Path(mainAutoload, "psr-0").(*phpjson.Array); ok && psr0.Len() > 0 {
+			levels := strings.Count(fsutil.NormalizePath(*target), "/") + 1
+			var prefixes []string
+			for _, key := range psr0.Keys() {
+				prefixes = append(prefixes, exportKey(key))
+			}
+			return targetDirLoader(fsutil.FindShortestPathCode(g.targetDir, g.basePath, true, false, false), prefixes, levels)
+		}
+	}
+	return ""
+}
+
+// scan builds the class map: the classmap folders, with optimize the PSR folders too, plus Composer's
+// InstalledVersions, after warning about ambiguous classes and PSR violations.
+func (g *generator) scan(opts Options, parsed autoloads, optimize bool) (*classmap.ClassMap, error) {
+	scanner := classmap.NewGenerator([]string{"php", "inc", "hh"}, opts.Cwd)
+	scanner.Cache = opts.Cache
+	prefetch := slices.Clone(parsed.classmap)
+	if optimize {
+		prefetch = append(prefetch, g.psrDirs(parsed)...)
+	}
+	scanner.Prefetch(prefetch)
+	for _, dir := range parsed.classmap {
+		if err := scanner.ScanPaths(dir, g.exclusionRegex(dir, parsed.exclude), classmap.TypeClassmap, ""); err != nil {
+			return nil, err
+		}
+	}
+	if optimize {
+		if err := g.scanPsr(scanner, parsed); err != nil {
+			return nil, err
+		}
+	}
+	classMap := scanner.Map
+	classMap.AddClass(`Composer\InstalledVersions`, g.vendorPath+"/composer/InstalledVersions.php")
+	g.warnAmbiguous(classMap, !opts.StrictAmbiguous)
+	classMap.ClearPsrViolationsByPath(g.vendorPath)
+	for _, violation := range classMap.PsrViolations() {
+		g.warn(ui.Warning("<warning>"+violation+"</warning>", "Class skipped by autoload", ui.Escape(violation)))
+	}
+	classMap.Sort()
+	return classMap, nil
+}
+
+// writeLoader writes vendor/autoload.php, autoload_real.php and Composer's ClassLoader with its license.
+func (g *generator) writeLoader(vendorPathToTargetDirCode string, real realFile) error {
+	if err := g.put(g.vendorPath+"/autoload.php", autoloadFile(vendorPathToTargetDirCode, real.suffix)); err != nil {
+		return err
+	}
+	if err := g.put(g.targetDir+"/autoload_real.php", autoloadRealFile(real)); err != nil {
+		return err
+	}
+	if err := g.put(g.targetDir+"/ClassLoader.php", string(phpruntime.ClassLoader)); err != nil {
+		return err
+	}
+	if err := g.put(g.targetDir+"/LICENSE", string(phpruntime.License)); err != nil {
+		return err
+	}
+	return nil
 }
 
 // buildPackageMap pairs the root package and each installed package with its install path.

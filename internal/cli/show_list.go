@@ -140,73 +140,7 @@ func (s *show) writeList(pattern *regexp.Regexp) error {
 				hasOutdated = true
 			}
 
-			row := showRow{data: phpjson.NewArray(), name: pkg.PrettyName(), direct: slices.Contains(rootRequires, pkg.Name())}
-			row.data.SetString("name", row.name)
-			row.data.SetString("direct-dependency", row.direct)
-			if s.format != "json" || !nameOnly {
-				homepage, source := packages.Homepage(pkg), packages.ViewSourceURL(pkg)
-				row.data.SetString("homepage", phpString(homepage))
-				row.data.SetString("source", phpString(source))
-				// The link is the source, then the homepage, as PHP's ?? picks the first that is not null.
-				if source != nil {
-					row.link = *source
-				} else if homepage != nil {
-					row.link = *homepage
-				}
-			}
-			col.name = max(col.name, len(row.name))
-			if col.writeVersion {
-				v := fullPrettyVersion(pkg)
-				if s.format == "text" {
-					v = strings.TrimLeft(v, "v")
-				}
-				row.version = &v
-				row.data.SetString("version", v)
-				col.version = max(col.version, len(v))
-			}
-			if col.writeRelease {
-				age, date := "", ""
-				if released := pkg.Data().ReleaseDate; released != nil {
-					age = strings.ReplaceAll(relativeTime(*released, time.Now()), " ago", " old")
-					if !strings.Contains(age, " old") {
-						age = "from " + age
-					}
-					col.releaseDate = max(col.releaseDate, len(age))
-					date = released.Format(atomLayout)
-				}
-				row.releaseAge = &age
-				row.data.SetString("release-age", age)
-				row.data.SetString("release-date", date)
-			}
-			s.setLatest(&row, &col, pkg, latestPkg, held)
-			if col.writeDescription && isComplete(pkg) {
-				row.description = pkg.Data().Description
-				row.data.SetString("description", phpString(row.description))
-			}
-			if writePath {
-				row.hasPath = true
-				if path, ok, resolved := s.installPath(pkg); ok {
-					// strtok turns the false of a path realpath cannot resolve into false again.
-					row.path = false
-					if resolved {
-						row.path = path
-					}
-				}
-				row.data.SetString("path", row.path)
-			}
-			var abandoned any = false
-			if latestPkg != nil && latestPkg.Data().IsAbandoned() {
-				replacement, replaced := latestPkg.Data().ReplacementPackage()
-				suggestion := "No replacement was suggested"
-				abandoned = true
-				if replaced {
-					suggestion, abandoned = "Use "+replacement+" instead", replacement
-				}
-				row.warning = "Package " + pkg.PrettyName() + " is abandoned, you should avoid using it. " + suggestion + "."
-				row.data.SetString("warning", row.warning)
-			}
-			row.data.SetString("abandoned", abandoned)
-			rows = append(rows, row)
+			rows = append(rows, s.packageRow(pkg, latestPkg, held, &col, rootRequires, nameOnly, writePath))
 		}
 		order = append(order, typ.name)
 		views[typ.name], columns[typ.name] = rows, col
@@ -235,6 +169,77 @@ func (s *show) writeList(pattern *regexp.Regexp) error {
 		return &ExitError{Code: exitCode}
 	}
 	return nil
+}
+
+// packageRow is one installed package's row of the list and its JSON object, widening col for its values.
+func (s *show) packageRow(pkg, latestPkg packages.Interface, held *withheldRelease, col *showColumns, rootRequires []string, nameOnly, writePath bool) showRow {
+	row := showRow{data: phpjson.NewArray(), name: pkg.PrettyName(), direct: slices.Contains(rootRequires, pkg.Name())}
+	row.data.SetString("name", row.name)
+	row.data.SetString("direct-dependency", row.direct)
+	if s.format != "json" || !nameOnly {
+		homepage, source := packages.Homepage(pkg), packages.ViewSourceURL(pkg)
+		row.data.SetString("homepage", phpString(homepage))
+		row.data.SetString("source", phpString(source))
+		// The link is the source, then the homepage, as PHP's ?? picks the first that is not null.
+		if source != nil {
+			row.link = *source
+		} else if homepage != nil {
+			row.link = *homepage
+		}
+	}
+	col.name = max(col.name, len(row.name))
+	if col.writeVersion {
+		v := fullPrettyVersion(pkg)
+		if s.format == "text" {
+			v = strings.TrimLeft(v, "v")
+		}
+		row.version = &v
+		row.data.SetString("version", v)
+		col.version = max(col.version, len(v))
+	}
+	if col.writeRelease {
+		age, date := "", ""
+		if released := pkg.Data().ReleaseDate; released != nil {
+			age = strings.ReplaceAll(relativeTime(*released, time.Now()), " ago", " old")
+			if !strings.Contains(age, " old") {
+				age = "from " + age
+			}
+			col.releaseDate = max(col.releaseDate, len(age))
+			date = released.Format(atomLayout)
+		}
+		row.releaseAge = &age
+		row.data.SetString("release-age", age)
+		row.data.SetString("release-date", date)
+	}
+	s.setLatest(&row, col, pkg, latestPkg, held)
+	if col.writeDescription && isComplete(pkg) {
+		row.description = pkg.Data().Description
+		row.data.SetString("description", phpString(row.description))
+	}
+	if writePath {
+		row.hasPath = true
+		if path, ok, resolved := s.installPath(pkg); ok {
+			// strtok turns the false of a path realpath cannot resolve into false again.
+			row.path = false
+			if resolved {
+				row.path = path
+			}
+		}
+		row.data.SetString("path", row.path)
+	}
+	var abandoned any = false
+	if latestPkg != nil && latestPkg.Data().IsAbandoned() {
+		replacement, replaced := latestPkg.Data().ReplacementPackage()
+		suggestion := "No replacement was suggested"
+		abandoned = true
+		if replaced {
+			suggestion, abandoned = "Use "+replacement+" instead", replacement
+		}
+		row.warning = "Package " + pkg.PrettyName() + " is abandoned, you should avoid using it. " + suggestion + "."
+		row.data.SetString("warning", row.warning)
+	}
+	row.data.SetString("abandoned", abandoned)
+	return row
 }
 
 // setLatest fills a row's latest version and update status: the installable update, else the release

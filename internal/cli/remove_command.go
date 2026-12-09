@@ -73,58 +73,9 @@ func runRemove(c *Context) error {
 	}
 
 	dryRun := in.OptionBool("dry-run")
-	toRemove := map[string][]string{}
-	remove := func(t, name string) error {
-		if dryRun {
-			toRemove[t] = append(toRemove[t], name)
-			return nil
-		}
-		return source.RemoveLink(t, name)
-	}
-	confirmAlt := func(name string) (bool, error) {
-		io.Notify(ui.Normal, ui.Warning("<warning>"+name+" could not be found in "+linkType+" but it is present in "+altType+"</warning>",
-			ui.Escape(name+" is in "+altType), ui.Escape("You asked to remove it from "+linkType+", where it isn't listed.")))
-		if !io.Interactive {
-			return false, nil
-		}
-		return io.Confirm(c.Ctx, ui.Question{
-			Composer: "Do you want to remove it from " + altType + " [<comment>yes</comment>]? ",
-			Title:    "Remove <pico-name>" + ui.Escape(name) + "</pico-name> from " + altType + "?",
-		}, true)
-	}
-	for _, name := range names {
-		if original, ok := required[linkType].get(name); ok {
-			if err := remove(linkType, original); err != nil {
-				return err
-			}
-		} else if original, ok := required[altType].get(name); ok {
-			if yes, err := confirmAlt(original); err != nil {
-				return err
-			} else if yes {
-				if err := remove(altType, original); err != nil {
-					return err
-				}
-			}
-		} else if matches := required[linkType].matching(name); len(matches) > 0 {
-			for _, match := range matches {
-				if err := remove(linkType, match); err != nil {
-					return err
-				}
-			}
-		} else if matches := required[altType].matching(name); len(matches) > 0 {
-			for _, match := range matches {
-				if yes, err := confirmAlt(match); err != nil {
-					return err
-				} else if yes {
-					if err := remove(altType, match); err != nil {
-						return err
-					}
-				}
-			}
-		} else {
-			io.Notify(ui.Normal, ui.Warning("<warning>"+name+" is not required in your composer.json and has not been removed</warning>",
-				ui.Escape(name+" isn't in "+ui.ManifestName()), "Nothing was removed for it."))
-		}
+	toRemove, err := removeLinks(c, source, required, names, linkType, altType, dryRun)
+	if err != nil {
+		return err
 	}
 	shown := shownManifest(c.Env, file)
 	io.Emit(ui.Event{Kind: ui.EventManifestUpdated, Text: "<info>" + shown + " has been updated</info>", File: shown})
@@ -202,6 +153,67 @@ func runRemove(c *Context) error {
 		return &ExitError{Code: code}
 	}
 	return nil
+}
+
+// removeLinks takes each name out of linkType, or out of altType after a warning and, on a terminal, the
+// user's yes. A name that matches no requirement exactly removes the requirements its pattern matches. A dry
+// run edits nothing and returns what it would remove, by section.
+func removeLinks(c *Context, source *jsonfile.ConfigSource, required map[string]linkNames, names []string, linkType, altType string, dryRun bool) (map[string][]string, error) {
+	io := c.IO
+	toRemove := map[string][]string{}
+	remove := func(t, name string) error {
+		if dryRun {
+			toRemove[t] = append(toRemove[t], name)
+			return nil
+		}
+		return source.RemoveLink(t, name)
+	}
+	confirmAlt := func(name string) (bool, error) {
+		io.Notify(ui.Normal, ui.Warning("<warning>"+name+" could not be found in "+linkType+" but it is present in "+altType+"</warning>",
+			ui.Escape(name+" is in "+altType), ui.Escape("You asked to remove it from "+linkType+", where it isn't listed.")))
+		if !io.Interactive {
+			return false, nil
+		}
+		return io.Confirm(c.Ctx, ui.Question{
+			Composer: "Do you want to remove it from " + altType + " [<comment>yes</comment>]? ",
+			Title:    "Remove <pico-name>" + ui.Escape(name) + "</pico-name> from " + altType + "?",
+		}, true)
+	}
+	for _, name := range names {
+		if original, ok := required[linkType].get(name); ok {
+			if err := remove(linkType, original); err != nil {
+				return nil, err
+			}
+		} else if original, ok := required[altType].get(name); ok {
+			if yes, err := confirmAlt(original); err != nil {
+				return nil, err
+			} else if yes {
+				if err := remove(altType, original); err != nil {
+					return nil, err
+				}
+			}
+		} else if matches := required[linkType].matching(name); len(matches) > 0 {
+			for _, match := range matches {
+				if err := remove(linkType, match); err != nil {
+					return nil, err
+				}
+			}
+		} else if matches := required[altType].matching(name); len(matches) > 0 {
+			for _, match := range matches {
+				if yes, err := confirmAlt(match); err != nil {
+					return nil, err
+				} else if yes {
+					if err := remove(altType, match); err != nil {
+						return nil, err
+					}
+				}
+			}
+		} else {
+			io.Notify(ui.Normal, ui.Warning("<warning>"+name+" is not required in your composer.json and has not been removed</warning>",
+				ui.Escape(name+" isn't in "+ui.ManifestName()), "Nothing was removed for it."))
+		}
+	}
+	return toRemove, nil
 }
 
 // composerFile is Factory::getComposerFile, as printed, and its path from the working directory.

@@ -256,71 +256,10 @@ func newProject(c *Context, cwd string, files, shown manifest.Files) error {
 		return ui.Failure("The package name "+name+" is invalid, it should be lowercase and have a vendor name, a forward slash, and a package name, matching: [a-z0-9_.-]+/[a-z0-9_.-]+",
 			ui.Escape("The package name "+name+" is invalid"), "Use lowercase vendor/name, such as acme/app.").Err()
 	}
-	options := phpjson.NewArray()
-	for _, key := range initOptions {
-		switch value := in.Option(key).(type) {
-		case string:
-			options.SetString(key, value)
-		case []string:
-			if len(value) > 0 {
-				options.SetString(key, phpjson.StringList(value))
-			}
-		}
-		switch {
-		case key == "name":
-			options.SetString(key, name)
-		case key == "author" && hasAuthor:
-			options.SetString(key, author)
-		}
-	}
-	if hasAuthor {
-		authors, err := formatAuthors(author)
-		if err != nil {
-			return err
-		}
-		options.DeleteString("author")
-		options.SetString("authors", authors)
-	}
-	if repositories, _ := in.Option("repository").([]string); len(repositories) > 0 {
-		list := phpjson.NewArray()
-		for _, repo := range repositories {
-			config, err := repository.ConfigFromString(repo, true)
-			if err != nil {
-				return err
-			}
-			list.Append(config)
-		}
-		options.SetString("repositories", list)
-	}
-	if stability, ok := options.GetString("stability"); ok {
-		options.DeleteString("stability")
-		options.SetString("minimum-stability", stability)
-	}
-	for _, key := range []string{"require", "require-dev"} {
-		pairs, ok := in.Option(key).([]string)
-		if !ok || len(pairs) == 0 {
-			if key == "require" {
-				options.SetString(key, phpjson.NewObject())
-			}
-			continue
-		}
-		reqs, err := formatRequirements(pairs)
-		if err != nil {
-			return err
-		}
-		links := phpjson.NewObject()
-		for _, r := range reqs {
-			links.SetString(r.name, r.constraint)
-		}
-		options.SetString(key, links)
-	}
 	autoloadPath, hasAutoload := in.Option("autoload").(string)
-	if hasAutoload {
-		psr4 := phpjson.NewArray()
-		psr4.SetString(namespaceFromPackageName(name)+`\`, autoloadPath)
-		autoload := phpjson.NewObject()
-		autoload.SetString("psr-4", psr4)
-		options.SetString("autoload", autoload)
+	options, err := initManifest(in, name, author, hasAuthor, autoloadPath, hasAutoload)
+	if err != nil {
+		return err
 	}
 	encoded, err := jsonfile.Encode(options, jsonfile.DefaultIndent)
 	if err != nil {
@@ -430,6 +369,76 @@ func newProject(c *Context, cwd string, files, shown manifest.Files) error {
 	view.card(card)
 	view.flush()
 	return nil
+}
+
+// initManifest is the composer.json init writes, built from the options and the name and author chosen.
+func initManifest(in *Input, name, author string, hasAuthor bool, autoloadPath string, hasAutoload bool) (*phpjson.Array, error) {
+	options := phpjson.NewArray()
+	for _, key := range initOptions {
+		switch value := in.Option(key).(type) {
+		case string:
+			options.SetString(key, value)
+		case []string:
+			if len(value) > 0 {
+				options.SetString(key, phpjson.StringList(value))
+			}
+		}
+		switch {
+		case key == "name":
+			options.SetString(key, name)
+		case key == "author" && hasAuthor:
+			options.SetString(key, author)
+		}
+	}
+	if hasAuthor {
+		authors, err := formatAuthors(author)
+		if err != nil {
+			return nil, err
+		}
+		options.DeleteString("author")
+		options.SetString("authors", authors)
+	}
+	if repositories, _ := in.Option("repository").([]string); len(repositories) > 0 {
+		list := phpjson.NewArray()
+		for _, repo := range repositories {
+			config, err := repository.ConfigFromString(repo, true)
+			if err != nil {
+				return nil, err
+			}
+			list.Append(config)
+		}
+		options.SetString("repositories", list)
+	}
+	if stability, ok := options.GetString("stability"); ok {
+		options.DeleteString("stability")
+		options.SetString("minimum-stability", stability)
+	}
+	for _, key := range []string{"require", "require-dev"} {
+		pairs, ok := in.Option(key).([]string)
+		if !ok || len(pairs) == 0 {
+			if key == "require" {
+				options.SetString(key, phpjson.NewObject())
+			}
+			continue
+		}
+		reqs, err := formatRequirements(pairs)
+		if err != nil {
+			return nil, err
+		}
+		links := phpjson.NewObject()
+		for _, r := range reqs {
+			links.SetString(r.name, r.constraint)
+		}
+		options.SetString(key, links)
+	}
+	if hasAutoload {
+		psr4 := phpjson.NewArray()
+		psr4.SetString(namespaceFromPackageName(name)+`\`, autoloadPath)
+		autoload := phpjson.NewObject()
+		autoload.SetString("psr-4", psr4)
+		options.SetString("autoload", autoload)
+	}
+	return options, nil
 }
 
 // runNested runs another command with no arguments, as InitCommand runs update and dump-autoload.

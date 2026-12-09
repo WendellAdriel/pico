@@ -307,15 +307,9 @@ func (r *VCS) initialize() error {
 				return err
 			}
 			if isTransport(err) {
-				r.transportError("tags", tag, err)
-				if transport.StatusCode(err) == 404 {
-					r.EmptyReferences = append(r.EmptyReferences, identifier)
-				}
-				if shouldRethrow(err) {
+				if err := r.skipUnreadable("tags", "tag", tag, identifier, err); err != nil {
 					return err
 				}
-				r.skipped(ui.Warning("<warning>Skipped tag "+tag+", no composer file was found ("+strconv.Itoa(transport.StatusCode(err))+" HTTP status code)</warning>",
-					ui.Escape("Skipped tag "+tag), "It has no composer.json (HTTP "+strconv.Itoa(transport.StatusCode(err))+")."))
 				continue
 			}
 			r.skipped(ui.Warning("<warning>Skipped tag "+tag+", "+err.Error()+"</warning>", ui.Escape("Skipped tag "+tag), ui.Escape(err.Error())))
@@ -363,15 +357,9 @@ func (r *VCS) initialize() error {
 			continue
 		}
 		if isTransport(err) {
-			r.transportError("branches", name, err)
-			if transport.StatusCode(err) == 404 {
-				r.EmptyReferences = append(r.EmptyReferences, identifier)
-			}
-			if shouldRethrow(err) {
+			if err := r.skipUnreadable("branches", "branch", name, identifier, err); err != nil {
 				return err
 			}
-			r.skipped(ui.Warning("<warning>Skipped branch "+name+", no composer file was found ("+strconv.Itoa(transport.StatusCode(err))+" HTTP status code)</warning>",
-				ui.Escape("Skipped branch "+name), "It has no composer.json (HTTP "+strconv.Itoa(transport.StatusCode(err))+")."))
 			continue
 		}
 		if isRepositorySecurityError(err) {
@@ -385,6 +373,22 @@ func (r *VCS) initialize() error {
 	if len(r.packages) == 0 {
 		return &InvalidError{"No valid composer.json was found in any branch or tag of " + transport.Sanitize(r.url) + ", could not load a package from it."}
 	}
+	return nil
+}
+
+// skipUnreadable handles a transport error reading a tag's or branch's composer.json: it records the
+// error, remembers a 404's reference as empty, and skips the reference unless the error must stop the load.
+func (r *VCS) skipUnreadable(kind, noun, name, identifier string, err error) error {
+	r.transportError(kind, name, err)
+	if transport.StatusCode(err) == 404 {
+		r.EmptyReferences = append(r.EmptyReferences, identifier)
+	}
+	if shouldRethrow(err) {
+		return err
+	}
+	status := strconv.Itoa(transport.StatusCode(err))
+	r.skipped(ui.Warning("<warning>Skipped "+noun+" "+name+", no composer file was found ("+status+" HTTP status code)</warning>",
+		ui.Escape("Skipped "+noun+" "+name), "It has no composer.json (HTTP "+status+")."))
 	return nil
 }
 

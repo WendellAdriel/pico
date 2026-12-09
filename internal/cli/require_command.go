@@ -59,61 +59,14 @@ func runRequire(c *Context) error {
 		return err
 	}
 	r := &requireRun{c: c, file: file, path: path, paths: lock.ProjectPaths(path, composerValue(c.Env)), lockDisplay: lockFileName(file)}
-	r.newlyCreated = !fsutil.IsFile(path)
-	if r.newlyCreated {
-		if err := os.WriteFile(path, []byte("{\n}\n"), 0o644); err != nil { // #nosec G306 -- composer.json is not secret.
-			warnDeprecated()
-			io.Notify(ui.Normal, ui.Failure("<error>"+file+" could not be created.</error>",
-				"Can't create "+ui.Escape(file), "Check that you can write to this folder."))
-			return &ExitError{Code: 1}
-		}
-		// The names were set before this file existed, when there was no project to name.
-		ui.SetProjectFiles(projectFiles(c.Env))
-	}
-	if !fsutil.IsReadable(path) {
-		warnDeprecated()
-		io.Notify(ui.Normal, ui.Failure("<error>"+file+" is not readable.</error>",
-			"Can't read "+ui.Escape(file), "Check the file's permissions."))
-		return &ExitError{Code: 1}
-	}
-	if info, err := os.Stat(path); err == nil && info.Size() == 0 {
-		if err := fsutil.SafeFilePutContents(path, []byte("{\n}\n"), 0o644); err != nil {
-			return err
-		}
-	}
-	r.backups = map[string][]byte{}
-	for _, backup := range []string{path, r.paths.ComposerLock, r.paths.PicoLock, r.paths.PicoConfig} {
-		if contents, err := os.ReadFile(backup); err == nil {
-			r.backups[backup] = contents
-		}
-	}
-	if !isWritable(path) {
-		warnDeprecated()
-		io.Notify(ui.Normal, ui.Failure("<error>"+file+" is not writable.</error>",
-			"Can't write to "+ui.Escape(file), "Check the file's permissions."))
-		return &ExitError{Code: 1}
+	if err := r.prepareFile(warnDeprecated); err != nil {
+		return err
 	}
 	json := jsonfile.New(path)
 
 	if in.OptionBool("fixed") {
-		manifest, err := json.Read()
-		if err != nil {
+		if err := r.checkFixed(json, warnDeprecated); err != nil {
 			return err
-		}
-		packageType := phpjson.ToString(phpjson.Path(manifest, "type"))
-		if packageType == "" {
-			packageType = "library"
-		}
-		if packageType != "project" && !in.OptionBool("dev") {
-			notice := ui.Failure(`<error>The "--fixed" option is only allowed when the root package has a "project" type or for dev dependencies to prevent possible misuses.</error>`,
-				"--fixed is for projects", "Pinning exact versions in a library would block the projects that use it. --fixed works for a project, or with --dev.")
-			if phpjson.Path(manifest, "type") == nil {
-				notice.Composer += "\n" + `<error>If your package is not a library, you can explicitly specify the "type" by using "composer config type project".</error>`
-				notice = notice.WithTry("pico config type project")
-			}
-			warnDeprecated()
-			io.Notify(ui.Normal, notice)
-			return &ExitError{Code: 1}
 		}
 	}
 
@@ -166,10 +119,6 @@ func runRequire(c *Context) error {
 			return err
 		}
 	}
-	requireKey, removeKey := "require", "require-dev"
-	if dev {
-		requireKey, removeKey = removeKey, requireKey
-	}
 
 	var toGuess []string
 	for i, req := range requirements {
@@ -192,53 +141,9 @@ func runRequire(c *Context) error {
 		}
 	}
 
-	byKey, err := r.packagesByRequireKey(json)
-	if err != nil {
+	requireKey, removeKey, proceed, err := r.chooseKeys(json, requirements, dev)
+	if err != nil || !proceed {
 		return err
-	}
-	var inconsistent []string
-	for _, entry := range byKey {
-		if slices.ContainsFunc(requirements, func(req requirement) bool { return req.name == entry.name }) && entry.key != requireKey {
-			inconsistent = append(inconsistent, entry.name)
-		}
-	}
-	if len(inconsistent) > 0 {
-		with := "without"
-		if dev {
-			with = "with"
-		}
-		for _, name := range inconsistent {
-			io.Notify(ui.Normal, ui.Warning(fmt.Sprintf("<warning>%s is currently present in the %s key and you ran the command %s the --dev flag, which will move it to the %s key.</warning>", name, removeKey, with, requireKey),
-				ui.Escape(name+" moves to "+requireKey), ui.Escape("It's in "+removeKey+" now, and this run puts it in "+requireKey+".")))
-		}
-		if io.Interactive {
-			these := "this requirement"
-			if len(inconsistent) > 1 {
-				these = "these requirements"
-			}
-			move, err := io.Confirm(c.Ctx, ui.Question{
-				Composer: "<info>Do you want to move " + these + "?</info> [<comment>no</comment>]? ",
-				Title:    "Move " + these + " to " + requireKey + "?",
-			}, false)
-			if err != nil {
-				return err
-			}
-			if !move {
-				opposite := "with"
-				if dev {
-					opposite = "without"
-				}
-				rerun, err := io.Confirm(c.Ctx, ui.Question{
-					Composer: "<info>Do you want to re-run the command " + opposite + " --dev?</info> [<comment>yes</comment>]? ",
-					Title:    "Run it again " + opposite + " --dev?",
-					Body:     "That keeps " + these + " in " + removeKey + ".",
-				}, true)
-				if err != nil || !rerun {
-					return err
-				}
-				requireKey, removeKey = removeKey, requireKey
-			}
-		}
 	}
 
 	sortPackages := in.OptionBool("sort-packages") || phpjson.Truthy(configValue(p, "sort-packages"))
@@ -287,6 +192,130 @@ func runRequire(c *Context) error {
 		return &ExitError{Code: code}
 	}
 	return nil
+}
+
+// prepareFile creates composer.json when there is none, backs up the files a failed require restores, and
+// checks that the manifest can be read and written.
+func (r *requireRun) prepareFile(warnDeprecated func()) error {
+	r.newlyCreated = !fsutil.IsFile(r.path)
+	if r.newlyCreated {
+		if err := os.WriteFile(r.path, []byte("{\n}\n"), 0o644); err != nil { // #nosec G306 -- composer.json is not secret.
+			warnDeprecated()
+			r.c.IO.Notify(ui.Normal, ui.Failure("<error>"+r.file+" could not be created.</error>",
+				"Can't create "+ui.Escape(r.file), "Check that you can write to this folder."))
+			return &ExitError{Code: 1}
+		}
+		// The names were set before this file existed, when there was no project to name.
+		ui.SetProjectFiles(projectFiles(r.c.Env))
+	}
+	if !fsutil.IsReadable(r.path) {
+		warnDeprecated()
+		r.c.IO.Notify(ui.Normal, ui.Failure("<error>"+r.file+" is not readable.</error>",
+			"Can't read "+ui.Escape(r.file), "Check the file's permissions."))
+		return &ExitError{Code: 1}
+	}
+	if info, err := os.Stat(r.path); err == nil && info.Size() == 0 {
+		if err := fsutil.SafeFilePutContents(r.path, []byte("{\n}\n"), 0o644); err != nil {
+			return err
+		}
+	}
+	r.backups = map[string][]byte{}
+	for _, backup := range []string{r.path, r.paths.ComposerLock, r.paths.PicoLock, r.paths.PicoConfig} {
+		if contents, err := os.ReadFile(backup); err == nil {
+			r.backups[backup] = contents
+		}
+	}
+	if !isWritable(r.path) {
+		warnDeprecated()
+		r.c.IO.Notify(ui.Normal, ui.Failure("<error>"+r.file+" is not writable.</error>",
+			"Can't write to "+ui.Escape(r.file), "Check the file's permissions."))
+		return &ExitError{Code: 1}
+	}
+	return nil
+}
+
+// checkFixed refuses --fixed unless the root package is a project or the requirements are for dev.
+func (r *requireRun) checkFixed(json *jsonfile.File, warnDeprecated func()) error {
+	manifest, err := json.Read()
+	if err != nil {
+		return err
+	}
+	packageType := phpjson.ToString(phpjson.Path(manifest, "type"))
+	if packageType == "" {
+		packageType = "library"
+	}
+	if packageType != "project" && !r.c.Input.OptionBool("dev") {
+		notice := ui.Failure(`<error>The "--fixed" option is only allowed when the root package has a "project" type or for dev dependencies to prevent possible misuses.</error>`,
+			"--fixed is for projects", "Pinning exact versions in a library would block the projects that use it. --fixed works for a project, or with --dev.")
+		if phpjson.Path(manifest, "type") == nil {
+			notice.Composer += "\n" + `<error>If your package is not a library, you can explicitly specify the "type" by using "composer config type project".</error>`
+			notice = notice.WithTry("pico config type project")
+		}
+		warnDeprecated()
+		r.c.IO.Notify(ui.Normal, notice)
+		return &ExitError{Code: 1}
+	}
+	return nil
+}
+
+// chooseKeys picks the section the requirements go to and the one they leave. A requirement already in the
+// other section moves after a warning, or, on a terminal, after the user agrees; proceed is false when the
+// user declines both moving it and running the command again.
+func (r *requireRun) chooseKeys(json *jsonfile.File, requirements []requirement, dev bool) (requireKey, removeKey string, proceed bool, err error) {
+	requireKey, removeKey = "require", "require-dev"
+	if dev {
+		requireKey, removeKey = removeKey, requireKey
+	}
+
+	byKey, err := r.packagesByRequireKey(json)
+	if err != nil {
+		return "", "", false, err
+	}
+	var inconsistent []string
+	for _, entry := range byKey {
+		if slices.ContainsFunc(requirements, func(req requirement) bool { return req.name == entry.name }) && entry.key != requireKey {
+			inconsistent = append(inconsistent, entry.name)
+		}
+	}
+	if len(inconsistent) > 0 {
+		with := "without"
+		if dev {
+			with = "with"
+		}
+		for _, name := range inconsistent {
+			r.c.IO.Notify(ui.Normal, ui.Warning(fmt.Sprintf("<warning>%s is currently present in the %s key and you ran the command %s the --dev flag, which will move it to the %s key.</warning>", name, removeKey, with, requireKey),
+				ui.Escape(name+" moves to "+requireKey), ui.Escape("It's in "+removeKey+" now, and this run puts it in "+requireKey+".")))
+		}
+		if r.c.IO.Interactive {
+			these := "this requirement"
+			if len(inconsistent) > 1 {
+				these = "these requirements"
+			}
+			move, err := r.c.IO.Confirm(r.c.Ctx, ui.Question{
+				Composer: "<info>Do you want to move " + these + "?</info> [<comment>no</comment>]? ",
+				Title:    "Move " + these + " to " + requireKey + "?",
+			}, false)
+			if err != nil {
+				return "", "", false, err
+			}
+			if !move {
+				opposite := "with"
+				if dev {
+					opposite = "without"
+				}
+				rerun, err := r.c.IO.Confirm(r.c.Ctx, ui.Question{
+					Composer: "<info>Do you want to re-run the command " + opposite + " --dev?</info> [<comment>yes</comment>]? ",
+					Title:    "Run it again " + opposite + " --dev?",
+					Body:     "That keeps " + these + " in " + removeKey + ".",
+				}, true)
+				if err != nil || !rerun {
+					return "", "", false, err
+				}
+				requireKey, removeKey = removeKey, requireKey
+			}
+		}
+	}
+	return requireKey, removeKey, true, nil
 }
 
 // usingVersion reports the constraint chosen for a package required without one.
