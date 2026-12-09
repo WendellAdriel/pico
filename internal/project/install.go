@@ -600,8 +600,6 @@ func (p *Project) rootAutoloadDirs() []string {
 // autoloadCache opens the project's autoload cache, kept in the store so it outlives a deleted vendor
 // folder. Each vendor folder gets its own, and all share the classes found in the store's files.
 func (p *Project) autoloadCache(s *store.Store) *classmap.Cache {
-	// Caches up to Phase 9 lived in vendor/.pico.
-	_ = os.Remove(filepath.Join(p.VendorDir, install.PicoDir, "classmap.cache"))
 	cache := classmap.OpenCache(filepath.Join(p.autoloadDir(s.Root()), "cache"))
 	cache.Share(filepath.Join(s.Root(), "classes.cache"))
 	return cache
