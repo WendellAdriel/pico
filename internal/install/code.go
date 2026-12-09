@@ -89,6 +89,35 @@ func (m *Manager) materialize(pkg packages.Interface, stage string) error {
 	return err
 }
 
+// StoredIDs returns the store index IDs of the installed packages that came from the store: the entry
+// this run fetched, or for a package it left alone, the entry the store recorded for its download.
+func (m *Manager) StoredIDs(installed []packages.Interface) ([]string, error) {
+	var ids []string
+	for _, pkg := range installed {
+		if entry := m.Entries[pkg.Name()]; entry != nil {
+			ids = append(ids, entry.ID())
+			continue
+		}
+		if m.Store == nil || m.Dists == nil || isSource(pkg) || kindOf(pkg) == "path" || pkg.Data().PackageType() == "metapackage" {
+			continue
+		}
+		record, ok, err := m.Store.Resolve(m.Dists.StoreKey(distOf(pkg)))
+		if err != nil {
+			return nil, err
+		}
+		if !ok {
+			continue
+		}
+		// A hardlink check that found a project's edit removes the index but leaves the key's record.
+		if _, found, err := m.Store.Entry(record.Index); err != nil {
+			return nil, err
+		} else if found {
+			ids = append(ids, record.Index)
+		}
+	}
+	return ids, nil
+}
+
 // StoreMode is how this install puts store files into the project by default.
 func (m *Manager) StoreMode() store.Mode { return m.mode() }
 

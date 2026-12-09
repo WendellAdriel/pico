@@ -688,11 +688,16 @@ func (p *Project) publishInstall(installers *Installers, writeLock bool) error {
 	return p.lease(installers)
 }
 
-// lease records the store entries the project now uses, so pruning the store keeps them.
+// lease records the store entries the project now uses, including those of packages this run left
+// alone, so pruning the store keeps them.
 func (p *Project) lease(installers *Installers) error {
-	var ids []string
-	for _, entry := range installers.Manager.Entries {
-		ids = append(ids, entry.ID())
+	installed, err := p.Local.Packages()
+	if err != nil {
+		return err
+	}
+	ids, err := installers.Manager.StoredIDs(installed)
+	if err != nil {
+		return err
 	}
 	slices.Sort(ids)
 	return installers.Store.Lease(p.Dir, ids, installers.Manager.StoreMode())

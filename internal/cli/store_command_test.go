@@ -74,6 +74,28 @@ func TestStoreExportImportThenOfflineInstall(t *testing.T) {
 	}
 }
 
+// An install that changes nothing keeps the project's lease, so export still finds its packages and prune
+// keeps them. The second install has nothing to do and records it; the third replays that record.
+func TestNoOpInstallKeepsTheLease(t *testing.T) {
+	dir, _ := offlineProject(t)
+	storeDir := withEnv("PICO_STORE_DIR", filepath.Join(t.TempDir(), "store"))
+	for range 3 {
+		if r := runApp(t, []string{"install", "--no-scripts", "--no-dev"}, inDir(dir), storeDir); r.code != 0 {
+			t.Fatalf("install: code %d\n%s", r.code, r.stderr)
+		}
+	}
+	export := filepath.Join(t.TempDir(), "store.tar")
+	if r := runApp(t, []string{"store", "export", export}, inDir(dir), storeDir); r.code != 0 || !strings.Contains(r.stdout, "exported 1 package") {
+		t.Fatalf("export: code %d\n%s%s", r.code, r.stdout, r.stderr)
+	}
+	if r := runApp(t, []string{"store", "prune", "--keep=0s"}, inDir(dir), storeDir); r.code != 0 {
+		t.Fatalf("prune: code %d\n%s", r.code, r.stderr)
+	}
+	if r := runApp(t, []string{"store", "status"}, inDir(dir), storeDir); !strings.Contains(r.stdout, "packages: 1\n") {
+		t.Errorf("prune removed a package the project uses:\n%s", r.stdout)
+	}
+}
+
 // Delete names the package by its locked name, refuses one a live project uses, and --force removes it.
 func TestStoreDeleteRefusesAPackageInUse(t *testing.T) {
 	dir, _ := offlineProject(t)
