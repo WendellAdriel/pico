@@ -1,0 +1,8 @@
+{
+    "description": "config --global --list --no-plugins outside a project still loads the COMPOSER_HOME project, as Factory::createGlobal does, so its init and pre-command-run scripts run.",
+    "pico": true,
+    "compare_output": true,
+    "env": {"COMPOSER_HOME": "{project}/local", "COMPOSER_CACHE_DIR": "{project}/cache"},
+    "run": ["config", "--global", "--list", "--no-plugins"],
+    "expect": {"exit_code": 0, "oracle_output_contains": ["pre-command-ran", "init-ran"]}
+}

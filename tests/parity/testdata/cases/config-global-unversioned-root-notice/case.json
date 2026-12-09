@@ -1,0 +1,8 @@
+{
+    "description": "config --global --list --no-plugins outside a project prints Composer's root version notice for an unversioned composer.json in COMPOSER_HOME.",
+    "pico": true,
+    "compare_output": true,
+    "env": {"COMPOSER_HOME": "{project}/local", "COMPOSER_CACHE_DIR": "{project}/cache"},
+    "run": ["config", "--global", "--list", "--no-plugins"],
+    "expect": {"exit_code": 0, "oracle_output_contains": ["could not detect the root package (acme/global) version"]}
+}

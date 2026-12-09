@@ -117,11 +117,12 @@ func initialized(run func(*Context) error) func(*Context) error {
 var symfonyCommands = []string{"list", "help", "_complete", "completion"}
 
 // initializeOutsideProject runs BaseCommand::initialize for a built-in command outside a project: the
-// global Composer loads its plugins, which hear pre-command-run. self-update loads none.
+// global Composer loads its plugins, which hear pre-command-run. With --no-plugins it still loads, so its
+// root version notice prints and its scripts hear init and pre-command-run. self-update loads none.
 func (c *Context) initializeOutsideProject() error {
 	name := c.Command.Name
 	builtIn := slices.ContainsFunc(composerCommands, func(command Command) bool { return command.Name == name })
-	if !builtIn || slices.Contains(symfonyCommands, name) || name == "self-update" || c.App.NoPlugins || c.initialized {
+	if !builtIn || slices.Contains(symfonyCommands, name) || name == "self-update" || c.initialized {
 		return nil
 	}
 	if file, err := composerconfig.ComposerFile(composerconfig.Env(c.Env.Getenv)); err == nil && fsutil.Exists(file) {
