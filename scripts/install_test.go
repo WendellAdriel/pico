@@ -91,6 +91,9 @@ esac
 			} else if err == nil || string(got) != "old executable" {
 				t.Fatalf("unsafe failed install: %v %s binary=%q", err, output, got)
 			}
+			if scenario == "unsupported platform" && string(output) != "Pico supports Linux and macOS only.\n" {
+				t.Errorf("unsupported platform message %q", output)
+			}
 			entries, err := os.ReadDir(installDir)
 			if err != nil || len(entries) != 1 {
 				t.Fatalf("installer left temporary files: %v %v", entries, err)

@@ -13,7 +13,7 @@ fi
 case "$(uname -s)" in
     Linux) platform=linux ;;
     Darwin) platform=darwin ;;
-    *) echo 'Pico supports Linux and macOS, and Windows through WSL.' >&2; exit 1 ;;
+    *) echo 'Pico supports Linux and macOS only.' >&2; exit 1 ;;
 esac
 case "$(uname -m)" in
     x86_64|amd64) arch=amd64 ;;
