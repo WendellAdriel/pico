@@ -13,7 +13,7 @@ Pico is measured against Composer on the same machine, with the same workloads a
   - A small library.
   - Two real applications, Monica and Mautic, pinned to a commit.
   - A generated project that stresses the resolver.
-- **Variants:** each workload runs as it ships (with its scripts and plugins), with `--no-scripts`, and with `--no-plugins`. The "Pico-owned" rows run no scripts and no plugins, so all of their time is Pico's own work.
+- **Variants:** each workload runs in the variants that apply to it: as it ships (with its scripts and plugins), with `--no-scripts`, and with `--no-plugins`. The "Pico-owned" rows run no scripts and no plugins, so all of their time is Pico's own work.
 - **Memory:** the peak of Pico's memory plus the memory of every process it starts, such as PHP for scripts and plugins, all counted together.
 - **Correctness:** every resolution, update and audit row locked the same packages, or reported the same advisories, with both tools.
 
@@ -31,7 +31,7 @@ Laravel with `--no-scripts`, and Symfony with `--no-plugins` for resolution:
 | `dump-autoload --optimize` | 837 ms | 54 ms | 15.5× | 68 → 37 MB (−45%) | 5× |
 | Disk for 10 Laravel projects | 806 MB | 286 MB | −64% | | −50% |
 | Audit | 147 ms | 40 ms | 3.6× | 47 → 24 MB (−48%) | |
-| Install 10 Laravel projects in a row | 1,624 ms | 248 ms | 6.5× | 120 → 78 MB (−35%) | |
+| Install one more Laravel project, store shared | 1,624 ms | 248 ms | 6.5× | 120 → 78 MB (−35%) | |
 
 The goals are the ones the project set for itself: at least that much faster, and memory at least 25% below Composer's. Pico reaches them for no-op installs, installs from the cache, `dump-autoload` and disk. It misses three:
 
@@ -55,9 +55,9 @@ The scripts themselves take the same time with both tools, so the ratios are low
 
 ## Where Pico is not faster
 
-- **Prefetch** (downloading archives without installing them) takes 1.6 to 3.3 times as long as Composer's, such as 420 against 266 ms on Laravel. Composer only saves the archives. Pico also unpacks each one into its store and hashes its files, so the install that follows is fast.
-- **Symfony with Flex** takes about as long as Composer (0.9-1.2×) and uses 16-168% more memory, the most when it resolves. Flex is a plugin, so its PHP code runs in both tools and decides the time. While Flex works, Pico holds the package list twice: once in Pico and once in the PHP process that runs Flex.
-- **Larger applications** can use more memory than with Composer. Monica uses 26-79% more when it installs with empty caches and 20-69% more when it resolves; Mautic with its plugins uses 52% more on a no-op install and 89% more on `dump-autoload`. Mautic's no-op install with plugins is only 1.1× faster.
+- **Prefetch** (downloading archives without installing them) takes 1.6 to 3.3 times as long as Composer's on every workload but the small library, such as 420 against 266 ms on Laravel. Composer only saves the archives. Pico also unpacks each one into its store and hashes its files, so the install that follows is fast.
+- **Symfony with Flex** installs and resolves in about the time Composer takes (0.9-1.2×) and uses up to 168% more memory, the most when it resolves. Flex is a plugin, so its PHP code runs in both tools and decides the time. While Flex works, Pico holds the package list twice: once in Pico and once in the PHP process that runs Flex.
+- **Larger applications** can use more memory than with Composer. Monica uses 26-79% more when it installs with empty caches and 34-69% more when it resolves; Mautic with its plugins uses 52% more on a no-op install and 89% more on `dump-autoload`. Mautic's no-op install with plugins is only 1.1× faster.
 
 ## Limits and tuning
 

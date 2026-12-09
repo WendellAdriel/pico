@@ -5,7 +5,7 @@ pico outdated
 pico outdated vendor/package
 ```
 
-`pico outdated` lists the installed packages that have a newer release in your repositories, with the installed version, the latest version and the description. It is `pico show --latest --outdated`, and every option below works the same on `show`.
+`pico outdated` lists the installed packages that have a newer release in your repositories, with the installed version, the latest version and the description. It is `pico show --latest --outdated`, and every option below works the same on `show`, except the short forms `-a` and `-p`, which mean `--available` and `--platform` there.
 
 ```text
   pico  outdated
@@ -53,7 +53,7 @@ acme/lib   1.0.0 ~ 2.0.0 A library
 | `--locked` | Compare the packages in the lock instead of `vendor/`. |
 | `--no-dev` | Leave out the packages only `require-dev` needs. |
 | `-M`, `--major-only` | List only packages with a newer major release. |
-| `-m`, `--minor-only` | List only packages with a newer minor release within their major version. |
+| `-m`, `--minor-only` | List only packages with a newer release within their major version. |
 | `-p`, `--patch-only` | List only packages with a newer patch release within their minor version. |
 | `-A`, `--sort-by-age` | Show how old each installed release is and sort the oldest first. |
 | `--ignore=PACKAGE` | Leave a package out. Accepts `*` wildcards and can be repeated. |
@@ -62,4 +62,4 @@ acme/lib   1.0.0 ~ 2.0.0 A library
 | `-f`, `--format=json` | Print the list as JSON. |
 | `--strict` | Exit with code 1 when a package is outdated. |
 
-The latest version is the newest release your `minimum-stability` and the package's constraint allow. A release that needs a newer PHP than the platform has is skipped, unless you ignore that requirement.
+The latest version is the newest release your `minimum-stability` allows, whatever the constraint in `composer.json`. A release that needs a newer PHP than the platform has is skipped, unless you ignore that requirement.

@@ -7,7 +7,7 @@ pico install --frozen --download-only --no-scripts
 pico install --frozen --offline
 ```
 
-`--frozen` installs the lock as it is and never rewrites it. `--download-only` puts every locked package into the [package store](/configuration#pico-s-package-store) and leaves `vendor/` alone. `--offline` installs from the store and caches only, and fails before changing anything when one of them is missing.
+`--frozen` installs the lock as it is and never rewrites it. `--download-only` puts every locked package into the [package store](/store) and leaves `vendor/` alone. `--offline` installs from the store and caches only, and fails before changing anything when one of them is missing.
 
 The prefetch adds `--no-scripts` because `--download-only` still runs `pre-install-cmd` and `post-install-cmd`, as Composer does, and a script that needs `vendor/` fails there. Your scripts run in the offline install.
 
@@ -30,7 +30,7 @@ jobs:
 
       - name: Install Pico
         run: |
-          curl -fsSL https://raw.githubusercontent.com/WendellAdriel/pico/main/scripts/install.sh | sh
+          curl -fsSL https://picophp.dev/install | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Find Pico's caches
@@ -59,8 +59,6 @@ jobs:
 ```
 
 On a cache hit the prefetch finds every package in the store and downloads nothing. After a lock change, the restore key brings back the closest older cache, and the prefetch downloads only what changed.
-
-Until Pico's first release, build it from source in the install step instead (see [Installation](/getting-started/installation)).
 
 ## What to cache
 

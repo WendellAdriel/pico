@@ -65,4 +65,4 @@ Pico replaces the binary it runs from, with links resolved. Set `PICO_SELF_UPDAT
 | `--stable`, `--preview` | Switches the channel and updates from it. |
 | `--set-channel-only` | Switches the channel and stops. |
 
-Composer's `--snapshot`, `--1`, `--2`, `--2.2` and `--update-keys` are registered, but Pico has no such channels or signing keys, so they fail with exit code 1. The [compatibility page](/compatibility#deliberate-differences) lists them.
+Composer's `--snapshot`, `--1`, `--2`, `--2.2` and `--update-keys` are registered, but Pico has no such channels or signing keys, so they fail with exit code 1. [Differences from Composer](/differences#commands) lists them.

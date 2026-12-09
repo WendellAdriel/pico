@@ -44,7 +44,7 @@ pico prohibits vendor/package 2.0
   ╰───────────────────────────────────────────╯
 ```
 
-`prohibits` exits with code 1 when it finds something in the way, and suggests a dry run of `pico update` for the full picture. Piped, or with `--no-ansi`, both commands print Composer's columns.
+`prohibits` exits with code 1 when it finds something in the way, and suggests a dry run of `pico require`, for a package `composer.json` requires, or of `pico update`, for the full picture. Piped, or with `--no-ansi`, both commands print Composer's columns.
 
 ## Options
 

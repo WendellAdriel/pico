@@ -17,7 +17,7 @@ The workspace's options go before the command. Everything after the command goes
 
 | Option | Effect |
 | --- | --- |
-| `--filter <filter>` | Works on some members only. Repeat it to add more. |
+| `--filter <filter>` | Works on some members only. Repeat it to add more. `list` ignores it and always lists every member. |
 | `--jobs <n>` | How many members run at once. The default is 4, or fewer on a machine with fewer CPUs. |
 | `--keep-going` | Keeps starting members after one fails. Only the members that use a failed member are skipped. |
 | `--plan` | Prints the members in run order with the command each one gets, and runs nothing. |

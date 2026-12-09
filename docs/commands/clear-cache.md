@@ -4,7 +4,7 @@
 pico clear-cache
 ```
 
-`pico clear-cache` empties Composer's caches: repository metadata (`cache-repo-dir`), downloaded archives (`cache-files-dir`), VCS mirrors (`cache-vcs-dir`), then whatever else is in `cache-dir`. Its aliases are `clearcache` and `cc`.
+`pico clear-cache` empties Composer's caches: VCS mirrors (`cache-vcs-dir`), repository metadata (`cache-repo-dir`), downloaded archives (`cache-files-dir`), then whatever else is in `cache-dir`. Its aliases are `clearcache` and `cc`.
 
 ```text
   pico  clear-cache  ~/.cache/composer

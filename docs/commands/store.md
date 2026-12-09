@@ -4,7 +4,7 @@
 pico store <action>
 ```
 
-`pico store` shows and manages the [package store](/configuration#pico-s-package-store) that all your projects install from. Composer has no such command.
+`pico store` shows and manages the [package store](/store) that all your projects install from. Composer has no such command.
 
 | Action | What it does |
 | --- | --- |

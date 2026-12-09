@@ -37,7 +37,7 @@ With `--dry-run`, only `pre-operations-exec` runs. `--no-scripts` skips every sc
 - **`@composer` or `composer ...`.** Runs Pico itself, so a nested `@composer show` lists what this run installed.
 - **`@putenv NAME=value`.** Sets a variable for the scripts that follow.
 - **`@other-script`.** Runs another script, with the arguments given to it.
-- **A static method or a Symfony command class.** Pico runs it with PHP, in a process that loads Composer's own classes, so `Composer\Script\Event` and the package and installer events work as in Composer. Pico unpacks these classes into its [package store](/configuration#pico-s-package-store) the first time a project needs them.
+- **A static method or a Symfony command class.** Pico runs it with PHP, in a process that loads Composer's own classes, so `Composer\Script\Event` and the package and installer events work as in Composer. Pico unpacks these classes into its [package store](/store) the first time a project needs them.
 
 ## Running scripts yourself
 
@@ -67,4 +67,3 @@ When a script fails, the command stops with the script's exit code. The card nam
 ## Not supported yet
 
 - **Command classes without a namespace.** A script such as `"greet": "GreetCommand"` runs as a shell command. `pico list` and `pico help` show a command class's default description, while `pico run-script --list` shows its own.
-- **Events of later commands.** The `status`, `archive` and `create-project` events fire once those commands land.

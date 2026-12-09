@@ -24,7 +24,7 @@ A plugin runs when `allow-plugins` allows it, in `composer.json` or `pico.yaml`,
 
 When `allow-plugins` doesn't list a plugin, Pico asks in a terminal whether to trust it. Pick an answer with the arrow keys and Enter, or press its key: `y` and `n` write the answer to `allow-plugins`, and `d` skips the plugin for this run without changing `composer.json`. The list starts on `d`. Without a terminal, a plugin that isn't listed stops the command with an error that names it. `--no-plugins` installs every plugin as a plain package and runs none of them.
 
-Pico starts the plugin host only for a command that loads an allowed plugin, so projects without plugins never start PHP for them. The host needs PHP: Pico uses `PHP_BINARY` when it names a PHP binary, and otherwise `php` from `PATH`. It loads Composer's own classes, which Pico unpacks into its [package store](/configuration#pico-s-package-store) the first time a project needs them.
+Pico starts the plugin host only for a command that loads an allowed plugin, so projects without plugins never start PHP for them. The host needs PHP: Pico uses `PHP_BINARY` when it names a PHP binary, and otherwise `php` from `PATH`. It loads Composer's own classes, which Pico unpacks into its [package store](/store) the first time a project needs them.
 
 cweagans/composer-patches 2 is the exception: Pico applies its patches itself and doesn't run it. See [patch](/commands/patch).
 
@@ -34,7 +34,7 @@ cweagans/composer-patches 2 is the exception: Pico applies its patches itself an
 - **Add commands.** Plugin commands appear in `pico list`, with their aliases, and run in the plugin host. `pico help` describes their arguments, options and help text. A global plugin's commands work in any folder, inside a project or outside one.
 - **Add installers.** An installer from a plugin, such as composer/installers, takes the package types it supports. The install, update or removal runs in PHP, and Pico places the files and binaries where the installer asks.
 - **Change the project.** Pico applies these changes before its next step: config settings, repositories added before or after the others, the root package's `require`, `require-dev`, `conflict`, `provide`, `replace`, `extra`, `autoload` and `autoload-dev`, installers added or removed, the `extra` of an installed package, and the input of the running command. A plugin that turns off the audit or the package suggestions turns them off in Pico too.
-- **Run an install.** A plugin that creates or clones a `Composer\Installer` and runs it, as php-http/discovery and wikimedia/composer-merge-plugin do, gets a new install of the project with the settings it gave, including temporary constraints, an additional fixed repository, package types, audit settings, its own `Config`, and `disablePlugins()`. Its policy can be the one the config sets, as is or with blocking or cooldown blocking turned off; any other stops the command, as [Compatibility](/compatibility#deliberate-differences) lists.
+- **Run an install.** A plugin that creates or clones a `Composer\Installer` and runs it, as php-http/discovery and wikimedia/composer-merge-plugin do, gets a new install of the project with the settings it gave, including temporary constraints, an additional fixed repository, package types, audit settings, its own `Config`, and `disablePlugins()`. Its policy can be the one the config sets, as is or with blocking or cooldown blocking turned off; any other stops the command, as [Differences](/differences) lists.
 - **Read the project.** The `Composer` object a plugin receives holds what Pico loaded: the config and auth, the root package and its version, the repositories, the installed packages and the lock. In a project with only pico.lock, the lock reads as the composer.lock Pico would write.
 - **Create Composer objects.** A plugin that calls `Composer\Factory::create`, as symfony/flex and php-http/discovery do, gets an object Pico loads fresh from the files, without a Composer install. Its plugins and events run through Pico, as the project's own do.
 
@@ -54,4 +54,4 @@ Each of these plugins runs through `require`, `install`, `update` and `remove` w
 - laravel/vet
 - wikimedia/composer-merge-plugin
 
-The remaining differences are listed in [Compatibility](/compatibility#deliberate-differences).
+The remaining differences are listed in [Differences](/differences#plugins).

@@ -42,7 +42,7 @@ When a package that `vendor/composer/installed.json` lists is gone from `vendor/
 
 ## Repeated dumps
 
-Pico remembers the last dump for each `vendor/` folder in its [package store](/configuration#pico-s-package-store). When nothing the autoloader depends on has changed, it restores the same files without scanning again, and reports the same class count and warnings.
+Pico remembers the last dump for each `vendor/` folder in its [package store](/store). When nothing the autoloader depends on has changed, it restores the same files without scanning again, and reports the same class count and warnings.
 
 ## Scripts
 

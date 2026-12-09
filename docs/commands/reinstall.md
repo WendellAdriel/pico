@@ -36,7 +36,7 @@ If a package fails to install, for example because one of its patches no longer 
 
 ## Edited files and the store
 
-Pico installs packages from its [package store](/configuration#pico-s-package-store). When the store links files into `vendor/` and an edit changed the store's copy too, Pico notices, fetches the package again, and installs the clean copy.
+Pico installs packages from its [package store](/store). When the store links files into `vendor/` and an edit changed the store's copy too, Pico notices, fetches the package again, and installs the clean copy.
 
 ## Scripts
 

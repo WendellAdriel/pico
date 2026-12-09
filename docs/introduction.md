@@ -1,12 +1,14 @@
-# Pico
+# Introduction
 
-Pico is a package manager for PHP that reads and writes the same files as Composer: `composer.json`, `composer.lock`, and `vendor/`. It is a single Go binary, so it starts without PHP. The goal is that you can switch a project between Composer and Pico without changing anything else.
+Pico is a fast, modern package manager for PHP applications. It reads and writes the same files as Composer: `composer.json`, `vendor/`, and `composer.lock` when the project keeps one. So any project that uses Composer can use Pico, and you can switch a project between the two without changing anything else. [Migrating from Composer](/getting-started/migrating) shows how.
+
+Pico is a single Go binary. A no-op install takes 53 ms where Composer takes 874 ms, and [Performance](/performance) has the full measurements. It also does three things Composer doesn't do on its own: a [store](/store) that keeps one copy of each package for all your projects, [workspaces](/workspaces) that run commands across the projects of a monorepo, and [patching](/commands/patch) of dependencies without a plugin.
 
 Pico targets Composer 2.11.3. Each Composer behavior is tracked on the [compatibility page](/compatibility), with its status in Pico.
 
-## What works today
+## What Pico does
 
-Pico is in early development and has no release yet. Today you can use it for these commands:
+Pico covers every Composer 2.11.3 command. Among them:
 
 - `pico install`, `pico update`, `pico require` and `pico remove` resolve, lock and install packages with Composer's results, through a package store shared by all your projects. See [install](/commands/install), [update](/commands/update), [require](/commands/require) and [remove](/commands/remove).
 - `pico dump-autoload` writes Composer's autoloader, and `pico reinstall` puts back a clean copy of installed packages. See [dump-autoload](/commands/dump-autoload) and [reinstall](/commands/reinstall).
@@ -21,7 +23,7 @@ Pico is in early development and has no release yet. Today you can use it for th
 - `pico self-update` updates Pico itself from its GitHub releases. See [self-update](/commands/self-update).
 - Every Composer 2.11.3 command, alias, argument, and option is registered, and `pico list` and `pico help COMMAND` show them. The global options work as in Composer: `--working-dir`, `--no-interaction`, `--quiet`, `--verbose`, `--ansi` and `--no-ansi`, `--no-cache`, `--profile`, `--help`, and `--version`.
 
-## Not supported yet
+## What Pico does not do
 
 - **Windows.** Pico runs on Linux and macOS. On Windows, use it inside WSL.
 
@@ -29,4 +31,4 @@ The [compatibility page](/compatibility) has the status of each Composer feature
 
 ## Differences from Composer
 
-Pico names itself where Composer names itself, for example in `pico --version` and in command descriptions, and its terminal output has its own layout and colors. Files, environment variables, and package names keep their Composer names: `composer.json`, `COMPOSER_HOME`, and so on. The [compatibility page](/compatibility#deliberate-differences) lists every deliberate difference.
+Pico names itself where Composer names itself, for example in `pico --version` and in command descriptions, and its terminal output has its own layout and colors. Files, environment variables, and package names keep their Composer names: `composer.json`, `COMPOSER_HOME`, and so on. [Differences from Composer](/differences) lists every deliberate difference.

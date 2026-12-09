@@ -6,13 +6,18 @@ pico check-platform-reqs
 
 `pico check-platform-reqs` checks that the PHP on your `PATH` and its extensions meet the platform requirements of the installed packages and of `composer.json`. Unlike `pico install`, it ignores the `platform` setting, so it tells you about the machine you run it on. Run it in CI or on a server before you deploy.
 
-In a color terminal it prints one row per requirement, marked `✓` or `✗`, with the version found and the requirement that fails:
+In a color terminal it prints one row per requirement, marked `✓` or `✗`, with the version found and, for a failing requirement, what it needs and which package asks for it:
 
 ```text
- Platform  2 met · 1 failed
-  ✓ ext-json   8.3.6
-  ✗ ext-redis  missing  acme/app requires ext-redis ^6.0
-  ✓ php        8.3.6
+  pico  check-platform-reqs  vendor/
+
+  ╭─ Platform ───────────────────────────────────╮
+  │ ✓  ext-json   8.3.6                          │
+  │ ✗  ext-redis  missing  needs ^6.0 · acme/app │
+  │ ✓  php        8.3.6                          │
+  ╰──────────────────────────────────────────────╯
+
+  2 met  ·  1 not met
 ```
 
 Piped, or with `--no-ansi`, it prints Composer's table:

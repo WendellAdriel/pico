@@ -4,7 +4,7 @@
 pico exec phpstan -- analyse src
 ```
 
-`pico exec` runs a binary from your project: one of your dependencies' binaries in the bin-dir (`vendor/bin` by default), or one of the `bin` entries in your own manifest. Pico puts the bin-dir on `PATH`, runs the binary in the folder you ran Pico from, and exits with the binary's exit code. It prints nothing of its own, so the binary's output is all you see.
+`pico exec` runs a binary from your project: one of your dependencies' binaries in the bin-dir (`vendor/bin` by default), or one of the `bin` entries in your own manifest. Pico puts the bin-dir on `PATH`, runs the binary in the folder you ran Pico from, and exits with the binary's exit code. On a terminal it prints nothing of its own, so the binary's output is all you see. Piped, a failing binary adds Composer's `Script … returned with error code N` line.
 
 Put `--` before the binary's own options. Without it, Pico reads options such as `--memory-limit` as its own.
 

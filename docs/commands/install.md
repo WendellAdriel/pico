@@ -65,7 +65,7 @@ Without `--offline`, an install already takes each package from the store when i
 
 ## The package store
 
-Pico downloads each package once into a store shared by all your projects and fills `vendor/` from there. [Configuration](/configuration#pico-s-package-store) explains where the store lives and how files get into `vendor/`.
+Pico downloads each package once into a store shared by all your projects and fills `vendor/` from there. [The store](/store) explains where the store lives and how files get into `vendor/`.
 
 ## Scripts
 

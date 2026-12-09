@@ -1,6 +1,6 @@
 # Quickstart
 
-Pico accepts the same command lines as Composer. Today you can install and update a project's packages, explore the commands and their options, and read or change configuration.
+Pico accepts the same command lines as Composer. This page walks through installing and updating packages, the YAML project files, the commands and their output, and configuration.
 
 ## Install and update packages
 
@@ -9,7 +9,7 @@ pico install
 pico update
 ```
 
-See [install](/commands/install) and [update](/commands/update) for the lock files Pico writes and what they don't support yet.
+See [install](/commands/install) and [update](/commands/update) for the lock files Pico writes and every option.
 
 ## Keep the manifest in YAML
 
@@ -25,7 +25,7 @@ pico init
 pico list
 ```
 
-This shows every command and its aliases, grouped by purpose: dependencies, inspecting packages, project tasks, configuration, and Pico itself. Add `--raw` for one command per line, or `--format=json` for machine-readable output in Composer's structure:
+This shows every command and its aliases, grouped by purpose: dependencies, inspecting packages, project tasks, configuration, Pico itself, and other. Add `--raw` for one command per line, or `--format=json` for machine-readable output in Composer's structure:
 
 ```shell
 pico list --format=json
@@ -94,7 +94,7 @@ Warnings, errors and notes appear as cards in Pico's own words. Cards name the f
 
 Warnings from one step share a single amber card. Details that only `-v` shows take one muted line each instead of a card.
 
-When the output is piped or colors are off (`--no-ansi`, `NO_COLOR`), every command prints Composer's text instead, so scripts and CI logs read the same lines as with Composer. `--format=json`, exit codes, `-q` and `-vvv` work as in Composer in both cases: `-v` and `-vv` add detail rows to Pico's layout, and `-vvv` prints Composer's debug text. `--no-progress` keeps the layout without the spinner and bar.
+When the output is piped or colors are off (`--no-ansi`, `NO_COLOR`), every command prints Composer's text instead, with Pico's name where Composer names itself, so scripts and CI logs read the same lines as with Composer. `--format=json`, exit codes, `-q` and `-vvv` work as in Composer in both cases: `-v` and `-vv` add detail rows to Pico's layout, and `-vvv` prints Composer's debug text. `--no-progress` keeps the layout without the spinner and bar.
 
 ## Change configuration
 
@@ -108,17 +108,3 @@ pico config --global process-timeout 600
 ## Mistyped commands
 
 Pico resolves abbreviations as Composer does, so `pico inst` means `pico install`. If a name matches no command, Pico suggests the closest ones it can run. In an interactive terminal it offers to run the only close match.
-
-## Commands that are not built yet
-
-A command that Pico does not run yet stops with an error and exit code 1. In a color terminal:
-
-```text
-  ╭─ ✗ Pico can't run browse yet ─────────────────────────────────────╮
-  │ Pico adds commands a few at a time, and this one isn't ready yet. │
-  ╰───────────────────────────────────────────────────────────────────╯
-```
-
-Piped, or with `--no-ansi`, the message is `The "browse" command is not implemented in Pico yet.`
-
-The [compatibility page](/compatibility) shows what is done.

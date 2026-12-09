@@ -1,39 +1,38 @@
 # Installation
 
-Pico has no published release yet. Until the first one, build it from source.
+Pico runs on Linux and macOS, on amd64 and arm64. On Windows, install and run it inside WSL.
 
-## Build from source
-
-You need Go 1.27.3 or later and Git.
+## Install with one command
 
 ```shell
-git clone https://github.com/WendellAdriel/pico.git
-cd pico
-make build
-./bin/pico --version
+curl -fsSL https://picophp.dev/install | sh
 ```
 
-`make build` writes the binary to `bin/pico`. Copy it to a folder on your `PATH`, for example `~/.local/bin`.
+The script downloads the latest release for your platform from GitHub, checks its SHA-256 checksum against the release's `checksums.txt`, and only then replaces any existing `pico`. It installs to `~/.local/bin`.
 
-A plain build reports its version as `dev`. `go run ./tools/build` builds release-style binaries for Linux and macOS into `dist/`, with the version and the commit date embedded.
-
-## Install a release
-
-Once releases are published, the install scripts download the binary for your platform, check its SHA-256 checksum against the release's `checksums.txt`, and only then replace any existing `pico`.
-
-On Linux, macOS, and WSL:
+Set `INSTALL_DIR` to choose another folder, and pass a version such as `v0.1.0` to install that release instead of the latest one:
 
 ```shell
-curl -fsSL https://raw.githubusercontent.com/WendellAdriel/pico/main/scripts/install.sh | sh
+curl -fsSL https://picophp.dev/install | INSTALL_DIR=/usr/local/bin sh -s v0.1.0
 ```
 
-The script installs to `~/.local/bin`. Set `INSTALL_DIR` to choose another folder, and pass a version such as `v0.1.0` to install that release instead of the latest one.
+If `~/.local/bin` is not on your `PATH`, add it in your shell's startup file.
 
-Pico runs on Linux and macOS. It doesn't support Windows, so on Windows install and run it inside WSL.
+## Download a binary
+
+Each [GitHub release](https://github.com/WendellAdriel/pico/releases) has one binary per platform, `pico_linux_amd64`, `pico_linux_arm64`, `pico_darwin_amd64` and `pico_darwin_arm64`, the same binaries as `.tar.gz` archives, and `checksums.txt`. Check the binary, make it executable, and move it to a folder on your `PATH`:
+
+```shell
+sha256sum --check --ignore-missing checksums.txt
+chmod +x pico_linux_amd64
+mv pico_linux_amd64 ~/.local/bin/pico
+```
+
+On macOS, use `shasum -a 256 --check --ignore-missing checksums.txt`. The binaries are not signed, so macOS may block one you downloaded with a browser. Run `xattr -d com.apple.quarantine pico` to allow it.
+
+## Requirements
 
 Pico is a Go binary, so it starts without PHP. It uses your PHP to check platform requirements and to run plugins and PHP scripts, and it supports the same PHP versions as Composer 2.11: 7.2.5 and later.
-
-The binaries are not signed. macOS may block a binary downloaded with a browser.
 
 ## Check the install
 
@@ -42,3 +41,24 @@ pico --version
 ```
 
 In a color terminal it draws the Pico banner, the store cube and the `pico` wordmark, with a box holding the version, build date, and the Composer release Pico targets. When the output is piped or colors are off (`--no-ansi`), it prints one line for scripts, for example `Pico version 0.1.0 2026-11-09 18:00:00`.
+
+## Update Pico
+
+```shell
+pico self-update
+```
+
+[self-update](/commands/self-update) replaces the binary with the latest release and keeps the old one, so `pico self-update --rollback` brings it back.
+
+## Build from source
+
+You need Go 1.27.4 or later and Git.
+
+```shell
+git clone https://github.com/WendellAdriel/pico.git
+cd pico
+make build
+./bin/pico --version
+```
+
+`make build` writes the binary to `bin/pico`. Copy it to a folder on your `PATH`. A source build reports its version as `dev`. `go run ./tools/build` builds release-style binaries for Linux and macOS into `dist/`, with the version and the commit date embedded.
