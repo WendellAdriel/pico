@@ -1,98 +1,158 @@
+import { copyFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+
 import { defineConfig } from 'vitepress'
 
-const configuredBase = process.env.VITEPRESS_BASE ?? '/'
-const base = configuredBase.endsWith('/') ? configuredBase : `${configuredBase}/`
-const description = 'A Composer-compatible package manager for PHP, written in Go'
+import { repository } from './theme/links'
+
+const site = 'https://picophp.dev'
+const description = 'The fast, modern package manager for PHP applications. Compatible with Composer.'
+
+// Command pages, in the order a project meets them. Pico-only commands get a badge.
+const commands: [string, string, boolean?][] = [
+  ['init', 'init'],
+  ['create-project', 'create-project'],
+  ['install', 'install'],
+  ['update', 'update'],
+  ['require', 'require'],
+  ['remove', 'remove'],
+  ['dump-autoload', 'dump-autoload'],
+  ['bump', 'bump'],
+  ['reinstall', 'reinstall'],
+  ['validate', 'validate'],
+  ['check-platform-reqs', 'check-platform-reqs'],
+  ['show', 'show'],
+  ['outdated', 'outdated'],
+  ['depends', 'depends · prohibits'],
+  ['licenses', 'licenses'],
+  ['fund', 'fund'],
+  ['suggests', 'suggests'],
+  ['search', 'search'],
+  ['browse', 'browse'],
+  ['status', 'status'],
+  ['diagnose', 'diagnose'],
+  ['clear-cache', 'clear-cache'],
+  ['repository', 'repository'],
+  ['global', 'global'],
+  ['auth-export', 'auth-export'],
+  ['store', 'store', true],
+  ['workspace', 'workspace', true],
+  ['completion', 'completion'],
+  ['self-update', 'self-update'],
+  ['run-script', 'run-script'],
+  ['exec', 'exec'],
+  ['archive', 'archive'],
+  ['patch', 'patch · patch-commit'],
+]
+
+const badge = '<span class="only-pico">pico</span>'
 
 export default defineConfig({
   title: 'Pico',
   description,
-  base,
+  lang: 'en-US',
+  cleanUrls: true,
+  lastUpdated: false,
+  sitemap: { hostname: site },
   head: [
+    ['link', { rel: 'icon', href: '/favicon.ico', sizes: '48x48' }],
+    ['link', { rel: 'icon', type: 'image/png', href: '/favicon-32x32.png', sizes: '32x32' }],
+    ['link', { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }],
+    ['meta', { name: 'theme-color', content: '#06050b' }],
     ['meta', { property: 'og:type', content: 'website' }],
-    ['meta', { property: 'og:title', content: 'Pico' }],
-    ['meta', { property: 'og:description', content: description }],
-    ['meta', { name: 'twitter:card', content: 'summary' }],
-    ['meta', { name: 'twitter:title', content: 'Pico' }],
-    ['meta', { name: 'twitter:description', content: description }],
+    ['meta', { property: 'og:site_name', content: 'Pico' }],
+    ['meta', { property: 'og:image', content: `${site}/og-image.png` }],
+    ['meta', { property: 'og:image:width', content: '1200' }],
+    ['meta', { property: 'og:image:height', content: '630' }],
+    ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+    ['meta', { name: 'twitter:image', content: `${site}/og-image.png` }],
   ],
+  // Each page names its own canonical URL, title and description for link previews.
+  transformPageData(page) {
+    const path = page.relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
+    const url = `${site}/${path}`
+    const title = page.relativePath === 'index.md' ? 'Pico' : `${page.title} · Pico`
+    const desc = page.description || description
+    page.frontmatter.head ??= []
+    page.frontmatter.head.push(
+      ['link', { rel: 'canonical', href: url }],
+      ['meta', { property: 'og:url', content: url }],
+      ['meta', { property: 'og:title', content: title }],
+      ['meta', { property: 'og:description', content: desc }],
+      ['meta', { name: 'twitter:title', content: title }],
+      ['meta', { name: 'twitter:description', content: desc }],
+    )
+    if (page.relativePath.startsWith('commands/')) {
+      page.frontmatter.pageClass = 'command'
+    }
+  },
+  // https://picophp.dev/install serves the install script, for `curl -fsSL https://picophp.dev/install | sh`.
+  buildEnd(config) {
+    copyFileSync(resolve(config.root, '../scripts/install.sh'), join(config.outDir, 'install'))
+  },
   markdown: {
-    theme: {
-      light: 'catppuccin-latte',
-      dark: 'catppuccin-mocha',
-    },
+    theme: { light: 'github-dark', dark: 'github-dark' },
   },
   themeConfig: {
+    logo: { src: '/logo.svg', alt: '' },
+    siteTitle: 'pico',
+    nav: [
+      { text: 'docs', link: '/introduction', activeMatch: '^/(introduction|getting-started|ci|scripts|plugins|workspaces|store|files|configuration)' },
+      { text: 'commands', link: '/commands/install', activeMatch: '^/commands/' },
+      { text: 'benchmarks', link: '/performance' },
+    ],
     sidebar: [
-      { text: 'Overview', link: '/' },
       {
         text: 'Getting started',
         items: [
+          { text: 'Introduction', link: '/introduction' },
           { text: 'Installation', link: '/getting-started/installation' },
           { text: 'Quickstart', link: '/getting-started/quickstart' },
-          { text: 'Configuration', link: '/configuration' },
-          { text: 'Project files', link: '/files' },
+          { text: 'Migrating from Composer', link: '/getting-started/migrating' },
+          { text: 'Changelog', link: '/getting-started/changelog' },
+        ],
+      },
+      {
+        text: 'Guides',
+        items: [
+          { text: 'Pico in CI', link: '/ci' },
           { text: 'Scripts', link: '/scripts' },
           { text: 'Plugins', link: '/plugins' },
-          { text: 'Pico in CI', link: '/ci' },
-          { text: 'Workspaces', link: '/workspaces' },
-          { text: 'Performance', link: '/performance' },
+          { text: `Workspaces ${badge}`, link: '/workspaces' },
+          { text: `The store ${badge}`, link: '/store' },
+        ],
+      },
+      {
+        text: 'Concepts',
+        items: [
+          { text: 'Project files', link: '/files' },
+          { text: 'Configuration', link: '/configuration' },
         ],
       },
       {
         text: 'Commands',
-        items: [
-          { text: 'init', link: '/commands/init' },
-          { text: 'create-project', link: '/commands/create-project' },
-          { text: 'install', link: '/commands/install' },
-          { text: 'update', link: '/commands/update' },
-          { text: 'require', link: '/commands/require' },
-          { text: 'remove', link: '/commands/remove' },
-          { text: 'dump-autoload', link: '/commands/dump-autoload' },
-          { text: 'bump', link: '/commands/bump' },
-          { text: 'reinstall', link: '/commands/reinstall' },
-          { text: 'validate', link: '/commands/validate' },
-          { text: 'check-platform-reqs', link: '/commands/check-platform-reqs' },
-          { text: 'show', link: '/commands/show' },
-          { text: 'outdated', link: '/commands/outdated' },
-          { text: 'depends and prohibits', link: '/commands/depends' },
-          { text: 'licenses', link: '/commands/licenses' },
-          { text: 'fund', link: '/commands/fund' },
-          { text: 'suggests', link: '/commands/suggests' },
-          { text: 'search', link: '/commands/search' },
-          { text: 'browse', link: '/commands/browse' },
-          { text: 'status', link: '/commands/status' },
-          { text: 'diagnose', link: '/commands/diagnose' },
-          { text: 'clear-cache', link: '/commands/clear-cache' },
-          { text: 'repository', link: '/commands/repository' },
-          { text: 'global', link: '/commands/global' },
-          { text: 'auth-export', link: '/commands/auth-export' },
-          { text: 'store', link: '/commands/store' },
-          { text: 'workspace', link: '/commands/workspace' },
-          { text: 'completion', link: '/commands/completion' },
-          { text: 'self-update', link: '/commands/self-update' },
-          { text: 'run-script', link: '/commands/run-script' },
-          { text: 'exec', link: '/commands/exec' },
-          { text: 'archive', link: '/commands/archive' },
-          { text: 'patch and patch-commit', link: '/commands/patch' },
-        ],
+        collapsed: false,
+        items: commands.map(([page, name, picoOnly]) => ({
+          text: `<span class="pf">pico</span>${name}${picoOnly ? badge : ''}`,
+          link: `/commands/${page}`,
+        })),
       },
       {
         text: 'Reference',
         items: [
           { text: 'Compatibility', link: '/compatibility' },
+          { text: 'Differences', link: '/differences' },
+          { text: 'Performance', link: '/performance' },
         ],
       },
     ],
-    search: {
-      provider: 'local',
-    },
-    socialLinks: [
-      { icon: 'github', link: 'https://github.com/WendellAdriel/pico' },
-    ],
-    editLink: {
-      pattern: 'https://github.com/WendellAdriel/pico/edit/main/docs/:path',
-      text: 'Edit this page on GitHub',
+    outline: { level: [2, 3], label: 'On this page' },
+    search: { provider: 'local' },
+    socialLinks: [{ icon: 'github', link: repository }],
+    docFooter: { prev: 'previous', next: 'next' },
+    footer: {
+      message: 'The fast, modern package manager for PHP applications.',
+      copyright: 'MIT licensed',
     },
   },
 })

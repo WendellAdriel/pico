@@ -1,0 +1,583 @@
+/* Pico's docs theme: violet and mint from Pico's terminal palette, JetBrains Mono for headings and
+   interface text, Space Grotesk for prose. Dark first; the light set keeps the same accents, darker. */
+
+:root {
+  --pico-bg: #fbfaf8;
+  --pico-bg2: #f3f1f7;
+  --pico-panel: #ffffff;
+  --pico-line: rgba(109, 63, 216, 0.2);
+  --pico-line2: rgba(23, 19, 31, 0.09);
+  --pico-text: #17131f;
+  --pico-soft: #3d3650;
+  --pico-muted: #6e6a78;
+  --pico-violet: #6d3fd8;
+  --pico-violet2: #7c4dea;
+  --pico-mint: #128469;
+  --pico-amber: #9a6a00;
+  --pico-green: #2f8f3a;
+  --pico-code-bg: rgba(109, 63, 216, 0.08);
+  --pico-code-line: rgba(109, 63, 216, 0.18);
+  --pico-code-text: #4b2aa6;
+  --pico-glow: 0 0 0 1px rgba(109, 63, 216, 0.18), 0 12px 32px -18px rgba(109, 63, 216, 0.45);
+  --pico-grid: rgba(109, 63, 216, 0.06);
+
+  /* Terminals stay dark in both modes. */
+  --pico-term-bg: #08070e;
+  --pico-term-line: rgba(177, 140, 255, 0.22);
+  --pico-term-text: #e6e3f0;
+  --pico-term-muted: #8a84a3;
+
+  --vp-font-family-base: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --vp-font-family-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+
+  --vp-c-bg: var(--pico-bg);
+  --vp-c-bg-alt: var(--pico-bg2);
+  --vp-c-bg-elv: var(--pico-panel);
+  --vp-c-bg-soft: var(--pico-bg2);
+  --vp-c-divider: var(--pico-line2);
+  --vp-c-gutter: var(--pico-line2);
+  --vp-c-border: var(--pico-line);
+  --vp-c-text-1: var(--pico-text);
+  --vp-c-text-2: var(--pico-soft);
+  --vp-c-text-3: var(--pico-muted);
+  --vp-c-brand-1: var(--pico-violet);
+  --vp-c-brand-2: var(--pico-violet2);
+  --vp-c-brand-3: var(--pico-violet2);
+  --vp-c-brand-soft: rgba(109, 63, 216, 0.12);
+  --vp-c-tip-1: var(--pico-mint);
+  --vp-c-tip-soft: rgba(18, 132, 105, 0.1);
+  --vp-c-warning-1: var(--pico-amber);
+  --vp-c-warning-soft: rgba(154, 106, 0, 0.1);
+  --vp-code-color: var(--pico-code-text);
+  --vp-code-bg: var(--pico-code-bg);
+  --vp-code-block-bg: var(--pico-term-bg);
+  --vp-code-block-color: var(--pico-term-text);
+  --vp-code-tab-bg: var(--pico-term-bg);
+  --vp-code-tab-divider: rgba(255, 255, 255, 0.07);
+  --vp-code-tab-text-color: var(--pico-term-muted);
+  --vp-code-tab-hover-text-color: #f2eefc;
+  --vp-code-tab-active-text-color: #f2eefc;
+  --vp-code-tab-active-bar-color: #b18cff;
+  --vp-code-copy-code-bg: rgba(255, 255, 255, 0.05);
+  --vp-code-copy-code-hover-bg: rgba(255, 255, 255, 0.1);
+  --vp-code-copy-code-border-color: rgba(177, 140, 255, 0.2);
+  --vp-nav-bg-color: rgba(251, 250, 248, 0.8);
+  --vp-local-search-bg: var(--pico-bg);
+  --vp-sidebar-bg-color: transparent;
+}
+
+.dark {
+  --pico-bg: #06050b;
+  --pico-bg2: #0b0913;
+  --pico-panel: #100d1a;
+  --pico-line: rgba(177, 140, 255, 0.16);
+  --pico-line2: rgba(255, 255, 255, 0.07);
+  --pico-text: #f2eefc;
+  --pico-soft: #c9c3dc;
+  --pico-muted: #8a84a3;
+  --pico-violet: #b18cff;
+  --pico-violet2: #8b5cf6;
+  --pico-mint: #5fe3c0;
+  --pico-amber: #ffd75f;
+  --pico-green: #87d787;
+  --pico-code-bg: rgba(177, 140, 255, 0.1);
+  --pico-code-line: rgba(177, 140, 255, 0.18);
+  --pico-code-text: #e2d6ff;
+  --pico-glow: 0 0 0 1px rgba(177, 140, 255, 0.25), 0 0 40px -8px rgba(139, 92, 246, 0.55);
+  --pico-grid: rgba(177, 140, 255, 0.06);
+
+  --vp-c-brand-soft: rgba(177, 140, 255, 0.14);
+  --vp-c-tip-soft: rgba(95, 227, 192, 0.08);
+  --vp-c-warning-soft: rgba(255, 215, 95, 0.08);
+  --vp-nav-bg-color: rgba(6, 5, 11, 0.72);
+}
+
+/* Page background: a soft violet glow and a faint grid at the top. */
+body {
+  background:
+    radial-gradient(900px 520px at 18% -8%, rgba(139, 92, 246, 0.16), transparent 70%),
+    radial-gradient(700px 480px at 95% 8%, rgba(95, 227, 192, 0.07), transparent 70%),
+    var(--pico-bg);
+  background-repeat: no-repeat;
+}
+
+.VPContent::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 900px;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--pico-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--pico-grid) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 10%, #000 20%, transparent 75%);
+}
+
+.VPContent {
+  position: relative;
+}
+
+/* Navigation */
+.VPNavBar,
+.VPNavBar.has-sidebar .content-body,
+.VPNavBar:not(.home) .content-body {
+  font-family: var(--vp-font-family-mono);
+}
+
+.VPNavBar .divider-line {
+  background-color: var(--pico-line2) !important;
+}
+
+.VPNavBarTitle .title {
+  font: 700 19px var(--vp-font-family-mono);
+  letter-spacing: -0.03em;
+  gap: 2px;
+}
+
+.VPNavBarTitle .logo {
+  height: 30px;
+  margin-right: 8px;
+}
+
+/* The block cursor after the wordmark, as in the terminal banner. */
+.VPNavBarTitle .title span::after {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 17px;
+  margin-left: 4px;
+  vertical-align: -2px;
+  background: var(--pico-mint);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--pico-mint) 60%, transparent);
+}
+
+.VPNavBarMenuLink {
+  font-size: 13.5px !important;
+  color: var(--pico-muted) !important;
+}
+
+.VPNavBarMenuLink:hover,
+.VPNavBarMenuLink.active {
+  color: var(--pico-text) !important;
+}
+
+.DocSearch-Button {
+  border: 1px solid var(--pico-line2) !important;
+  border-radius: 9px !important;
+  background: rgba(127, 127, 127, 0.04) !important;
+  font-family: var(--vp-font-family-mono);
+}
+
+/* Sidebar: numbered groups, mono links, a framed active item. */
+.VPSidebar {
+  counter-reset: group;
+}
+
+.VPSidebar .group + .group {
+  border-top: 0 !important;
+  padding-top: 4px !important;
+}
+
+.VPSidebarItem.level-0 > .item > .text {
+  counter-increment: group;
+  font: 600 11px var(--vp-font-family-mono) !important;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pico-muted) !important;
+}
+
+.VPSidebarItem.level-0 > .item > .text::before {
+  content: counter(group, decimal-leading-zero) ' ';
+  color: var(--pico-mint);
+  margin-right: 4px;
+}
+
+.VPSidebarItem.level-1 .link {
+  padding: 0 10px;
+  border-radius: 8px;
+  border-left: 2px solid transparent;
+}
+
+.VPSidebarItem.level-1 .text {
+  font: 13.5px/1.5 var(--vp-font-family-mono) !important;
+  padding: 6px 0 !important;
+  color: var(--pico-soft);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.VPSidebarItem.level-1.is-active > .item > .link {
+  background: var(--vp-c-brand-soft);
+  border-left-color: var(--pico-violet);
+  box-shadow: inset 0 0 0 1px var(--pico-code-line);
+}
+
+.VPSidebarItem.level-1.is-active > .item > .link .text {
+  color: var(--pico-text) !important;
+}
+
+.VPSidebarItem.level-1 > .item > .indicator {
+  display: none;
+}
+
+/* "pico" before a command name, and the badge for Pico-only features. */
+.pf {
+  color: var(--pico-muted);
+}
+
+.is-active .pf {
+  color: var(--pico-violet);
+}
+
+.only-pico {
+  margin-left: auto;
+  font: 10px/1.4 var(--vp-font-family-mono);
+  color: var(--pico-amber);
+  border: 1px solid color-mix(in srgb, var(--pico-amber) 40%, transparent);
+  border-radius: 5px;
+  padding: 0 5px;
+}
+
+/* Doc headings */
+.vp-doc h1 {
+  font: 800 46px/1.06 var(--vp-font-family-mono);
+  letter-spacing: -0.055em;
+  margin-top: 10px;
+}
+
+.command .vp-doc h1::before {
+  content: 'pico ';
+  color: var(--pico-muted);
+}
+
+.vp-doc h1 + p {
+  font-size: 18.5px;
+  line-height: 1.6;
+  color: var(--pico-soft);
+}
+
+.vp-doc h2 {
+  font: 800 26px/1.2 var(--vp-font-family-mono);
+  letter-spacing: -0.04em;
+  border-top: 0;
+  margin-top: 54px;
+  padding-top: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.vp-doc h2::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--pico-line), transparent);
+}
+
+.vp-doc h2 > .header-anchor,
+.vp-doc h3 > .header-anchor {
+  position: static;
+  order: -1;
+  margin: 0;
+  opacity: 1;
+  color: var(--pico-violet);
+  font-weight: 500;
+  text-decoration: none;
+  border-bottom: 0;
+}
+
+.vp-doc h3 {
+  font: 700 19px/1.3 var(--vp-font-family-mono);
+  letter-spacing: -0.03em;
+  display: flex;
+  gap: 10px;
+}
+
+.vp-doc h3 > .header-anchor {
+  color: color-mix(in srgb, var(--pico-violet) 60%, transparent);
+}
+
+.vp-doc p,
+.vp-doc li {
+  color: var(--pico-soft);
+  font-size: 16.5px;
+}
+
+.vp-doc strong {
+  color: var(--pico-text);
+}
+
+.vp-doc a {
+  color: var(--pico-violet);
+  text-decoration: none;
+  border-bottom: 1px dashed color-mix(in srgb, var(--pico-violet) 50%, transparent);
+}
+
+.vp-doc a:hover {
+  border-bottom-style: solid;
+}
+
+.vp-doc :not(pre) > code {
+  font-size: 0.86em;
+  border: 1px solid var(--pico-code-line);
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+
+.vp-doc a > code {
+  color: var(--pico-violet);
+}
+
+/* Code blocks and code groups: dark terminal panels with a violet frame. */
+.vp-doc div[class*='language-'],
+.vp-code-group .tabs {
+  border: 1px solid var(--pico-term-line);
+  border-radius: 12px !important;
+}
+
+.vp-doc div[class*='language-'] {
+  margin: 18px 0 !important;
+}
+
+.vp-code-group {
+  margin: 18px 0;
+}
+
+.vp-code-group .tabs {
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0 !important;
+  padding: 0 8px;
+  box-shadow: none;
+}
+
+.vp-code-group .blocks div[class*='language-'] {
+  margin: 0 !important;
+  border-top-color: rgba(255, 255, 255, 0.07);
+  border-radius: 0 0 12px 12px !important;
+}
+
+.vp-code-group .tabs label {
+  font: 12px var(--vp-font-family-mono);
+}
+
+.vp-doc div[class*='language-'] > span.lang {
+  font-family: var(--vp-font-family-mono);
+  color: var(--pico-term-muted);
+}
+
+.vp-doc div[class*='language-'] code {
+  font-size: 13.5px;
+}
+
+/* Shiki: Pico's own colors in both modes, since code blocks are always dark. */
+.vp-doc div[class*='language-'] .shiki span {
+  color: var(--shiki-dark) !important;
+}
+
+/* Callouts */
+.custom-block {
+  border-radius: 12px;
+  border: 1px solid transparent;
+  padding: 14px 18px 14px 52px;
+  position: relative;
+  font-size: 15.5px;
+}
+
+.custom-block::before {
+  position: absolute;
+  left: 18px;
+  top: 15px;
+  font: 700 14px var(--vp-font-family-mono);
+}
+
+.custom-block .custom-block-title {
+  font: 600 13px var(--vp-font-family-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.custom-block.tip,
+.custom-block.info {
+  border-color: color-mix(in srgb, var(--pico-mint) 35%, transparent);
+  background: linear-gradient(90deg, var(--vp-c-tip-soft), transparent);
+}
+
+.custom-block.tip::before,
+.custom-block.info::before {
+  content: '>_';
+  color: var(--pico-mint);
+}
+
+.custom-block.tip .custom-block-title,
+.custom-block.info .custom-block-title {
+  color: var(--pico-mint);
+}
+
+.custom-block.warning,
+.custom-block.danger {
+  border-color: color-mix(in srgb, var(--pico-amber) 35%, transparent);
+  background: linear-gradient(90deg, var(--vp-c-warning-soft), transparent);
+}
+
+.custom-block.warning::before,
+.custom-block.danger::before {
+  content: '!';
+  color: var(--pico-amber);
+}
+
+.custom-block.warning .custom-block-title,
+.custom-block.danger .custom-block-title {
+  color: var(--pico-amber);
+}
+
+.custom-block p {
+  color: var(--pico-soft);
+}
+
+/* Tables: a framed panel with mono headers. */
+.vp-doc table {
+  display: table;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--pico-line2);
+  border-radius: 12px;
+  overflow: hidden;
+  font-size: 15px;
+}
+
+.vp-doc th {
+  font: 600 11.5px var(--vp-font-family-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pico-muted);
+  text-align: left;
+  background: rgba(127, 127, 127, 0.05);
+}
+
+.vp-doc tr {
+  background: transparent !important;
+}
+
+.vp-doc th,
+.vp-doc td {
+  border: 0;
+  border-top: 1px solid var(--pico-line2);
+  padding: 11px 16px;
+}
+
+.vp-doc th {
+  border-top: 0;
+}
+
+.vp-doc td {
+  color: var(--pico-soft);
+  vertical-align: top;
+}
+
+/* Right rail */
+.VPDocAsideOutline .outline-title,
+.rail-extras h6 {
+  font: 600 11px var(--vp-font-family-mono) !important;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pico-muted);
+}
+
+.VPDocAsideOutline .outline-link {
+  font: 13px/2 var(--vp-font-family-mono);
+}
+
+.VPDocAsideOutline .outline-link.active {
+  color: var(--pico-text);
+}
+
+.VPDocAsideOutline .outline-marker {
+  background-color: var(--pico-mint);
+}
+
+/* Previous and next */
+.VPDocFooter .pager-link {
+  border: 1px solid var(--pico-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--pico-panel) 60%, transparent);
+}
+
+.VPDocFooter .pager-link.next {
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--pico-violet2) 40%, transparent);
+}
+
+.VPDocFooter .pager-link .desc {
+  font: 500 11.5px var(--vp-font-family-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.VPDocFooter .pager-link .title {
+  font: 600 15px var(--vp-font-family-mono);
+}
+
+.VPDocFooter .edit-link-button,
+.VPDocFooter .last-updated {
+  font-family: var(--vp-font-family-mono);
+  font-size: 13px;
+}
+
+@media (max-width: 767px) {
+  .vp-doc h1 {
+    font-size: 34px;
+  }
+
+  .vp-doc h1 + p {
+    font-size: 17px;
+  }
+
+  .vp-doc h2 {
+    font-size: 22px;
+  }
+
+  .vp-doc table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+/* Folded entries (::: details) on the compatibility and differences pages: one bordered row each. */
+.vp-doc .custom-block.details {
+  margin: 10px 0;
+  padding: 0;
+  border: 1px solid var(--pico-line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--pico-panel) 55%, transparent);
+  transition: border-color 0.15s ease;
+}
+.vp-doc .custom-block.details:hover,
+.vp-doc .custom-block.details[open] { border-color: var(--pico-violet); }
+.vp-doc .custom-block.details summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 11px 16px;
+  font: 500 14px var(--vp-font-family-mono);
+  color: var(--pico-text);
+  list-style: none;
+  cursor: pointer;
+}
+.vp-doc .custom-block.details summary::-webkit-details-marker { display: none; }
+.vp-doc .custom-block.details summary::before {
+  content: '›';
+  flex: none;
+  width: 12px;
+  color: var(--pico-mint);
+  font-weight: 700;
+  transition: transform 0.15s ease;
+}
+.vp-doc .custom-block.details[open] summary::before { transform: rotate(90deg); }
+.vp-doc .custom-block.details summary code { font-size: 13px; }
+.vp-doc .custom-block.details > :not(summary) { margin: 0 16px 14px 38px; font-size: 14.5px; }
+.vp-doc .custom-block.details > p:first-of-type { margin-top: 2px; }
+.vp-doc .custom-block.details table { margin: 4px 16px 14px; }
