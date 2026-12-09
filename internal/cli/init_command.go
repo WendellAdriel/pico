@@ -62,6 +62,7 @@ func runInit(c *Context) error {
 	}
 	c.IO.Wording = PicoWording
 	if c.IO.Interactive {
+		commandBanner(c)
 		if err := askInit(c, cwd, shown.YAML); err != nil {
 			return err
 		}

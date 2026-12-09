@@ -77,33 +77,3 @@ func Panel(title string, lines []string, width int, ascii, decorated bool) strin
 	heading := Format("<pico-heading>"+Escape(title)+"</pico-heading>", decorated)
 	return Indent + strings.Join(frameWidth(heading, lines, width-4, ascii, border), "\n"+Indent)
 }
-
-// logo spells PICO in block letters, one string per row.
-var logo = []string{
-	"██████╗ ██╗ ██████╗  ██████╗ ",
-	"██╔══██╗██║██╔════╝ ██╔═══██╗",
-	"██████╔╝██║██║      ██║   ██║",
-	"██╔═══╝ ██║██║      ██║   ██║",
-	"██║     ██║╚██████╗ ╚██████╔╝",
-	"╚═╝     ╚═╝ ╚═════╝  ╚═════╝ ",
-}
-
-// logoShades fade the logo from violet to pink, one 256-color shade per row.
-var logoShades = []string{"99", "135", "141", "177", "213", "219"}
-
-// Logo returns the PICO block letters, shaded when decorated.
-func Logo(decorated bool) []string {
-	lines := make([]string, len(logo))
-	for i, line := range logo {
-		lines[i] = line
-		if decorated {
-			lines[i] = lipgloss.NewStyle().Foreground(lipgloss.Color(logoShades[i])).Render(line)
-		}
-	}
-	return lines
-}
-
-// LogoWidth is the printed width of the logo.
-func LogoWidth() int {
-	return ansi.StringWidth(logo[0])
-}

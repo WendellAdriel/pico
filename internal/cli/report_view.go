@@ -58,6 +58,11 @@ func startReport(c *Context, command, detail string) *reportView {
 		}
 	}
 	c.IO.WriteHeader(ui.Header("pico", command, detail))
+	return newReportView(c)
+}
+
+// newReportView is a report without a header, as under the banner.
+func newReportView(c *Context) *reportView {
 	return &reportView{io: c.IO, width: min(c.App.width-1-len(ui.Indent), maxPanelWidth)}
 }
 

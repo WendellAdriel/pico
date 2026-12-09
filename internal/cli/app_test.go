@@ -16,6 +16,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/WendellAdriel/pico/internal/banner"
 	"github.com/WendellAdriel/pico/internal/release"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
@@ -345,16 +346,92 @@ func TestPicoWording(t *testing.T) {
 	}
 }
 
-func TestVersionDrawsTheLogoOnlyForColorTerminals(t *testing.T) {
-	r := runApp(t, []string{"--ansi", "--version"})
-	plain := ui.StripANSI(r.stdout)
-	for _, want := range []string{"██████╗ ██╗ ██████╗", "╭─ Pico ─", "│ Version   1.2.3 ", "│ Targets   Composer " + release.ComposerVersion} {
-		if !strings.Contains(plain, want) {
-			t.Errorf("missing %q in:\n%s", want, plain)
+// --version draws the banner, still, above the version card only for a person at a color terminal. Forced
+// colors on a pipe get the card with its tagline, and everything else Composer's line.
+func TestVersionDrawsTheBannerOnlyForColorTerminals(t *testing.T) {
+	terminal := []runOption{withTerminals(), withEnv("TERM", "xterm-256color")}
+	cases := []struct {
+		name    string
+		args    []string
+		options []runOption
+		banner  bool
+		card    bool
+	}{
+		{"terminal", []string{"--version"}, terminal, true, true},
+		{"no interaction", []string{"-n", "--version"}, terminal, true, true},
+		{"forced colors on a pipe", []string{"--ansi", "--version"}, nil, false, true},
+		{"no ansi", []string{"--no-ansi", "--version"}, terminal, false, false},
+		{"NO_COLOR", []string{"--ansi", "--version"}, append(terminal[:2:2], withEnv("NO_COLOR", "1")), false, true},
+		{"narrow", []string{"--version"}, append(terminal[:2:2], withEnv("COLUMNS", "40")), false, true},
+	}
+	for _, c := range cases {
+		r := runApp(t, c.args, c.options...)
+		plain := ui.StripANSI(r.stdout)
+		if got := strings.Contains(plain, "1.2.3  ·  picophp.dev"); got != c.banner || strings.Contains(r.stdout, "\x1b7") != c.banner {
+			t.Errorf("%s: banner %v, want %v:\n%s", c.name, got, c.banner, plain)
+		}
+		for _, want := range []string{"╭─ Pico ─", "│ Version   1.2.3 ", "│ Targets   Composer " + release.ComposerVersion} {
+			if strings.Contains(plain, want) != c.card {
+				t.Errorf("%s: card line %q shown %v, want %v:\n%s", c.name, want, !c.card, c.card, plain)
+			}
+		}
+		// The card wraps the tagline on a narrow terminal, so compare its words without borders or breaks.
+		// The banner and the card share the tagline, so only the card's part counts.
+		_, card, _ := strings.Cut(plain, "╭─ Pico")
+		words := strings.Join(strings.Fields(strings.ReplaceAll(card, "│", "")), " ")
+		if c.card && strings.Contains(words, banner.Tagline) == c.banner {
+			t.Errorf("%s: the tagline belongs to the banner when there is one, to the card otherwise:\n%s", c.name, plain)
+		}
+		if c.name == "narrow" {
+			for _, line := range strings.Split(plain, "\n") {
+				if ansi.StringWidth(line) > 40 {
+					t.Errorf("narrow: line %q is wider than the 40-column terminal", line)
+				}
+			}
+		}
+		if !c.card && !strings.HasPrefix(plain, "Pico version 1.2.3 ") {
+			t.Errorf("%s: %q, want Composer's line", c.name, plain)
 		}
 	}
-	if r := runApp(t, []string{"--ansi", "-q", "--version"}); r.stdout != "" {
+	if r := runApp(t, []string{"-q", "--version"}, terminal...); r.stdout != "" {
 		t.Errorf("quiet version printed %q", r.stdout)
+	}
+}
+
+// init, create-project and about play the banner only for a person at a color terminal who can skip it:
+// never piped, with --no-ansi, with -n or with NO_COLOR, and create-project checks its arguments first.
+func TestCommandsShowTheBannerOnlyToAPerson(t *testing.T) {
+	terminal := []runOption{withTerminals(), withEnv("TERM", "xterm-256color")}
+	commands := [][]string{{"about"}, {"init"}, {"create-project", "--ask"}}
+	cases := []struct {
+		name    string
+		args    []string
+		options []runOption
+	}{
+		{"piped", nil, nil},
+		{"no ansi", []string{"--no-ansi"}, terminal},
+		{"no interaction", []string{"-n"}, terminal},
+		{"NO_COLOR", nil, append(terminal[:2:2], withEnv("NO_COLOR", "1"))},
+	}
+	for _, command := range commands {
+		for _, c := range cases {
+			if command[0] == "init" && c.options != nil && !slices.Contains(c.args, "-n") {
+				// Interactive init asks its questions here; the gate is the one about takes.
+				continue
+			}
+			r := runApp(t, append(slices.Clone(command), c.args...), append(c.options, inDir(t.TempDir()))...)
+			if out := r.stdout + r.stderr; strings.Contains(out, "\x1b7") || strings.Contains(out, "·  picophp.dev") {
+				t.Errorf("%s %s: the banner showed:\n%s", command[0], c.name, ui.StripANSI(out))
+			}
+		}
+	}
+	r := runApp(t, []string{"about"}, append(terminal, inDir(t.TempDir()))...)
+	if !strings.Contains(r.stdout, "\x1b7") || !strings.Contains(ui.StripANSI(r.stdout), "·  picophp.dev") {
+		t.Errorf("about at a terminal: no banner:\n%s", ui.StripANSI(r.stdout))
+	}
+	r = runApp(t, []string{"create-project", "--ask"}, append(terminal, inDir(t.TempDir()))...)
+	if strings.Contains(r.stdout, "\x1b7") || !strings.Contains(r.stderr, "Not enough arguments") {
+		t.Errorf("create-project --ask without a package: want the error before any banner:\n%s\n%s", ui.StripANSI(r.stdout), r.stderr)
 	}
 }
 

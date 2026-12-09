@@ -77,10 +77,13 @@ func runCreateProject(c *Context) error {
 	cp := &projectCreator{c: c, cwd: cwd, drawn: drawsReports(io), name: name, preferSource: preferSource, preferDist: preferDist}
 	cp.version, _ = in.Argument("version").(string)
 	directory, hasDirectory := in.Argument("directory").(string)
+	if io.Interactive && in.OptionBool("ask") && name == "" {
+		return errors.New(`Not enough arguments (missing: "package").`)
+	}
+	if cp.drawn {
+		commandBanner(c)
+	}
 	if io.Interactive && in.OptionBool("ask") {
-		if name == "" {
-			return errors.New(`Not enough arguments (missing: "package").`)
-		}
 		parts := strings.SplitN(strings.ToLower(name), "/", 2)
 		if cp.drawn {
 			cp.header(name)

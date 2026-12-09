@@ -39,8 +39,8 @@ func TestReportsReadAPicoLockProject(t *testing.T) {
 	}
 }
 
-// Decision 0016: on a color terminal every report starts with Pico's header and shows its results in
-// framed panels, while piped output keeps Composer's text.
+// Decision 0016: on a color terminal every report starts with Pico's header, or for about with the banner,
+// and shows its results in framed panels, while piped output keeps Composer's text.
 func TestReportsDrawPicosDesignOnAColorTerminal(t *testing.T) {
 	dir := t.TempDir()
 	t.Chdir(dir)
@@ -55,7 +55,11 @@ func TestReportsDrawPicosDesignOnAColorTerminal(t *testing.T) {
 	for _, args := range [][]string{{"show"}, {"depends", "acme/lib"}, {"licenses"}, {"fund"}, {"suggests"}, {"search", "lib"}, {"diagnose"}, {"about"}} {
 		r := runApp(t, args, inDir(dir), withTerminals(), withEnv("TERM", "xterm-256color"), withEnv("COMPOSER_DISABLE_NETWORK", "1"))
 		got := ansi.Strip(r.stdout)
-		if first := strings.TrimSpace(strings.SplitN(strings.TrimLeft(got, "\n"), "\n", 2)[0]); !strings.HasPrefix(first, "pico  "+args[0]) {
+		if args[0] == "about" {
+			if !strings.Contains(got, "v1.2.3  ·  picophp.dev") || strings.Contains(got, "pico  about") {
+				t.Errorf("about must start with the banner instead of the header:\n%s", got)
+			}
+		} else if first := strings.TrimSpace(strings.SplitN(strings.TrimLeft(got, "\n"), "\n", 2)[0]); !strings.HasPrefix(first, "pico  "+args[0]) {
 			t.Errorf("%v must start with Pico's header, got %q:\n%s", args, first, got)
 		}
 		if !strings.Contains(got, "╭─") {

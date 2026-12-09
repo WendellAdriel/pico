@@ -16,6 +16,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/WendellAdriel/pico/internal/banner"
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/platform"
 	"github.com/WendellAdriel/pico/internal/project"
@@ -199,9 +200,9 @@ func (a *App) longVersion() string {
 	return strings.TrimSpace(fmt.Sprintf("<info>%s</info> version <comment>%s</comment> %s", a.name, a.version, a.date))
 }
 
-// versionBanner draws the PICO logo with a framed box under it holding the version, build date, and
-// the Composer release Pico targets.
-func (a *App) versionBanner(decorated bool) string {
+// versionCard is a framed box holding the version, build date, and the Composer release Pico targets.
+// Under the banner it leaves the tagline to the banner.
+func (a *App) versionCard(decorated, underBanner bool) string {
 	rows := [][2]string{{"Version", a.version}}
 	if a.date != "" {
 		rows = append(rows, [2]string{"Built", a.date})
@@ -211,19 +212,20 @@ func (a *App) versionBanner(decorated bool) string {
 	for _, r := range rows {
 		lines = append(lines, ui.Format(fmt.Sprintf("<pico-muted>%-9s</pico-muted> <pico-name>%s</pico-name>", r[0], ui.Escape(r[1])), decorated))
 	}
-	lines = append(lines, "", ui.Format("<pico-muted>"+tagline+"</pico-muted>", decorated))
-	width := ui.LogoWidth() + 4
+	var b strings.Builder
+	b.WriteString("\n")
+	if !underBanner {
+		// A terminal too narrow for the banner may be too narrow for the tagline too, so it wraps to fit.
+		fit := a.width - len(ui.Indent) - 5
+		lines = append(lines, "")
+		for _, line := range ui.WrapRendered(banner.Tagline, fit) {
+			lines = append(lines, ui.Format("<pico-muted>"+line+"</pico-muted>", decorated))
+		}
+	}
+	width := 0
 	for _, line := range lines {
 		width = max(width, ansi.StringWidth(line)+4)
 	}
-	var b strings.Builder
-	b.WriteString("\n")
-	// The logo sits centered over the box, and both keep a two-column margin.
-	logoMargin := strings.Repeat(" ", 2+(width-ui.LogoWidth())/2)
-	for _, line := range ui.Logo(decorated) {
-		b.WriteString(logoMargin + line + "\n")
-	}
-	b.WriteString("\n")
 	b.WriteString(ui.Panel(a.name, lines, width, false, decorated) + "\n")
 	b.WriteString("\n")
 	return b.String()
@@ -545,9 +547,10 @@ func escapeProperty(property string) string {
 // doRun follows Symfony's Application::doRun.
 func (a *App) doRun(ctx context.Context, input *Input, out *ui.IO, env *Env, running **Command) (int, error) {
 	if input.hasParameterOption([]string{"--version", "-V"}, true) {
-		// Scripts read one plain line; a person at a color terminal gets the logo and a version box.
+		// Scripts read one plain line; a person at a color terminal gets the banner, still, and a version box.
 		if out.OutDecorated && !out.ASCII {
-			out.WriteRaw(a.versionBanner(out.OutDecorated))
+			shown := drawBanner(ctx, out, env, a.width, a.version, false)
+			out.WriteRaw(a.versionCard(out.OutDecorated, shown))
 		} else {
 			out.Write(a.longVersion())
 		}
