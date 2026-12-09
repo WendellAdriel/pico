@@ -41,4 +41,4 @@ The binaries are not signed. macOS may block a binary downloaded with a browser.
 pico --version
 ```
 
-In a color terminal it draws the Pico logo with a box holding the version, build date, and the Composer release Pico targets. When the output is piped or colors are off (`--no-ansi`), it prints one line for scripts, for example `Pico version 0.1.0 2026-11-09 18:00:00`.
+In a color terminal it draws the Pico banner, the store cube and the `pico` wordmark, with a box holding the version, build date, and the Composer release Pico targets. When the output is piped or colors are off (`--no-ansi`), it prints one line for scripts, for example `Pico version 0.1.0 2026-11-09 18:00:00`.

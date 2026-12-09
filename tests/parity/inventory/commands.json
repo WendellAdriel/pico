@@ -16,7 +16,7 @@
         "name": "about",
         "phase": 12,
         "status": "done",
-        "notes": "Describes Pico: its name, version and links, with the version banner on a color terminal. Compared piped with Composer (TestCLIMatchesComposer)."
+        "notes": "Describes Pico: its name, version and links, with the animated Pico banner on a color terminal. Compared piped with Composer (TestCLIMatchesComposer)."
     },
     {
         "name": "archive",

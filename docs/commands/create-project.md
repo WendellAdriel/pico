@@ -4,7 +4,7 @@
 pico create-project acme/skeleton my-app
 ```
 
-`pico create-project` starts a new project from a package, such as a framework's skeleton. Pico fetches the package into a new folder, then installs its dependencies there.
+`pico create-project` starts a new project from a package, such as a framework's skeleton. Pico fetches the package into a new folder, then installs its dependencies there. Without `-n`, a color terminal first plays the Pico banner; press any key to skip to its last frame.
 
 ```text
   pico  create-project  acme/skeleton → my-app

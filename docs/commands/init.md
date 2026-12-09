@@ -52,7 +52,7 @@ With `--autoload` and no dependencies, Pico writes the autoloader as `pico dump-
 
 ## Questions
 
-Without `-n`, `pico init` asks for the package name, description, author, minimum stability, type and license, then offers to search for dependencies and dev dependencies, and asks for the autoload folder. A color terminal searches as you type, as [`pico require`](/commands/require#searching-for-packages) does:
+Without `-n`, a color terminal first plays the Pico banner; press any key to skip to its last frame. Then `pico init` asks for the package name, description, author, minimum stability, type and license, then offers to search for dependencies and dev dependencies, and asks for the autoload folder. A color terminal searches as you type, as [`pico require`](/commands/require#searching-for-packages) does:
 
 ```text
   pico  init  pico.yaml

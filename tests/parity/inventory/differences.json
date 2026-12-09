@@ -2,7 +2,7 @@
     {
         "behavior": "`--version`",
         "composer": "Prints `Composer version 2.11.3 DATE` on stdout, then the PHP version and a hint about `diagnose` on stderr.",
-        "pico": "In a color terminal, draws the Pico logo and a box with the version, build date, and targeted Composer release. Piped or with `--no-ansi`, prints one line on stdout, `Pico version VERSION DATE`. Nothing goes to stderr, and Pico does not look for PHP to answer.",
+        "pico": "In a color terminal, draws the Pico banner (the store cube and the `pico` wordmark, without animation) and a box with the version, build date, and targeted Composer release. Piped or with `--no-ansi`, prints one line on stdout, `Pico version VERSION DATE`. Nothing goes to stderr, and Pico does not look for PHP to answer.",
         "decision": "0003"
     },
     {
@@ -242,7 +242,7 @@
     {
         "behavior": "`about`",
         "composer": "Describes Composer, the dependency manager for PHP, and links to getcomposer.org.",
-        "pico": "Describes Pico and links to its repository. A color terminal shows the logo and a panel with the version, the targeted Composer release and the source link."
+        "pico": "Describes Pico and links to its repository. A color terminal plays the animated Pico banner, then shows a panel with the version, the targeted Composer release, the docs and the source link."
     },
     {
         "behavior": "`diagnose`",
