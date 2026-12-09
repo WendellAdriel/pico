@@ -1,7 +1,7 @@
 // Command inventory keeps the compatibility inventory in step with the pinned Composer.
 //
 //	go run ./tests/parity/inventory/cmd/inventory sync   add rows for new Composer items
-//	go run ./tests/parity/inventory/cmd/inventory docs   write docs/compatibility.md
+//	go run ./tests/parity/inventory/cmd/inventory docs   write docs/compatibility.md and docs/differences.md
 //	go run ./tests/parity/inventory/cmd/inventory commands   write the CLI's Composer command table
 package main
 
@@ -41,8 +41,10 @@ func run(ctx context.Context, mode string) error {
 		if err != nil {
 			return err
 		}
-		page := inventory.CompatibilityPage(pin, rows, differences)
-		return os.WriteFile(filepath.Join(root, "docs", "compatibility.md"), []byte(page), 0o644)
+		if err := os.WriteFile(filepath.Join(root, "docs", "compatibility.md"), []byte(inventory.CompatibilityPage(pin, rows, differences)), 0o644); err != nil {
+			return err
+		}
+		return os.WriteFile(filepath.Join(root, "docs", "differences.md"), []byte(inventory.DifferencesPage(pin, differences)), 0o644)
 	}
 
 	env, err := inventory.LoadEnvironment(ctx)

@@ -136,16 +136,21 @@ func TestCompatibilityPageIsCurrent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	page, err := os.ReadFile(filepath.Join(root, "docs", "compatibility.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
 	differences, err := LoadDifferences(".")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(page) != CompatibilityPage(pin, rows, differences) {
-		t.Fatal("docs/compatibility.md is out of date (run: go run ./tests/parity/inventory/cmd/inventory docs)")
+	for name, want := range map[string]string{
+		"compatibility.md": CompatibilityPage(pin, rows, differences),
+		"differences.md":   DifferencesPage(pin, differences),
+	} {
+		page, err := os.ReadFile(filepath.Join(root, "docs", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(page) != want {
+			t.Errorf("docs/%s is out of date (run: go run ./tests/parity/inventory/cmd/inventory docs)", name)
+		}
 	}
 }
 
