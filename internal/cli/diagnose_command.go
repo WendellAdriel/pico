@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net"
 	"os"
 	"os/exec"
@@ -711,7 +712,7 @@ func (d *diagnosis) checkStore() checkResult {
 	if d.pico {
 		shown = shortPath(d.c, dir)
 	}
-	return composerResult(fmt.Sprintf("<info>OK</> <comment>%s, %s free</>", ui.Escape(shown), humanBytes(free)))
+	return composerResult(fmt.Sprintf("<info>OK</> <comment>%s, %s free</>", ui.Escape(shown), diskSize(int64(min(free, math.MaxInt64)))))
 }
 
 // platformFactsScript reports what checkPlatform reads from PHP, as JSON.

@@ -902,25 +902,6 @@ func (r *storeRun) importExport() error {
 	return nil
 }
 
-// diskSize is a byte count in decimal units, as disk tools show it.
-func diskSize(n int64) string {
-	units := []string{"B", "KB", "MB", "GB", "TB"}
-	value, unit := float64(n), 0
-	for value >= 1000 && unit < len(units)-1 {
-		value /= 1000
-		unit++
-	}
-	switch {
-	case unit == 0:
-		return strconv.FormatInt(n, 10) + " B"
-	case value >= 100:
-		return fmt.Sprintf("%.0f %s", value, units[unit])
-	case value >= 10:
-		return fmt.Sprintf("%.1f %s", value, units[unit])
-	}
-	return fmt.Sprintf("%.2f %s", value, units[unit])
-}
-
 // grouped writes n with commas between thousands.
 func grouped(n int) string {
 	digits := strconv.Itoa(n)

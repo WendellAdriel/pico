@@ -127,10 +127,10 @@ pico config --global --convert
   ╭─ auth.yaml ─────────────────────────────────────────────────╮
   │ # Global credentials. Pico writes auth.json from this file. │
   │ github.com:                                                 │
-  │   github-token: ••••••                                      │
+  │   github-token: •••••                                       │
   │ repo.example.org:                                           │
   │   username: deploy                                          │
-  │   password: ••••••                                          │
+  │   password: •••••                                           │
   ╰─────────────────────────────────────────────────────────────╯
 
   ╭─ ✓ Created config.yaml and auth.yaml ────────────────────────────────────────────────────────╮

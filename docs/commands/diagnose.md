@@ -36,7 +36,7 @@ pico diagnose
 
   ╭─ Storage ─────────────────────────────────────────────────────────────────╮
   │ ✓  Disk space                                                             │
-  │ ✓  Store                        ~/.local/share/pico/store, 120.4 GiB free │
+  │ ✓  Store                        ~/.local/share/pico/store, 129 GB free    │
   ╰───────────────────────────────────────────────────────────────────────────╯
 
   5 checks passed  ·  1 warning

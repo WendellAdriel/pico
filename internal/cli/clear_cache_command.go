@@ -81,7 +81,7 @@ func runClearCache(c *Context) error {
 			size := max(0, before-dirSize(path))
 			freed += size
 			done++
-			state = humanBytes(uint64(size))
+			state = diskSize(size)
 		}
 		mark, where := " ", "<pico-muted>"+ui.Escape(shortPath(c, path))+"</pico-muted>"
 		if !strings.HasPrefix(state, "<") {
@@ -105,7 +105,7 @@ func runClearCache(c *Context) error {
 	if gc {
 		verb = "garbage-collected"
 	}
-	view.addSummary("<pico-success>"+checkMark(c.IO)+" "+ui.Count(done, "cache")+" "+verb+"</pico-success>", "<pico-muted>"+humanBytes(uint64(freed))+" freed</pico-muted>")
+	view.addSummary("<pico-success>"+checkMark(c.IO)+" "+ui.Count(done, "cache")+" "+verb+"</pico-success>", "<pico-muted>"+diskSize(freed)+" freed</pico-muted>")
 	if !gc {
 		body := "Pico's store is separate from Composer's caches. Installs keep using it."
 		if dir, err := store.DefaultDir(c.Env.Getenv); err == nil {
@@ -161,7 +161,7 @@ func gcRule(config *composerconfig.Config, key string) string {
 	case "cache-files-dir":
 		filesTTL, _ := config.Get("cache-files-ttl", 0)
 		maxSize, _ := config.Get("cache-files-maxsize", 0)
-		return "older than " + ageText(seconds(filesTTL)) + ", or over the " + strings.Replace(humanBytes(uint64(max(0, phpjson.ToInt(maxSize)))), ".0 ", " ", 1) + " limit"
+		return "older than " + ageText(seconds(filesTTL)) + ", or over the " + diskSize(max(0, int64(phpjson.ToInt(maxSize)))) + " limit"
 	case "cache-vcs-dir":
 		return "unused for " + ageText(seconds(ttl))
 	}

@@ -386,7 +386,7 @@ func (a *archiver) drawn(started time.Time) {
 		{cells: []string{badge("pico-muted", "file"), "<pico-name>" + ui.Escape(filepath.Base(a.target)) + "</pico-name>"}},
 		{cells: []string{badge("pico-muted", "folder"), ui.Escape(a.folder)}},
 		{cells: []string{badge("pico-muted", "files"), files}},
-		{cells: []string{badge("pico-muted", "size"), ui.Escape(humanBytes(uint64(a.size)))}}, // #nosec G115 -- a file size is never negative.
+		{cells: []string{badge("pico-muted", "size"), ui.Escape(diskSize(a.size))}},
 	}
 	a.view.section("Archive", rows)
 	a.view.addSummary(badge("pico-success", checkMark(io)+" Archived "+ui.Escape(a.label)), badge("pico-muted", ui.FormatElapsed(time.Since(started))))

@@ -70,15 +70,16 @@ func TestClearCacheGarbageCollects(t *testing.T) {
 	}
 }
 
-// On a color terminal clear-cache draws a Caches panel with the space each cache freed and says the store was kept.
+// On a color terminal clear-cache draws a Caches panel with the space each cache freed, in the store's decimal
+// units, and says the store was kept.
 func TestClearCacheDrawsTheCaches(t *testing.T) {
 	cacheDir := cacheHome(t)
 	missing := filepath.Join(t.TempDir(), "none")
 	r := runApp(t, []string{"clear-cache"}, inDir(t.TempDir()), withTerminals(), withOneStream(), withEnv("TERM", "xterm-256color"),
 		withEnv("COMPOSER_CACHE_DIR", cacheDir), withEnv("COMPOSER_CACHE_VCS_DIR", missing))
 	got := ansi.Strip(r.stdout)
-	for _, want := range []string{"pico  clear-cache", "Caches", "   vcs    not created", "✓  repo   2.0 KiB", "✓  files  2.0 KiB", "✓  other  4.0 KiB",
-		"✓ 3 caches cleared  ·  8.0 KiB freed", "The package store was kept"} {
+	for _, want := range []string{"pico  clear-cache", "Caches", "   vcs    not created", "✓  repo   2.05 KB", "✓  files  2.05 KB", "✓  other  4.11 KB",
+		"✓ 3 caches cleared  ·  8.21 KB freed", "The package store was kept"} {
 		if r.code != 0 || !strings.Contains(got, want) {
 			t.Errorf("code %d, want %q in:\n%s", r.code, want, got)
 		}
@@ -94,7 +95,7 @@ func TestClearCacheDrawsTheGarbageCollectionRules(t *testing.T) {
 		withEnv("COMPOSER_CACHE_DIR", cacheHome(t)), withEnv("COLUMNS", "200"))
 	got := ansi.Strip(r.stdout)
 	for _, want := range []string{"pico  cc  ", " · garbage collection", "✓  vcs    0 B  unused for 6 months", "✓  repo   0 B  entries older than 6 months",
-		"✓  files  0 B  older than 6 months, or over the 300 MiB limit", "✓ 3 caches garbage-collected"} {
+		"✓  files  0 B  older than 6 months, or over the 315 MB limit", "✓ 3 caches garbage-collected"} {
 		if r.code != 0 || !strings.Contains(got, want) {
 			t.Errorf("code %d, want %q in:\n%s", r.code, want, got)
 		}

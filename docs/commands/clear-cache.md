@@ -9,14 +9,14 @@ pico clear-cache
 ```text
   pico  clear-cache  ~/.cache/composer
 
-  ╭─ Caches ─────────────────────────────────────╮
-  │ ✓  vcs    878.9 KiB  ~/.cache/composer/vcs   │
-  │ ✓  repo   390.6 KiB  ~/.cache/composer/repo  │
-  │ ✓  files  2.9 MiB    ~/.cache/composer/files │
-  │ ✓  other  13 B       ~/.cache/composer       │
-  ╰──────────────────────────────────────────────╯
+  ╭─ Caches ───────────────────────────────────╮
+  │ ✓  vcs    900 KB   ~/.cache/composer/vcs   │
+  │ ✓  repo   400 KB   ~/.cache/composer/repo  │
+  │ ✓  files  3.04 MB  ~/.cache/composer/files │
+  │ ✓  other  13 B     ~/.cache/composer       │
+  ╰────────────────────────────────────────────╯
 
-  ✓ 4 caches cleared  ·  4.1 MiB freed
+  ✓ 4 caches cleared  ·  4.30 MB freed
 
   ╭─ i The package store was kept ────────────────────────────────────────╮
   │ Pico's store in ~/.local/share/pico/store is separate from Composer's │

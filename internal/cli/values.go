@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/packages"
@@ -44,16 +45,21 @@ func isComplete(pkg packages.Interface) bool {
 	return pkg.Data().Kind != packages.KindPackage
 }
 
-// humanBytes is a size in the largest unit that keeps it at 1 or more.
-func humanBytes(n uint64) string {
-	units := []string{"B", "KiB", "MiB", "GiB", "TiB"}
+// diskSize is a byte count in decimal units, as disk tools show it. Every size Pico draws uses it.
+func diskSize(n int64) string {
+	units := []string{"B", "KB", "MB", "GB", "TB"}
 	value, unit := float64(n), 0
-	for value >= 1024 && unit < len(units)-1 {
-		value /= 1024
+	for value >= 1000 && unit < len(units)-1 {
+		value /= 1000
 		unit++
 	}
-	if unit == 0 {
-		return fmt.Sprintf("%d B", n)
+	switch {
+	case unit == 0:
+		return strconv.FormatInt(n, 10) + " B"
+	case value >= 100:
+		return fmt.Sprintf("%.0f %s", value, units[unit])
+	case value >= 10:
+		return fmt.Sprintf("%.1f %s", value, units[unit])
 	}
-	return fmt.Sprintf("%.1f %s", value, units[unit])
+	return fmt.Sprintf("%.2f %s", value, units[unit])
 }

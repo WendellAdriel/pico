@@ -308,7 +308,7 @@ func (s *selfUpdater) download(ctx context.Context, next selfupdate.Release, tar
 	}
 	var mismatch *selfupdate.ChecksumError
 	if err == nil || errors.As(err, &mismatch) {
-		s.step("Downloaded " + s.u.Asset + " " + next.Tag + " (" + humanBytes(uint64(max(binary.Size, 0))) + ")")
+		s.step("Downloaded " + s.u.Asset + " " + next.Tag + " (" + diskSize(max(binary.Size, 0)) + ")")
 	}
 	if err == nil {
 		s.step("Checksum matches checksums.txt")

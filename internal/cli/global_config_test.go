@@ -73,7 +73,7 @@ func TestGlobalAuthYAML(t *testing.T) {
 
 	r := runApp(t, []string{"config", "--global", "--convert"}, drawn...)
 	got := ansi.Strip(r.stdout)
-	for _, want := range []string{"╭─ config.yaml ", "╭─ auth.yaml ", "username: deploy", "password: ••••••", "github-token: ••••••", "Created config.yaml and auth.yaml",
+	for _, want := range []string{"╭─ config.yaml ", "╭─ auth.yaml ", "username: deploy", "password: •••••", "github-token: •••••", "Created config.yaml and auth.yaml",
 		"Only you can read auth.yaml (mode 0600)"} {
 		if r.code != 0 || !strings.Contains(got, want) {
 			t.Fatalf("code %d, want %q in:\n%s", r.code, want, got)
@@ -81,6 +81,9 @@ func TestGlobalAuthYAML(t *testing.T) {
 	}
 	if strings.Contains(got, "s3cret") || strings.Contains(got, "ghp_") {
 		t.Errorf("the preview shows a secret:\n%s", got)
+	}
+	if strings.Contains(got, "••••••") {
+		t.Errorf("the preview masks with six dots, the config cards with five:\n%s", got)
 	}
 	r = runApp(t, []string{"config", "--global", "--convert"}, env...)
 	if r.code != 1 || !strings.Contains(r.stderr, home+"/config.yaml and "+home+"/auth.yaml already exist.") {

@@ -203,10 +203,9 @@ func maskedAuthYAML(yaml []byte) string {
 // maskedCredential is one host's credential with what describeCredential masks masked, and the
 // access token expiration, a number, kept.
 func maskedCredential(value any) any {
-	const mask = "••••••"
 	fields, ok := value.(*phpjson.Array)
 	if !ok {
-		return mask
+		return hiddenDots
 	}
 	out := phpjson.NewArray()
 	for _, key := range fields.Keys() {
@@ -215,11 +214,11 @@ func maskedCredential(value any) any {
 		switch {
 		case key.IsInt():
 			name, _, _ := strings.Cut(phpjson.ToString(field), ":")
-			out.Append(name + ": " + mask)
+			out.Append(name + ": " + hiddenDots)
 		case !text || slices.Contains(publicAuthFields, key.String()):
 			out.Set(key, field)
 		default:
-			out.Set(key, mask)
+			out.Set(key, hiddenDots)
 		}
 	}
 	return out

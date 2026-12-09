@@ -203,7 +203,7 @@ func describeCredential(value any) string {
 			switch {
 			case key.IsInt():
 				name, _, _ := strings.Cut(item, ":")
-				parts = append(parts, name+": •••••")
+				parts = append(parts, name+": "+hiddenDots)
 			case slices.Contains(publicAuthFields, key.String()):
 				parts = append(parts, item)
 			default:
@@ -212,7 +212,7 @@ func describeCredential(value any) string {
 		}
 		return strings.Join(parts, "  ")
 	}
-	return "•••••"
+	return hiddenDots
 }
 
 func configGroup(setting string) string {
@@ -310,13 +310,16 @@ func styled(text, tag string, decorated bool) string {
 	return ui.Format("<"+tag+">"+ui.Escape(text)+"</"+tag+">", decorated)
 }
 
+// hiddenDots stands in for a secret everywhere Pico shows a credential.
+const hiddenDots = "•••••"
+
 // maskSecret hides a credential, keeping the first characters of a long token so people can tell
 // tokens apart.
 func maskSecret(value string) string {
 	if len(value) >= 12 {
-		return value[:3] + "•••••"
+		return value[:3] + hiddenDots
 	}
-	return "•••••"
+	return hiddenDots
 }
 
 // sourceLabel names where a setting comes from in a few words.
