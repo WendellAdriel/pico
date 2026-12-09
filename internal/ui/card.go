@@ -85,7 +85,7 @@ func (c Card) Render(width int, ascii, decorated bool) string {
 		}
 		lines = append(lines, tag("pico-heading", "Try"))
 		for _, step := range c.Try {
-			for i, part := range wrapRendered(Format(step, decorated), room-2) {
+			for i, part := range WrapRendered(Format(step, decorated), room-2) {
 				prefix := "  "
 				if i == 0 {
 					prefix = tag(style.border, detail) + " "
@@ -105,9 +105,9 @@ func (c Card) Render(width int, ascii, decorated bool) string {
 // wrapBullet wraps a line, and continues a "• " item under its text.
 func wrapBullet(text string, width int) []string {
 	if !strings.HasPrefix(ansi.Strip(text), "• ") {
-		return wrapRendered(text, width)
+		return WrapRendered(text, width)
 	}
-	parts := wrapRendered(text, width-2)
+	parts := WrapRendered(text, width-2)
 	for i := 1; i < len(parts); i++ {
 		parts[i] = "  " + parts[i]
 	}
@@ -117,9 +117,9 @@ func wrapBullet(text string, width int) []string {
 // nonBreakingHyphen takes a hyphen's place while a line wraps, since ansi.Wrap breaks at every hyphen.
 const nonBreakingHyphen = "\u2011"
 
-// wrapRendered wraps styled text at its spaces to width columns, keeping each line's styles, so an option
+// WrapRendered wraps styled text at its spaces to width columns, keeping each line's styles, so an option
 // such as --no-dev stays whole.
-func wrapRendered(text string, width int) []string {
+func WrapRendered(text string, width int) []string {
 	if text == "" {
 		return []string{""}
 	}

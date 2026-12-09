@@ -723,8 +723,14 @@ func (a *App) renderError(out *ui.IO, err error, running *Command) {
 	if running != nil {
 		out.WriteErrorAt(ui.Quiet, "")
 		program := programName(a.self)
-		out.WriteErrorAt(ui.Quiet, " <pico-muted>Usage:</pico-muted> "+ui.Escape(program+" "+running.synopsis(true)))
-		out.WriteErrorAt(ui.Quiet, fmt.Sprintf(` <pico-muted>Run "%s help %s" for all options.</pico-muted>`, program, running.Name))
+		usage := []string{program + " " + running.synopsis(true)}
+		help := []string{fmt.Sprintf(`Run "%s help %s" for all options.`, program, running.Name)}
+		if out.ErrDecorated {
+			// The terminal would split a longer line mid-word. Plain output keeps Composer's lines whole.
+			usage, help = ui.WrapRendered(usage[0], a.width-9), ui.WrapRendered(help[0], a.width-2)
+		}
+		out.WriteErrorAt(ui.Quiet, " <pico-muted>Usage:</pico-muted> "+ui.Escape(strings.Join(usage, "\n        ")))
+		out.WriteErrorAt(ui.Quiet, " <pico-muted>"+ui.Escape(strings.Join(help, "\n "))+"</pico-muted>")
 	}
 	out.WriteErrorAt(ui.Quiet, "")
 }

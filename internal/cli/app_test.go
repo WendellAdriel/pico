@@ -398,6 +398,19 @@ type writerFunc func([]byte) (int, error)
 
 func (f writerFunc) Write(p []byte) (int, error) { return f(p) }
 
+// At -vvv a color terminal gets the box, whose usage lines Pico wraps at spaces so the terminal never splits a word.
+func TestBoxedErrorUsageWrapsAtWordsOnANarrowColorTerminal(t *testing.T) {
+	r := runApp(t, []string{"require", "--zz", "-vvv"}, withTerminals(), withEnv("TERM", "xterm-256color"), withEnv("COLUMNS", "40"))
+	want := "\n" +
+		" Usage: pico require [options] [--]\n" +
+		"        [<packages>...]\n" +
+		" Run \"pico help require\" for all\n" +
+		" options.\n"
+	if got := ansi.Strip(r.stderr); r.code != 1 || !strings.Contains(got, want) {
+		t.Errorf("code %d, stderr:\n%s\nwant:\n%s", r.code, got, want)
+	}
+}
+
 func TestErrorsAreCardsOnAColorTerminal(t *testing.T) {
 	r := runApp(t, []string{"install", "--bogus"}, withTerminals(), withEnv("TERM", "xterm-256color"))
 	got := ansi.Strip(r.stderr)
