@@ -30,6 +30,17 @@ mv pico_linux_amd64 ~/.local/bin/pico
 
 On macOS, use `shasum -a 256 --check --ignore-missing checksums.txt`. The binaries are not signed, so macOS may block one you downloaded with a browser. Run `xattr -d com.apple.quarantine pico` to allow it.
 
+## Verify a release
+
+When a release is published, a GitHub Actions workflow rebuilds every binary and archive from the release's tag and checks that each one matches the published file byte for byte. It then attests the build provenance of each of them, and each binary gets a second attestation with its SBOM, the list of Go modules built into it. You may check a downloaded file with the [GitHub CLI](https://cli.github.com):
+
+```shell
+gh attestation verify pico_linux_amd64 --repo WendellAdriel/pico \
+  --signer-workflow WendellAdriel/pico/.github/workflows/release.yml
+```
+
+The command passes only when the file's digest matches an attestation that Pico's release workflow signed. To see the SBOM, add `--predicate-type https://cyclonedx.org/bom --format json`. The SBOM lists Go modules only, not the trimmed Composer classes Pico bundles for plugins.
+
 ## Requirements
 
 Pico is a Go binary, so it starts without PHP. It uses your PHP to check platform requirements and to run plugins and PHP scripts, and it supports the same PHP versions as Composer 2.11: 7.2.5 and later.

@@ -1,0 +1,86 @@
+# Runs when scripts/release.sh publishes a release, or by hand for an existing tag: rebuilds every binary and
+# archive from the tag with the Go version the published binaries name, fails unless each one matches the
+# published file byte for byte, then attests their build provenance and each binary's SBOM. The published
+# files stay outside the checkout, since an untracked file there would mark the rebuild as modified.
+# Check a download with: gh attestation verify FILE --repo WendellAdriel/pico
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release tag to verify and attest, such as v0.1.0
+        required: true
+
+permissions: {}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check the tag
+        run: printf '%s\n' "$TAG" | grep -Eq '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(beta|rc)\.[1-9][0-9]*)?$'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - name: Download the published files
+        run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/published"
+      - name: Read the Go version the binaries were built with
+        id: go
+        run: |
+          version=$(go version "$RUNNER_TEMP/published/pico_linux_amd64" | awk '{ print $2 }')
+          printf '%s\n' "$version" | grep -Eq '^go[0-9]+\.[0-9]+(\.[0-9]+)?$'
+          echo "version=${version#go}" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ steps.go.outputs.version }}
+          cache: false
+      - name: Rebuild the release files from the tag
+        run: go run ./tools/build -version "$TAG" -release
+      - name: Compare them with the published files
+        run: |
+          cmp dist/release/checksums.txt "$RUNNER_TEMP/published/checksums.txt"
+          cd "$RUNNER_TEMP/published" && sha256sum --check --strict checksums.txt
+      - name: Write an SBOM for each binary
+        run: |
+          mkdir "$RUNNER_TEMP/sbom"
+          for binary in "$RUNNER_TEMP"/published/pico_*_*; do
+            case "$binary" in *.tar.gz) continue ;; esac
+            go run github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.12.0 bin -json \
+              -output "$RUNNER_TEMP/sbom/$(basename "$binary").cdx.json" "$binary"
+          done
+      - name: Attest the build provenance of every release file
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: ${{ runner.temp }}/published/checksums.txt
+      - name: Attest the SBOM of pico_darwin_amd64
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/published/pico_darwin_amd64
+          sbom-path: ${{ runner.temp }}/sbom/pico_darwin_amd64.cdx.json
+      - name: Attest the SBOM of pico_darwin_arm64
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/published/pico_darwin_arm64
+          sbom-path: ${{ runner.temp }}/sbom/pico_darwin_arm64.cdx.json
+      - name: Attest the SBOM of pico_linux_amd64
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/published/pico_linux_amd64
+          sbom-path: ${{ runner.temp }}/sbom/pico_linux_amd64.cdx.json
+      - name: Attest the SBOM of pico_linux_arm64
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/published/pico_linux_arm64
+          sbom-path: ${{ runner.temp }}/sbom/pico_linux_arm64.cdx.json
