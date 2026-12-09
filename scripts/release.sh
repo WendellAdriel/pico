@@ -59,7 +59,7 @@ git tag -a "$version" -m "Release $version" "$commit"
 git push origin "refs/tags/$version"
 # Unquoted on purpose: each release file name, which has no spaces, becomes its own argument.
 gh release create "$version" --repo "$repo" --verify-tag --draft --title "$version" --generate-notes \
-    $assets dist/release/checksums.txt LICENSE
+    $assets dist/release/checksums.txt LICENSE THIRD_PARTY_NOTICES.md
 # A preview is a GitHub pre-release: self-update --preview installs it, and it never becomes the latest.
 case "$version" in
     *-*) gh release edit "$version" --repo "$repo" --draft=false --prerelease --latest=false ;;

@@ -54,8 +54,8 @@ func TestReleaseArchiveRunsHostBinaryAndMatchesChecksums(t *testing.T) {
 
 	executable := "pico"
 	files := readArchive(t, filepath.Join(dir, archive))
-	if len(files) != 3 || files["LICENSE"].data == nil || files["INSTALL.md"].data == nil || files[executable].data == nil {
-		t.Fatalf("archive holds %v, want %s, LICENSE, and INSTALL.md", keys(files), executable)
+	if len(files) != 4 || files["LICENSE"].data == nil || files["THIRD_PARTY_NOTICES.md"].data == nil || files["INSTALL.md"].data == nil || files[executable].data == nil {
+		t.Fatalf("archive holds %v, want %s, LICENSE, THIRD_PARTY_NOTICES.md, and INSTALL.md", keys(files), executable)
 	}
 	extracted := filepath.Join(t.TempDir(), executable)
 	if err := os.WriteFile(extracted, files[executable].data, 0700); err != nil { // #nosec G306 -- The extracted test binary must be executable.

@@ -150,9 +150,14 @@ func writeArchive(path string, binary []byte) error {
 	if err != nil {
 		return err
 	}
+	notices, err := os.ReadFile("THIRD_PARTY_NOTICES.md")
+	if err != nil {
+		return err
+	}
 	entries := []archiveEntry{
 		{"pico", 0o755, binary},
 		{"LICENSE", 0o644, license},
+		{"THIRD_PARTY_NOTICES.md", 0o644, notices},
 		{"INSTALL.md", 0o644, installNotes},
 	}
 	var data bytes.Buffer

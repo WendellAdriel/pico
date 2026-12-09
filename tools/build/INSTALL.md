@@ -1,6 +1,6 @@
 # Install Pico
 
-This archive holds the `pico` executable for one OS and architecture, and its MIT license. Neither Go nor PHP is needed to install it.
+This archive holds the `pico` executable for one OS and architecture, its MIT license, and `THIRD_PARTY_NOTICES.md` with the licenses of the software built into it. Neither Go nor PHP is needed to install it.
 
 Before you run the executable, compare the archive's SHA-256 hash with its line in `checksums.txt` from the same release. The checksum detects a damaged or changed download. It does not prove who published the file.
 
