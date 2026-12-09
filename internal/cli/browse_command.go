@@ -6,12 +6,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/project"
 	"github.com/WendellAdriel/pico/internal/repository"
-	"github.com/WendellAdriel/pico/internal/transport"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
@@ -190,19 +188,4 @@ func openBrowser(c *Context, link string) {
 		}
 	}
 	c.IO.Notify(ui.Normal, ui.Warning("No suitable browser opening command found, open yourself: "+link, "No browser opener found", "Open "+ui.Escape(link)+" yourself."))
-}
-
-// defaultRepos is RepositoryFactory::defaultReposWithDefaultManager: the configuration outside a project and
-// the repositories it lists, Packagist unless disabled.
-func defaultRepos(c *Context, command string) (*composerconfig.Config, []repository.Named, error) {
-	config, err := c.createConfig(getwd(c.Env))
-	if err != nil {
-		return nil, nil, err
-	}
-	http, err := project.NewHTTP(config, c.IO, c.Env.Getenv, command)
-	if err != nil {
-		return nil, nil, err
-	}
-	named, err := repository.DefaultRepos(repository.NewManager(c.Ctx, transport.TerminalIO{IO: c.IO}, config, http, environOf(c.Env)))
-	return config, named, err
 }

@@ -132,15 +132,6 @@ func yamlManifestOf(env *Env, file string) string {
 	return files.YAML
 }
 
-// shownManifest is the manifest a message names: pico.yaml in a pico.yaml project, since Pico carries the
-// composer.json change into it, else file.
-func shownManifest(env *Env, file string) string {
-	if yaml := yamlManifestOf(env, file); yaml != "" {
-		return yaml
-	}
-	return file
-}
-
 // explainYAML names pico.yaml, and the line of each problem, in a schema error about the composer.json
 // Pico generated from it.
 func explainYAML(err error, tracked *manifest.Tracked) error {

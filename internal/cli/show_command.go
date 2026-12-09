@@ -1,13 +1,11 @@
 package cli
 
 import (
-	"errors"
 	"fmt"
 	"regexp"
 	"slices"
 	"strings"
 
-	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/jsonfile"
 	"github.com/WendellAdriel/pico/internal/packages"
@@ -189,16 +187,6 @@ func runShow(c *Context) error {
 		pattern = regexp.MustCompile("(?i)^" + strings.ReplaceAll(regexp.QuoteMeta(filter), `\*`, ".*?") + "$")
 	}
 	return s.writeList(pattern)
-}
-
-// projectOptional is whether Composer's tryComposer would go on without a project after err, as it does
-// when composer.json is missing or fails the schema.
-func projectOptional(c *Context, err error) bool {
-	if errors.As(err, new(*jsonfile.ValidationError)) {
-		return true
-	}
-	file, fileErr := composerconfig.ComposerFile(composerconfig.Env(c.Env.Getenv))
-	return fileErr == nil && !fsutil.Exists(file)
 }
 
 // selectRepository picks the repository for the mode, or the root package itself for --self. done means
@@ -435,11 +423,6 @@ func addShowVersion(versions []showVersion, pretty, normalized string) []showVer
 	return append(versions, showVersion{pretty, normalized})
 }
 
-// isComplete is whether pkg is a CompletePackageInterface, which has a description, homepage and more.
-func isComplete(pkg packages.Interface) bool {
-	return pkg.Data().Kind != packages.KindPackage
-}
-
 // installPath is the path getInstallPath gives, resolved as realpath does: ok is false for a package
 // without one, and resolved is false when the path does not exist.
 func (s *show) installPath(pkg packages.Interface) (path string, ok, resolved bool) {
@@ -456,14 +439,6 @@ func (s *show) installPath(pkg packages.Interface) (path string, ok, resolved bo
 // terminalWidth is BaseCommand::getTerminalWidth: at least 80 columns.
 func terminalWidth(c *Context) int {
 	return max(80, c.App.width)
-}
-
-// strtok is strtok(s, "\r\n") for one call: the first line that is not empty, or "".
-func strtok(s string) string {
-	for line := range strings.FieldsFuncSeq(s, func(r rune) bool { return r == '\r' || r == '\n' }) {
-		return line
-	}
-	return ""
 }
 
 // writeJSON prints a value as Composer's JsonFile::encode does. Composer writes it through the formatter

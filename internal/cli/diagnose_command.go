@@ -714,20 +714,6 @@ func (d *diagnosis) checkStore() checkResult {
 	return composerResult(fmt.Sprintf("<info>OK</> <comment>%s, %s free</>", ui.Escape(shown), humanBytes(free)))
 }
 
-// humanBytes is a size in the largest unit that keeps it at 1 or more.
-func humanBytes(n uint64) string {
-	units := []string{"B", "KiB", "MiB", "GiB", "TiB"}
-	value, unit := float64(n), 0
-	for value >= 1024 && unit < len(units)-1 {
-		value /= 1024
-		unit++
-	}
-	if unit == 0 {
-		return fmt.Sprintf("%d B", n)
-	}
-	return fmt.Sprintf("%.1f %s", value, units[unit])
-}
-
 // platformFactsScript reports what checkPlatform reads from PHP, as JSON.
 const platformFactsScript = `$ini = function ($name) { return (bool) filter_var(ini_get($name), FILTER_VALIDATE_BOOLEAN); };
 $configure = '';

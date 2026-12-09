@@ -546,15 +546,6 @@ func defaultAuthor(env *Env, git map[string]string) (string, bool) {
 	return name + " <" + email + ">", true
 }
 
-// envValue is $_SERVER[name] read with empty(): "" and "0" count as unset.
-func envValue(env *Env, name string) string {
-	v, _ := env.Getenv(name)
-	if v == "0" {
-		return ""
-	}
-	return v
-}
-
 var (
 	camelBoundary = lazyregexp.New(`([a-z])([A-Z])|([A-Z])([A-Z][a-z])`)
 	edgeOrInvalid = lazyregexp.New(`^[_.-]+|[_.-]+$|[^a-z0-9_.-]`)

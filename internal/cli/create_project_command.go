@@ -708,19 +708,3 @@ func (cp *projectCreator) created(noInstall bool) {
 	}
 	io.Notify(ui.Normal, ui.Notice{Card: card})
 }
-
-// tildePath writes the user's home directory as ~ at the start of path.
-func tildePath(env *Env, path string) string {
-	home, _ := env.Getenv("HOME")
-	home = strings.TrimRight(home, "/")
-	if home == "" {
-		return path
-	}
-	if rel, err := filepath.Rel(home, path); err == nil && filepath.IsLocal(rel) {
-		return filepath.Join("~", rel)
-	}
-	if path == home {
-		return "~"
-	}
-	return path
-}
