@@ -12,7 +12,7 @@ import (
 )
 
 // EncodePool encodes pre-pool-create's packages by name: their places, then the first dump in full and each
-// later one as [keys it sets, keys it drops], as Composer minifies metadata. laravel/cloud's 45 MB is 12 MB.
+// later one as [keys it sets, keys it drops], as Composer minifies metadata. A large app's 45 MB is 12 MB.
 func EncodePool(list []packages.Interface) json.RawMessage {
 	var order []string
 	places := map[string][]int{}

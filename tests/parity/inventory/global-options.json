@@ -62,7 +62,7 @@
         "name": "--version",
         "phase": 2,
         "status": "done",
-        "notes": "Prints one stdout line, \"Pico version VERSION DATE\", and no PHP line on stderr (decision 0003)."
+        "notes": "Prints one stdout line, \"Pico version VERSION DATE\", and no PHP line on stderr."
     },
     {
         "name": "--working-dir",

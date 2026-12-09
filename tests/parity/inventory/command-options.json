@@ -922,7 +922,7 @@
             "install-verbose",
             "install-very-verbose"
         ],
-        "notes": "Shows the operations and details Composer's Installer shows at -v and -vv, byte for byte when piped (each listed case). -vvv adds Composer's debug lines about PHP itself, which are not compared (decision 0001)."
+        "notes": "Shows the operations and details Composer's Installer shows at -v and -vv, byte for byte when piped (each listed case). -vvv adds Composer's debug lines about PHP itself, which are not compared."
     },
     {
         "name": "licenses --format",
@@ -2441,7 +2441,7 @@
             "update-verbose",
             "update-very-verbose"
         ],
-        "notes": "Shows the operations and details Composer's Installer shows at -v and -vv, byte for byte when piped (each listed case). -vvv adds Composer's debug lines about PHP itself, which are not compared (decision 0001)."
+        "notes": "Shows the operations and details Composer's Installer shows at -v and -vv, byte for byte when piped (each listed case). -vvv adds Composer's debug lines about PHP itself, which are not compared."
     },
     {
         "name": "update --with",

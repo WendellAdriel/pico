@@ -136,7 +136,7 @@
             "create-project-here-self-version",
             "create-project-cooldown"
         ],
-        "notes": "The project keeps composer.json and the lock rules of decision 0002: a composer.lock the package ships is imported into pico.lock with composer-lock on; without one Pico writes pico.lock only (TestCreateProjectDrawsTheRunUnderOneHeader). Without a package it installs the project in the working directory. An interrupt before the root package is in place removes the new folder, as Composer's signal handler does (TestInterruptedCreateProjectRemovesTheFolderUntilTheRootIsPlaced)."
+        "notes": "The project keeps composer.json and Pico's lock rules: a composer.lock the package ships is imported into pico.lock with composer-lock on; without one Pico writes pico.lock only (TestCreateProjectDrawsTheRunUnderOneHeader). Without a package it installs the project in the working directory. An interrupt before the root package is in place removes the new folder, as Composer's signal handler does (TestInterruptedCreateProjectRemovesTheFolderUntilTheRootIsPlaced)."
     },
     {
         "name": "depends",
@@ -555,7 +555,7 @@
             "plugins-nested-clone-no-blocking",
             "plugins-nested-create-env-no-blocking"
         ],
-        "notes": "Updates with Composer's results: each listed case runs Composer and Pico in two copies of a project and compares exit codes and the whole tree (TestCommandsMatchComposer). A new project gets pico.lock only, as decision 0002 sets (TestUpdateOfANewProjectWritesPicoLockOnly). Runs the root package's scripts at Composer's lifecycle points (scripts-update, scripts-update-changes). Runs trusted plugins in the bridge host with Composer's event order, and applies cweagans/composer-patches 2's patches itself (patches-update), asks which packages to update with --interactive (update-interactive), and audits as Composer does. An install a plugin starts runs as a new install of the project with the plugin's settings (plugins-nested-*), and composer-patches 1.x runs as a plugin (patches-v1-update)."
+        "notes": "Updates with Composer's results: each listed case runs Composer and Pico in two copies of a project and compares exit codes and the whole tree (TestCommandsMatchComposer). A new project gets pico.lock only, as Pico's lock rules set (TestUpdateOfANewProjectWritesPicoLockOnly). Runs the root package's scripts at Composer's lifecycle points (scripts-update, scripts-update-changes). Runs trusted plugins in the bridge host with Composer's event order, and applies cweagans/composer-patches 2's patches itself (patches-update), asks which packages to update with --interactive (update-interactive), and audits as Composer does. An install a plugin starts runs as a new install of the project with the plugin's settings (plugins-nested-*), and composer-patches 1.x runs as a plugin (patches-v1-update)."
     },
     {
         "name": "validate",
