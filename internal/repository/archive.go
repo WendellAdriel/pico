@@ -14,19 +14,14 @@ import (
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/fsutil"
-	"github.com/WendellAdriel/pico/internal/lazyregexp"
 )
 
-var (
-	metadataName = lazyregexp.New(`^(?:\._[^\n]*|\.DS_Store|__MACOSX|\.AppleDouble|\.fseventsd|\.Spotlight-V100|\.Trashes|` +
-		`[tT][hH][uU][mM][bB][sS]\.[dD][bB]|[dD][eE][sS][kK][tT][oO][pP]\.[iI][nN][iI])\n?$`)
-	errNoComposerJSON = errors.New("No composer.json found either at the top level or within the topmost directory")
-)
+var errNoComposerJSON = errors.New("No composer.json found either at the top level or within the topmost directory")
 
 // isMetadataPath is Platform::isMetadataPath: OS and editor metadata such as __MACOSX or .DS_Store.
 func isMetadataPath(name string) bool {
 	top, _, _ := strings.Cut(strings.TrimLeft(strings.ReplaceAll(name, `\`, "/"), "/"), "/")
-	return metadataName.MatchString(top)
+	return fsutil.IsMetadataName(top)
 }
 
 func tooManyTopLevel(paths []string) error {

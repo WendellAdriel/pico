@@ -4,6 +4,8 @@ import (
 	"io"
 	"slices"
 	"strings"
+
+	"github.com/WendellAdriel/pico/internal/fsutil"
 )
 
 // Sink takes a package tree as an archive is read. Paths are relative to the content root, and File is
@@ -69,7 +71,7 @@ func zipRoot(plan []zipFile, dirs []string) string {
 	}
 	var content []string
 	for name := range top {
-		if !metadataName.MatchString(name) {
+		if !fsutil.IsMetadataName(name) {
 			content = append(content, name)
 		}
 	}

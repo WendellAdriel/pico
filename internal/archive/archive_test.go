@@ -341,6 +341,27 @@ func TestContentRootUnwrapsOneDirectory(t *testing.T) {
 	}
 }
 
+// Platform::METADATA_NAME_REGEX is a PCRE pattern: its $ also matches before a final newline, and its
+// case-insensitive group folds ASCII letters only, so ſ (U+017F) is not an s.
+func TestContentRootReadsMetadataNamesAsPHPDoes(t *testing.T) {
+	for name, metadata := range map[string]bool{"thumbs.db\n": true, "._x\n": true, "DESKTOP.INI": true, "thumbſ.db": false, "deſktop.ini": false, "._x\ny": false} {
+		dir := t.TempDir()
+		if err := os.MkdirAll(filepath.Join(dir, "pkg-1.0"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		want := dir
+		if metadata {
+			want = filepath.Join(dir, "pkg-1.0")
+		}
+		if root, err := ContentRoot(dir); err != nil || root != want {
+			t.Errorf("%q beside pkg-1.0: root %q, %v; want %q", name, root, err, want)
+		}
+	}
+}
+
 func TestUnknownTypeIsAnError(t *testing.T) {
 	if _, err := extract(t, "7z", writeFile(t, "a", nil)); err == nil {
 		t.Fatal("want an error")

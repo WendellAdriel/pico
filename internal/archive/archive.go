@@ -9,7 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/WendellAdriel/pico/internal/lazyregexp"
+	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
@@ -84,9 +84,6 @@ func Extract(ctx context.Context, r Request) error {
 	return t.checkLinks()
 }
 
-// metadataName is Platform::METADATA_NAME_REGEX: OS files that do not count as package content.
-var metadataName = lazyregexp.New(`^(?:\._.*|\.DS_Store|__MACOSX|\.AppleDouble|\.fseventsd|\.Spotlight-V100|\.Trashes|(?i:thumbs\.db|desktop\.ini))$`)
-
 // ContentRoot is the directory a package's files come from, as ArchiveDownloader::install picks it: the
 // only top-level directory when there is one besides OS metadata, otherwise dir itself.
 func ContentRoot(dir string) (string, error) {
@@ -96,7 +93,7 @@ func ContentRoot(dir string) (string, error) {
 	}
 	var content []os.DirEntry
 	for _, e := range entries {
-		if !metadataName.MatchString(e.Name()) {
+		if !fsutil.IsMetadataName(e.Name()) {
 			content = append(content, e)
 		}
 	}
