@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/WendellAdriel/pico/internal/cache"
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/transport"
@@ -135,12 +134,10 @@ func (d *GitLabDriver) Initialize(ctx context.Context) error {
 	d.hasNonstandardOrigin = strings.ContainsAny(d.originURL, ":/")
 	d.namespace = strings.Join(parts, "/")
 	d.repository = strings.TrimSuffix(m.repo, ".git")
-	repoDir, err := d.env.Config.Get("cache-repo-dir", 0)
-	if err != nil {
+	var err error
+	if d.cache, err = d.env.repoCache(d.originURL + "/" + d.namespace + "/" + d.repository); err != nil {
 		return err
 	}
-	readOnly, _ := d.env.Config.Get("cache-read-only", 0)
-	d.cache = cache.New(d.env.IO, phpjson.ToString(repoDir)+"/"+d.originURL+"/"+d.namespace+"/"+d.repository, cache.DefaultAllowlist, phpjson.Truthy(readOnly))
 	return d.fetchProject(ctx)
 }
 
@@ -419,10 +416,9 @@ func (d *GitLabDriver) attemptCloneFallback(ctx context.Context) error {
 	if !d.isPrivate {
 		url = d.scheme + "://" + d.originURL + "/" + d.namespace + "/" + d.repository + ".git"
 	}
-	driver := NewGitDriver(ctx, d.env, phpjson.Pair("url", url))
-	if err := driver.Initialize(ctx); err != nil {
-		ui.Report(d.env.IO, ui.Normal, ui.Failure("<error>Failed to clone the "+transport.Sanitize(url)+" repository, try running in interactive mode so that you can enter your credentials</error>",
-			"Can't clone "+ui.Escape(transport.Sanitize(url)), "Pico needs your credentials to read it. Run the command again in an interactive terminal to enter them."))
+	driver, err := cloneFallback(ctx, d.env, url, transport.Sanitize(url), "your credentials",
+		"Pico needs your credentials to read it. Run the command again in an interactive terminal to enter them.")
+	if err != nil {
 		return err
 	}
 	d.gitDriver = driver

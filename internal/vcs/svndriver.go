@@ -82,12 +82,10 @@ func (d *SvnDriver) Initialize(ctx context.Context) error {
 	if pos := strings.LastIndex(d.url, "/"+d.trunkPath); pos >= 0 {
 		d.baseURL = d.url[:pos]
 	}
-	repoDir, err := d.env.Config.Get("cache-repo-dir", 0)
-	if err != nil {
+	var err error
+	if d.cache, err = d.env.repoCache(cache.DirName(transport.Sanitize(d.baseURL))); err != nil {
 		return err
 	}
-	readOnly, _ := d.env.Config.Get("cache-read-only", 0)
-	d.cache = cache.New(d.env.IO, phpjson.ToString(repoDir)+"/"+cache.DirName(transport.Sanitize(d.baseURL)), cache.DefaultAllowlist, phpjson.Truthy(readOnly))
 	if _, err := d.Branches(ctx); err != nil {
 		return err
 	}

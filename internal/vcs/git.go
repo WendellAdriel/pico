@@ -8,7 +8,9 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 
+	"github.com/WendellAdriel/pico/internal/cache"
 	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/gitutil"
@@ -29,6 +31,16 @@ type Env struct {
 }
 
 func (e *Env) auth() *transport.Auth { return e.Downloader.Auth() }
+
+// repoCache is a driver's cache of repository data, at path under cache-repo-dir.
+func (e *Env) repoCache(path string) (*cache.Cache, error) {
+	repoDir, err := e.Config.Get("cache-repo-dir", 0)
+	if err != nil {
+		return nil, err
+	}
+	readOnly, _ := e.Config.Get("cache-read-only", 0)
+	return cache.New(e.IO, phpjson.ToString(repoDir)+"/"+path, cache.DefaultAllowlist, phpjson.Truthy(readOnly)), nil
+}
 
 func (e *Env) strings(key string) []string {
 	v, _ := e.Config.Get(key, 0)
@@ -114,220 +126,303 @@ func (g *Git) RunCommands(ctx context.Context, commands [][]string, rawURL, cwd 
 	if err := g.env.Downloader.ProhibitURL(rawURL, transport.SSLOptions{}); err != nil {
 		return "", err
 	}
-	var output string
-	var lastCommand []string
-	run := func(u string) bool {
-		var outputs []string
-		ok := true
-		for i, cmd := range commands {
-			lastCommand = make([]string, len(cmd))
-			for j, arg := range cmd {
-				switch arg {
-				case "%url%":
-					arg = u
-				case "%sanitizedUrl%":
-					arg = transport.StripCredentials(u)
-				}
-				lastCommand[j] = arg
-			}
-			dir := cwd
-			if initialClone && i == 0 {
-				dir = ""
-			}
-			out, success := g.execute(ctx, dir, lastCommand...)
-			outputs = append(outputs, out)
-			if !success {
-				ok = false
-				break
-			}
-		}
-		output = strings.Join(outputs, "")
-		return ok
-	}
 	if sshWithoutPort.MatchString(rawURL) {
 		return "", &ArgumentError{"The source URL " + transport.Sanitize(rawURL) + ` is invalid, ssh URLs should have a port number after ":".` + "\n" +
 			"Use ssh://git@example.com:22/path or just git@example.com:path if you do not want to provide a password or custom port."}
 	}
-	auth := g.env.auth()
+	r := &commandRun{g: g, ctx: ctx, commands: commands, cwd: cwd, initialClone: initialClone, auth: g.env.auth()}
 	if !initialClone {
 		remotes, _ := g.execute(ctx, cwd, "git", "remote", "-v")
-		if m := remoteAuth.FindStringSubmatch(remotes); m != nil && !auth.Has(m[3]) {
+		if m := remoteAuth.FindStringSubmatch(remotes); m != nil && !r.auth.Has(m[3]) {
 			user, pass := phpurl.RawURLDecode(m[1]), phpurl.RawURLDecode(m[2])
-			auth.Set(m[3], user, &pass)
+			r.auth.Set(m[3], user, &pass)
 		}
 	}
 	github := g.domainsPattern("github-domains")
 	protocols := g.env.strings("github-protocols")
-	if m := regexp.MustCompile(`^(?:https?|git)://` + github + `/(.*)`).FindStringSubmatch(rawURL); m != nil {
-		var messages []string
-		for _, protocol := range protocols {
-			protoURL := protocol + "://" + m[1] + "/" + m[2]
-			if protocol == "ssh" {
-				protoURL = "git@" + m[1] + ":" + m[2]
-			}
-			if run(protoURL) {
-				return output, nil
-			}
-			messages = append(messages, "- "+protoURL+"\n"+indentLines(g.errs))
-			if initialClone {
-				_ = os.RemoveAll(cwd)
-			}
-		}
-		if !auth.Has(m[1]) && !g.env.IO.Interactive() {
-			return "", g.fail(ctx, "Failed to clone "+rawURL+" via "+strings.Join(protocols, ", ")+" protocols, aborting.\n\n"+strings.Join(messages, "\n"), rawURL)
-		}
+	if done, err := r.githubProtocols(rawURL, github, protocols); done || err != nil {
+		return r.result(err)
 	}
 
-	bypassSSH := matchFold(regexp.MustCompile(`(?i)^git@`+github+`:(.+?)\.git$`), rawURL) && !slices.Contains(protocols, "ssh")
-	if !bypassSSH && run(rawURL) {
-		return output, nil
+	githubSSH := compiled(`(?i)^git@` + github + `:(.+?)\.git$`)
+	bypassSSH := matchFold(githubSSH, rawURL) && !slices.Contains(protocols, "ssh")
+	if !bypassSSH && r.try(rawURL) {
+		return r.output, nil
 	}
-	errorMsg := g.errs
-	var credentials []string
-	authURL := func(scheme, user, pass, rest string) string {
-		return scheme + phpurl.RawURLEncode(user) + ":" + phpurl.RawURLEncode(pass) + "@" + rest
-	}
+	r.errorMsg = g.errs
 	gitlab := g.domainsPattern("gitlab-domains")
-	githubMatch := submatchFold(regexp.MustCompile(`(?i)^git@`+github+`:(.+?)\.git$`), rawURL)
+	githubMatch := submatchFold(githubSSH, rawURL)
 	if githubMatch == nil {
-		githubMatch = submatchFold(regexp.MustCompile(`(?i)^https?://`+github+`/(.*?)(?:\.git)?$`), rawURL)
+		githubMatch = submatchFold(compiled(`(?i)^https?://`+github+`/(.*?)(?:\.git)?$`), rawURL)
 	}
 	bitbucketMatch := firstMatch(rawURL,
 		`(?i)^(https?)://(bitbucket\.org)/(.*?)(?:\.git)?$`,
 		`(?i)^(git)@(?:ssh\.)?(bitbucket\.org):(.+?\.git)$`,
 		`(?i)^(ssh)://git@(?:ssh\.)?(bitbucket\.org)/(.*?)(?:\.git)?$`)
 	gitlabMatch := firstMatch(rawURL, `(?i)^(git)@`+gitlab+`:(.+?\.git)$`, `(?i)^(https?)://`+gitlab+`/(.*)`)
+	var done bool
+	var err error
 	switch {
 	case githubMatch != nil:
-		origin := githubMatch[1]
-		if !auth.Has(origin) && !auth.GitHubOAuth(ctx, origin) && g.env.IO.Interactive() {
-			if _, err := auth.GitHubInteractive(ctx, origin, "Cloning failed using an ssh key for authentication, enter your GitHub credentials to access private repos"); err != nil {
-				return "", err
-			}
-		}
-		if creds, ok := auth.Get(origin); ok {
-			if run(authURL("https://", creds.Username, password(creds), origin+"/"+githubMatch[2]+".git")) {
-				return output, nil
-			}
-			credentials = []string{phpurl.RawURLEncode(creds.Username), phpurl.RawURLEncode(password(creds))}
-			errorMsg = g.errs
-		}
+		done, err = r.withGitHub(githubMatch)
 	case bitbucketMatch != nil:
-		domain, repo := bitbucketMatch[2], bitbucketMatch[3]
-		if !strings.HasSuffix(repo, ".git") {
-			repo += ".git"
-		}
-		if !auth.Has(domain) && !auth.BitbucketOAuth(ctx, domain) && g.env.IO.Interactive() {
-			if _, err := auth.BitbucketInteractive(ctx, domain, "Enter your Bitbucket credentials to access private repos"); err != nil {
-				return "", err
-			}
-			token := auth.BitbucketToken()
-			auth.Set(domain, "x-token-auth", &token)
-		}
-		if creds, ok := auth.Get(domain); ok {
-			user := creds.Username
-			if strings.HasPrefix(password(creds), "ATAT") {
-				user = "x-bitbucket-api-token-auth"
-			}
-			if run(authURL("https://", user, password(creds), domain+"/"+repo)) {
-				return output, nil
-			}
-			if user != "x-token-auth" {
-				token, err := auth.BitbucketRequestToken(ctx, domain, user, password(creds))
-				if err != nil {
-					return "", err
-				}
-				if token != "" {
-					auth.Set(domain, "x-token-auth", &token)
-				}
-			}
-		}
-		if creds, ok := auth.Get(domain); ok {
-			if run(authURL("https://", creds.Username, password(creds), domain+"/"+repo)) {
-				return output, nil
-			}
-			credentials = []string{phpurl.RawURLEncode(creds.Username), phpurl.RawURLEncode(password(creds))}
-		}
-		if sshURL := "git@ssh.bitbucket.org:" + repo; sshURL != rawURL {
-			g.env.IO.WriteErrorAt(ui.Normal, "    No bitbucket authentication configured. Falling back to ssh.")
-			if run(sshURL) {
-				return output, nil
-			}
-			errorMsg = g.errs
-		}
+		done, err = r.withBitbucket(rawURL, bitbucketMatch)
 	case gitlabMatch != nil:
-		scheme, origin := gitlabMatch[1], gitlabMatch[2]
-		if scheme == "git" {
-			scheme = "https"
-		}
-		if !auth.Has(origin) && !auth.GitLabFromConfig(ctx, origin) && g.env.IO.Interactive() {
-			if _, err := auth.GitLabInteractive(ctx, scheme, origin, "Cloning failed, enter your GitLab credentials to access private repos"); err != nil {
-				return "", err
-			}
-		}
-		if creds, ok := auth.Get(origin); ok {
-			user, pass := creds.Username, password(creds)
-			if pass == "private-token" || pass == "oauth2" || pass == "gitlab-ci-token" { // #nosec G101 -- GitLab token markers, not secrets.
-				user, pass = pass, user
-			}
-			if run(authURL(scheme+"://", user, pass, origin+"/"+gitlabMatch[3])) {
-				return output, nil
-			}
-			credentials = []string{phpurl.RawURLEncode(creds.Username), phpurl.RawURLEncode(password(creds))}
-			errorMsg = g.errs
-		}
+		done, err = r.withGitLab(gitlabMatch)
 	default:
-		m := g.authenticationFailure(rawURL)
-		if m == nil {
-			break
-		}
-		host, authParts, hasParts := m[2], "", false
-		if before, after, found := strings.Cut(host, "@"); found {
-			authParts, host, hasParts = before, after, true
-		}
-		var creds *transport.Credentials
-		var storeAuth any = false
-		if c, ok := auth.Get(host); ok {
-			creds = &c
-		} else if g.env.IO.Interactive() {
-			defaultUsername := ""
-			if hasParts && authParts != "" {
-				defaultUsername, _, _ = strings.Cut(authParts, ":")
-			}
-			ui.Report(g.env.IO, ui.Verbose, ui.Warning("<warning>"+strings.TrimSpace(errorMsg)+"</warning>", "Git asked for credentials", ui.Escape(strings.TrimSpace(errorMsg))))
-			user, err := g.env.IO.Ask(ctx, ui.Question{Lead: "    Authentication required (<info>" + host + "</info>):", Composer: "      Username: ",
-				Title: "Git username for <pico-name>" + ui.Escape(host) + "</pico-name>", Body: "The repository needs a login."}, defaultUsername)
-			if err != nil {
-				return "", err
-			}
-			pass, err := g.env.IO.AskSecret(ctx, ui.Question{Composer: "      Password: ", Title: "Git password for <pico-name>" + ui.Escape(host) + "</pico-name>"})
-			if err != nil {
-				return "", err
-			}
-			creds = &transport.Credentials{Username: user, Password: &pass}
-			storeAuth, _ = g.env.Config.Get("store-auths", 0)
-		}
-		if creds != nil {
-			if run(authURL(m[1], creds.Username, password(*creds), host+m[3])) {
-				auth.Set(host, creds.Username, creds.Password)
-				if err := auth.StoreAuth(ctx, host, storeAuth); err != nil {
-					return "", err
-				}
-				return output, nil
-			}
-			credentials = []string{phpurl.RawURLEncode(creds.Username), phpurl.RawURLEncode(password(*creds))}
-			errorMsg = g.errs
-		}
+		done, err = r.withHostCredentials(rawURL)
+	}
+	if done || err != nil {
+		return r.result(err)
 	}
 	if initialClone {
 		_ = os.RemoveAll(cwd)
 	}
-	command := strings.Join(lastCommand, " ")
-	if len(credentials) > 0 {
-		command = maskCredentials(command, credentials)
-		errorMsg = maskCredentials(errorMsg, credentials)
+	command := strings.Join(r.lastCommand, " ")
+	errorMsg := r.errorMsg
+	if len(r.credentials) > 0 {
+		command = maskCredentials(command, r.credentials)
+		errorMsg = maskCredentials(errorMsg, r.credentials)
 	}
 	return "", g.fail(ctx, "Failed to execute "+command+"\n\n"+errorMsg, rawURL)
+}
+
+// commandRun is one RunCommands call: the commands, the output and last command of the latest attempt,
+// and the credentials and error message the final failure reports.
+type commandRun struct {
+	g            *Git
+	ctx          context.Context
+	commands     [][]string
+	cwd          string
+	initialClone bool
+	auth         *transport.Auth
+	output       string
+	lastCommand  []string
+	credentials  []string
+	errorMsg     string
+}
+
+// result is what RunCommands returns once an attempt succeeded (err nil) or failed for good.
+func (r *commandRun) result(err error) (string, error) {
+	if err != nil {
+		return "", err
+	}
+	return r.output, nil
+}
+
+// try runs every command against u and reports whether all of them succeeded.
+func (r *commandRun) try(u string) bool {
+	var outputs []string
+	ok := true
+	for i, cmd := range r.commands {
+		r.lastCommand = make([]string, len(cmd))
+		for j, arg := range cmd {
+			switch arg {
+			case "%url%":
+				arg = u
+			case "%sanitizedUrl%":
+				arg = transport.StripCredentials(u)
+			}
+			r.lastCommand[j] = arg
+		}
+		dir := r.cwd
+		if r.initialClone && i == 0 {
+			dir = ""
+		}
+		out, success := r.g.execute(r.ctx, dir, r.lastCommand...)
+		outputs = append(outputs, out)
+		if !success {
+			ok = false
+			break
+		}
+	}
+	r.output = strings.Join(outputs, "")
+	return ok
+}
+
+// authURL is scheme followed by user and pass, URL-encoded, then rest.
+func authURL(scheme, user, pass, rest string) string {
+	return scheme + phpurl.RawURLEncode(user) + ":" + phpurl.RawURLEncode(pass) + "@" + rest
+}
+
+// tryWith runs the commands against a URL carrying user and pass, and remembers the credentials to mask
+// when it fails.
+func (r *commandRun) tryWith(scheme, user, pass, rest string, creds transport.Credentials) bool {
+	if r.try(authURL(scheme, user, pass, rest)) {
+		return true
+	}
+	r.credentials = []string{phpurl.RawURLEncode(creds.Username), phpurl.RawURLEncode(password(creds))}
+	return false
+}
+
+// githubProtocols tries a GitHub URL over each configured protocol. Without credentials and a terminal to
+// ask for them, failing them all is final.
+func (r *commandRun) githubProtocols(rawURL, github string, protocols []string) (bool, error) {
+	m := compiled(`^(?:https?|git)://` + github + `/(.*)`).FindStringSubmatch(rawURL)
+	if m == nil {
+		return false, nil
+	}
+	var messages []string
+	for _, protocol := range protocols {
+		protoURL := protocol + "://" + m[1] + "/" + m[2]
+		if protocol == "ssh" {
+			protoURL = "git@" + m[1] + ":" + m[2]
+		}
+		if r.try(protoURL) {
+			return true, nil
+		}
+		messages = append(messages, "- "+protoURL+"\n"+indentLines(r.g.errs))
+		if r.initialClone {
+			_ = os.RemoveAll(r.cwd)
+		}
+	}
+	if !r.auth.Has(m[1]) && !r.g.env.IO.Interactive() {
+		return false, r.g.fail(r.ctx, "Failed to clone "+rawURL+" via "+strings.Join(protocols, ", ")+" protocols, aborting.\n\n"+strings.Join(messages, "\n"), rawURL)
+	}
+	return false, nil
+}
+
+func (r *commandRun) withGitHub(m []string) (bool, error) {
+	origin := m[1]
+	if !r.auth.Has(origin) && !r.auth.GitHubOAuth(r.ctx, origin) && r.g.env.IO.Interactive() {
+		if _, err := r.auth.GitHubInteractive(r.ctx, origin, "Cloning failed using an ssh key for authentication, enter your GitHub credentials to access private repos"); err != nil {
+			return false, err
+		}
+	}
+	if creds, ok := r.auth.Get(origin); ok {
+		if r.tryWith("https://", creds.Username, password(creds), origin+"/"+m[2]+".git", creds) {
+			return true, nil
+		}
+		r.errorMsg = r.g.errs
+	}
+	return false, nil
+}
+
+func (r *commandRun) withBitbucket(rawURL string, m []string) (bool, error) {
+	domain, repo := m[2], m[3]
+	if !strings.HasSuffix(repo, ".git") {
+		repo += ".git"
+	}
+	if !r.auth.Has(domain) && !r.auth.BitbucketOAuth(r.ctx, domain) && r.g.env.IO.Interactive() {
+		if _, err := r.auth.BitbucketInteractive(r.ctx, domain, "Enter your Bitbucket credentials to access private repos"); err != nil {
+			return false, err
+		}
+		token := r.auth.BitbucketToken()
+		r.auth.Set(domain, "x-token-auth", &token)
+	}
+	if creds, ok := r.auth.Get(domain); ok {
+		user := creds.Username
+		if strings.HasPrefix(password(creds), "ATAT") {
+			user = "x-bitbucket-api-token-auth"
+		}
+		// Composer's first Bitbucket attempt records no credentials to mask, so it uses try.
+		if r.try(authURL("https://", user, password(creds), domain+"/"+repo)) {
+			return true, nil
+		}
+		if user != "x-token-auth" {
+			token, err := r.auth.BitbucketRequestToken(r.ctx, domain, user, password(creds))
+			if err != nil {
+				return false, err
+			}
+			if token != "" {
+				r.auth.Set(domain, "x-token-auth", &token)
+			}
+		}
+	}
+	if creds, ok := r.auth.Get(domain); ok {
+		if r.tryWith("https://", creds.Username, password(creds), domain+"/"+repo, creds) {
+			return true, nil
+		}
+	}
+	if sshURL := "git@ssh.bitbucket.org:" + repo; sshURL != rawURL {
+		r.g.env.IO.WriteErrorAt(ui.Normal, "    No bitbucket authentication configured. Falling back to ssh.")
+		if r.try(sshURL) {
+			return true, nil
+		}
+		r.errorMsg = r.g.errs
+	}
+	return false, nil
+}
+
+func (r *commandRun) withGitLab(m []string) (bool, error) {
+	scheme, origin := m[1], m[2]
+	if scheme == "git" {
+		scheme = "https"
+	}
+	if !r.auth.Has(origin) && !r.auth.GitLabFromConfig(r.ctx, origin) && r.g.env.IO.Interactive() {
+		if _, err := r.auth.GitLabInteractive(r.ctx, scheme, origin, "Cloning failed, enter your GitLab credentials to access private repos"); err != nil {
+			return false, err
+		}
+	}
+	if creds, ok := r.auth.Get(origin); ok {
+		user, pass := creds.Username, password(creds)
+		if pass == "private-token" || pass == "oauth2" || pass == "gitlab-ci-token" { // #nosec G101 -- GitLab token markers, not secrets.
+			user, pass = pass, user
+		}
+		if r.tryWith(scheme+"://", user, pass, origin+"/"+m[3], creds) {
+			return true, nil
+		}
+		r.errorMsg = r.g.errs
+	}
+	return false, nil
+}
+
+// withHostCredentials retries any other host that refused the clone with the credentials Composer has for
+// it, or asks for them on a terminal and stores them once they work.
+func (r *commandRun) withHostCredentials(rawURL string) (bool, error) {
+	m := r.g.authenticationFailure(rawURL)
+	if m == nil {
+		return false, nil
+	}
+	host, authParts, hasParts := m[2], "", false
+	if before, after, found := strings.Cut(host, "@"); found {
+		authParts, host, hasParts = before, after, true
+	}
+	var creds *transport.Credentials
+	var storeAuth any = false
+	if c, ok := r.auth.Get(host); ok {
+		creds = &c
+	} else if r.g.env.IO.Interactive() {
+		defaultUsername := ""
+		if hasParts && authParts != "" {
+			defaultUsername, _, _ = strings.Cut(authParts, ":")
+		}
+		ui.Report(r.g.env.IO, ui.Verbose, ui.Warning("<warning>"+strings.TrimSpace(r.errorMsg)+"</warning>", "Git asked for credentials", ui.Escape(strings.TrimSpace(r.errorMsg))))
+		user, err := r.g.env.IO.Ask(r.ctx, ui.Question{Lead: "    Authentication required (<info>" + host + "</info>):", Composer: "      Username: ",
+			Title: "Git username for <pico-name>" + ui.Escape(host) + "</pico-name>", Body: "The repository needs a login."}, defaultUsername)
+		if err != nil {
+			return false, err
+		}
+		pass, err := r.g.env.IO.AskSecret(r.ctx, ui.Question{Composer: "      Password: ", Title: "Git password for <pico-name>" + ui.Escape(host) + "</pico-name>"})
+		if err != nil {
+			return false, err
+		}
+		creds = &transport.Credentials{Username: user, Password: &pass}
+		storeAuth, _ = r.g.env.Config.Get("store-auths", 0)
+	}
+	if creds == nil {
+		return false, nil
+	}
+	if r.tryWith(m[1], creds.Username, password(*creds), host+m[3], *creds) {
+		r.auth.Set(host, creds.Username, creds.Password)
+		if err := r.auth.StoreAuth(r.ctx, host, storeAuth); err != nil {
+			return false, err
+		}
+		return true, nil
+	}
+	r.errorMsg = r.g.errs
+	return false, nil
+}
+
+// compiledPatterns holds the patterns RunCommands builds from the configured domains, compiled once each.
+var compiledPatterns sync.Map
+
+func compiled(pattern string) *regexp.Regexp {
+	if re, ok := compiledPatterns.Load(pattern); ok {
+		return re.(*regexp.Regexp)
+	}
+	re, _ := compiledPatterns.LoadOrStore(pattern, regexp.MustCompile(pattern))
+	return re.(*regexp.Regexp)
 }
 
 func password(c transport.Credentials) string {
@@ -339,7 +434,7 @@ func password(c transport.Credentials) string {
 
 func firstMatch(s string, patterns ...string) []string {
 	for _, pattern := range patterns {
-		if m := submatchFold(regexp.MustCompile(pattern), s); m != nil {
+		if m := submatchFold(compiled(pattern), s); m != nil {
 			return m
 		}
 	}

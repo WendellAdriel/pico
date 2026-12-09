@@ -6,11 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/WendellAdriel/pico/internal/cache"
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/transport"
-	"github.com/WendellAdriel/pico/internal/ui"
 )
 
 // BitbucketDriver is GitBitbucketDriver: a Bitbucket Cloud git repository read through the 2.0
@@ -55,12 +53,10 @@ func (d *BitbucketDriver) Initialize(context.Context) error {
 	}
 	d.owner, d.repository = m[1], m[2]
 	d.originURL = "bitbucket.org"
-	repoDir, err := d.env.Config.Get("cache-repo-dir", 0)
-	if err != nil {
+	var err error
+	if d.cache, err = d.env.repoCache(d.originURL + "/" + d.owner + "/" + d.repository); err != nil {
 		return err
 	}
-	readOnly, _ := d.env.Config.Get("cache-read-only", 0)
-	d.cache = cache.New(d.env.IO, strings.Join([]string{phpjson.ToString(repoDir), d.originURL, d.owner, d.repository}, "/"), cache.DefaultAllowlist, phpjson.Truthy(readOnly))
 	return nil
 }
 
@@ -364,10 +360,9 @@ func (d *BitbucketDriver) attemptCloneFallback(ctx context.Context) error {
 	if d.repoConfig.Value("allow-git-fallback") == false {
 		return &RuntimeError{"Fallback to git driver disabled"}
 	}
-	driver := NewGitDriver(ctx, d.env, phpjson.Pair("url", d.sshURL()))
-	if err := driver.Initialize(ctx); err != nil {
-		ui.Report(d.env.IO, ui.Normal, ui.Failure("<error>Failed to clone the "+d.sshURL()+" repository, try running in interactive mode so that you can enter your Bitbucket OAuth consumer credentials</error>",
-			"Can't clone "+ui.Escape(d.sshURL()), "Pico needs a Bitbucket OAuth consumer to read it. Run the command again in an interactive terminal to enter one."))
+	driver, err := cloneFallback(ctx, d.env, d.sshURL(), d.sshURL(), "your Bitbucket OAuth consumer credentials",
+		"Pico needs a Bitbucket OAuth consumer to read it. Run the command again in an interactive terminal to enter one.")
+	if err != nil {
 		return err
 	}
 	d.fallbackDriver = driver

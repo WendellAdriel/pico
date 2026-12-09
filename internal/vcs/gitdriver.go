@@ -99,13 +99,23 @@ func (d *GitDriver) Initialize(ctx context.Context) error {
 	if _, err := d.Branches(ctx); err != nil {
 		return err
 	}
-	repoDir, err := d.env.Config.Get("cache-repo-dir", 0)
-	if err != nil {
+	var err error
+	if d.cache, err = d.env.repoCache(cache.DirName(transport.Sanitize(cacheURL))); err != nil {
 		return err
 	}
-	readOnly, _ := d.env.Config.Get("cache-read-only", 0)
-	d.cache = cache.New(d.env.IO, phpjson.ToString(repoDir)+"/"+cache.DirName(transport.Sanitize(cacheURL)), cache.DefaultAllowlist, phpjson.Truthy(readOnly))
 	return nil
+}
+
+// cloneFallback is the git driver a hosted driver falls back to when its API refuses: url cloned with
+// the user's ssh setup. A failed clone reports a card naming shown and the credentials to enter.
+func cloneFallback(ctx context.Context, env *Env, url, shown, credentials, body string) (*GitDriver, error) {
+	driver := NewGitDriver(ctx, env, phpjson.Pair("url", url))
+	if err := driver.Initialize(ctx); err != nil {
+		ui.Report(env.IO, ui.Normal, ui.Failure("<error>Failed to clone the "+shown+" repository, try running in interactive mode so that you can enter "+credentials+"</error>",
+			"Can't clone "+ui.Escape(shown), body))
+		return nil, err
+	}
+	return driver, nil
 }
 
 // RootIdentifier is the remote's default branch, or the checked out branch, or master.

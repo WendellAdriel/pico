@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/WendellAdriel/pico/internal/cache"
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/phpjson"
@@ -61,12 +60,10 @@ func (d *GitHubDriver) Initialize(ctx context.Context) error {
 	if d.originURL == "www.github.com" {
 		d.originURL = "github.com"
 	}
-	repoDir, err := d.env.Config.Get("cache-repo-dir", 0)
-	if err != nil {
+	var err error
+	if d.cache, err = d.env.repoCache(d.originURL + "/" + d.owner + "/" + d.repository); err != nil {
 		return err
 	}
-	readOnly, _ := d.env.Config.Get("cache-read-only", 0)
-	d.cache = cache.New(d.env.IO, phpjson.ToString(repoDir)+"/"+d.originURL+"/"+d.owner+"/"+d.repository, cache.DefaultAllowlist, phpjson.Truthy(readOnly))
 	if fallback, ok := d.repoConfig.GetString("allow-git-fallback"); ok && fallback == false {
 		d.allowGitFallback = false
 	}
@@ -529,7 +526,7 @@ func (d *GitHubDriver) sshURL() string {
 }
 
 // contents fetches an API URL, asking for credentials or falling back to git when GitHub refuses.
-// A nil body in the response means the git fallback took over.
+// A response whose body is JSON null (dummyResponse) means the git fallback took over.
 func (d *GitHubDriver) contents(ctx context.Context, rawURL string, fetchingRepoData bool) (*transport.Response, error) {
 	resp, err := d.base.contents(ctx, rawURL)
 	failure := (*transport.TransportError)(nil)
@@ -549,7 +546,8 @@ func (d *GitHubDriver) contents(ctx context.Context, rawURL string, fetchingRepo
 			if err := d.attemptCloneFallback(ctx); err != nil {
 				return nil, err
 			}
-			return &transport.Response{URL: "dummy", StatusCode: 200, Body: []byte("null")}, nil
+			dummy := dummyResponse
+			return &dummy, nil
 		}
 		headers := failure.Headers
 		var issued, needed []string
@@ -578,7 +576,8 @@ func (d *GitHubDriver) contents(ctx context.Context, rawURL string, fetchingRepo
 				}
 				return nil, cloneErr
 			}
-			return &transport.Response{URL: "dummy", StatusCode: 200, Body: []byte("null")}, nil
+			dummy := dummyResponse
+			return &dummy, nil
 		}
 		if !auth.Has(d.originURL) {
 			if !auth.Interactive() {
@@ -653,13 +652,10 @@ func (d *GitHubDriver) attemptCloneFallback(ctx context.Context) error {
 		return &RuntimeError{"Fallback to git driver disabled"}
 	}
 	d.isPrivate = true
-	if err := d.setupGitDriver(ctx, d.sshURL()); err != nil {
-		d.gitDriver = nil
-		ui.Report(d.env.IO, ui.Normal, ui.Failure("<error>Failed to clone the "+d.sshURL()+" repository, try running in interactive mode so that you can enter your GitHub credentials</error>",
-			"Can't clone "+ui.Escape(d.sshURL()), "Pico needs your GitHub credentials to read it. Run the command again in an interactive terminal to enter them."))
-		return err
-	}
-	return nil
+	driver, err := cloneFallback(ctx, d.env, d.sshURL(), d.sshURL(), "your GitHub credentials",
+		"Pico needs your GitHub credentials to read it. Run the command again in an interactive terminal to enter them.")
+	d.gitDriver = driver
+	return err
 }
 
 func (d *GitHubDriver) setupGitDriver(ctx context.Context, url string) error {
