@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"sync"
+	"time"
 
 	"github.com/WendellAdriel/pico/internal/binary"
 	"github.com/WendellAdriel/pico/internal/cache"
@@ -260,6 +261,10 @@ func (p *Project) CreateInstallers() (*Installers, error) {
 	if err != nil {
 		return nil, err
 	}
+	// FileDownloader's constructor: on about one run in 51, the files cache drops what is past its limits.
+	filesTTL, _ := p.Config.Get("cache-files-ttl", 0)
+	maxSize, _ := p.Config.Get("cache-files-maxsize", 0)
+	collectGarbage(files, p.IO, time.Duration(phpjson.ToInt(filesTTL))*time.Second, int64(phpjson.ToInt(maxSize)), p.Getenv)
 	mode, err := storeMode(p.Getenv)
 	if err != nil {
 		return nil, err
@@ -282,6 +287,9 @@ func (p *Project) CreateInstallers() (*Installers, error) {
 	}
 	return &Installers{Manager: m, Store: s}, nil
 }
+
+// collectGarbage is FileDownloader's files-cache GC, replaced in tests to stand in for a winning roll.
+var collectGarbage = download.CollectGarbage
 
 // storeMode reads PICO_STORE_MODE: unset or empty for a clone where the filesystem can make one and a
 // hardlink otherwise (decision 0013), "copy" for private copies or clones (decision 0005), or "hardlink" to
