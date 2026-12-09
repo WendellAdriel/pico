@@ -91,7 +91,8 @@ func convertProject(c *Context, files, shown manifest.Files) error {
 	if err != nil {
 		return err
 	}
-	decoded, err := phpjson.Decode(original, true)
+	// Objects stay objects, so an empty "require": {} is not converted to a list.
+	decoded, err := phpjson.Decode(original, false)
 	if err != nil {
 		return err
 	}

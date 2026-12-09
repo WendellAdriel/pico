@@ -53,6 +53,24 @@ func TestInitConvertsComposerJSON(t *testing.T) {
 	}
 }
 
+// An empty "require": {} stays an object, so the converted project still passes schema validation.
+func TestInitConvertsAnEmptyRequire(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "composer.json"), []byte(`{"name": "acme/app", "description": "App", "license": "MIT", "require": {}}`+"\n"))
+	if r := runApp(t, []string{"init", "-n"}, inDir(dir)); r.code != 0 {
+		t.Fatalf("code %d\n%s", r.code, r.stderr)
+	}
+	if yaml := string(readTestFile(t, filepath.Join(dir, "pico.yaml"))); !strings.Contains(yaml, "dependencies: {}\n") {
+		t.Errorf("pico.yaml:\n%s", yaml)
+	}
+	if generated := string(readTestFile(t, filepath.Join(dir, "composer.json"))); !strings.Contains(generated, `"require": {}`) {
+		t.Errorf("composer.json:\n%s", generated)
+	}
+	if r := runApp(t, []string{"validate", filepath.Join(dir, "composer.json")}, inDir(dir)); r.code != 0 {
+		t.Errorf("validate: code %d\n%s%s", r.code, r.stdout, r.stderr)
+	}
+}
+
 func TestInitMovesCredentials(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "composer.json"), []byte(credentialsManifest))
