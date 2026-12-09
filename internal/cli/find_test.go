@@ -2,6 +2,7 @@ package cli
 
 import (
 	"errors"
+	"slices"
 	"testing"
 )
 
@@ -59,6 +60,15 @@ func TestFindReportsAmbiguityAndUnknownNamesLikeSymfony(t *testing.T) {
 	_, err = r.find("_comp", 80)
 	if err == nil || err.Error() != `The command "_comp" does not exist.` {
 		t.Errorf("hidden command found by abbreviation: %v", err)
+	}
+}
+
+func TestAlternativesSortAsPHPNaturalCaseKsort(t *testing.T) {
+	// The order PHP's stable ksort with SORT_NATURAL | SORT_FLAG_CASE gives these names; "a 1" and "a1" tie.
+	want := []string{"a01", "a 1", "a1", "a10", "ab", "a b", "a_b", "Ba2"}
+	got := findAlternatives("a", []string{"a_b", "Ba2", "a10", "a 1", "ab", "a1", "a b", "a01"})
+	if !slices.Equal(got, want) {
+		t.Errorf("alternatives %q, want %q", got, want)
 	}
 }
 

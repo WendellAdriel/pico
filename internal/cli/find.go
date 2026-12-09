@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/WendellAdriel/pico/internal/phpsort"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
@@ -252,6 +253,14 @@ func didYouMean(alternatives []string) string {
 func findAlternatives(name string, collection []string) []string {
 	const threshold = 1000
 	alternatives := map[string]int{}
+	// order keeps PHP's insertion order, which its stable ksort keeps for names that compare equal.
+	var order []string
+	set := func(item string, score int) {
+		if _, exists := alternatives[item]; !exists {
+			order = append(order, item)
+		}
+		alternatives[item] = score
+	}
 	for i, subname := range strings.Split(name, ":") {
 		for _, item := range collection {
 			parts := strings.Split(item, ":")
@@ -265,7 +274,7 @@ func findAlternatives(name string, collection []string) []string {
 			distance := levenshtein(subname, parts[i])
 			switch {
 			case float64(distance) <= float64(len(subname))/3 || (subname != "" && strings.Contains(parts[i], subname)):
-				alternatives[item] = current + distance
+				set(item, current+distance)
 			case exists:
 				alternatives[item] = current + threshold
 			}
@@ -275,19 +284,20 @@ func findAlternatives(name string, collection []string) []string {
 		distance := levenshtein(name, item)
 		if float64(distance) <= float64(len(name))/3 || strings.Contains(item, name) {
 			if current, exists := alternatives[item]; exists {
-				alternatives[item] = current - distance
+				set(item, current-distance)
 			} else {
-				alternatives[item] = distance
+				set(item, distance)
 			}
 		}
 	}
 	var names []string
-	for item, score := range alternatives {
-		if score < 2*threshold {
+	for _, item := range order {
+		if alternatives[item] < 2*threshold {
 			names = append(names, item)
 		}
 	}
-	slices.SortFunc(names, naturalCaseCompare)
+	// Symfony sorts with ksort(SORT_NATURAL | SORT_FLAG_CASE).
+	slices.SortStableFunc(names, phpsort.Strnatcasecmp)
 	return names
 }
 
@@ -310,44 +320,4 @@ func levenshtein(a, b string) int {
 		previous = current
 	}
 	return previous[len(b)]
-}
-
-// naturalCaseCompare orders names as PHP's ksort with SORT_NATURAL | SORT_FLAG_CASE does for command names.
-func naturalCaseCompare(a, b string) int {
-	a, b = strings.ToLower(a), strings.ToLower(b)
-	for a != "" && b != "" {
-		if isDigit(a[0]) && isDigit(b[0]) {
-			numberA, restA := leadingNumber(a)
-			numberB, restB := leadingNumber(b)
-			if c := compareNumbers(numberA, numberB); c != 0 {
-				return c
-			}
-			a, b = restA, restB
-			continue
-		}
-		if a[0] != b[0] {
-			return int(a[0]) - int(b[0])
-		}
-		a, b = a[1:], b[1:]
-	}
-	return len(a) - len(b)
-}
-
-func isDigit(c byte) bool {
-	return c >= '0' && c <= '9'
-}
-
-func leadingNumber(s string) (string, string) {
-	i := 0
-	for i < len(s) && isDigit(s[i]) {
-		i++
-	}
-	return strings.TrimLeft(s[:i], "0"), s[i:]
-}
-
-func compareNumbers(a, b string) int {
-	if len(a) != len(b) {
-		return len(a) - len(b)
-	}
-	return strings.Compare(a, b)
 }
