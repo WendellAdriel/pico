@@ -1,9 +1,11 @@
-# Runs only by hand (Actions tab or `gh workflow run`): GitHub refuses jobs while account billing is blocked,
-# and phases are verified in an orb (Linux) and on a Mac satellite (macOS) instead. Pico supports Linux and
-# macOS only (decision 0017).
+# Runs on every push to main, on every pull request, and by hand. Pico supports Linux and macOS only
+# (decision 0017).
 name: Checks
 
 on:
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
