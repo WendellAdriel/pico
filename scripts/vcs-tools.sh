@@ -52,12 +52,18 @@ for tool in p4 p4d; do
 	sum=$p4_sum
 	[ "$tool" = p4d ] && sum=$p4d_sum
 	if ! matches "$sum" ".cache/tools/$tool"; then
-		curl --fail --silent --show-error --location --output ".cache/tools/$tool.partial" "$p4_base/$tool"
-		if ! matches "$sum" ".cache/tools/$tool.partial"; then
+		# Perforce's CDN sometimes answers 200 with a different body, so a mismatch gets two more tries.
+		for attempt in 1 2 3; do
+			curl --fail --silent --show-error --location --retry 2 --output ".cache/tools/$tool.partial" "$p4_base/$tool" || true
+			matches "$sum" ".cache/tools/$tool.partial" && break
 			rm -f ".cache/tools/$tool.partial"
-			echo "$p4_base/$tool does not match its pinned SHA-256 sum" >&2
-			exit 1
-		fi
+			if ((attempt == 3)); then
+				echo "$p4_base/$tool does not match its pinned SHA-256 sum after 3 downloads" >&2
+				exit 1
+			fi
+			echo "$p4_base/$tool does not match its pinned SHA-256 sum; downloading again" >&2
+			sleep 5
+		done
 		chmod 0755 ".cache/tools/$tool.partial"
 		mv ".cache/tools/$tool.partial" ".cache/tools/$tool"
 	fi
