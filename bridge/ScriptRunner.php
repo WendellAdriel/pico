@@ -222,9 +222,25 @@ final class ScriptRunner extends EventDispatcher
         // Pico already reported the dispatch.
         $debugEvents = Platform::getEnv('COMPOSER_DEBUG_EVENTS');
         Platform::clearEnv('COMPOSER_DEBUG_EVENTS');
+        if ($commandClass !== null) {
+            // Composer runs a script's command class in its own Application. The single-command Application
+            // this dispatch builds first binds the input to an application definition without arguments,
+            // which makes PHP 8.5 report a null array offset inside Symfony's ArgvInput. Composer never
+            // reaches that line, so only that report is dropped.
+            $previous = set_error_handler(static function (int $level, string $message, string $file, int $line) use (&$previous): bool {
+                if ($level === E_DEPRECATED && str_starts_with($message, 'Using null as an array offset') && str_ends_with(strtr($file, '\\', '/'), '/symfony/console/Input/ArgvInput.php')) {
+                    return true;
+                }
+
+                return $previous !== null ? (bool) $previous($level, $message, $file, $line) : false;
+            });
+        }
         try {
             return $this->doDispatch($event);
         } finally {
+            if ($commandClass !== null) {
+                restore_error_handler();
+            }
             [$this->listener, $this->commandClass] = [$listener, $class];
             $this->io = $io;
             if ($debugEvents !== false) {
