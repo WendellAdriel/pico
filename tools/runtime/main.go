@@ -51,30 +51,7 @@ var patches = map[string]map[string]string{
 		"public static function createConfig(": "return \\Pico\\Bridge\\PicoFactory::createConfig($io, $cwd);",
 		"public function createComposer(":      "return \\Pico\\Bridge\\PicoFactory::createComposer($io, $localConfig, $disablePlugins, $cwd, $fullLoad, $disableScripts);",
 	},
-	// installed.php is checked before it runs, as Composer's e9fcd9bf9 does (unreleased after 2.11.3).
-	"src/Composer/Repository/FilesystemRepository.php": {
-		"public static function safelyLoadInstalledVersions(": "return \\Pico\\Bridge\\SafeInstalledVersions::load($path);",
-	},
-	"src/Composer/Plugin/PluginManager.php": {
-		"private function registerAutoloads(": registerAutoloads,
-	},
 }
-
-// registerAutoloads is PluginManager::registerAutoloads with e9fcd9bf9's priming of InstalledVersions.
-const registerAutoloads = `$generator = $this->composer->getAutoloadGenerator();
-$map = $generator->parseAutoloads($autoloads, $rootPackage);
-$vendorDir = $this->composer->getConfig()->get('vendor-dir');
-\Pico\Bridge\SafeInstalledVersions::prime($vendorDir);
-$classLoader = $generator->createLoader($map, $vendorDir);
-$classLoader->register(false);
-foreach ($map['files'] as $fileIdentifier => $file) {
-    // Composer skips laminas/laminas-zendframework-bridge:src/autoload.php (composer/composer#10349).
-    if ($fileIdentifier === '7e9bd612cc444b3eed788ebbe46263a0') {
-        continue;
-    }
-    \Composer\Autoload\composerRequire($fileIdentifier, $file);
-}
-return $classLoader;`
 
 func main() {
 	if err := run(); err != nil {

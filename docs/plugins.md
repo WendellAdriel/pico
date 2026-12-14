@@ -1,6 +1,6 @@
 # Plugins
 
-Pico runs Composer plugins as Composer 2.11.3 does: the same `allow-plugins` rules decide which ones run, they hear the same events in the same order, and their commands and installers work. Pico does the resolving, downloading and file work in Go, and runs each plugin's PHP code in a separate PHP process, the plugin host.
+Pico runs Composer plugins as Composer 2.11.4 does: the same `allow-plugins` rules decide which ones run, they hear the same events in the same order, and their commands and installers work. Pico does the resolving, downloading and file work in Go, and runs each plugin's PHP code in a separate PHP process, the plugin host.
 
 ::: warning
 A plugin runs its own code with your user's permissions during every command that loads it. Allow only plugins you trust, and pass `--no-plugins` in a project you don't trust.

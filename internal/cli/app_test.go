@@ -154,7 +154,7 @@ func TestErrorBoxesWrapTheRewordedText(t *testing.T) {
 	}
 }
 
-// Every command Pico lists runs: Composer's 2.11.3 commands, the inherited ones and Pico's own.
+// Every command Pico lists runs: Composer's 2.11.4 commands, the inherited ones and Pico's own.
 func TestEveryCommandHasAHandler(t *testing.T) {
 	app := New("1.2.3", "2026-11-09 12:00:00")
 	for name, command := range app.registry.byName {

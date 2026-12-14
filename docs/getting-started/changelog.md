@@ -4,7 +4,7 @@ Here's an overview of the features in each release of Pico. The [GitHub releases
 
 ## 0.1.0
 
-* Initial release of Pico, a package manager for PHP applications that is compatible with Composer 2.11.3.
+* Initial release of Pico, a package manager for PHP applications that is compatible with Composer 2.11.4.
 * Runs every Composer command, alias, argument and option, and reads and writes `composer.json`, `composer.lock`, `vendor/` and the autoloader as Composer does.
 * Runs your scripts at Composer's lifecycle points, and loads Composer plugins once `allow-plugins` allows them.
 * Installs from Packagist, Composer repositories, Git, Mercurial, Subversion, Fossil and Perforce, path repositories and archives.

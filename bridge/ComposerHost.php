@@ -39,6 +39,7 @@ use Composer\Plugin\PreCommandRunEvent;
 use Composer\Plugin\PreFileDownloadEvent;
 use Composer\Plugin\PrePoolCreateEvent;
 use Composer\Repository\ConfigurableRepositoryInterface;
+use Composer\Repository\FilesystemRepository;
 use Composer\Repository\InstalledRepositoryInterface;
 use Composer\Repository\RepositoryInterface;
 use Composer\Script\Event as ScriptEvent;
@@ -201,7 +202,7 @@ final class ComposerHost
             $map = $generator->parseAutoloads($packageMap, $composer->getPackage());
             $vendorDir = $composer->getConfig()->get('vendor-dir');
             // The loader makes InstalledVersions include installed.php, so its checked data goes first.
-            SafeInstalledVersions::prime($vendorDir);
+            FilesystemRepository::primeInstalledVersionsForVendorDir($vendorDir);
             $generator->createLoader($map, $vendorDir)->register(false);
         }
         $class = $params['class'];

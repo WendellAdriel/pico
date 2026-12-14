@@ -137,8 +137,8 @@ func pluginsFixture(t *testing.T) Case {
 	return Case{}
 }
 
-// A tampered vendor/composer/installed.php never runs when plugins load: Pico checks it as Composer's
-// e9fcd9bf9 does (unreleased after 2.11.3), so InstalledVersions sees an empty project instead.
+// A tampered vendor/composer/installed.php never runs when plugins load: the runtime checks it as Composer
+// does since 2.11.4 (e9fcd9bf9), so InstalledVersions sees an empty project instead.
 func TestPluginsNeverRunATamperedInstalledPHP(t *testing.T) {
 	oracle := pinnedOracle(t)
 	project := t.TempDir()

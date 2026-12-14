@@ -20,7 +20,7 @@ use Composer\Repository\RepositoryManager;
 use Pico\Bridge\NestedInstalls;
 
 /**
- * Composer 2.11.3's Installer with its settings and setters, for plugins that create, clone or find one on
+ * Composer 2.11.4's Installer with its settings and setters, for plugins that create, clone or find one on
  * the call stack. Go runs the install: run() hands these settings to Pico, which installs the project again.
  */
 class Installer

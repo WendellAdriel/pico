@@ -4,11 +4,11 @@ Pico is a fast, modern package manager for PHP applications. It reads and writes
 
 Pico is a single Go binary. A no-op install takes 53 ms where Composer takes 874 ms, and [Performance](/performance) has the full measurements. It also does three things Composer doesn't do on its own: a [store](/store) that keeps one copy of each package for all your projects, [workspaces](/workspaces) that run commands across the projects of a monorepo, and [patching](/commands/patch) of dependencies without a plugin.
 
-Pico targets Composer 2.11.3. Each Composer behavior is tracked on the [compatibility page](/compatibility), with its status in Pico.
+Pico targets Composer 2.11.4. Each Composer behavior is tracked on the [compatibility page](/compatibility), with its status in Pico.
 
 ## What Pico does
 
-Pico covers every Composer 2.11.3 command. Among them:
+Pico covers every Composer 2.11.4 command. Among them:
 
 - `pico install`, `pico update`, `pico require` and `pico remove` resolve, lock and install packages with Composer's results, through a package store shared by all your projects. See [install](/commands/install), [update](/commands/update), [require](/commands/require) and [remove](/commands/remove).
 - `pico dump-autoload` writes Composer's autoloader, and `pico reinstall` puts back a clean copy of installed packages. See [dump-autoload](/commands/dump-autoload) and [reinstall](/commands/reinstall).
@@ -21,7 +21,7 @@ Pico covers every Composer 2.11.3 command. Among them:
 - `pico init`, `pico create-project`, `pico bump`, `pico outdated`, `pico search`, `pico depends` and `pico prohibits`, and the other inspection commands work against Packagist and your own repositories. See the command pages in the sidebar.
 - Packages install from Git, Mercurial, Subversion, Fossil and Perforce repositories, from path repositories, and from archives.
 - `pico self-update` updates Pico itself from its GitHub releases. See [self-update](/commands/self-update).
-- Every Composer 2.11.3 command, alias, argument, and option is registered, and `pico list` and `pico help COMMAND` show them. The global options work as in Composer: `--working-dir`, `--no-interaction`, `--quiet`, `--verbose`, `--ansi` and `--no-ansi`, `--no-cache`, `--profile`, `--help`, and `--version`.
+- Every Composer 2.11.4 command, alias, argument, and option is registered, and `pico list` and `pico help COMMAND` show them. The global options work as in Composer: `--working-dir`, `--no-interaction`, `--quiet`, `--verbose`, `--ansi` and `--no-ansi`, `--no-cache`, `--profile`, `--help`, and `--version`.
 
 ## What Pico does not do
 

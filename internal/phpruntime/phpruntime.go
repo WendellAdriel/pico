@@ -1,5 +1,5 @@
 // Package phpruntime holds the PHP files Composer copies into every project's vendor/composer directory,
-// taken unchanged from the pinned Composer 2.11.3 PHAR (MIT, see files/LICENSE). Packages call these
+// taken unchanged from the pinned Composer 2.11.4 PHAR (MIT, see files/LICENSE). Packages call these
 // classes directly, so their bytes must match what Composer installs.
 package phpruntime
 

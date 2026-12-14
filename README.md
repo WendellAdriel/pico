@@ -40,7 +40,7 @@ pico test
 
 ## Documentation
 
-Everything is at [picophp.dev](https://picophp.dev): installation, guides for CI, scripts, plugins, workspaces and the store, every command, and the [compatibility table](https://picophp.dev/compatibility) with Composer 2.11.3.
+Everything is at [picophp.dev](https://picophp.dev): installation, guides for CI, scripts, plugins, workspaces and the store, every command, and the [compatibility table](https://picophp.dev/compatibility) with Composer 2.11.4.
 
 ## Changelog
 

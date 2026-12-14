@@ -12,7 +12,7 @@
         "_complete",
         "-n",
         "-sbash",
-        "-S2.11.3",
+        "-S2.11.4",
         "-c3",
         "-icomposer",
         "-iconfig",

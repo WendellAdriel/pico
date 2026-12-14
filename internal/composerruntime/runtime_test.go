@@ -66,15 +66,15 @@ func TestFactoryLoadsProjectsThroughPico(t *testing.T) {
 	}
 }
 
-// The runtime checks installed.php before running it, as Composer's e9fcd9bf9 does.
+// The runtime checks installed.php before plugin loaders make InstalledVersions run it (Composer's e9fcd9bf9).
 func TestRuntimeChecksInstalledPHP(t *testing.T) {
 	paths, err := Install(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
 	for file, want := range map[string]string{
-		"src/Composer/Repository/FilesystemRepository.php": `return \Pico\Bridge\SafeInstalledVersions::load($path);`,
-		"src/Composer/Plugin/PluginManager.php":            `\Pico\Bridge\SafeInstalledVersions::prime($vendorDir);`,
+		"src/Composer/Repository/FilesystemRepository.php": `$data = self::safelyReadInstalledVersions($path);`,
+		"src/Composer/Plugin/PluginManager.php":            `FilesystemRepository::primeInstalledVersionsForVendorDir($vendorDir);`,
 	} {
 		source, err := os.ReadFile(filepath.Join(paths.Composer, filepath.FromSlash(file)))
 		if err != nil {

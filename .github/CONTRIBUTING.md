@@ -26,7 +26,7 @@ The tests fail, rather than skip, when the VCS tools or the sandbox they need ar
 
 ## The parity rule
 
-Pico must do what Composer 2.11.3 does: the same resolved versions, the same files in `vendor/`, the same scripts at the same points. When output is piped, or with `--no-ansi` or `--format`, it must print Composer's bytes, except that Composer's name becomes Pico's. `cli.PicoWording` does that rewrite, and the parity tests apply it to Composer's output before they compare. A change to that behavior needs a parity case in `tests/parity` that compares Pico with Composer, and a deliberate difference needs an entry in `tests/parity/inventory/differences.json`, which generates the [compatibility page](https://picophp.dev/compatibility).
+Pico must do what Composer 2.11.4 does: the same resolved versions, the same files in `vendor/`, the same scripts at the same points. When output is piped, or with `--no-ansi` or `--format`, it must print Composer's bytes, except that Composer's name becomes Pico's. `cli.PicoWording` does that rewrite, and the parity tests apply it to Composer's output before they compare. A change to that behavior needs a parity case in `tests/parity` that compares Pico with Composer, and a deliberate difference needs an entry in `tests/parity/inventory/differences.json`, which generates the [compatibility page](https://picophp.dev/compatibility).
 
 In a color terminal, Pico has its own layout and wording, and never names Composer where Composer would name itself.
 
