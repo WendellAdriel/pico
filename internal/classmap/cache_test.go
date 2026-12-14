@@ -96,7 +96,13 @@ func TestReuseSavesStatesCheckedByContent(t *testing.T) {
 	if err := os.WriteFile(file, []byte("<?php class A {}"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	info, err := os.Stat(file)
+	if err != nil {
+		t.Fatal(err)
+	}
 	cache := OpenCache(cachePath)
+	// The scan starts right after the write, however long the test took to get here.
+	cache.facts.since = info.ModTime().Add(time.Millisecond).UnixNano()
 	if _, err := cache.findClasses(file); err != nil {
 		t.Fatal(err)
 	}
