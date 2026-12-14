@@ -39,6 +39,21 @@ func NewManipulator(contents string) (*Manipulator, error) {
 	return m, nil
 }
 
+// Apply runs edit and returns its result. A value edit cannot encode, such as a string that is not UTF-8,
+// fails with the error JsonFile::encode throws instead of panicking.
+func (m *Manipulator) Apply(edit func(*Manipulator) (bool, error)) (changed bool, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			failure, ok := r.(encodeFailure)
+			if !ok {
+				panic(r)
+			}
+			changed, err = false, failure.err
+		}
+	}()
+	return edit(m)
+}
+
 // Contents returns the edited text with a final newline.
 func (m *Manipulator) Contents() string {
 	return m.contents + m.newline

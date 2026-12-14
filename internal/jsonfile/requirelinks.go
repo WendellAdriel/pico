@@ -56,13 +56,19 @@ func requireLinksCleanly(contents string, requirements []Requirement, requireKey
 	if err != nil {
 		return "", false, err
 	}
-	for _, req := range requirements {
-		if ok, err := m.AddLink(requireKey, req.Name, req.Constraint, sortPackages); err != nil || !ok {
-			return "", false, err
+	ok, err := m.Apply(func(m *Manipulator) (bool, error) {
+		for _, req := range requirements {
+			if ok, err := m.AddLink(requireKey, req.Name, req.Constraint, sortPackages); err != nil || !ok {
+				return false, err
+			}
+			if ok, err := m.RemoveLink(removeKey, req.Name); err != nil || !ok {
+				return false, err
+			}
 		}
-		if ok, err := m.RemoveLink(removeKey, req.Name); err != nil || !ok {
-			return "", false, err
-		}
+		return true, nil
+	})
+	if err != nil || !ok {
+		return "", false, err
 	}
 	return m.Contents(), true, nil
 }

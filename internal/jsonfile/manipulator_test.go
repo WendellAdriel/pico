@@ -349,3 +349,16 @@ func encodeCases(t *testing.T) []map[string]any {
 	}
 	return out
 }
+
+// A value that is not UTF-8 fails as JsonFile::encode does, rather than panicking (found by FuzzManipulatorLinks).
+func TestApplyReportsValuesThatDoNotEncode(t *testing.T) {
+	m, err := NewManipulator(pretty)
+	if err != nil {
+		t.Fatal(err)
+	}
+	changed, err := m.Apply(func(m *Manipulator) (bool, error) { return m.AddProperty("extra.foo", "\xd0") })
+	want := "JSON encoding failed: Malformed UTF-8 characters, possibly incorrectly encoded"
+	if changed || err == nil || err.Error() != want {
+		t.Errorf("got %v, %v; want %q", changed, err, want)
+	}
+}

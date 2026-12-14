@@ -527,7 +527,7 @@ func (s *ConfigSource) manipulate(edit func(*Manipulator) (bool, error), fallbac
 	if err != nil {
 		return err
 	}
-	ok, err := edit(m)
+	ok, err := m.Apply(edit)
 	if err != nil {
 		return err
 	}

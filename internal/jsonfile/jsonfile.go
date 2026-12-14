@@ -209,10 +209,18 @@ func Encode(data any, indent string) (string, error) {
 	return strings.Join(lines, "\n"), nil
 }
 
-// EncodeValue is JsonFile::encode for a scalar or a value encoded on one line.
+// EncodeValue is JsonFile::encode for a scalar or a value encoded on one line. A value that does not encode,
+// such as a string that is not UTF-8, panics with an encodeFailure, which Manipulator.Apply returns as the
+// error JsonFile::encode throws.
 func EncodeValue(data any) string {
-	return phpjson.MustEncode(data, phpjson.ComposerFlags)
+	encoded, err := phpjson.Encode(data, phpjson.ComposerFlags)
+	if err != nil {
+		panic(encodeFailure{encodeError(err)})
+	}
+	return encoded
 }
+
+type encodeFailure struct{ err error }
 
 func encodeError(err error) error {
 	message := "Unknown error"
