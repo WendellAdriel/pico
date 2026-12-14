@@ -1,0 +1,17 @@
+{
+  "description": "A one-word script that names no class runs as a shell command.",
+  "fixture": "scripts-bare-class",
+  "pico": true,
+  "compare_output": true,
+  "setup": [
+    [
+      "install"
+    ]
+  ],
+  "run": [
+    "plain"
+  ],
+  "expect": {
+    "exit_code": 0
+  }
+}

@@ -149,6 +149,9 @@ type Dispatcher struct {
 	Scripts *phpjson.Array
 	// Binaries are the root package's bin entries, which a script may run by their name.
 	Binaries []string
+	// Autoload is the root package's autoload rules, which say whether a script's class without a namespace
+	// could load.
+	Autoload any
 	// Dir is the working directory and BinDir the bin-dir setting, both absolute.
 	Dir, BinDir string
 	// HostDir is the bridge host's working directory when it is not Dir.
@@ -180,6 +183,8 @@ type Dispatcher struct {
 
 	stack []string
 	skip  []string
+	// classmapClasses are the names the classmap's files declare, read once by mayAutoload.
+	classmapClasses map[string]bool
 }
 
 // SkipFromEnvironment reads COMPOSER_SKIP_SCRIPTS, the events whose scripts do not run.

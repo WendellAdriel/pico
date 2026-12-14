@@ -1,0 +1,10 @@
+{
+    "description": "list keeps a one-word script's command when composer.json fails to load, as getComposer(false) swallows the error. TestScriptCommandClassesDescribeLikeComposer compares Pico's list and help here.",
+    "run": [
+        "list",
+        "--raw"
+    ],
+    "expect": {
+        "exit_code": 0
+    }
+}

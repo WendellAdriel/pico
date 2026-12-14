@@ -1,0 +1,18 @@
+{
+  "description": "run-script runs a command class without a namespace as a shell command, as Composer's dispatcher needs a namespace.",
+  "fixture": "scripts-bare-class",
+  "pico": true,
+  "compare_output": true,
+  "setup": [
+    [
+      "install"
+    ]
+  ],
+  "run": [
+    "run-script",
+    "greet"
+  ],
+  "expect": {
+    "exit_code": 127
+  }
+}

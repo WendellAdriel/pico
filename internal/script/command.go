@@ -28,19 +28,23 @@ type CommandClasses interface {
 	CommandClass(d *Dispatcher, name, class, description string) (*PluginCommand, error)
 }
 
-var className = lazyregexp.New(`^\\?[A-Za-z_\x{80}-\x{10FFFF}][A-Za-z0-9_\x{80}-\x{10FFFF}]*(?:\\[A-Za-z_\x{80}-\x{10FFFF}][A-Za-z0-9_\x{80}-\x{10FFFF}]*)+$`)
+var className = lazyregexp.New(`^\\?[A-Za-z_\x{80}-\x{10FFFF}][A-Za-z0-9_\x{80}-\x{10FFFF}]*(?:\\[A-Za-z_\x{80}-\x{10FFFF}][A-Za-z0-9_\x{80}-\x{10FFFF}]*)*$`)
 
-// IsClassName reports a script that may name a command class: a namespaced PHP class name.
+// IsClassName reports a script that may name a command class: a PHP class name, with or without a namespace.
 func IsClassName(value string) bool {
 	return className.MatchString(value)
 }
 
 // CommandClass describes the script name's value, a class name, when it is a Symfony command, which
 // Composer's Application runs as the script's command instead of dispatching it; nil otherwise.
-// Under --no-scripts no project code may run, so it loads no class.
+// Under --no-scripts no project code may run, so it loads no class. A name without a namespace asks PHP
+// only when the root package's autoload rules could load it.
 func (d *Dispatcher) CommandClass(name, class, description string) (*PluginCommand, error) {
 	finder, found := d.PHPCode.(CommandClasses)
 	if !d.RunScripts || !found || !IsClassName(class) {
+		return nil, nil
+	}
+	if bare := strings.TrimPrefix(class, `\`); !strings.Contains(bare, `\`) && !d.mayAutoload(bare) {
 		return nil, nil
 	}
 	return finder.CommandClass(d, name, class, description)

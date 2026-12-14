@@ -49,6 +49,8 @@ pico run-script --list
 
 Every script that isn't an event becomes a command of its own, so `pico test` runs the `test` script. Arguments after the name reach the script: `pico test -- --filter=Users`. `scripts-descriptions` describes a script in `pico list` and `pico run-script --list`, and `scripts-aliases` gives it more names. See [run-script](/commands/run-script).
 
+A script that names a Symfony command class, such as `"greet": "App\\Console\\GreetCommand"`, becomes that command: `pico greet` runs the class, and `pico list` and `pico help` show its description, arguments and options. The class may also have no namespace, such as `"greet": "GreetCommand"`, when the project's `autoload` rules load it. `pico run-script greet` then runs `GreetCommand` as a shell command, as Composer does, because only a namespaced class runs through `run-script`.
+
 ## Environment
 
 - `COMPOSER_DEV_MODE` is `1`, or `0` under `--no-dev`.
@@ -63,7 +65,3 @@ In a color terminal, each script shows as a line under the step it runs in, such
 Ctrl-C reaches the script, and Pico stops once the script ends. If the script started just as you pressed Ctrl-C and is still running a second later, Pico sends it the Ctrl-C itself. Any other signal, such as the `SIGTERM` that `docker stop` sends, passes on to the script, and Pico exits as soon as the script's shell stops.
 
 When a script fails, the command stops with the script's exit code. The card names the script and the event, says whether the command changed anything before the script ran, and shows the command to run again with `--no-scripts`. `post-install-cmd` and `post-update-cmd` run after Pico writes the lock files, so a failure there leaves them in place. A failed `pre-update-cmd` in `require` or `remove` also puts `composer.json` and the lock files back, as Composer does.
-
-## Not supported yet
-
-- **Command classes without a namespace.** A script such as `"greet": "GreetCommand"` runs as a shell command. `pico list` and `pico help` show a command class's default description, while `pico run-script --list` shows its own.

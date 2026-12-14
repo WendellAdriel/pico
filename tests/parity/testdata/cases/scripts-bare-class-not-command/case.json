@@ -1,0 +1,17 @@
+{
+  "description": "A class without a namespace that is not a command runs as a shell command.",
+  "fixture": "scripts-bare-class",
+  "pico": true,
+  "compare_output": true,
+  "setup": [
+    [
+      "install"
+    ]
+  ],
+  "run": [
+    "not-command"
+  ],
+  "expect": {
+    "exit_code": 127
+  }
+}

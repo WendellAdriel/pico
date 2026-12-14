@@ -1,0 +1,21 @@
+{
+  "description": "A command class without a namespace found in a PSR-4 fallback folder runs by the script's name.",
+  "fixture": "scripts-bare-class",
+  "env": {
+    "PHP_INI_SCAN_DIR": ":{project}"
+  },
+  "pico": true,
+  "compare_output": true,
+  "setup": [
+    [
+      "install"
+    ]
+  ],
+  "run": [
+    "fallback",
+    "pico"
+  ],
+  "expect": {
+    "exit_code": 0
+  }
+}

@@ -1,0 +1,7 @@
+{
+    "name": "acme/app",
+    "minimum-stability": "bogus",
+    "scripts": {
+        "test": "phpunit"
+    }
+}

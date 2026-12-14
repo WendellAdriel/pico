@@ -1,0 +1,21 @@
+{
+  "description": "A command class without a namespace found through a PSR-0 prefix runs by the script's name.",
+  "fixture": "scripts-bare-class",
+  "env": {
+    "PHP_INI_SCAN_DIR": ":{project}"
+  },
+  "pico": true,
+  "compare_output": true,
+  "setup": [
+    [
+      "install"
+    ]
+  ],
+  "run": [
+    "zero",
+    "pico"
+  ],
+  "expect": {
+    "exit_code": 0
+  }
+}

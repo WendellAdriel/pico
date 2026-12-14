@@ -1,0 +1,29 @@
+{
+    "name": "acme/app",
+    "repositories": [
+        {
+            "packagist.org": false
+        }
+    ],
+    "autoload": {
+        "classmap": [
+            "src/commands/"
+        ],
+        "psr-0": {
+            "Zero_": "src/psr0/"
+        },
+        "psr-4": {
+            "": "src/fallback/"
+        }
+    },
+    "scripts": {
+        "greet": "GreetCommand",
+        "zero": "Zero_GreetCommand",
+        "fallback": "FallbackCommand",
+        "not-command": "NotACommand",
+        "plain": "echo plain >> trace.log"
+    },
+    "scripts-descriptions": {
+        "zero": "Described in composer.json"
+    }
+}

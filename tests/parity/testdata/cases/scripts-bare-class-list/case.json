@@ -1,0 +1,18 @@
+{
+  "description": "run-script --list shows the description a command class without a namespace sets.",
+  "fixture": "scripts-bare-class",
+  "pico": true,
+  "compare_output": true,
+  "setup": [
+    [
+      "install"
+    ]
+  ],
+  "run": [
+    "run-script",
+    "--list"
+  ],
+  "expect": {
+    "exit_code": 0
+  }
+}

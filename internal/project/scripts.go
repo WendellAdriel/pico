@@ -61,6 +61,7 @@ func (p *Project) Scripts() (*script.Dispatcher, error) {
 		Timeout: int(phpjson.ToInt(timeout)), Interactive: p.ScriptRun.Interactive, Terminal: p.ScriptRun.Terminal,
 		Stdin: p.ScriptRun.Stdin, Stdout: p.ScriptRun.Stdout, Stderr: p.ScriptRun.Stderr,
 		RunScripts: !p.ScriptRun.NoScripts, PHPCode: host, Retry: p.ScriptRun.Retry, Composers: composerLoader{p},
+		Autoload: p.Root.Data().Autoload,
 	}
 	d.SkipFromEnvironment()
 	p.scripts, p.scriptHost = d, host

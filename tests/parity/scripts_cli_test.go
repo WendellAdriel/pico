@@ -18,8 +18,12 @@ func TestScriptCommandClassesDescribeLikeComposer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Keyed by fixture, or by case for a case with its own files.
-	commands := map[string][]string{"scripts": {"hello-class"}}
+	// Keyed by fixture, or by case for a case with its own files. A project that fails to load keeps the
+	// descriptions composer.json gives.
+	commands := map[string][]string{
+		"scripts": {"hello-class"}, "scripts-bare-class": {"greet", "zero", "fallback", "not-command"},
+		"scripts-class-invalid-project": {"test"},
+	}
 	for _, c := range cases {
 		key := c.Fixture
 		if key == "" {
@@ -34,7 +38,7 @@ func TestScriptCommandClassesDescribeLikeComposer(t *testing.T) {
 		if err := c.Prepare(project); err != nil {
 			t.Fatal(err)
 		}
-		// The fixtures need their classes installed; a case with its own files installs nothing.
+		// The fixtures need their classes installed; the invalid project cannot install.
 		if c.Fixture != "" {
 			setup := oracle
 			setup.Home = t.TempDir()

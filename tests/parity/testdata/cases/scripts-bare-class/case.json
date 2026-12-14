@@ -1,0 +1,21 @@
+{
+  "description": "A script naming a command class without a namespace, found in the classmap, runs the class by the script's name.",
+  "fixture": "scripts-bare-class",
+  "env": {
+    "PHP_INI_SCAN_DIR": ":{project}"
+  },
+  "pico": true,
+  "compare_output": true,
+  "setup": [
+    [
+      "install"
+    ]
+  ],
+  "run": [
+    "greet",
+    "pico"
+  ],
+  "expect": {
+    "exit_code": 0
+  }
+}
