@@ -228,7 +228,7 @@ func TestWorkspaceRunsTheCommandInEachMember(t *testing.T) {
 
 func TestWorkspaceDrawsARowPerMember(t *testing.T) {
 	root := scriptTree(t)
-	r := runApp(t, []string{"ws", "--keep-going", "run", "t"}, inDir(root), withChildPico(), withTerminals(), withEnv("TERM", "xterm-256color"), withEnv("COLUMNS", "100"))
+	r := runApp(t, []string{"ws", "--keep-going", "--jobs=4", "run", "t"}, inDir(root), withChildPico(), withTerminals(), withEnv("TERM", "xterm-256color"), withEnv("COLUMNS", "100"))
 	drawn := ansi.Strip(r.stdout)
 	for _, line := range []string{"pico  ws run  4 members · 4 jobs", "✓ packages/lib   acme/lib    done", "✗ apps/api       acme/api    exit 3",
 		"── apps/api ──\n\n  pico  run  t\n  › t echo api out; exit 3\napi out\n", "3 succeeded  ·  1 failed  ·  "} {
