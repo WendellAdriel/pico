@@ -172,6 +172,25 @@ var manipulationCases = []manipulationCase{
 		op("removeConfigSetting", "vendor-dir"),
 		op("removeMainKey", "name"),
 	}},
+	// Like JsonManipulator::addLink, a constraint replacing an existing one goes in unescaped; callers pass
+	// parsed constraints only. Found by FuzzManipulatorLinks.
+	{Contents: `{"require":{"a/b":"1"}}`, Ops: []manipulation{
+		op("addLink", "require", "a/b", `x"y`, false),
+	}},
+	{Contents: `{"require":{"x":{}}}`, Ops: []manipulation{
+		op("removeLink", "require", "X"),
+	}},
+	{Contents: `{"require":{"x":"1","y":{}}}`, Ops: []manipulation{
+		op("removeLink", "require", "X"),
+		op("removeLink", "require", "y"),
+	}},
+	{Contents: `{"require":{"a/b":"1","a/b":"2"}}`, Ops: []manipulation{
+		op("removeLink", "require", "a/b"),
+	}},
+	// JsonManipulator's pattern is extended, so the space in a name is ignored and " " finds "".
+	{Contents: `{"require":{"":""}}`, Ops: []manipulation{
+		op("addLink", "require", " ", "0", false),
+	}},
 	{Contents: "", Ops: []manipulation{
 		op("addConfigSetting", "vendor-dir", "lib"),
 		op("addLink", "require", "a/b", "^1", true),
