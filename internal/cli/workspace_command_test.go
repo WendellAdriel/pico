@@ -169,6 +169,10 @@ func withChildPico() runOption {
 	return func(e *Env, vars map[string]string) {
 		e.Executable = os.Args[0]
 		vars[childPicoEnv] = "1"
+		// A coverage build warns on stderr when GOCOVERDIR is unset; the per-test home takes its data.
+		if testing.CoverMode() != "" {
+			vars["GOCOVERDIR"] = vars["HOME"]
+		}
 	}
 }
 
