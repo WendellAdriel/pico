@@ -233,8 +233,13 @@ func TestTheBannerDoesNotStopABackgroundRun(t *testing.T) {
 	case <-time.After(3 * time.Second):
 		t.Fatal("the banner stopped the background run")
 	}
-	_ = terminal.Close()
-	<-read
+	// The reader stops once it has drained what the child wrote; closing the terminal first could drop it.
+	select {
+	case <-read:
+	case <-time.After(2 * time.Second):
+		_ = terminal.Close()
+		<-read
+	}
 	if s := out.String(); !strings.Contains(s, "RESULT background") || strings.Contains(s, "\x1b[c") || !strings.Contains(s, "▛") {
 		t.Errorf("want the text banner without queries:\n%q", s)
 	}
