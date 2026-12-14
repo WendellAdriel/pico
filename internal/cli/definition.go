@@ -181,6 +181,8 @@ type Command struct {
 	ignoreValidation bool
 	// scriptClass is the class name a script command's script is, which may be a command class.
 	scriptClass string
+	// classDescribed is set once the script's command class gave the command its own description.
+	classDescribed bool
 }
 
 func (c Command) synopsis(short bool) string {

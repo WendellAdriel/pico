@@ -188,9 +188,10 @@ final class ComposerHost
 
     /**
      * Reports whether a script names a Symfony command, which Composer's Application runs as the script's
-     * command, with the description the command sets.
+     * command, and describes it as doRun adds it: named after the script, with the script's description when
+     * the class sets none.
      *
-     * @param array{name: string, class: string} $params
+     * @param array{name: string, class: string, description: string} $params
      */
     private function commandClass(array $params): array
     {
@@ -207,10 +208,29 @@ final class ComposerHost
         }
         $class = $params['class'];
         if (!class_exists($class) || !is_subclass_of($class, SymfonyCommand::class)) {
-            return ['command' => false, 'description' => ''];
+            return ['command' => null];
+        }
+        $command = new $class($params['name']);
+        if ($command->getDescription() === '') {
+            $command->setDescription($params['description']);
         }
 
-        return ['command' => true, 'description' => (new $class($params['name']))->getDescription()];
+        return ['command' => $this->describeCommand($params['name'], $command)];
+    }
+
+    /** @return array<string, mixed> */
+    private function describeCommand(string $name, SymfonyCommand $command): array
+    {
+        return [
+            'name' => $name,
+            'description' => $command->getDescription(),
+            'aliases' => $command->getAliases(),
+            'hidden' => $command->isHidden(),
+            'class' => get_class($command),
+            'help' => $command->getHelp(),
+            'usages' => $command->getUsages(),
+            'definition' => $this->describeDefinition($command->getNativeDefinition()),
+        ];
     }
 
     /** @param array<string, string> $env */
@@ -569,17 +589,7 @@ final class ComposerHost
 
         $described = [];
         foreach (array_unique(array_merge($commands, $this->application->commandsAddedByPlugins())) as $name) {
-            $command = $this->application->get($name);
-            $described[] = [
-                'name' => $name,
-                'description' => $command->getDescription(),
-                'aliases' => $command->getAliases(),
-                'hidden' => $command->isHidden(),
-                'class' => get_class($command),
-                'help' => $command->getHelp(),
-                'usages' => $command->getUsages(),
-                'definition' => $this->describeDefinition($command->getNativeDefinition()),
-            ];
+            $described[] = $this->describeCommand($name, $this->application->get($name));
         }
 
         return ['commands' => $described] + $this->pluginState();

@@ -676,6 +676,9 @@ func (a *App) scriptFailure(out *ui.IO, env *Env, err error) (int, error) {
 }
 
 func runList(c *Context) error {
+	if err := c.describeScriptClasses(c.App.registry.commands...); err != nil {
+		return err
+	}
 	c.App.registry.wording()
 	d := describer{app: c.App, io: c.IO, self: c.App.self}
 	return d.describeApplication(describeOptions{
@@ -695,6 +698,9 @@ func runHelp(c *Context) error {
 			return err
 		}
 		command = found
+	}
+	if err := c.describeScriptClasses(command); err != nil {
+		return err
 	}
 	c.App.registry.wording()
 	d := describer{app: c.App, io: c.IO, self: c.App.self}

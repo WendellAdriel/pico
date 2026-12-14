@@ -23,8 +23,9 @@ func isCommandClass(callable string) bool {
 
 // CommandClasses finds the Symfony command classes scripts name.
 type CommandClasses interface {
-	// CommandClass reports whether class is a command and gives the description it sets.
-	CommandClass(d *Dispatcher, name, class string) (description string, ok bool, err error)
+	// CommandClass describes class as the script's command, or gives nil when it is not a command.
+	// description is the script's own, which a class that sets none takes.
+	CommandClass(d *Dispatcher, name, class, description string) (*PluginCommand, error)
 }
 
 var className = lazyregexp.New(`^\\?[A-Za-z_\x{80}-\x{10FFFF}][A-Za-z0-9_\x{80}-\x{10FFFF}]*(?:\\[A-Za-z_\x{80}-\x{10FFFF}][A-Za-z0-9_\x{80}-\x{10FFFF}]*)+$`)
@@ -34,15 +35,15 @@ func IsClassName(value string) bool {
 	return className.MatchString(value)
 }
 
-// CommandClass reports whether the script name's value, a class name, is a Symfony command, which
-// Composer's Application runs as the script's command instead of dispatching it, and its description.
+// CommandClass describes the script name's value, a class name, when it is a Symfony command, which
+// Composer's Application runs as the script's command instead of dispatching it; nil otherwise.
 // Under --no-scripts no project code may run, so it loads no class.
-func (d *Dispatcher) CommandClass(name, class string) (description string, ok bool, err error) {
+func (d *Dispatcher) CommandClass(name, class, description string) (*PluginCommand, error) {
 	finder, found := d.PHPCode.(CommandClasses)
 	if !d.RunScripts || !found || !IsClassName(class) {
-		return "", false, nil
+		return nil, nil
 	}
-	return finder.CommandClass(d, name, class)
+	return finder.CommandClass(d, name, class, description)
 }
 
 // isScriptReference reports @name, a call of another script.

@@ -191,18 +191,9 @@ func (a *App) addPluginCommands(ctx context.Context, input *Input, out *ui.IO, e
 // pluginCommand runs a plugin's command in the host, which dispatches its pre-command-run itself.
 func pluginCommand(pc script.PluginCommand) *Command {
 	name := pc.Name
-	var definition Definition
-	for _, a := range pc.Definition.Arguments {
-		definition.Arguments = append(definition.Arguments, Argument{Name: a.Name, Required: a.Required, Array: a.Array,
-			Description: a.Description, Default: pluginDefault(a.Default)})
-	}
-	for _, o := range pc.Definition.Options {
-		definition.Options = append(definition.Options, Option{Name: o.Name, Shortcut: o.Shortcut, AcceptValue: o.AcceptValue,
-			ValueRequired: o.ValueRequired, Array: o.Array, Negatable: o.Negatable, Description: o.Description, Default: pluginDefault(o.Default)})
-	}
 	return &Command{
 		Name: name, Aliases: pc.Aliases, Description: pc.Description, Help: pc.Help, Usages: pc.Usages, Hidden: pc.Hidden,
-		Definition: definition, ignoreValidation: true,
+		Definition: pluginDefinition(pc), ignoreValidation: true,
 		Run: func(c *Context) error {
 			c.initialized = true
 			p := c.project
@@ -235,6 +226,20 @@ func pluginCommand(pc script.PluginCommand) *Command {
 			return nil
 		},
 	}
+}
+
+// pluginDefinition is the arguments and options a command the PHP host describes takes.
+func pluginDefinition(pc script.PluginCommand) Definition {
+	var definition Definition
+	for _, a := range pc.Definition.Arguments {
+		definition.Arguments = append(definition.Arguments, Argument{Name: a.Name, Required: a.Required, Array: a.Array,
+			Description: a.Description, Default: pluginDefault(a.Default)})
+	}
+	for _, o := range pc.Definition.Options {
+		definition.Options = append(definition.Options, Option{Name: o.Name, Shortcut: o.Shortcut, AcceptValue: o.AcceptValue,
+			ValueRequired: o.ValueRequired, Array: o.Array, Negatable: o.Negatable, Description: o.Description, Default: pluginDefault(o.Default)})
+	}
+	return definition
 }
 
 // missingComposerFile is the project's composer.json, and whether it is missing, so plugins came from the

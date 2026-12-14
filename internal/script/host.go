@@ -167,16 +167,15 @@ func (h *Host) Release() error {
 }
 
 // CommandClass implements CommandClasses with the class loaded by the root package's autoloader.
-func (h *Host) CommandClass(d *Dispatcher, name, class string) (string, bool, error) {
+func (h *Host) CommandClass(d *Dispatcher, name, class, description string) (*PluginCommand, error) {
 	if err := h.start(d); err != nil {
-		return "", false, err
+		return nil, err
 	}
 	var result struct {
-		Command     bool   `json:"command"`
-		Description string `json:"description"`
+		Command *PluginCommand `json:"command"`
 	}
-	err := h.call(d.context(), "scripts.commandClass", map[string]any{"name": name, "class": class}, &result)
-	return result.Description, result.Command, err
+	err := h.call(d.context(), "scripts.commandClass", map[string]any{"name": name, "class": class, "description": description}, &result)
+	return result.Command, err
 }
 
 func (h *Host) start(d *Dispatcher) error {

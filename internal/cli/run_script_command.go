@@ -183,14 +183,54 @@ func (c *Context) scriptRows() ([][2]string, error) {
 
 // commandDescription is a command's description, the one a script's command class sets included.
 func commandDescription(d *script.Dispatcher, command *Command) (string, error) {
-	if command.scriptClass == "" {
-		return command.Description, nil
+	err := describeScriptClass(d, command)
+	return command.Description, err
+}
+
+// describeScriptClass gives a script command that runs a command class the class's own description, help,
+// usage and definition, as Composer's doRun adds the class itself as the script's command.
+func describeScriptClass(d *script.Dispatcher, command *Command) error {
+	if command.scriptClass == "" || command.classDescribed {
+		return nil
 	}
-	description, ok, err := d.CommandClass(command.Name, command.scriptClass)
-	if err != nil || !ok || description == "" {
-		return command.Description, err
+	described, err := d.CommandClass(command.Name, command.scriptClass, command.Description)
+	if err != nil || described == nil {
+		return err
 	}
-	return description, nil
+	command.classDescribed = true
+	command.Description, command.Aliases, command.Hidden = described.Description, described.Aliases, described.Hidden
+	command.Help, command.Usages, command.Definition = described.Help, described.Usages, pluginDefinition(*described)
+	return nil
+}
+
+// describeScriptClasses describes the script commands that run a command class, for list and help. A project
+// that fails to load, as getComposer(false) swallows it, or no PHP loads no class, so the commands keep the
+// descriptions composer.json gives them.
+func (c *Context) describeScriptClasses(commands ...*Command) error {
+	var d *script.Dispatcher
+	for _, command := range commands {
+		if command.scriptClass == "" || command.classDescribed {
+			continue
+		}
+		if d == nil {
+			p := c.project
+			if p == nil {
+				var err error
+				if p, err = c.loadProject(c.Command.Name, false, nil); err != nil {
+					return nil //nolint:nilerr // Composer lists the scripts of a project it cannot load.
+				}
+				c.project = p
+			}
+			var err error
+			if d, err = p.Scripts(); err != nil || d.PHP == "" {
+				return nil //nolint:nilerr // As above: the descriptions composer.json gives stay.
+			}
+		}
+		if err := describeScriptClass(d, command); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (c *Context) listScripts() error {
@@ -349,11 +389,11 @@ func scriptAliasCommand(name, description, class string, aliases []string) *Comm
 			if err != nil {
 				return err
 			}
-			_, isCommand, err := d.CommandClass(name, class)
+			described, err := d.CommandClass(name, class, description)
 			if err != nil {
 				return err
 			}
-			if !isCommand {
+			if described == nil {
 				class = ""
 			}
 			devMode := c.Input.OptionBool("dev") || !c.Input.OptionBool("no-dev")
