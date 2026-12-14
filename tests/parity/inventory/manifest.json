@@ -227,7 +227,18 @@
         "name": "scripts",
         "phase": 10,
         "status": "done",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Each script that is not an event becomes a command, and the events run them (scripts-install, scripts-alias). A script naming a command class without a namespace runs as a shell command, and `list` and `help` show the default description of a command-class script, whose own description `run-script --list` shows."
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Read and changed by `pico config` (TestConfigMatchesComposer). Each script that is not an event becomes a command, and the events run them (scripts-install, scripts-alias). A script naming a command class, with or without a namespace, becomes that command, and list, help and run-script --list describe it as Composer does (scripts-bare-class cases, TestScriptCommandClassesDescribeLikeComposer).",
+        "cases": [
+            "scripts-install",
+            "scripts-alias",
+            "scripts-bare-class",
+            "scripts-bare-class-psr0",
+            "scripts-bare-class-fallback",
+            "scripts-bare-class-run-script",
+            "scripts-bare-class-not-command",
+            "scripts-bare-word",
+            "scripts-bare-class-list"
+        ]
     },
     {
         "name": "scripts-aliases",

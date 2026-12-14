@@ -195,6 +195,12 @@
         "pico": "Lists the default's top-level values without the nested arrays. The json, md and text formats show the whole default, as Composer does."
     },
     {
+        "group": "Plugins",
+        "behavior": "Plugin changes Pico can't apply",
+        "composer": "Applies every change a plugin makes in the same process, such as replacing the event dispatcher or a built-in installer, removing a setting, or changing the root package's name or version.",
+        "pico": "Stops the command with an error that names the plugin. Pico builds its next step from what it loaded in Go, and going on without the change would install something different from Composer. [Plugins](/plugins) lists the changes Pico applies."
+    },
+    {
         "group": "Packages and downloads",
         "behavior": "A `time` value PHP's DateTime reads and Pico does not",
         "composer": "Reads every format PHP's DateTime accepts, and reports the others as invalid.",
@@ -326,6 +332,12 @@
         "behavior": "`update -v` of an svn package between two revisions",
         "composer": "Switches the checkout, then fails reading the commit log: it passes svn log an empty URL, which svn rejects (E200007).",
         "pico": "Switches the checkout and shows the commit log."
+    },
+    {
+        "group": "Commands",
+        "behavior": "A script's command class that sets another name or extends `SingleCommandApplication`",
+        "composer": "Warns each time it adds the script commands, such as for `list` or a script run by name, then runs the class under the script's name.",
+        "pico": "Runs the class under the script's name without either warning."
     },
     {
         "group": "Terminal output",
