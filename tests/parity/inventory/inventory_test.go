@@ -172,3 +172,85 @@ func TestFinishedPhasesHaveNoOpenRows(t *testing.T) {
 		}
 	}
 }
+
+var (
+	// notSupportedItems splits a "Not supported yet" section into its items: list items or paragraphs.
+	notSupportedItems = regexp.MustCompile(`\n\n|\n- `)
+	// docsLink is a link to another docs page, with its anchor.
+	docsLink = regexp.MustCompile(`\]\((/[^)#]*)(?:#([^)]*))?\)`)
+	// slugBreak is what VitePress turns into a dash in a heading's anchor.
+	slugBreak = regexp.MustCompile(`[^a-z0-9]+`)
+)
+
+// TestNotSupportedItemsHaveDifferences fails when a docs page lists something as not supported yet without
+// pointing at where Differences records it, the gap that let a page list a script feature the compatibility
+// page called done. An item links to a group of the Differences page, to Plugins, which links there, or to
+// another page's "Not supported yet" section whose items do one of the first two.
+func TestNotSupportedItemsHaveDifferences(t *testing.T) {
+	root, _, err := Pinned()
+	if err != nil {
+		t.Fatal(err)
+	}
+	differences, err := LoadDifferences(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	groups := map[string]bool{"": true}
+	for _, d := range differences {
+		groups[strings.Trim(slugBreak.ReplaceAllString(strings.ToLower(d.Group), "-"), "-")] = true
+	}
+	docs := os.DirFS(filepath.Join(root, "docs"))
+	plugins, err := fs.ReadFile(docs, "plugins.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(plugins), "](/differences") {
+		t.Error("docs/plugins.md does not link to /differences, so items that link to /plugins reach no row")
+	}
+	sections := map[string][]string{}
+	err = fs.WalkDir(docs, ".", func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() || filepath.Ext(path) != ".md" {
+			return err
+		}
+		page, err := fs.ReadFile(docs, path)
+		if err != nil {
+			return err
+		}
+		if _, section, found := strings.Cut(string(page), "\n## Not supported yet\n"); found {
+			section, _, _ = strings.Cut(section, "\n## ")
+			for _, item := range notSupportedItems.Split(strings.TrimSpace(section), -1) {
+				if item = strings.TrimPrefix(strings.TrimSpace(item), "- "); item != "" {
+					sections["/"+strings.TrimSuffix(path, ".md")] = append(sections["/"+strings.TrimSuffix(path, ".md")], item)
+				}
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// reaches reports whether item links to Differences, directly or through Plugins, or through another
+	// page's section when hops allow one.
+	var reaches func(item string, hops int) bool
+	reaches = func(item string, hops int) bool {
+		for _, link := range docsLink.FindAllStringSubmatch(item, -1) {
+			page, anchor := link[1], link[2]
+			switch {
+			case page == "/differences" && groups[anchor], page == "/plugins":
+				return true
+			case anchor == "not-supported-yet" && hops > 0 && len(sections[page]) > 0:
+				if !slices.ContainsFunc(sections[page], func(other string) bool { return !reaches(other, hops-1) }) {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	for page, items := range sections {
+		for _, item := range items {
+			if !reaches(item, 1) {
+				t.Errorf("docs%s.md: %q is not supported yet but links to no Differences row", page, item)
+			}
+		}
+	}
+}
