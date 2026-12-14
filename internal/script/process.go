@@ -188,10 +188,12 @@ type SignalCause struct{ Signal os.Signal }
 
 func (s SignalCause) Error() string { return "received " + s.Signal.String() }
 
-// shellCommand runs commandline with /bin/sh -c, as proc_open does with a string command. Ctrl-C reaches
-// the child itself and Pico waits for it, as Composer does, so the command has no context to cancel.
+// shellCommand runs commandline with /bin/sh -c and argv[0] "sh", as proc_open does with a string command, so
+// shell errors start with "sh:". Ctrl-C reaches the child itself and Pico waits for it, as Composer does.
 func shellCommand(commandline string) *exec.Cmd {
-	return exec.CommandContext(context.Background(), "/bin/sh", "-c", commandline) // #nosec G204 -- scripts are the project's own commands.
+	cmd := exec.CommandContext(context.Background(), "/bin/sh", "-c", commandline) // #nosec G204 -- scripts are the project's own commands.
+	cmd.Args[0] = "sh"
+	return cmd
 }
 
 func terminate(process *os.Process) {
