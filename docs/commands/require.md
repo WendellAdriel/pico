@@ -60,5 +60,4 @@ If the update cannot resolve the new requirement, Pico puts `composer.json` and 
 
 ## Not supported yet
 
-- **Picking a similar name.** For a misspelled name, Pico lists the similar names Composer suggests but does not offer to pick one.
 - **Plugins.** These work as in [`pico update`](/commands/update#not-supported-yet). When a plugin stops the update, `composer.json` and the lock files are restored.
