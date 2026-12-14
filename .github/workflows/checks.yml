@@ -61,6 +61,11 @@ jobs:
         run: |
           scripts/vcs-tools.sh
           echo "$GITHUB_WORKSPACE/.cache/tools" >> "$GITHUB_PATH"
+      # Ubuntu 24.04 blocks unprivileged user namespaces through AppArmor, and the offline gate tests run Pico
+      # under `unshare -n`, which PICO_REQUIRE_SANDBOX=1 makes required.
+      - name: Allow the network sandbox
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: golangci-lint version
       - run: make check
       - run: make test-race
@@ -130,6 +135,11 @@ jobs:
         run: |
           scripts/vcs-tools.sh
           echo "$GITHUB_WORKSPACE/.cache/tools" >> "$GITHUB_PATH"
+      # Ubuntu 24.04 blocks unprivileged user namespaces through AppArmor, and the offline gate tests run Pico
+      # under `unshare -n`, which PICO_REQUIRE_SANDBOX=1 makes required.
+      - name: Allow the network sandbox
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: go env GOOS GOARCH
       - run: make test
       - run: make test-race
