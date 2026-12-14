@@ -63,7 +63,7 @@ pico self-update
 
 ## Build from source
 
-You need Go 1.27.4 or later and Git.
+You need Go 1.27.5 or later and Git.
 
 ```shell
 git clone https://github.com/WendellAdriel/pico.git

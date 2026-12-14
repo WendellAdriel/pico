@@ -4,7 +4,7 @@ Thanks for helping. Bug reports, fixes and documentation changes are all welcome
 
 ## Set up
 
-You need Go 1.27.4, Git, and PHP 8.1 or later for the parity tests. Pico supports Linux and macOS only, so develop on one of them.
+You need Go 1.27.5, Git, and PHP 8.1 or later for the parity tests. Pico supports Linux and macOS only, so develop on one of them.
 
 ```shell
 git clone https://github.com/WendellAdriel/pico.git
