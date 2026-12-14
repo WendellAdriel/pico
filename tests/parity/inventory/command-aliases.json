@@ -35,10 +35,10 @@
         "name": "dump-autoload dumpautoload",
         "phase": 9,
         "status": "done",
-        "notes": "Resolves to dump-autoload (dump-autoload-authoritative, TestCLIMatchesComposer).",
         "cases": [
             "dump-autoload-authoritative"
-        ]
+        ],
+        "notes": "Resolves to dump-autoload (dump-autoload-authoritative, TestCLIMatchesComposer)."
     },
     {
         "name": "install i",
@@ -98,10 +98,10 @@
         "name": "show info",
         "phase": 9,
         "status": "done",
-        "notes": "Resolves to show (show-abandoned).",
         "cases": [
             "show-abandoned"
-        ]
+        ],
+        "notes": "Resolves to show (show-abandoned)."
     },
     {
         "name": "update u",

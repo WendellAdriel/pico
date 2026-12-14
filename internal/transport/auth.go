@@ -469,14 +469,16 @@ func (a *Auth) promptGitHub(ctx context.Context, f Failure) (Retry, error) {
 	if a.githubFromGitConfig(ctx, origin) {
 		return Retry{Retry: true, StoreAuth: false}, nil
 	}
-	if a.interactive() {
-		ok, err := a.githubInteractive(ctx, origin, message)
-		if err != nil {
-			return Retry{}, err
-		}
-		if ok {
-			return Retry{Retry: true, StoreAuth: false}, nil
-		}
+	if !a.interactive() {
+		// The message is otherwise only shown when prompting for a token (ec0337d29).
+		return Retry{}, &TransportError{Message: "Could not authenticate against " + origin + ": " + strings.Trim(message, phpjson.TrimSet), StatusCode: 401}
+	}
+	ok, err := a.githubInteractive(ctx, origin, message)
+	if err != nil {
+		return Retry{}, err
+	}
+	if ok {
+		return Retry{Retry: true, StoreAuth: false}, nil
 	}
 	return Retry{}, &TransportError{Message: "Could not authenticate against " + origin, StatusCode: 401}
 }

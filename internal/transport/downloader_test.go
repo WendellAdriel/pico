@@ -275,6 +275,12 @@ func TestServerErrorsAreRetriedThreeTimes(t *testing.T) {
 	if err == nil || calls.Load() != 1 {
 		t.Fatalf("POST was retried: %d calls", calls.Load())
 	}
+	// A POST its caller marks idempotent, as the advisories and filter list queries are, is retried.
+	calls.Store(0)
+	_, err = f.downloader.Get(t.Context(), server.URL, Options{Method: "POST", Body: []byte("x"), Idempotent: true})
+	if err == nil || calls.Load() != 4 {
+		t.Fatalf("idempotent POST: got %v after %d calls", err, calls.Load())
+	}
 }
 
 func TestTruncatedResponseIsRetriedThenFails(t *testing.T) {
@@ -505,5 +511,120 @@ func TestFilesUseHTTP1AndMetadataHTTP2(t *testing.T) {
 	}
 	if body, _ := os.ReadFile(file); string(body) != "HTTP/1.1" {
 		t.Errorf("the file came over %s", body)
+	}
+}
+
+// githubFixture serves a GitHub Enterprise-style origin on server, with a token for it (ec0337d29).
+func githubFixture(t *testing.T, server *httptest.Server) (fixture, string) {
+	t.Helper()
+	origin := strings.TrimPrefix(server.URL, "http://")
+	io := &testIO{}
+	auth := NewAuth(testConfig(t, map[string]any{"secure-http": false, "github-domains": []string{origin}}), io,
+		composerconfig.Authentications{origin: {Username: "abc", Password: str("x-oauth-basic")}})
+	auth.GitConfig = func(context.Context, string) (string, bool) { return "", false }
+	d, err := New(Settings{MaxJobs: 12, UserAgent: UserAgent(UserAgentInfo{}), GitHubDomains: []string{origin}}, auth, io, NewProxies(func(string) string { return "" }))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return fixture{d, auth, io}, origin
+}
+
+// Composer's CurlDownloaderTest::testTokenRefusedForAnOwnerIsLeftOutOfLaterRequestsForThatOwner.
+func TestTokenRefusedForAnOwnerIsLeftOutOfLaterRequestsForThatOwner(t *testing.T) {
+	var mu sync.Mutex
+	var requests []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		authenticated := r.Header.Get("Authorization") != ""
+		private := strings.Contains(r.URL.Path, "/private/")
+		entry := strings.Split(r.URL.Path, "/")[5]
+		if authenticated {
+			entry += " with token"
+		}
+		mu.Lock()
+		requests = append(requests, entry)
+		mu.Unlock()
+		// The token only works for the private repository.
+		if authenticated != private && strings.Contains(r.URL.Path, "/acme/") {
+			if private {
+				w.WriteHeader(http.StatusNotFound)
+			} else {
+				w.WriteHeader(http.StatusForbidden)
+			}
+		}
+	}))
+	defer server.Close()
+	f, _ := githubFixture(t, server)
+	for _, repo := range []string{"acme/public", "acme/other-public", "acme/private", "other/public"} {
+		if _, err := f.downloader.Get(t.Context(), server.URL+"/api/v3/repos/"+repo+"/zipball/abc", Options{}); err != nil {
+			t.Fatalf("%s: %v", repo, err)
+		}
+	}
+	want := []string{"public with token", "public", "other-public", "private", "private with token", "public with token"}
+	if fmt.Sprint(requests) != fmt.Sprint(want) {
+		t.Errorf("requests = %q, want %q", requests, want)
+	}
+	if !strings.Contains(f.io.output(), "Retrying "+server.URL+"/api/v3/repos/acme/public/zipball/abc without authentication as GitHub refused the token") {
+		t.Errorf("no retry message:\n%s", f.io.output())
+	}
+}
+
+// Composer's CurlDownloaderTest::testMissingFileInARepositoryKnownToBePublicIsNotReportedAsARefusedToken.
+func TestMissingFileInAPublicRepositoryIsNotReportedAsARefusedToken(t *testing.T) {
+	var mu sync.Mutex
+	var requests []bool
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		authenticated := r.Header.Get("Authorization") != ""
+		mu.Lock()
+		requests = append(requests, authenticated)
+		mu.Unlock()
+		switch {
+		case authenticated:
+			w.WriteHeader(http.StatusForbidden)
+		case strings.Contains(r.URL.Path, "/contents/"):
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer server.Close()
+	f, _ := githubFixture(t, server)
+	if _, err := f.downloader.Get(t.Context(), server.URL+"/api/v3/repos/acme/sdk", Options{}); err != nil {
+		t.Fatal(err)
+	}
+	_, err := f.downloader.Get(t.Context(), server.URL+"/api/v3/repos/acme/sdk/contents/composer.json?ref=abc", Options{})
+	if StatusCode(err) != 404 {
+		t.Errorf("got %v, want the 404", err)
+	}
+	if fmt.Sprint(requests) != "[true false false]" {
+		t.Errorf("requests with a token = %v, want [true false false]", requests)
+	}
+}
+
+// Composer's CurlDownloaderTest::testReasonWhyGitHubRefusedTheTokenIsReportedWhenTheRequestFailsWithoutItToo
+// and AuthHelperTest::testPromptAuthIfNeededReportsWhyGitHubRefusedTheTokenWhenNotInteractive.
+func TestReasonWhyGitHubRefusedTheTokenIsReported(t *testing.T) {
+	var mu sync.Mutex
+	var requests []bool
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		authenticated := r.Header.Get("Authorization") != ""
+		mu.Lock()
+		requests = append(requests, authenticated)
+		mu.Unlock()
+		if !authenticated {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte("{\"message\":\"`acme` forbids access via a personal access token (classic).\",\"status\":\"403\"}"))
+	}))
+	defer server.Close()
+	f, origin := githubFixture(t, server)
+	url := server.URL + "/api/v3/repos/acme/sdk/zipball/abc"
+	_, err := f.downloader.Get(t.Context(), url, Options{})
+	want := "Could not authenticate against " + origin + ": Could not fetch " + url + ": `acme` forbids access via a personal access token (classic)."
+	if err == nil || err.Error() != want || StatusCode(err) != 401 {
+		t.Errorf("got %v, want %q", err, want)
+	}
+	if fmt.Sprint(requests) != "[true false]" {
+		t.Errorf("requests with a token = %v, want [true false]", requests)
 	}
 }

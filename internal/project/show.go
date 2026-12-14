@@ -2,6 +2,7 @@ package project
 
 import (
 	"errors"
+	"os"
 
 	"github.com/WendellAdriel/pico/internal/cache"
 	"github.com/WendellAdriel/pico/internal/packages"
@@ -79,6 +80,10 @@ func (p *Project) RootRequires() []string {
 // InstallPath is InstallationManager::getInstallPath, or false for a metapackage, which has none.
 func (p *Project) InstallPath(pkg packages.Interface) (string, bool) {
 	path, _ := p.installPaths().InstallPath(pkg)
+	if path != "" {
+		// LibraryInstaller::getInstallPath creates the vendor folder first.
+		_ = os.MkdirAll(p.VendorDir, 0o777) // #nosec G301 -- Filesystem::ensureDirectoryExists; the umask applies.
+	}
 	return path, path != ""
 }
 

@@ -361,8 +361,7 @@ func (s *Solver) analyzeUnsolvable(conflictRule *Rule) {
 // requestRulesStep is step 2 of the main loop: decide the root requires and fixed packages. It
 // returns the new level and whether the loop must restart.
 func (s *Solver) requestRulesStep(level int) (int, bool, bool) {
-	requestRules := s.rules.Rules(TypeRequest)
-	for i, rule := range requestRules {
+	for _, rule := range s.rules.Rules(TypeRequest) {
 		if rule.disabled {
 			continue
 		}
@@ -395,8 +394,8 @@ func (s *Solver) requestRulesStep(level int) (int, bool, bool) {
 			return 0, false, true
 		}
 		if level <= oldLevel {
-			// The loop restarts when the rule that backtracked was not the last request rule.
-			return level, i+1 < len(requestRules), false
+			// The backjump may have undone earlier root decisions, so the loop goes over all of them again.
+			return level, true, false
 		}
 	}
 	return level, false, false
@@ -454,6 +453,10 @@ func (s *Solver) runSat() {
 			level = s.selectAndInstall(level, decisionQueue, rule)
 			if level == 0 {
 				return
+			}
+			// A backjump below the root requirements redoes those first (591c7d861).
+			if level < systemLevel {
+				break
 			}
 			rulesCount = s.rules.Len()
 			n = -1

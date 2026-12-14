@@ -372,3 +372,19 @@ func TestFetchRefOrSyncMirror(t *testing.T) {
 		t.Fatalf("unknown ref: %v, %v", ok, err)
 	}
 }
+
+// An ssh URL needs a port after the host's colon, which may close an IPv6 address; a colon later in
+// the path is not the host's (2b8be61e5).
+func TestSSHMissingPort(t *testing.T) {
+	for url, want := range map[string]bool{
+		"ssh://git@example.com:22/path": false, "ssh://git@example.com:22": false, "ssh://git@example.com:": false,
+		"ssh://git@example.com:path": true, "ssh://git@example.com:22x/p": true,
+		"ssh://git@[::1]:22/p": false, "ssh://git@[::1]:p": true,
+		"ssh://git@example.com/a:b": false, "ssh://git@example.com:22/a:b": false,
+		"ssh://git@example.com:\n": false, "ssh://git@example.com:22\n": false, "ssh://git@example.com:22\nx": true,
+	} {
+		if got := sshMissingPort(url); got != want {
+			t.Errorf("sshMissingPort(%q) = %v, want %v", url, got, want)
+		}
+	}
+}

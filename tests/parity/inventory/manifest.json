@@ -20,12 +20,12 @@
         "name": "archive",
         "phase": 12,
         "status": "done",
-        "notes": "archive.name and archive.exclude of the root and of a fetched package.",
         "cases": [
             "archive-root",
             "archive-package",
             "archive-package-best"
-        ]
+        ],
+        "notes": "archive.name and archive.exclude of the root and of a fetched package."
     },
     {
         "name": "authors",
@@ -233,19 +233,19 @@
         "name": "scripts-aliases",
         "phase": 10,
         "status": "done",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Adds the aliases to the script's command (scripts-alias, TestPicoYAMLScriptsRunAsCommands).",
         "cases": [
             "scripts-alias"
-        ]
+        ],
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Adds the aliases to the script's command (scripts-alias, TestPicoYAMLScriptsRunAsCommands)."
     },
     {
         "name": "scripts-descriptions",
         "phase": 10,
         "status": "done",
-        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Describes the script's command in list, help and run-script --list (scripts-list).",
         "cases": [
             "scripts-list"
-        ]
+        ],
+        "notes": "Validated against Composer's schema when composer.json is loaded (TestFactoryMatchesComposer). Describes the script's command in list, help and run-script --list (scripts-list)."
     },
     {
         "name": "source",

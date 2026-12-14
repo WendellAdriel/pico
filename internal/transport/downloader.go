@@ -54,10 +54,17 @@ type Options struct {
 	Timeout time.Duration
 	// NoAuthRetry is retry-auth-failure set to false: a 401 or 403 fails without asking for credentials.
 	NoAuthRetry bool
-	SSL         SSLOptions
+	// Idempotent marks a request other than GET that is safe to send again, so it is retried like a GET.
+	Idempotent bool
+	SSL        SSLOptions
 	// PreventURLAccess and PreventIPAccess block a URL or a server IP before anything is sent.
 	PreventURLAccess func(url string) bool
 	PreventIPAccess  func(ip string) bool
+}
+
+// retryableMethod is isRetryableMethod: a GET, or another request its caller marks idempotent.
+func (o Options) retryableMethod() bool {
+	return o.Method == "" || o.Method == "GET" || o.Idempotent
 }
 
 // SSLOptions are a repository's "ssl" transport options.
@@ -150,14 +157,18 @@ type Downloader struct {
 	proxies  *Proxies
 	slots    chan struct{}
 	// Warned is per-process state that Composer keeps on Config: hosts already warned about.
-	mu            sync.Mutex
-	holds         map[string]*hold
-	distrusted    map[string]string
-	transports    map[transportKey]*http.Transport
-	warnedHosts   map[string]bool
-	warnedTLS     map[string]bool
-	shownWarnings map[string]bool
-	tlsDefaults   tlsDefaults
+	mu         sync.Mutex
+	holds      map[string]*hold
+	distrusted map[string]string
+	// refusedTokens holds the responses in which GitHub refused the token, by origin and repository
+	// owner; publicRepositories the repositories that answered without it, by origin, owner and name.
+	refusedTokens      map[string]*Response
+	publicRepositories map[string]bool
+	transports         map[transportKey]*http.Transport
+	warnedHosts        map[string]bool
+	warnedTLS          map[string]bool
+	shownWarnings      map[string]bool
+	tlsDefaults        tlsDefaults
 }
 
 type hold struct {
@@ -184,17 +195,19 @@ func New(settings Settings, auth *Auth, io IO, proxies *Proxies) (*Downloader, e
 		settings.MaxJobs = defaultMaxJobs
 	}
 	d := &Downloader{
-		settings:      settings,
-		auth:          auth,
-		io:            io,
-		proxies:       proxies,
-		slots:         make(chan struct{}, settings.MaxJobs),
-		holds:         map[string]*hold{},
-		distrusted:    map[string]string{},
-		transports:    map[transportKey]*http.Transport{},
-		warnedHosts:   map[string]bool{},
-		warnedTLS:     map[string]bool{},
-		shownWarnings: map[string]bool{},
+		settings:           settings,
+		auth:               auth,
+		io:                 io,
+		proxies:            proxies,
+		slots:              make(chan struct{}, settings.MaxJobs),
+		holds:              map[string]*hold{},
+		distrusted:         map[string]string{},
+		refusedTokens:      map[string]*Response{},
+		publicRepositories: map[string]bool{},
+		transports:         map[transportKey]*http.Transport{},
+		warnedHosts:        map[string]bool{},
+		warnedTLS:          map[string]bool{},
+		shownWarnings:      map[string]bool{},
 	}
 	if proxies == nil {
 		d.proxies = NewProxies(os.Getenv)
@@ -301,6 +314,10 @@ type attempt struct {
 	authRetries int
 	storeAuth   any
 	ipResolve   int
+	// authFailure is the response that refused the credentials, when the request goes again without them.
+	authFailure *Response
+	// authenticated reports whether the last request carried credentials.
+	authenticated bool
 }
 
 func (d *Downloader) run(ctx context.Context, rawURL string, opts Options, copyTo string) (*Response, error) {
@@ -360,7 +377,7 @@ type failure struct {
 }
 
 func (d *Downloader) retryAfterFailure(ctx context.Context, a *attempt, opts Options, f *failure) error {
-	if !f.retryable || (opts.Method != "" && opts.Method != "GET") || a.retries >= maxRetries {
+	if !f.retryable || !opts.retryableMethod() || a.retries >= maxRetries {
 		return f.err
 	}
 	a.retries++
@@ -380,6 +397,22 @@ func (d *Downloader) handle(ctx context.Context, a *attempt, opts Options, copyT
 			warningsShown = d.OutputWarnings(a.origin, data)
 		}
 	}
+	if d.retryWithoutAuthNeeded(a, opts, resp) {
+		d.writeError(ui.Debug, "Retrying "+Sanitize(a.url)+" without authentication as GitHub refused the token")
+		if ownerKey := repositoryKey(a.origin, a.url, true); ownerKey != "" {
+			d.mu.Lock()
+			d.refusedTokens[ownerKey] = resp
+			d.mu.Unlock()
+		}
+		// The token counts as tried, so it is not sent again if this fails too; the connection is fine, so retries stays.
+		a.authRetries, a.authFailure = 1, resp
+		return true, nil
+	}
+	if repoKey := repositoryKey(a.origin, a.url, false); a.authFailure != nil && status < 400 && repoKey != "" {
+		d.mu.Lock()
+		d.publicRepositories[repoKey] = true
+		d.mu.Unlock()
+	}
 	retry, err := d.authRetryNeeded(ctx, a, opts, resp)
 	if err != nil {
 		return false, err
@@ -388,6 +421,7 @@ func (d *Downloader) handle(ctx context.Context, a *attempt, opts Options, copyT
 		a.storeAuth = retry.StoreAuth
 		a.retries++
 		a.authRetries++
+		a.authFailure = nil
 		return true, nil
 	}
 	if status >= 300 && status <= 399 && status != 304 && a.redirects < maxRedirects {
@@ -397,7 +431,10 @@ func (d *Downloader) handle(ctx context.Context, a *attempt, opts Options, copyT
 		}
 		a.headers = StripCredentialHeaders(a.headers, a.url, location)
 		a.url = location
-		a.origin = Origin(d.settings.GitLabDomains, location)
+		if origin := Origin(d.settings.GitLabDomains, location); origin != a.origin {
+			// Another origin refused nothing, and gets its own credentials.
+			a.origin, a.authFailure = origin, nil
+		}
 		a.redirects++
 		return true, nil
 	}
@@ -430,6 +467,16 @@ func (d *Downloader) authRetryNeeded(ctx context.Context, a *attempt, opts Optio
 	if d.auth == nil {
 		return Retry{}, nil
 	}
+	// The request failed without credentials too, so report why GitHub refused the token, unless the
+	// repository is known to be public, as its 404s are then about the file or ref.
+	if a.authFailure != nil && (resp.StatusCode == 401 || resp.StatusCode == 403 || resp.StatusCode == 404) {
+		d.mu.Lock()
+		public := d.publicRepositories[repositoryKey(a.origin, a.url, false)]
+		d.mu.Unlock()
+		if resp.StatusCode != 404 || !public {
+			resp = a.authFailure
+		}
+	}
 	f := Failure{URL: a.url, Origin: a.origin, StatusCode: resp.StatusCode, Reason: resp.StatusMessage(), Headers: resp.Headers, RetryCount: a.authRetries, Body: resp.Body}
 	if (resp.StatusCode == 401 || resp.StatusCode == 403) && !opts.NoAuthRetry {
 		retry, err := d.auth.PromptIfNeeded(ctx, f)
@@ -461,6 +508,40 @@ func (d *Downloader) authRetryNeeded(ctx context.Context, a *attempt, opts Optio
 }
 
 var htmlContentType = lazyregexp.New(`^[tT][eE][xX][tT]/[hH][tT][mM][lL]\b`)
+
+// retryWithoutAuthNeeded is CurlDownloader::isRetryWithoutAuthNeeded (ec0337d29): GitHub can refuse a
+// token for a public repository, for example when its organization forbids classic tokens.
+func (d *Downloader) retryWithoutAuthNeeded(a *attempt, opts Options, resp *Response) bool {
+	if resp.StatusCode != 403 || opts.NoAuthRetry || a.authRetries != 0 || a.authFailure != nil ||
+		!slices.Contains(d.settings.GitHubDomains, a.origin) || !a.authenticated {
+		return false
+	}
+	// AuthHelper reports a rate limit or a missing SSO authorization. Secondary rate limits come with a
+	// Retry-After and quota left; the token is not their cause either.
+	remaining, _ := resp.Header("x-ratelimit-remaining")
+	_, retryAfter := resp.Header("retry-after")
+	sso, _ := resp.Header("x-github-sso")
+	return remaining != "0" && !retryAfter && !ssoValueRequired.MatchString(sso)
+}
+
+var (
+	ssoValueRequired  = lazyregexp.New(`^[rR][eE][qQ][uU][iI][rR][eE][dD]\b`)
+	githubAPIRepoPath = lazyregexp.New(`^https?://[^/]+/(?:api/v3/)?repos/([^/]+)/([^/?]+)`)
+)
+
+// repositoryKey is CurlDownloader::getRepositoryKey: the repository a GitHub API URL is about, or its
+// owner, or "" for other URLs.
+func repositoryKey(origin, rawURL string, ownerOnly bool) string {
+	m := githubAPIRepoPath.FindStringSubmatch(rawURL)
+	if m == nil {
+		return ""
+	}
+	key := origin + "/" + m[1]
+	if !ownerOnly {
+		key += "/" + m[2]
+	}
+	return strings.ToLower(key)
+}
 
 // redirectTarget is CurlDownloader::handleRedirect.
 func (d *Downloader) redirectTarget(a *attempt, resp *Response) (string, error) {
@@ -499,7 +580,7 @@ var relativeBase = lazyregexp.New(`^(.+/)[^/?]*(?:\?.*)?\n?$`)
 
 // statusRetry is isStatusCodeRetryNeeded: whether a 4xx or 5xx is retried, and after how long.
 func statusRetry(a *attempt, opts Options, resp *Response) (time.Duration, bool) {
-	if (opts.Method != "" && opts.Method != "GET") || a.retries >= maxRetries {
+	if !opts.retryableMethod() || a.retries >= maxRetries {
 		return 0, false
 	}
 	status := resp.StatusCode
@@ -675,8 +756,16 @@ func (d *Downloader) send(ctx context.Context, a *attempt, opts Options, copyTo 
 
 	headers := slices.DeleteFunc(slices.Clone(a.headers), func(h string) bool { return h == "Connection: close" })
 	ssl := opts.SSL
-	if d.auth != nil {
+	// GitHub refused the token for another repository of this owner, so save a request by trying without it first.
+	if ownerKey := repositoryKey(a.origin, a.url, true); a.authRetries == 0 && !opts.NoAuthRetry && ownerKey != "" && a.authFailure == nil {
+		d.mu.Lock()
+		a.authFailure = d.refusedTokens[ownerKey]
+		d.mu.Unlock()
+	}
+	a.authenticated = false
+	if d.auth != nil && a.authFailure == nil {
 		applied := d.auth.Apply(a.origin, a.url)
+		a.authenticated = len(applied.Headers) > 0 || applied.ClientCert != nil
 		headers = append(headers, applied.Headers...)
 		if applied.ClientCert != nil {
 			ssl.LocalCert = applied.ClientCert["local_cert"]
@@ -692,7 +781,7 @@ func (d *Downloader) send(ctx context.Context, a *attempt, opts Options, copyTo 
 	if err != nil {
 		return nil, nil, err
 	}
-	if a.redirects == 0 && a.retries == 0 {
+	if a.redirects == 0 && a.retries == 0 && a.authRetries == 0 {
 		status := ""
 		if proxy != nil && proxy.Status != "" {
 			status = " using proxy (" + proxy.Status + ")"

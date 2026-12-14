@@ -425,8 +425,11 @@ func (o *PoolOptimizer) optimizeImpossiblePackagesAway(request *Request, pool *P
 		}
 		index[pkg.Name()].set(strconv.Itoa(id), pkg)
 	}
+	// Only a locked package required by root, directly or through other such locked packages, is sure
+	// to stay installed; the update may remove the others, so their requirements do not apply.
+	required := requiredPackageNames(request)
 	for _, locked := range request.LockedPackages() {
-		if !slices.ContainsFunc(locked.Names(false), o.requireConstraints.has) {
+		if !slices.ContainsFunc(locked.Names(false), func(name string) bool { return required[name] }) {
 			continue
 		}
 		for _, link := range locked.Links(packages.Require) {
@@ -443,6 +446,37 @@ func (o *PoolOptimizer) optimizeImpossiblePackagesAway(request *Request, pool *P
 			}
 		}
 	}
+}
+
+// requiredPackageNames is getRequiredPackageNames: the names root requires, directly or through the
+// requirements of the locked packages it requires. Packages being updated are not followed, as the
+// update may pick a version with other requirements.
+func requiredPackageNames(request *Request) map[string]bool {
+	lockedPerName := map[string][]packages.Interface{}
+	for _, locked := range request.LockedPackages() {
+		for _, name := range locked.Names(false) {
+			lockedPerName[name] = append(lockedPerName[name], locked)
+		}
+	}
+	required := map[string]bool{}
+	var names []string
+	for _, require := range request.Requires() {
+		names = append(names, require.Name)
+	}
+	for len(names) > 0 {
+		name := names[len(names)-1]
+		names = names[:len(names)-1]
+		if required[name] {
+			continue
+		}
+		required[name] = true
+		for _, locked := range lockedPerName[name] {
+			for _, link := range locked.Links(packages.Require) {
+				names = append(names, link.Target)
+			}
+		}
+	}
+	return required
 }
 
 func extractConstraints(target *orderedMap[*constraintsByString], name string, constraint version.Constraint) {

@@ -45,13 +45,29 @@ const attributes = "# comment\n" +
 	"text eol=lf\n" +
 	"keep.md export-ignore extra\n" +
 	"/.* export-ignore\n" +
-	"!/.gitkeep export-ignore\n"
+	"!/.gitkeep export-ignore\n" +
+	// 2.11.4 (c5c4e0440): several attributes, quoted paths, macros, and pruning below excluded directories.
+	"/bin export-ignore text\n" +
+	"\"q r.txt\"export-ignore\n" +
+	"\"o\\157.txt\" export-ignore\n" +
+	"notes dist-ignore\n" +
+	"[attr]dist-ignore export-ignore binary\n" +
+	"[attr]loop-a loop-b\n" +
+	"[attr]loop-b loop-a export-ignore\n" +
+	"/looped loop-a\n" +
+	"/valued export-ignore=yes\n" +
+	"/bad.txt export-ignore @bad\n" +
+	"/reserved export-ignore builtin_x\n" +
+	"/vendor-bin export-ignore\n" +
+	"/vendor-bin/keep.php -export-ignore\n"
 
 var relativePaths = []string{
 	"/tests", "/tests/a.php", "/src/tests/a.php", "/docs", "/docs/x", "/src/docs/x", "/CHANGELOG.md", "/README.md",
 	"/sub/README.md", "/.github/workflows/ci.yml", "/config.yaml", "/src/a/b/fixtures/f.php", "/src/fixtures",
 	"/build/x.log", "/build/sub/x.log", "/a}b", "/ay.txt", "/xy.txt", "/.env", "/sub/.env", "/.gitkeep", "/keep.md",
 	"/src/Foo.php", "/.md", "/0",
+	"/bin/x", "/q r.txt", "/oo.txt", "/notes/n.php", "/looped", "/valued", "/bad.txt", "/reserved", "/vendor-bin/keep.php",
+	"/vendor-bin/sub/keep.php",
 }
 
 // Each path must get GitExcludeFilter's verdict for the same .gitattributes.
@@ -94,7 +110,7 @@ func TestFilesMatchesComposer(t *testing.T) {
 	source := filepath.Join(dir, "pkg")
 	for name, content := range map[string]string{
 		".gitattributes": "/tests export-ignore\n*.md export-ignore\n", "src/A.php": "a", "tests/T.php": "t", "README.md": "r",
-		".git/HEAD": "h", "sub/.hg/x": "x", "sub/.git": "gitdir: x", "sub/file": "f", "lib/.svn/y": "y", "../outside.txt": "o",
+		".git/HEAD": "h", "sub/.hg/x": "x", "sub/.git": "gitdir: x", "sub/file": "f", "lib/.svn/y": "y", "../outside.txt": "o", "../pkg-other/file.txt": "p",
 	} {
 		path := filepath.Join(source, name)
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -109,7 +125,11 @@ func TestFilesMatchesComposer(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	links := map[string]string{"link-in": "src/A.php", "link-out": "../outside.txt", "link-dir": "src", "link-broken": "nope", "link-md": "README.md"}
+	// link-sibling leads into pkg-other, whose path starts with the source's; link-git into .git (167aa37f2).
+	links := map[string]string{
+		"link-in": "src/A.php", "link-out": "../outside.txt", "link-dir": "src", "link-broken": "nope", "link-md": "README.md",
+		"link-sibling": "../pkg-other/file.txt", "link-git": ".git/HEAD",
+	}
 	for name, target := range links {
 		if err := os.Symlink(target, filepath.Join(source, name)); err != nil {
 			t.Fatal(err)

@@ -86,7 +86,6 @@
         "name": "check-platform-reqs",
         "phase": 9,
         "status": "done",
-        "notes": "Prints the same table or JSON and exit codes as Composer for installed packages, the lock, providers, dev requirements and missing extensions, checked against the real PHP without config.platform (each listed case). The table is Symfony's compact style (TestCompactTable). Without a lock it reads the packages pico.lock records.",
         "cases": [
             "check-platform-reqs",
             "check-platform-reqs-no-dev",
@@ -95,7 +94,8 @@
             "check-platform-reqs-without-vendor",
             "check-platform-reqs-without-lock",
             "check-platform-reqs-nothing"
-        ]
+        ],
+        "notes": "Prints the same table or JSON and exit codes as Composer for installed packages, the lock, providers, dev requirements and missing extensions, checked against the real PHP without config.platform (each listed case). The table is Symfony's compact style (TestCompactTable). Without a lock it reads the packages pico.lock records."
     },
     {
         "name": "clear-cache",
@@ -161,7 +161,6 @@
         "name": "dump-autoload",
         "phase": 9,
         "status": "done",
-        "notes": "Writes the same autoloader as Composer for the installed packages (each listed case), warns and exits 1 when an installed package is missing (TestDumpAutoloadReportsMissingPackages), and reuses an unchanged dump through the autoload cache. Runs pre-autoload-dump and post-autoload-dump with the optimize flag (scripts-dump-autoload). Loads the installed plugins and dispatches the command event; an untrusted plugin stops it (TestDumpAutoloadBlocksUntrustedPlugins).",
         "cases": [
             "dump-autoload",
             "dump-autoload-optimize",
@@ -174,7 +173,8 @@
             "dump-autoload-dev-and-no-dev",
             "dump-autoload-strict-psr-unoptimized",
             "scripts-dump-autoload"
-        ]
+        ],
+        "notes": "Writes the same autoloader as Composer for the installed packages (each listed case), warns and exits 1 when an installed package is missing (TestDumpAutoloadReportsMissingPackages), and reuses an unchanged dump through the autoload cache. Runs pre-autoload-dump and post-autoload-dump with the optimize flag (scripts-dump-autoload). Loads the installed plugins and dispatches the command event; an untrusted plugin stops it (TestDumpAutoloadBlocksUntrustedPlugins)."
     },
     {
         "name": "exec",
@@ -316,7 +316,6 @@
         "name": "reinstall",
         "phase": 9,
         "status": "done",
-        "notes": "Uninstalls the packages chosen by name pattern or --type, installs them again in dependency order and dumps the autoloader as Composer does (each listed case). A file edited in vendor/ comes back in every store mode (TestReinstallRestoresEditedFiles). Applies a package's patches again, as composer-patches does (patches-reinstall). Runs pre-install-cmd, the package events and post-install-cmd as Composer does (scripts-reinstall). Loads the installed plugins and dispatches the command event; an untrusted plugin stops it (TestReinstallBlocksUntrustedPlugins).",
         "cases": [
             "reinstall",
             "reinstall-pattern",
@@ -330,13 +329,13 @@
             "reinstall-after-no-dev",
             "patches-reinstall",
             "scripts-reinstall"
-        ]
+        ],
+        "notes": "Uninstalls the packages chosen by name pattern or --type, installs them again in dependency order and dumps the autoloader as Composer does (each listed case). A file edited in vendor/ comes back in every store mode (TestReinstallRestoresEditedFiles). Applies a package's patches again, as composer-patches does (patches-reinstall). Runs pre-install-cmd, the package events, the autoload events and post-install-cmd as Composer does (scripts-reinstall). Loads the installed plugins and dispatches the command event; an untrusted plugin stops it (TestReinstallBlocksUntrustedPlugins)."
     },
     {
         "name": "remove",
         "phase": 9,
         "status": "done",
-        "notes": "Edits composer.json, updates and installs with Composer's results, removes allow-plugins entries, and restores composer.json when the update fails (each listed case, TestRemoveDropsItsAllowPluginsEntries, TestRequireAndRemoveRestoreFilesWhenTheyStop). Runs scripts as update does (scripts-remove). Deactivates the loaded plugins before it loads the project again, as Composer does (plugins-remove). Removes a package composer-patches 1.x patched (patches-v1-remove).",
         "cases": [
             "remove-package",
             "remove-dev",
@@ -354,7 +353,8 @@
             "scripts-remove",
             "plugins-remove",
             "patches-v1-remove"
-        ]
+        ],
+        "notes": "Edits composer.json, updates and installs with Composer's results, removes allow-plugins entries, and restores composer.json when the update fails (each listed case, TestRemoveDropsItsAllowPluginsEntries, TestRequireAndRemoveRestoreFilesWhenTheyStop). Runs scripts as update does (scripts-remove). Deactivates the loaded plugins before it loads the project again, as Composer does (plugins-remove). Removes a package composer-patches 1.x patched (patches-v1-remove)."
     },
     {
         "name": "repository",
@@ -561,7 +561,6 @@
         "name": "validate",
         "phase": 9,
         "status": "done",
-        "notes": "Prints the same results, warnings and exit codes as Composer, output included (each listed case). ConfigValidator, the SPDX license checks and the loader's warnings are compared with Composer's PHP on many manifests (TestValidateMatchesComposer, TestValidSPDXLicenseMatchesComposer, TestValidatingLoaderMatchesComposer). Without composer.lock it checks pico.lock (TestValidateChecksPicoLock).",
         "cases": [
             "validate",
             "validate-warnings",
@@ -579,6 +578,7 @@
             "validate-no-check-lock",
             "validate-lock-disabled",
             "validate-check-lock"
-        ]
+        ],
+        "notes": "Prints the same results, warnings and exit codes as Composer, output included (each listed case). ConfigValidator, the SPDX license checks and the loader's warnings are compared with Composer's PHP on many manifests (TestValidateMatchesComposer, TestValidSPDXLicenseMatchesComposer, TestValidatingLoaderMatchesComposer). Without composer.lock it checks pico.lock (TestValidateChecksPicoLock)."
     }
 ]

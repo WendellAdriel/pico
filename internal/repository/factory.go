@@ -35,9 +35,13 @@ func ConfigFromString(repository string, allowFilesystem bool) (*phpjson.Array, 
 			return nil, err
 		}
 		if phpjson.Truthy(data.Value("packages")) || phpjson.Truthy(data.Value("includes")) || phpjson.Truthy(data.Value("provider-includes")) {
-			real, _ := fsutil.Realpath(repository)
+			// realpath leaves a file:///path/to/packages.json URL alone, which works as it is (bef7a45e9).
+			url := repository
+			if real, ok := fsutil.Realpath(repository); ok {
+				url = "file://" + strings.ReplaceAll(real, `\`, "/")
+			}
 			config.SetString("type", "composer")
-			config.SetString("url", "file://"+strings.ReplaceAll(real, `\`, "/"))
+			config.SetString("url", url)
 		} else if allowFilesystem {
 			config.SetString("type", "filesystem")
 			config.SetString("json", repository)
@@ -66,7 +70,8 @@ func jsonExtension(path string) bool {
 
 // readRepositoryJSON reads a local .json file as JsonFile does through the HTTP downloader.
 func readRepositoryJSON(path string) (*phpjson.Array, error) {
-	content, err := os.ReadFile(path) // #nosec G304 -- a repository file the user named.
+	// PHP's file:// stream wrapper reads a file URL as its path.
+	content, err := os.ReadFile(strings.TrimPrefix(path, "file://")) // #nosec G304 -- a repository file the user named.
 	if err != nil {
 		return nil, errors.New(`The "` + transport.Sanitize(path) + `" file could not be downloaded: Failed to open stream: ` + fsutil.StreamError(err))
 	}

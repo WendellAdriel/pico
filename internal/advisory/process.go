@@ -8,9 +8,9 @@ import (
 	"github.com/WendellAdriel/pico/internal/policy"
 )
 
-// NeedsCompleteLoad is Auditor::needsCompleteAdvisoryLoad: partial advisories carry no CVE or remote IDs, so
-// ignoring anything but PKSA IDs needs the complete ones.
-func NeedsCompleteLoad(advisories ByPackage, ignore []policy.Reason) bool {
+// NeedsCompleteLoad is Auditor::needsCompleteAdvisoryLoad: partial advisories carry no CVE or remote IDs
+// and no severity, so ignoring anything but PKSA IDs, or any severity, needs the complete ones.
+func NeedsCompleteLoad(advisories ByPackage, ignore, ignoredSeverities []policy.Reason) bool {
 	if len(advisories) == 0 {
 		return false
 	}
@@ -19,6 +19,9 @@ func NeedsCompleteLoad(advisories ByPackage, ignore []policy.Reason) bool {
 	})
 	if !partial {
 		return false
+	}
+	if len(ignoredSeverities) > 0 {
+		return true
 	}
 	return slices.ContainsFunc(ignore, func(r policy.Reason) bool { return !strings.HasPrefix(r.Key, "PKSA-") })
 }

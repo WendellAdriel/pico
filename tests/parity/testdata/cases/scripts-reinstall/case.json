@@ -1,5 +1,5 @@
 {
-    "description": "reinstall runs the install command events and the package events, but no autoload events.",
+    "description": "reinstall runs the install command events, the package events and, since 2.11.4, the autoload events.",
     "fixture": "scripts",
     "pico": true,
     "setup": [

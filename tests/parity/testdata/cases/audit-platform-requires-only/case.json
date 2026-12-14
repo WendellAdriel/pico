@@ -1,0 +1,6 @@
+{
+    "description": "With nothing installed, audit skips when the root only requires platform packages and what it provides itself (2.11.4).",
+    "pico": true, "compare_output": true,
+    "run": ["audit"],
+    "expect": {"exit_code": 0}
+}

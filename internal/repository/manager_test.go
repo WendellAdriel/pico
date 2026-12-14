@@ -186,7 +186,7 @@ func TestRepositoryManagerMatchesComposer(t *testing.T) {
 		},
 		FromString: []fromStringCase{
 			{S: "https://repo.example.org"}, {S: "HTTP://repo.example.org"}, {S: "httpx"},
-			{S: tmp + "/repo.json"}, {S: tmp + "/plain.json"}, {S: tmp + "/plain.json", Allow: true},
+			{S: tmp + "/repo.json"}, {S: "file://" + tmp + "/repo.json"}, {S: tmp + "/plain.json"}, {S: tmp + "/plain.json", Allow: true},
 			{S: tmp + "/missing.json"}, {S: tmp + "/broken.json"}, {S: `{"type":"vcs","url":"x"}`}, {S: "{bad"},
 			{S: "foo"}, {S: "https://user:secret@repo.example.org"}, {S: "ftp://user:secret@example.org/x"}, // #nosec G101 -- fake credentials for redaction.
 		},

@@ -211,7 +211,8 @@ func (r *Composer) queryAdvisoryAPI(wanted *advisory.Wanted) error {
 	for i, batch := range batches {
 		wg.Go(func() {
 			opts := r.options.WithHeader("Content-type: application/x-www-form-urlencoded")
-			opts.Method, opts.Body, opts.Timeout = "POST", []byte(packagesQuery(batch)), transport.APITimeout
+			// A read-only query, so transient failures are retried (e42259585).
+			opts.Method, opts.Body, opts.Timeout, opts.Idempotent = "POST", []byte(packagesQuery(batch)), transport.APITimeout, true
 			resp, err := r.dl.Get(r.ctx, r.advisories.apiURL, opts)
 			if err != nil {
 				errs[i] = err

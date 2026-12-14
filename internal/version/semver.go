@@ -90,14 +90,18 @@ func compareOp(version1 string, op Op, version2 string) bool {
 	return NewSingle(op, version2).MatchSpecific(NewSingle(OpEQ, version1), true)
 }
 
-// IsUpgrade reports whether going from one normalized version to another is an upgrade. Branches always are.
+// IsUpgrade reports whether going from one normalized version to another is an upgrade. Moving onto a
+// branch always is, and moving off one never is.
 func IsUpgrade(from, to string) (bool, error) {
 	if from == to {
 		return true, nil
 	}
-	from, to = NormalizeDefaultBranch(from), NormalizeDefaultBranch(to)
-	if isBranch(from) || isBranch(to) {
+	// Dev branches cannot be ordered, so moving onto one is an upgrade and off one a downgrade.
+	if isBranch(to) {
 		return true, nil
+	}
+	if isBranch(from) {
+		return false, nil
 	}
 	sorted, err := Sort([]string{to, from})
 	if err != nil {

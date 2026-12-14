@@ -1,0 +1,9 @@
+{
+    "description": "--locked --path prints null for locked packages that are not installed (2.11.4).",
+    "fixture": "show",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update", "--no-install"]],
+    "run": ["show", "--locked", "--path"],
+    "expect": {"exit_code": 0}
+}

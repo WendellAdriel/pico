@@ -239,3 +239,24 @@ func generatedRequires(n int) []string {
 	}
 	return configs
 }
+
+// Composer's RootPackageLoaderTest::testRootRequiredBranchesArePassedToVcsRepositories (ed09552b2).
+func TestRequiredBranches(t *testing.T) {
+	decoded, err := phpjson.Decode([]byte(`{"name": "acme/root", "version": "dev-main", "require": {"acme/lib": "dev-feature-x",
+		"acme/aliased": "dev-feature-y as 1.2.0", "acme/numeric": "1.0.x-dev", "acme/ref": "dev-feature-z#abcdef1",
+		"acme/or": "^2.0 || dev-next", "acme/stable": "^1.0@dev", "acme/self": "self.version"}, "require-dev": {"acme/dev-tool": "dev-wip"}}`), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	root, err := RootLoader{Env: func(string) (string, bool) { return "", false }, Dir: t.TempDir(), Warn: func(ui.Notice) {}}.Load(decoded.(*phpjson.Array))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string][]string{
+		"acme/lib": {"dev-feature-x"}, "acme/aliased": {"dev-feature-y"}, "acme/numeric": {"1.0.9999999.9999999-dev"},
+		"acme/ref": {"dev-feature-z"}, "acme/or": {"dev-next"}, "acme/dev-tool": {"dev-wip"},
+	}
+	if got := RequiredBranches(root); fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("RequiredBranches = %v, want %v", got, want)
+	}
+}

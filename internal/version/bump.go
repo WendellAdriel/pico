@@ -74,6 +74,11 @@ func BumpRequirement(constraint Constraint, installed string) (string, error) {
 	if IsSubsetOf(bumped, constraint) && IsSubsetOf(constraint, bumped) {
 		return pretty, nil
 	}
+	// The bump must keep every version the constraint allows from installed up, such as the upper
+	// bound of a 0.0 constraint (c71f7e808).
+	if !IsSubsetOf(NewMulti([]Constraint{constraint, NewSingle(OpGE, installed)}, true), bumped) {
+		return pretty, nil
+	}
 	return modified, nil
 }
 

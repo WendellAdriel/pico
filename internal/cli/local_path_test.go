@@ -135,7 +135,7 @@ func TestInstallRefusesAnArchiveWithASymlinkedRoot(t *testing.T) {
 }
 
 // A symlinked path package's shell bin that cannot run gets Pico's card with the chmod step on a terminal,
-// and Composer main's line piped; its mode stays (Composer a0cbd0659).
+// and Composer's line piped; its mode stays (Composer a0cbd0659, released in 2.11.4).
 func TestInstallWarnsAboutANonExecutableBinOfASymlinkedPackage(t *testing.T) {
 	dir := t.TempDir()
 	t.Chdir(dir)

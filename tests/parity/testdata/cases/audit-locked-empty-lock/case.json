@@ -1,0 +1,8 @@
+{
+    "description": "audit --locked with a lock file that has no packages points at update when composer.json has requirements (2.11.4).",
+    "pico": true, "compare_output": true,
+    "setup": [["update"]],
+    "before": [["require", "--no-update", "acme/lib:^1.0"]],
+    "run": ["audit", "--locked"],
+    "expect": {"exit_code": 1}
+}

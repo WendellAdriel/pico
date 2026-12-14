@@ -25,7 +25,7 @@ func isMetadataPath(name string) bool {
 }
 
 func tooManyTopLevel(paths []string) error {
-	return errors.New("Archive has more than one top level directories, and no composer.json was found on the top level, " +
+	return errors.New("Archive has more than one top level entry, and no composer.json was found on the top level, " +
 		"so it's an invalid archive. Top level paths found were: " + strings.Join(paths, ","))
 }
 
@@ -173,59 +173,45 @@ func readPharTar(path string) (*pharTar, error) {
 	return archive, nil
 }
 
-// root lists the top-level entries in PharData's sorted iteration order, with whether each is a directory.
-func (p *pharTar) root() ([]string, map[string]bool) {
-	isDir := map[string]bool{}
+// root lists the top-level entries in PharData's sorted iteration order.
+func (p *pharTar) root() []string {
 	seen := map[string]bool{}
 	var names []string
-	add := func(path string, dir bool) {
-		top, rest, nested := strings.Cut(path, "/")
-		if top == "" || top == "." || top == ".." {
+	add := func(path string) {
+		top, _, _ := strings.Cut(path, "/")
+		if top == "" || top == "." || top == ".." || seen[top] {
 			return
 		}
-		isDir[top] = isDir[top] || dir || nested && rest != ""
-		if !seen[top] {
-			seen[top] = true
-			names = append(names, top)
-		}
+		seen[top] = true
+		names = append(names, top)
 	}
 	for name := range p.files {
-		add(name, false)
+		add(name)
 	}
 	for name := range p.dirs {
-		add(name, true)
+		add(name)
 	}
 	sort.Strings(names)
-	return names, isDir
+	return names
 }
 
-// content is $phar[$name]->getContent(), with ok false when PharData has no such entry.
-func (p *pharTar) content(name string) (string, bool, error) {
-	if content, ok := p.files[name]; ok {
-		return content, true, nil
-	}
-	if p.dirs[name] {
-		return "", true, errors.New(`Phar error: Cannot retrieve contents, "` + name + `" in phar is a directory`)
-	}
-	return "", false, nil
-}
-
-// tarComposerJSON is Tar::getComposerJson. A nil result means the archive lists no entries.
+// tarComposerJSON is Tar::getComposerJson. A nil result means the archive lists no entries. Since 2.11.4
+// (24db79aa8) every top-level entry counts, files included, and only a regular composer.json is read.
 func tarComposerJSON(path string) (*string, error) {
 	archive, err := readPharTar(path)
 	if err != nil {
 		return nil, err
 	}
-	names, isDir := archive.root()
+	names := archive.root()
 	if len(names) == 0 {
 		return nil, nil
 	}
-	if content, found, err := archive.content("composer.json"); found {
-		return contentOrError(content, err)
+	if content, ok := archive.files["composer.json"]; ok {
+		return &content, nil
 	}
 	var topLevel []string
 	for _, name := range names {
-		if isMetadataPath(name) || !isDir[name] {
+		if isMetadataPath(name) {
 			continue
 		}
 		topLevel = append(topLevel, name)
@@ -234,18 +220,11 @@ func tarComposerJSON(path string) (*string, error) {
 		}
 	}
 	if len(topLevel) > 0 {
-		if content, found, err := archive.content(topLevel[0] + "/composer.json"); found {
-			return contentOrError(content, err)
+		if content, ok := archive.files[topLevel[0]+"/composer.json"]; ok {
+			return &content, nil
 		}
 	}
 	return nil, errNoComposerJSON
-}
-
-func contentOrError(content string, err error) (*string, error) {
-	if err != nil {
-		return nil, err
-	}
-	return &content, nil
 }
 
 // countingReader counts the bytes read, so an archive too short for one tar block reads as corrupt.

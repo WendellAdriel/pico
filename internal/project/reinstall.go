@@ -99,9 +99,10 @@ func (p *Project) Reinstall(o ReinstallOptions) error {
 		if p.IsLocked() {
 			lockHash = p.Lock.Lock.ContentHash
 		}
-		// ReinstallCommand's generator runs no autoload scripts.
+		// ReinstallCommand's generator runs the autoload scripts since 2.11.4 (8821501fa).
 		opts := p.autoloadOptions(o.InstallOptions, nil, lockHash)
 		opts.Cache = p.autoloadCache(installers.Store)
+		opts.Scripts = events.autoloadScripts
 		if _, err := autoload.Dump(p.IO, p.Local, p.Root, m, opts); err != nil {
 			return err
 		}

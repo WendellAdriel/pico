@@ -218,12 +218,8 @@ func (s *show) packageRow(pkg, latestPkg packages.Interface, held *withheldRelea
 	}
 	if writePath {
 		row.hasPath = true
-		if path, ok, resolved := s.installPath(pkg); ok {
-			// strtok turns the false of a path realpath cannot resolve into false again.
-			row.path = false
-			if resolved {
-				row.path = path
-			}
+		if path, ok := s.installPath(pkg); ok {
+			row.path = strtok(path)
 		}
 		row.data.SetString("path", row.path)
 	}

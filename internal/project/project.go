@@ -155,7 +155,15 @@ func Load(loaded *composerconfig.Project, opts Options) (*Project, error) {
 	if err != nil {
 		return nil, err
 	}
+	requiredBranches := packages.RequiredBranches(p.Root)
 	for _, repo := range repos {
+		vcsRepo := repo.Repo
+		if filter, ok := vcsRepo.(*repository.Filter); ok {
+			vcsRepo = filter.Repository()
+		}
+		if v, ok := vcsRepo.(*repository.VCS); ok {
+			v.RootRequiredBranches = requiredBranches
+		}
 		p.Repos.AddRepository(repo.Repo)
 	}
 	p.Local.RootPackage = p.Root

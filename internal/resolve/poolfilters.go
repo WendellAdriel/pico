@@ -39,13 +39,13 @@ func (f *AdvisoryPoolFilter) filter(pool *Pool, repositories []repository.Reposi
 	for i, repo := range repositories {
 		providers[i] = repo
 	}
-	ignore := advisories.IgnoreListFor(policy.OnBlock)
+	ignore, ignoredSeverities := advisories.IgnoreListFor(policy.OnBlock), advisories.IgnoreSeverityFor(policy.OnBlock)
 	ignoreUnreachable := f.Config.IgnoreUnreachable.Update
 	all, unreachable, err := advisory.Matching(providers, wanted, true, ignoreUnreachable)
 	if err != nil {
 		return nil, err
 	}
-	if advisory.NeedsCompleteLoad(all, ignore) {
+	if advisory.NeedsCompleteLoad(all, ignore, ignoredSeverities) {
 		if all, unreachable, err = advisory.Matching(providers, wanted, false, ignoreUnreachable); err != nil {
 			return nil, err
 		}
@@ -54,7 +54,7 @@ func (f *AdvisoryPoolFilter) filter(pool *Pool, repositories []repository.Reposi
 		reportUnreachableNotice(f.IO, "<warning>Security advisory data could not be fetched from some repositories (ignored per policy.ignore-unreachable); matches may be incomplete:</warning>",
 			"Some advisories couldn't be fetched", "policy.ignore-unreachable let the update go on, so it may miss advisories from:", unreachable)
 	}
-	active, _ := advisory.Process(all, ignore, advisories.IgnoreSeverityFor(policy.OnBlock))
+	active, _ := advisory.Process(all, ignore, ignoredSeverities)
 	ignoreAbandoned := abandoned.FlatIgnoreFor(policy.OnBlock)
 	removals := pool.policyRemoved.clone()
 	var kept []packages.Interface

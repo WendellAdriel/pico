@@ -80,8 +80,13 @@ func (r *Filter) allowed(name string) bool {
 	return true
 }
 
-// HasPackage asks the wrapped repository, unfiltered, as Composer does.
-func (r *Filter) HasPackage(pkg packages.Interface) (bool, error) { return r.repo.HasPackage(pkg) }
+// HasPackage asks the wrapped repository for an allowed package, as Composer does since 2.11.4 (700ac6f79).
+func (r *Filter) HasPackage(pkg packages.Interface) (bool, error) {
+	if !r.allowed(pkg.Name()) {
+		return false, nil
+	}
+	return r.repo.HasPackage(pkg)
+}
 
 // FindPackage finds an allowed package.
 func (r *Filter) FindPackage(name string, constraint version.Constraint) (packages.Interface, error) {

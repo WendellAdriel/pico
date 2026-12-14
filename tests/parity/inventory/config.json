@@ -71,7 +71,7 @@
         "name": "bitbucket-expose-hostname",
         "phase": 5,
         "status": "done",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Composer 2.11.3 stores this setting but nothing reads it, so Pico does the same."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Composer 2.11.4 stores this setting but nothing reads it, so Pico does the same."
     },
     {
         "name": "bitbucket-oauth",
@@ -83,10 +83,10 @@
         "name": "bump-after-update",
         "phase": 9,
         "status": "done",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). An update with it on bumps the packages it locked (update-bump-after-update-setting).",
         "cases": [
             "update-bump-after-update-setting"
-        ]
+        ],
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). An update with it on bumps the packages it locked (update-bump-after-update-setting)."
     },
     {
         "name": "cache-dir",
@@ -337,7 +337,7 @@
         "name": "source-fallback",
         "phase": 9,
         "status": "done",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Parsed only, as in Composer 2.11.3, which reads it nowhere. The dependency commands read it from the loaded configuration."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Parsed only, as in Composer 2.11.4, which reads it nowhere. The dependency commands read it from the loaded configuration."
     },
     {
         "name": "store-auths",

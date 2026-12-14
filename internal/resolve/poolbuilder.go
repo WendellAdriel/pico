@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 	"github.com/WendellAdriel/pico/internal/packages"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/repository"
@@ -543,6 +544,10 @@ patterns:
 		case strings.Contains(pattern, "*"):
 			b.warn(`Pattern "`+pattern+`" listed for update does not match any locked packages.`,
 				pattern+" matches no locked package", "Nothing in "+ui.LockName()+" has a matching name, so there's nothing to update for it.")
+		case atVersion.MatchString(pattern):
+			hint := atVersion.ReplaceAllString(pattern, "$1:$2")
+			b.warn(`Package "`+pattern+`" listed for update is not locked. Did you mean "`+hint+`"?`,
+				pattern+" isn't in "+ui.LockName(), `Did you mean "`+hint+`"? A version goes after a colon.`)
 		default:
 			b.warn(`Package "`+pattern+`" listed for update is not locked.`,
 				pattern+" isn't in "+ui.LockName(), "There's nothing to update for it.")
@@ -550,6 +555,9 @@ patterns:
 	}
 	return nil
 }
+
+// atVersion matches an update argument that gives a version after @ where Composer expects a colon.
+var atVersion = lazyregexp.New(`^([^@]+)@(v?\d.*)$`)
 
 func (b *poolBuilder) unlockPackage(request *Request, name string) {
 	skipped, _ := b.skippedLoad.get(name)

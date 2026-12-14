@@ -40,7 +40,7 @@ Pico installs packages from its [package store](/store). When the store links fi
 
 ## Scripts
 
-The reinstall runs `pre-install-cmd`, the package event scripts and `post-install-cmd`, but not the autoload scripts, as Composer does. `--no-scripts` skips them.
+The reinstall runs `pre-install-cmd`, the package event scripts, `pre-autoload-dump`, `post-autoload-dump` and `post-install-cmd`, as Composer 2.11.4 does. `--no-autoloader` skips the autoload scripts with the dump, and `--no-scripts` skips them all.
 
 ## Not supported yet
 

@@ -162,3 +162,33 @@ func isParseError(err error) bool {
 	var parseErr *Error
 	return errors.As(err, &parseErr)
 }
+
+// Composer's VersionParserTest::provideIsUpgradeTests at 2.11.4: moving off a dev branch, the default
+// branch included, is a downgrade (f1e5c2d69).
+func TestIsUpgrade(t *testing.T) {
+	tests := []struct {
+		from, to string
+		want     bool
+	}{
+		{"0.9.0.0", "1.0.0.0", true},
+		{"1.0.0.0", "0.9.0.0", false},
+		{"1.0.0.0", DefaultBranchAlias, true},
+		{DefaultBranchAlias, DefaultBranchAlias, true},
+		{DefaultBranchAlias, "1.0.0.0", false},
+		{"1.0.0.0", "dev-foo", true},
+		{"dev-foo", "dev-foo", true},
+		{"dev-foo", "1.0.0.0", false},
+		{"dev-foo", DefaultBranchAlias, false},
+		{"dev-foo", "dev-bar", true},
+		{"dev-master", "1.0.0.0", false},
+		{"dev-main", "1.0.0.0", false},
+		{"1.0.0.0", "dev-master", true},
+		{"1.0.0.0", "dev-main", true},
+		{"dev-main", "dev-master", true},
+	}
+	for _, test := range tests {
+		if got, err := IsUpgrade(test.from, test.to); err != nil || got != test.want {
+			t.Errorf("IsUpgrade(%q, %q) = %v, %v; want %v", test.from, test.to, got, err, test.want)
+		}
+	}
+}

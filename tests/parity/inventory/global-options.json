@@ -25,21 +25,21 @@
         "name": "--no-plugins",
         "phase": 2,
         "status": "done",
-        "notes": "Leaves local and global plugins inactive; root scripts still run.",
         "cases": [
             "plugins-no-plugins",
             "patches-no-plugins"
-        ]
+        ],
+        "notes": "Leaves local and global plugins inactive; root scripts still run."
     },
     {
         "name": "--no-scripts",
         "phase": 2,
         "status": "done",
-        "notes": "Skips every root package script, as Composer does (each listed case).",
         "cases": [
             "scripts-no-scripts",
             "scripts-dry-run"
-        ]
+        ],
+        "notes": "Skips every root package script, as Composer does (each listed case)."
     },
     {
         "name": "--profile",

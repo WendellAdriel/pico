@@ -47,8 +47,13 @@ foreach ($input['repos'] as $repoConfig) {
 	$http = Composer\Factory::createHttpDownloader($io, $config);
 	new Loop($http, $process);
 	$result = ['name' => '', 'packages' => [], 'error' => '', 'emptyReferences' => [], 'branchError' => false, 'output' => ''];
+	$rootRequired = $repoConfig['x-root-required'] ?? null;
+	unset($repoConfig['x-root-required']);
 	try {
 		$repo = new VcsRepository($repoConfig, $io, $config, $http, null, $process);
+		if ($rootRequired !== null) {
+			$repo->setRootRequiredBranches($rootRequired);
+		}
 		foreach ($repo->getPackages() as $p) {
 			$result['packages'][] = $p->getName().' '.$p->getVersion().($p instanceof AliasPackage ? ' alias' : '').' '.json_encode($dumper->dump($p), JSON_UNESCAPED_SLASHES);
 		}
@@ -160,6 +165,10 @@ func TestVCSRepositoryMatchesComposer(t *testing.T) {
 		`{"type":"git","url":` + jsonString(local) + `,"only-branches":["1.x","feature/*"]}`,
 		`{"type":"git","url":` + jsonString(local) + `,"exclude-branches":["v2.*","empty","bad-json"]}`,
 		`{"type":"git","url":` + jsonString(local) + `,"only-branches":[]}`,
+		// Branches the root requires pass only-branches, matched by their + version, and only for this
+		// package; exclude-branches still applies (ed09552b2).
+		`{"type":"git","url":` + jsonString(local) + `,"only-branches":[],"x-root-required":{"acme/lib":["1.9999999.9999999.9999999-dev","dev-feature/a+b","dev-release/1.0"],"acme/other":["dev-empty"]}}`,
+		`{"type":"git","url":` + jsonString(local) + `,"only-branches":[],"exclude-branches":["release/*"],"x-root-required":{"acme/lib":["dev-release/1.0","dev-broken"]}}`,
 		`{"type":"git","url":` + jsonString(local) + `,"exclude-branches":"main"}`,
 		`{"type":"git","url":` + jsonString(other) + `}`,
 		`{"type":"git","url":` + jsonString(base+"/missing") + `}`,
@@ -249,8 +258,20 @@ func runVCS(t *testing.T, repos []string, environ []string, settings map[string]
 		}
 		env := &vcs.Env{IO: io, Config: config, Downloader: dl, Environ: environ}
 		result := vcsResult{Packages: []string{}, EmptyReferences: []string{}}
-		repo, err := NewVCS(t.Context(), mustDecode(t, repoConfig), env, nil)
+		decoded := mustDecode(t, repoConfig)
+		rootRequired, _ := decoded.Value("x-root-required").(*phpjson.Array)
+		decoded.DeleteString("x-root-required")
+		repo, err := NewVCS(t.Context(), decoded, env, nil)
 		if err == nil {
+			if rootRequired != nil {
+				repo.RootRequiredBranches = map[string][]string{}
+				for _, key := range rootRequired.Keys() {
+					branches, _ := rootRequired.Value(key.String()).(*phpjson.Array)
+					for _, branch := range branches.Values() {
+						repo.RootRequiredBranches[key.String()] = append(repo.RootRequiredBranches[key.String()], phpjson.ToString(branch))
+					}
+				}
+			}
 			pkgs, loadErr := repo.Packages()
 			if err = loadErr; err == nil {
 				result.Packages = dumpAll(pkgs)

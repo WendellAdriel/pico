@@ -130,6 +130,36 @@ func (r RootLoader) Load(config *phpjson.Array) (Interface, error) {
 	return pkg, nil
 }
 
+// RequiredBranches is RootPackageLoader::extractRequiredBranches over the root's require and
+// require-dev: the normalized dev versions each package is required at, by lowercased name. It reads the
+// constraints as written, so self.version stays stable rather than becoming the root's own version.
+func RequiredBranches(root Interface) map[string][]string {
+	branches := map[string][]string{}
+	for _, linkType := range []string{Require, DevRequire} {
+		for _, link := range root.Links(linkType) {
+			constraints := asClause.ReplaceAllString(link.PrettyConstraint, "")
+			for _, constraint := range constraintSeparator.Split(strings.Trim(constraints, phpjson.TrimSet), -1) {
+				constraint = refOrFlag.ReplaceAllString(constraint, "")
+				if !startsAlnum.MatchString(constraint) || version.ParseStability(constraint) != "dev" {
+					continue
+				}
+				if normalized, err := version.Normalize(constraint); err == nil {
+					name := strings.ToLower(link.Target)
+					branches[name] = append(branches[name], normalized)
+				}
+			}
+		}
+	}
+	return branches
+}
+
+var (
+	asClause            = lazyregexp.New(` +as +[^,\t\n\v\f\r |]+`)
+	constraintSeparator = lazyregexp.New(`[\t\n\v\f\r ]*(?:\|\|?|,)[\t\n\v\f\r ]*|[\t\n\v\f\r ]+`)
+	refOrFlag           = lazyregexp.New(`[#@].*$`)
+	startsAlnum         = lazyregexp.New(`(?i)^[a-z0-9]`)
+)
+
 var (
 	aliasPattern     = lazyregexp.New(`(?:^|\| *|, *)([^,\t\n\v\f\r #|]+)(?:#[^ ]+)? +as +([^,\t\n\v\f\r |]+)(?:\n?$| *\|| *,)`)
 	aliasSource      = lazyregexp.New(`^([^,\t\n\v\f\r @]+) as .+$`)

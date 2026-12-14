@@ -88,7 +88,8 @@ func (g *Git) execute(ctx context.Context, dir string, args ...string) (string, 
 func (g *Git) ErrorOutput() string { return g.errs }
 
 var (
-	sshWithoutPort = lazyregexp.New(`^ssh://[^@]+@[^:]+:[^0-9]+`)
+	sshHostColon   = lazyregexp.New(`^ssh://[^@/]+@(?:\[[^\]]*\]|[^\[:/]+):`)
+	portThenPath   = lazyregexp.New(`^[0-9]+(?:/|\n?$)`) // PCRE's $ also matches before a final newline.
 	remoteAuth     = lazyregexp.New(`(?im)^(?:composer|origin)\s+https?://(.+):(.+)@([^/]+)`)
 	authFailureURL = lazyregexp.New(`(?i)^(https?://)([^/]+)(.*)$`)
 	headBranch     = lazyregexp.New(`^\s*HEAD branch:\s(.+?)\s*$`)
@@ -126,7 +127,7 @@ func (g *Git) RunCommands(ctx context.Context, commands [][]string, rawURL, cwd 
 	if err := g.env.Downloader.ProhibitURL(rawURL, transport.SSLOptions{}); err != nil {
 		return "", err
 	}
-	if sshWithoutPort.MatchString(rawURL) {
+	if sshMissingPort(rawURL) {
 		return "", &ArgumentError{"The source URL " + transport.Sanitize(rawURL) + ` is invalid, ssh URLs should have a port number after ":".` + "\n" +
 			"Use ssh://git@example.com:22/path or just git@example.com:path if you do not want to provide a password or custom port."}
 	}
@@ -615,3 +616,14 @@ func indentLines(text string) string {
 type ArgumentError struct{ Message string }
 
 func (e *ArgumentError) Error() string { return e.Message }
+
+// sshMissingPort reports an ssh URL with something other than a port after the host's colon, as
+// git takes ssh://git@host:path for host:path. The host may be an IPv6 address in brackets (2b8be61e5).
+func sshMissingPort(url string) bool {
+	m := sshHostColon.FindString(url)
+	if m == "" {
+		return false
+	}
+	rest := url[len(m):]
+	return rest != "" && rest != "\n" && !portThenPath.MatchString(rest)
+}

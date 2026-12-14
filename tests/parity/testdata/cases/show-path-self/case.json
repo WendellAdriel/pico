@@ -1,0 +1,9 @@
+{
+    "description": "--self --path prints the project folder for the root package (2.11.4).",
+    "fixture": "show",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "run": ["show", "--self", "--path"],
+    "expect": {"exit_code": 0}
+}

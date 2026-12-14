@@ -93,7 +93,7 @@ func Run(in Input) (*Result, error) {
 		}
 	}
 
-	ignore := config.Advisories.IgnoreListFor(policy.OnAudit)
+	ignore, ignoredSeverities := config.Advisories.IgnoreListFor(policy.OnAudit), config.Advisories.IgnoreSeverityFor(policy.OnAudit)
 	var all advisory.ByPackage
 	if r.AdvisoriesChecked {
 		summary := in.Format == FormatSummary
@@ -102,8 +102,8 @@ func Run(in Input) (*Result, error) {
 		if err != nil {
 			return nil, err
 		}
-		// Partial advisories have no CVE or remote IDs to match the ignore list against.
-		if summary && advisory.NeedsCompleteLoad(all, ignore) {
+		// Partial advisories have no CVE or remote IDs, nor severity, to match the ignore lists against.
+		if summary && advisory.NeedsCompleteLoad(all, ignore, ignoredSeverities) {
 			var unreachable []string
 			if all, unreachable, err = advisory.Matching(in.Repositories, in.Packages, false, config.IgnoreUnreachable.Audit); err != nil {
 				return nil, err
@@ -111,7 +111,7 @@ func Run(in Input) (*Result, error) {
 			r.Unreachable = append(r.Unreachable, unreachable...)
 		}
 	}
-	r.Advisories, r.Ignored = advisory.Process(all, ignore, config.Advisories.IgnoreSeverityFor(policy.OnAudit))
+	r.Advisories, r.Ignored = advisory.Process(all, ignore, ignoredSeverities)
 	if config.Advisories.Audit == policy.AuditFail {
 		r.FailedAdvisories = len(r.Advisories)
 	}

@@ -73,7 +73,7 @@ func (d *GitDriver) Initialize(ctx context.Context) error {
 		if !fsutil.IsWritable(parent) {
 			return &RuntimeError{"Can not clone " + transport.Sanitize(d.url) + ` to access package information. The "` + parent + `" directory is not writable by the current user.`}
 		}
-		if sshWithoutPort.MatchString(d.url) {
+		if sshMissingPort(d.url) {
 			return &ArgumentError{"The source URL " + transport.Sanitize(d.url) + ` is invalid, ssh URLs should have a port number after ":".` + "\n" +
 				"Use ssh://git@example.com:22/path or just git@example.com:path if you do not want to provide a password or custom port."}
 		}

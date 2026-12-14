@@ -2191,14 +2191,14 @@
         "name": "update --bump-after-update",
         "phase": 12,
         "status": "done",
-        "notes": "Bumps only the packages the update changed, reading the lock the update resolved, also in a project that keeps only pico.lock. A dry run without a lock fails as Composer does, reading a lock it never wrote (update-bump-after-update-dry-run-unlocked).",
         "cases": [
             "update-bump-after-update",
             "update-bump-after-update-dev",
             "update-bump-after-update-partial",
             "update-bump-after-update-dry-run",
             "update-bump-after-update-dry-run-unlocked"
-        ]
+        ],
+        "notes": "Bumps only the packages the update changed, reading the lock the update resolved, also in a project that keeps only pico.lock. A dry run without a lock fails as Composer does, reading a lock it never wrote (update-bump-after-update-dry-run-unlocked)."
     },
     {
         "name": "update --classmap-authoritative",

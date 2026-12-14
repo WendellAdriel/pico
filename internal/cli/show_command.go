@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -423,17 +424,28 @@ func addShowVersion(versions []showVersion, pretty, normalized string) []showVer
 	return append(versions, showVersion{pretty, normalized})
 }
 
-// installPath is the path getInstallPath gives, resolved as realpath does: ok is false for a package
-// without one, and resolved is false when the path does not exist.
-func (s *show) installPath(pkg packages.Interface) (path string, ok, resolved bool) {
+// installPath is getInstalledPath: the root package's folder, or the real path a package is installed
+// at. ok is false for a package without an install path or one that is locked but not installed
+// (1b66b0e0c).
+func (s *show) installPath(pkg packages.Interface) (string, bool) {
 	if s.p == nil {
-		return "", false, false
+		return "", false
 	}
-	if path, ok = s.p.InstallPath(pkg); !ok {
-		return "", false, false
+	path := s.p.Paths.Composer
+	if pkg.Data().Kind != packages.KindRoot {
+		var ok bool
+		if path, ok = s.p.InstallPath(pkg); !ok {
+			return "", false
+		}
 	}
-	real, resolved := fsutil.Realpath(path)
-	return real, true, resolved
+	real, ok := fsutil.Realpath(path)
+	if !ok {
+		return "", false
+	}
+	if pkg.Data().Kind == packages.KindRoot {
+		real = filepath.Dir(real)
+	}
+	return real, true
 }
 
 // terminalWidth is BaseCommand::getTerminalWidth: at least 80 columns.

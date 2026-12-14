@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -79,6 +80,9 @@ type VCS struct {
 	packageName string
 	only        *regexp.Regexp
 	exclude     *regexp.Regexp
+	// RootRequiredBranches holds the normalized branch versions the root package requires, by lowercased
+	// package name; only-branches keeps them (ed09552b2).
+	RootRequiredBranches map[string][]string
 
 	// BranchErrorOccurred reports a branch whose composer.json could not be loaded.
 	BranchErrorOccurred bool
@@ -294,11 +298,11 @@ func (r *VCS) initialize() error {
 	}
 	for _, name := range tags.Names() {
 		identifier, _ := tags.Get(name)
-		message := "Reading composer.json of <info>" + label() + "</info> (<comment>" + name + "</comment>)"
+		message := "Reading composer.json of <info>" + label() + "</info> (<comment>" + ui.Escape(name) + "</comment>)"
 		tag := strings.ReplaceAll(name, releasePrefix, "")
 		parsedTag, err := version.Normalize(tag)
 		if err != nil {
-			r.skipped(ui.Warning("<warning>Skipped tag "+tag+", invalid tag name</warning>", ui.Escape("Skipped tag "+tag), "Its name isn't a version."))
+			r.skipped(ui.Warning("<warning>Skipped tag "+ui.Escape(tag)+", invalid tag name</warning>", ui.Escape("Skipped tag "+tag), "Its name isn't a version."))
 			continue
 		}
 		r.env.IO.WriteErrorAt(ui.Verbose, message)
@@ -312,7 +316,7 @@ func (r *VCS) initialize() error {
 				}
 				continue
 			}
-			r.skipped(ui.Warning("<warning>Skipped tag "+tag+", "+err.Error()+"</warning>", ui.Escape("Skipped tag "+tag), ui.Escape(err.Error())))
+			r.skipped(ui.Warning("<warning>Skipped tag "+ui.Escape(tag)+", "+err.Error()+"</warning>", ui.Escape("Skipped tag "+tag), ui.Escape(err.Error())))
 		}
 	}
 
@@ -335,10 +339,10 @@ func (r *VCS) initialize() error {
 	}
 	for _, name := range r.filterBranches(ordered, root) {
 		identifier, _ := ordered.Get(name)
-		r.env.IO.WriteErrorAt(ui.Verbose, "Reading composer.json of <info>"+label()+"</info> (<comment>"+name+"</comment>)")
+		r.env.IO.WriteErrorAt(ui.Verbose, "Reading composer.json of <info>"+label()+"</info> (<comment>"+ui.Escape(name)+"</comment>)")
 		parsedBranch := version.NormalizeBranch(name)
 		if _, err := version.ParseConstraints(parsedBranch); err != nil {
-			r.skipped(ui.Warning("<warning>Skipped branch "+name+", invalid name</warning>", ui.Escape("Skipped branch "+name), "Its name isn't valid."))
+			r.skipped(ui.Warning("<warning>Skipped branch "+ui.Escape(name)+", invalid name</warning>", ui.Escape("Skipped branch "+name), "Its name isn't valid."))
 			continue
 		}
 		var prettyVersion string
@@ -366,7 +370,7 @@ func (r *VCS) initialize() error {
 			return err
 		}
 		r.BranchErrorOccurred = true
-		ui.Report(r.env.IO, ui.Normal, ui.Failure("\n<error>Skipped branch "+name+", "+err.Error()+"</error>\n",
+		ui.Report(r.env.IO, ui.Normal, ui.Failure("\n<error>Skipped branch "+ui.Escape(name)+", "+err.Error()+"</error>\n",
 			ui.Escape("Skipped branch "+name), ui.Escape(err.Error())))
 	}
 	driver.Cleanup()
@@ -387,7 +391,7 @@ func (r *VCS) skipUnreadable(kind, noun, name, identifier string, err error) err
 		return err
 	}
 	status := strconv.Itoa(transport.StatusCode(err))
-	r.skipped(ui.Warning("<warning>Skipped "+noun+" "+name+", no composer file was found ("+status+" HTTP status code)</warning>",
+	r.skipped(ui.Warning("<warning>Skipped "+noun+" "+ui.Escape(name)+", no composer file was found ("+status+" HTTP status code)</warning>",
 		ui.Escape("Skipped "+noun+" "+name), "It has no composer.json (HTTP "+status+")."))
 	return nil
 }
@@ -405,7 +409,7 @@ func (r *VCS) loadTag(driver vcs.Driver, loader *packages.Loader, tag, parsedTag
 		return err
 	}
 	if data == nil {
-		r.skipped(ui.Warning("<warning>Skipped tag "+tag+", no composer file</warning>", ui.Escape("Skipped tag "+tag), "It has no composer.json."))
+		r.skipped(ui.Warning("<warning>Skipped tag "+ui.Escape(tag)+", no composer file</warning>", ui.Escape("Skipped tag "+tag), "It has no composer.json."))
 		r.EmptyReferences = append(r.EmptyReferences, identifier)
 		return nil
 	}
@@ -426,9 +430,9 @@ func (r *VCS) loadTag(driver vcs.Driver, loader *packages.Loader, tag, parsedTag
 	data.DeleteString("default-branch")
 	if normalized != parsedTag {
 		if devAffix.MatchString(parsedTag) {
-			r.skipped(ui.Warning("<warning>Skipped tag "+tag+", invalid tag name, tags can not use dev prefixes or suffixes</warning>", ui.Escape("Skipped tag "+tag), "Tags can't use dev prefixes or suffixes."))
+			r.skipped(ui.Warning("<warning>Skipped tag "+ui.Escape(tag)+", invalid tag name, tags can not use dev prefixes or suffixes</warning>", ui.Escape("Skipped tag "+tag), "Tags can't use dev prefixes or suffixes."))
 		} else {
-			r.skipped(ui.Warning("<warning>Skipped tag "+tag+", tag ("+parsedTag+") does not match version ("+normalized+") in composer.json</warning>",
+			r.skipped(ui.Warning("<warning>Skipped tag "+ui.Escape(tag)+", tag ("+parsedTag+") does not match version ("+normalized+") in composer.json</warning>",
 				ui.Escape("Skipped tag "+tag), ui.Escape("It is "+parsedTag+", but its composer.json says "+normalized+".")))
 		}
 		return nil
@@ -444,7 +448,7 @@ func (r *VCS) loadTag(driver vcs.Driver, loader *packages.Loader, tag, parsedTag
 	if existing, err := r.FindPackage(name, constraint); err != nil {
 		return err
 	} else if existing != nil {
-		r.skipped(ui.Warning("<warning>Skipped tag "+tag+", it conflicts with an another tag ("+existing.PrettyVersion()+") as both resolve to "+normalized+" internally</warning>",
+		r.skipped(ui.Warning("<warning>Skipped tag "+ui.Escape(tag)+", it conflicts with an another tag ("+existing.PrettyVersion()+") as both resolve to "+normalized+" internally</warning>",
 			ui.Escape("Skipped tag "+tag), ui.Escape("Tag "+existing.PrettyVersion()+" is the same version ("+normalized+").")))
 		return nil
 	}
@@ -466,7 +470,7 @@ func (r *VCS) loadBranch(driver vcs.Driver, loader *packages.Loader, branch, pre
 		return err
 	}
 	if data == nil {
-		r.skipped(ui.Warning("<warning>Skipped branch "+branch+", no composer file</warning>", ui.Escape("Skipped branch "+branch), "It has no composer.json."))
+		r.skipped(ui.Warning("<warning>Skipped branch "+ui.Escape(branch)+", no composer file</warning>", ui.Escape("Skipped branch "+branch), "It has no composer.json."))
 		r.EmptyReferences = append(r.EmptyReferences, identifier)
 		return nil
 	}
@@ -520,7 +524,8 @@ func (r *VCS) preProcess(driver vcs.Driver, data *phpjson.Array, identifier stri
 	return data, nil
 }
 
-// filterBranches applies only-branches and exclude-branches; the default branch always stays.
+// filterBranches applies only-branches and exclude-branches; the default branch always stays, and
+// branches the root package requires pass only-branches.
 func (r *VCS) filterBranches(branches *vcs.Refs, root string) []string {
 	var kept []string
 	for _, name := range branches.Names() {
@@ -531,7 +536,7 @@ func (r *VCS) filterBranches(branches *vcs.Refs, root string) []string {
 		}
 		reason := ""
 		switch {
-		case r.only != nil && !r.only.MatchString(name):
+		case r.only != nil && !r.only.MatchString(name) && !r.requiredByRoot(name):
 			reason = "not matching the only-branches filter"
 		case r.exclude != nil && r.exclude.MatchString(name):
 			reason = "matching the exclude-branches filter"
@@ -539,7 +544,16 @@ func (r *VCS) filterBranches(branches *vcs.Refs, root string) []string {
 			kept = append(kept, name)
 			continue
 		}
-		r.skipped(ui.Warning("<warning>Skipped branch "+name+", "+reason+"</warning>", ui.Escape("Skipped branch "+name), ui.Escape("Filtered out: "+reason+".")))
+		r.skipped(ui.Warning("<warning>Skipped branch "+ui.Escape(name)+", "+reason+"</warning>", ui.Escape("Skipped branch "+name), ui.Escape("Filtered out: "+reason+".")))
 	}
 	return kept
+}
+
+// requiredByRoot reports a branch the root package requires, matched as initialize loads its version,
+// with # turned into +. Without a package name, which requirements apply is unknown.
+func (r *VCS) requiredByRoot(branch string) bool {
+	if r.packageName == "" {
+		return false
+	}
+	return slices.Contains(r.RootRequiredBranches[strings.ToLower(r.packageName)], strings.ReplaceAll(version.NormalizeBranch(branch), "#", "+"))
 }

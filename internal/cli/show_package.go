@@ -22,16 +22,12 @@ var showLinkTitles = []struct{ linkType, title string }{
 }
 
 // writeSinglePath prints the package's name and the path it is installed at, as show --path does for one
-// package. A path realpath cannot resolve prints as nothing.
+// package, or null without one.
 func (s *show) writeSinglePath(pkg packages.Interface) error {
-	path, ok, resolved := s.installPath(pkg)
-	switch {
-	case !ok:
-		s.c.IO.Write(pkg.Name() + " null")
-	case resolved:
+	if path, ok := s.installPath(pkg); ok {
 		s.c.IO.Write(pkg.Name() + " " + strtok(path))
-	default:
-		s.c.IO.Write(pkg.Name() + " ")
+	} else {
+		s.c.IO.Write(pkg.Name() + " null")
 	}
 	return nil
 }
@@ -109,14 +105,10 @@ func (s *show) writePackageInfo(pkg packages.Interface, versions []showVersion, 
 		infoField{"dist", sourceLine(data.DistType, data.DistURL, data.DistReference), data.DistType == nil},
 	)
 	if installed {
-		path, ok, resolved := s.installPath(pkg)
-		switch {
-		case !ok:
-			fields = append(fields, infoField{"path", "null", true})
-		case resolved:
+		if path, ok := s.installPath(pkg); ok {
 			fields = append(fields, infoField{"path", path, false})
-		default:
-			fields = append(fields, infoField{"path", "", true})
+		} else {
+			fields = append(fields, infoField{"path", "null", true})
 		}
 	}
 	fields = append(fields, infoField{"names", ui.Escape(strings.Join(pkg.Names(true), ", ")), false})
@@ -384,10 +376,10 @@ func (s *show) writePackageJSON(pkg packages.Interface, versions []showVersion, 
 		return err
 	}
 	if installed {
-		if path, ok, resolved := s.installPath(pkg); !ok {
-			out.SetString("path", nil)
-		} else if resolved {
+		if path, ok := s.installPath(pkg); ok {
 			out.SetString("path", path)
+		} else {
+			out.SetString("path", nil)
 		}
 		if data.ReleaseDate != nil {
 			out.SetString("released", data.ReleaseDate.Format(atomLayout))

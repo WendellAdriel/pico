@@ -163,6 +163,8 @@ func PostPurls(ctx context.Context, dl Downloader, url string, options transport
 		return nil, err
 	}
 	options.Method = "POST"
+	// A read-only query, so transient failures are retried (e42259585).
+	options.Idempotent = true
 	options.Headers = append(slices.Clone(options.Headers), "Content-type: application/json")
 	options.Body = []byte(body)
 	options.Timeout = transport.APITimeout

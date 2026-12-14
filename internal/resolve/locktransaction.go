@@ -99,13 +99,8 @@ func (t *LockTransaction) NewLockPackages(devMode, updateMirrors bool) []package
 	return result
 }
 
-var (
-	knownDistHost = lazyregexp.New(`(?i)^https?://(?:(?:www\.)?bitbucket\.org|(api\.)?github\.com|(?:www\.)?gitlab\.com)/`)
-	hexRun        = lazyregexp.New(`(?i)[a-f0-9]{40}`)
-)
-
-// updateMirrorAndUrls returns the present package with the same version and source type, its source
-// URL, mirrors and known-format dist URL taken from pkg.
+// updateMirrorAndUrls returns the present package with the same version, keeping its locked reference,
+// with its source URL and mirrors, dist mirrors and dist URL refreshed from pkg.
 func (t *LockTransaction) updateMirrorAndUrls(pkg packages.Interface) packages.Interface {
 	data := pkg.Data()
 	for _, present := range t.presentMap {
@@ -113,49 +108,43 @@ func (t *LockTransaction) updateMirrorAndUrls(pkg packages.Interface) packages.I
 			continue
 		}
 		presentData := present.Data()
-		if presentData.SourceReference == nil || !equalRefs(presentData.SourceType, data.SourceType) {
+		_, isAlias := present.(*packages.Alias)
+		switch {
+		case presentData.SourceReference == nil:
+			// Dist-only packages keep their locked dist reference, except path repositories, whose
+			// metadata is local and always refreshed.
+			if presentData.DistReference == nil || isPath(presentData.DistType) || isPath(data.DistType) {
+				continue
+			}
+		case !equalRefs(presentData.SourceType, data.SourceType):
 			continue
-		}
-		if _, isAlias := present.(*packages.Alias); !isAlias {
+		case !isAlias:
 			presentData.SourceURL = data.SourceURL
 			presentData.SourceMirrors = data.SourceMirrors
 		}
 		if !equalRefs(presentData.DistType, data.DistType) {
 			return present
 		}
-		if data.DistURL != nil && presentData.DistReference != nil && knownDistHost.MatchString(*data.DistURL) {
-			url := replaceDistReference(*data.DistURL, *presentData.DistReference)
-			presentData.DistURL = &url
+		if data.DistURL != nil && presentData.DistReference != nil {
+			if equalRefs(presentData.DistReference, data.DistReference) {
+				// The same archive, so the new URL and checksum apply as they are.
+				presentData.DistURL = data.DistURL
+				if !isAlias {
+					presentData.DistSha1Checksum = data.DistSha1Checksum
+				}
+			} else if url, count, ok := packages.ReplaceDistURLReference(*data.DistURL, *presentData.DistReference); ok && count > 0 && !equalRefs(&url, presentData.DistURL) {
+				// A forge URL takes the locked reference; any other URL points at the new archive, so the
+				// locked one stays. The checksum belonged to the archive at the old URL.
+				presentData.DistURL = &url
+				if !isAlias {
+					presentData.DistSha1Checksum = nil
+				}
+			}
 		}
 		presentData.DistMirrors = data.DistMirrors
 		return present
 	}
 	return pkg
-}
-
-// replaceDistReference is preg_replace('{(?<=/|sha=)[a-f0-9]{40}(?=/|$)}i'), which Go's regexp cannot
-// express: it swaps 40-character hashes after "/" or "sha=" and before "/" or the end.
-func replaceDistReference(url, reference string) string {
-	var out strings.Builder
-	last := 0
-	for start := 0; start <= len(url)-40; {
-		loc := hexRun.FindStringIndex(url[start:])
-		if loc == nil {
-			break
-		}
-		from, to := start+loc[0], start+loc[1]
-		before := url[:from]
-		if (strings.HasSuffix(before, "/") || strings.HasSuffix(strings.ToLower(before), "sha=")) && (to == len(url) || url[to] == '/') {
-			out.WriteString(url[last:from])
-			out.WriteString(reference)
-			last = to
-			start = to
-			continue
-		}
-		start = from + 1
-	}
-	out.WriteString(url[last:])
-	return out.String()
 }
 
 // ResultPackages lists every installed package of the solution, aliases included.
@@ -182,7 +171,7 @@ func (t *LockTransaction) Aliases(aliases []packages.RootAlias) []packages.RootA
 }
 
 // LocalPathError is the SecurityException LockTransaction::validateLocalPaths throws (Composer a0cbd0659,
-// unreleased at 2.11.3): a package from a remote Composer repository with a path dist or a local URL.
+// released in 2.11.4): a package from a remote Composer repository with a path dist or a local URL.
 type LocalPathError struct {
 	// repo is the repository's name in Composer's message, repoURL its sanitized URL for Pico's card.
 	pkg, repo, repoURL, field, url string
@@ -260,3 +249,5 @@ func lastMirrorURL(mirrors any) *string {
 	}
 	return last
 }
+
+func isPath(distType *string) bool { return distType != nil && *distType == "path" }

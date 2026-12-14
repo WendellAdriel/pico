@@ -235,11 +235,12 @@ var forgeDistURL = lazyregexp.New(`(?i)^https?://(?:(?:www\.)?bitbucket\.org|(ap
 // SetSourceDistReferences points the source, and a forge dist URL, at another commit.
 func (p *Package) SetSourceDistReferences(reference string) {
 	p.SourceReference = &reference
-	if p.DistURL != nil && forgeDistURL.MatchString(*p.DistURL) {
-		p.DistReference = &reference
-		url := replaceDistReference(*p.DistURL, reference)
-		p.DistURL = &url
-		return
+	if p.DistURL != nil {
+		if url, _, ok := ReplaceDistURLReference(*p.DistURL, reference); ok {
+			p.DistReference = &reference
+			p.DistURL = &url
+			return
+		}
 	}
 	if p.DistReference != nil && *p.DistReference != "" && *p.DistReference != "0" {
 		p.DistReference = &reference
@@ -248,11 +249,16 @@ func (p *Package) SetSourceDistReferences(reference string) {
 
 var sha1Ref = lazyregexp.New(`(?i)[a-f0-9]{40}`)
 
-// replaceDistReference is preg_replace('{(?<=/|sha=)[a-f0-9]{40}(?=/|(?:\.zip)?(?:$|\?))}i'), which RE2
-// cannot express: a 40-hex reference after "/" or "sha=", before "/", ".zip", "?" or the end.
-func replaceDistReference(url, reference string) string {
+// ReplaceDistURLReference is replaceDistUrlReference: it swaps the commit hash in a forge dist URL for
+// reference and counts the swaps, or reports false for a URL of another host. The swap is
+// preg_replace('{(?<=/|sha=)[a-f0-9]{40}(?=/|(?:\.zip)?(?:$|\?))}i'), which RE2 cannot express: a 40-hex
+// reference after "/" or "sha=", before "/", ".zip", "?" or the end.
+func ReplaceDistURLReference(url, reference string) (string, int, bool) {
+	if !forgeDistURL.MatchString(url) {
+		return "", 0, false
+	}
 	var b strings.Builder
-	last := 0
+	last, count := 0, 0
 	for _, m := range sha1Ref.FindAllStringIndex(url, -1) {
 		before, after := url[:m[0]], url[m[1]:]
 		if !strings.HasSuffix(before, "/") && !strings.HasSuffix(asciiLower(before), "sha=") {
@@ -269,9 +275,10 @@ func replaceDistReference(url, reference string) string {
 		b.WriteString(url[last:m[0]])
 		b.WriteString(reference)
 		last = m[1]
+		count++
 	}
 	b.WriteString(url[last:])
-	return b.String()
+	return b.String(), count, true
 }
 
 // Names is getNames: the package name, then the names it provides (when asked) and replaces.

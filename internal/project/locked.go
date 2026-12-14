@@ -56,7 +56,8 @@ func (p *Project) ResolvedPackages() ([]packages.Interface, error) {
 }
 
 // UpdateLockHash records composer.json's new content hash in the lock files the last update wrote, with
-// extra stability flags unless nil, keeping the files' modification times as Composer does.
+// extra stability flags unless nil. The lock files keep their new modification times, and a vendor
+// folder that was up to date with the lock is touched so it does not look older (c33cc0e5f).
 func (p *Project) UpdateLockHash(stabilityFlags *phpjson.Array) error {
 	if p.locker == nil {
 		return nil
@@ -68,10 +69,15 @@ func (p *Project) UpdateLockHash(stabilityFlags *phpjson.Array) error {
 	if err != nil {
 		return err
 	}
-	mtimes := map[string]time.Time{}
-	for _, path := range []string{p.Paths.ComposerLock, p.Paths.PicoLock} {
-		if info, err := os.Stat(path); err == nil {
-			mtimes[path] = info.ModTime()
+	// A vendor folder older than the lock still needs an install, so it keeps looking outdated.
+	vendorUpToDate := false
+	if vendor, err := os.Stat(p.VendorDir); err == nil && vendor.IsDir() {
+		for _, path := range []string{p.Paths.ComposerLock, p.Paths.PicoLock} {
+			if lockInfo, err := os.Stat(path); err == nil {
+				// Whole seconds, as PHP's filemtime has.
+				vendorUpToDate = vendor.ModTime().Unix() >= lockInfo.ModTime().Unix()
+				break
+			}
 		}
 	}
 	var process func(*phpjson.Array)
@@ -81,8 +87,10 @@ func (p *Project) UpdateLockHash(stabilityFlags *phpjson.Array) error {
 	if err := p.locker.UpdateHash(contents, process); err != nil {
 		return err
 	}
-	for path, mtime := range mtimes {
-		_ = os.Chtimes(path, mtime, mtime)
+	if vendorUpToDate {
+		// Keeps make-style "vendor: composer.lock" rules from reinstalling.
+		now := time.Now()
+		_ = os.Chtimes(p.VendorDir, now, now)
 	}
 	return nil
 }

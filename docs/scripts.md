@@ -1,6 +1,6 @@
 # Scripts
 
-Pico runs the scripts in `composer.json` as Composer 2.11.3 does: at the same points of each command, with the same environment, and with the same exit codes. A `pico.yaml` project defines them under `scripts` in the same shape.
+Pico runs the scripts in `composer.json` as Composer 2.11.4 does: at the same points of each command, with the same environment, and with the same exit codes. A `pico.yaml` project defines them under `scripts` in the same shape.
 
 ::: warning
 A script runs whatever command the project defines, with your user's permissions. Pico can't undo what a script does: when a command fails, Pico puts back packages and files it changed itself, but not changes a script made. In a project you don't trust, pass `--no-scripts`.
@@ -14,7 +14,7 @@ Each command fires these events, in this order. A script listens to an event by 
 | --- | --- |
 | `install` | `pre-install-cmd`, `pre-operations-exec`, `pre-package-install` and the other package events, `pre-autoload-dump`, `post-autoload-dump`, `post-install-cmd` |
 | `update`, `require`, `remove` | `pre-update-cmd`, then the same events as `install`, ending with `post-update-cmd` |
-| `reinstall` | `pre-install-cmd`, the package events, `post-install-cmd` |
+| `reinstall` | `pre-install-cmd`, the package events, `pre-autoload-dump`, `post-autoload-dump`, `post-install-cmd` |
 | `dump-autoload` | `pre-autoload-dump`, `post-autoload-dump` |
 
 With `--dry-run`, only `pre-operations-exec` runs. `--no-scripts` skips every script, and `COMPOSER_SKIP_SCRIPTS=post-install-cmd,pre-autoload-dump` skips the events it lists.

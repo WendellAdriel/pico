@@ -223,25 +223,25 @@
         "name": "reinstall <packages>",
         "phase": 9,
         "status": "done",
-        "notes": "Exact names, wildcards, patterns that match nothing, and the missing-argument error (reinstall, reinstall-pattern, reinstall-unmatched, reinstall-no-packages).",
         "cases": [
             "reinstall",
             "reinstall-pattern",
             "reinstall-unmatched",
             "reinstall-no-packages"
-        ]
+        ],
+        "notes": "Exact names, wildcards, patterns that match nothing, and the missing-argument error (reinstall, reinstall-pattern, reinstall-unmatched, reinstall-no-packages)."
     },
     {
         "name": "remove <packages>",
         "phase": 9,
         "status": "done",
-        "notes": "Exact names, case-insensitive wildcards, names composer.json does not require, and the missing-argument error (remove-package, remove-wildcard, remove-not-required, remove-missing-packages).",
         "cases": [
             "remove-package",
             "remove-wildcard",
             "remove-not-required",
             "remove-missing-packages"
-        ]
+        ],
+        "notes": "Exact names, case-insensitive wildcards, names composer.json does not require, and the missing-argument error (remove-package, remove-wildcard, remove-not-required, remove-missing-packages)."
     },
     {
         "name": "repository <action>",
@@ -285,14 +285,14 @@
         "name": "require <packages>",
         "phase": 9,
         "status": "done",
-        "notes": "Names with or without constraints, inline aliases quoted as one argument, and Composer's errors for unknown packages (require-package, require-constraint, require-several, require-unknown-package, require-separate-alias).",
         "cases": [
             "require-package",
             "require-constraint",
             "require-several",
             "require-unknown-package",
             "require-separate-alias"
-        ]
+        ],
+        "notes": "Names with or without constraints, inline aliases quoted as one argument, and Composer's errors for unknown packages (require-package, require-constraint, require-several, require-unknown-package, require-separate-alias)."
     },
     {
         "name": "run-script <args>",
@@ -334,21 +334,21 @@
         "name": "show <package>",
         "phase": 9,
         "status": "done",
-        "notes": "Shows one package, or filters the list by a wildcard name (show-package, show-direct, show-not-found).",
         "cases": [
             "show-package",
             "show-direct",
             "show-not-found"
-        ]
+        ],
+        "notes": "Shows one package, or filters the list by a wildcard name (show-package, show-direct, show-not-found)."
     },
     {
         "name": "show <version>",
         "phase": 9,
         "status": "done",
-        "notes": "Picks the version matching the constraint (show-version).",
         "cases": [
             "show-version"
-        ]
+        ],
+        "notes": "Picks the version matching the constraint (show-version)."
     },
     {
         "name": "suggests <packages>",
@@ -377,10 +377,10 @@
         "name": "validate <file>",
         "phase": 9,
         "status": "done",
-        "notes": "Compared with Composer by validate-file-argument and validate-missing-file.",
         "cases": [
             "validate-file-argument",
             "validate-missing-file"
-        ]
+        ],
+        "notes": "Compared with Composer by validate-file-argument and validate-missing-file."
     }
 ]

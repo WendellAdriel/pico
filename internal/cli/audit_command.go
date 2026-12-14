@@ -38,9 +38,14 @@ func runAudit(c *Context) error {
 		return err
 	}
 	if len(pkgs) == 0 {
-		if len(p.Root.Links(packages.Require)) > 0 || !noDev && len(p.Root.Links(packages.DevRequire)) > 0 {
-			io.Notify(ui.Normal, ui.Failure(`No installed packages found. Please run "composer install" before running "audit" or pass "--locked" to audit the lock file.`,
-				"Nothing is installed to audit", "Install the packages first, or audit the lock file with --locked.").WithTry("pico install", "pico audit --locked"))
+		if needsPackages(p.Root, noDev) {
+			if in.OptionBool("locked") {
+				io.Notify(ui.Normal, ui.Failure(`No locked packages found but composer.json has requirements. The lock file is likely outdated, run "composer update" to update it.`,
+					ui.Escape(ui.LockName())+" has no packages", ui.Escape(ui.ManifestName())+" has requirements, so the lock file is likely out of date.").WithTry("pico update"))
+			} else {
+				io.Notify(ui.Normal, ui.Failure(`No installed packages found. Please run "composer install" before running "audit" or pass "--locked" to audit the lock file.`,
+					"Nothing is installed to audit", "Install the packages first, or audit the lock file with --locked.").WithTry("pico install", "pico audit --locked"))
+			}
 			return &ExitError{Code: audit.StatusFailed}
 		}
 		io.Notify(ui.Normal, ui.Note("No packages - skipping audit.", "Nothing to audit", "The project has no packages."))
@@ -100,4 +105,22 @@ func runAudit(c *Context) error {
 		return &ExitError{Code: result.Status}
 	}
 	return nil
+}
+
+// needsPackages reports whether the root requires a package that gets installed: platform packages and
+// the ones the root provides or replaces never do (cb9047cc2).
+func needsPackages(root packages.Interface, noDev bool) bool {
+	links := root.Links(packages.Require)
+	if !noDev {
+		links = append(slices.Clone(links), root.Links(packages.DevRequire)...)
+	}
+	satisfied := map[string]bool{}
+	for _, linkType := range []string{packages.Provide, packages.Replace} {
+		for _, link := range root.Links(linkType) {
+			satisfied[link.Target] = true
+		}
+	}
+	return slices.ContainsFunc(links, func(link *packages.Link) bool {
+		return !satisfied[link.Target] && !packages.IsPlatformPackage(link.Target)
+	})
 }

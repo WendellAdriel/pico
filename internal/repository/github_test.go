@@ -73,7 +73,7 @@ func serveSoloRepo(h *hostedServer) {
 }
 
 // serveZeroFundingRepo registers a repository whose FUNDING.yml decodes to "0", which ends the funding
-// lookup before the owner's FUNDING.yml, as Composer 2.11.3 does.
+// lookup before the owner's FUNDING.yml, as Composer 2.11.4 does.
 func serveZeroFundingRepo(h *hostedServer) {
 	repo := "/repos/zero/app"
 	sha := strings.Repeat("9", 40)

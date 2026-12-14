@@ -443,10 +443,34 @@
         "notes": "Set for git older than 2.3 as Composer's Git::cleanEnv does. The dependency commands read it."
     },
     {
+        "name": "GIT_CONFIG_COUNT",
+        "phase": 16,
+        "status": "done",
+        "notes": "Pico sets core.fsmonitor=false through it on git 2.31 and later, so a repository's fsmonitor command never runs, unless the environment already sets that key, as Composer's Git::cleanEnv does (TestGitNeverStartsTheRepositoryFsmonitor, TestCleanEnvKeepsAConfiguredFsmonitorAndAppendsAfterOtherKeys)."
+    },
+    {
+        "name": "GIT_CONFIG_KEY_",
+        "phase": 16,
+        "status": "done",
+        "notes": "Read to keep a core.fsmonitor the environment sets, and appended after the existing keys, as Composer's Git::cleanEnv does (TestCleanEnvKeepsAConfiguredFsmonitorAndAppendsAfterOtherKeys)."
+    },
+    {
+        "name": "GIT_CONFIG_VALUE_",
+        "phase": 16,
+        "status": "done",
+        "notes": "Appended with GIT_CONFIG_KEY_, as Composer's Git::cleanEnv does (TestCleanEnvKeepsAConfiguredFsmonitorAndAppendsAfterOtherKeys)."
+    },
+    {
         "name": "GIT_DIR",
         "phase": 9,
         "status": "done",
         "notes": "Removed from git's environment as Composer's Git::cleanEnv does. The dependency commands read it."
+    },
+    {
+        "name": "GIT_NO_LAZY_FETCH",
+        "phase": 16,
+        "status": "done",
+        "notes": "Set to 1 while Pico reads a checkout's HEAD for a path package or guesses the root version, so a partial clone never fetches missing objects, as Composer does (TestPathReferenceNeverFetchesFromAPromisorRemote, TestGuesserNeverFetchesFromAPromisorRemote)."
     },
     {
         "name": "GIT_TERMINAL_PROMPT",
@@ -461,6 +485,12 @@
         "notes": "Removed from git's environment as Composer's Git::cleanEnv does. The dependency commands read it."
     },
     {
+        "name": "HGRCSKIPREPO",
+        "phase": 16,
+        "status": "done",
+        "notes": "Set to 1 while the version guesser lists a Mercurial feature branch's branches, so the repository's hgrc is skipped, as Composer does (TestHgVersionReadsTheBranchFileAndSkipsTheRepositoryHgrc)."
+    },
+    {
         "name": "HOME",
         "phase": 3,
         "status": "done",
@@ -470,7 +500,7 @@
         "name": "HTTPS_PROXY_REQUEST_FULLURI",
         "phase": 5,
         "status": "done",
-        "notes": "Composer 2.11.3 no longer reads it, and neither does Pico."
+        "notes": "Composer 2.11.4 no longer reads it, and neither does Pico."
     },
     {
         "name": "HTTP_PROXY",
@@ -482,7 +512,7 @@
         "name": "HTTP_PROXY_REQUEST_FULLURI",
         "phase": 5,
         "status": "done",
-        "notes": "Composer 2.11.3 no longer reads it, and neither does Pico."
+        "notes": "Composer 2.11.4 no longer reads it, and neither does Pico."
     },
     {
         "name": "LANGUAGE",

@@ -81,7 +81,7 @@ func (p *DefaultPolicy) SelectPreferredPackages(pool *Pool, literals []int, requ
 	for i, literal := range literals {
 		keyParts[i] = strconv.Itoa(literal)
 	}
-	resultKey := strings.Join(keyParts, ",") + requiredPackage
+	resultKey := strings.Join(keyParts, ",") + ":" + requiredPackage
 	if cached, ok := p.resultCache[pool][resultKey]; ok {
 		return cached
 	}
@@ -92,7 +92,7 @@ func (p *DefaultPolicy) SelectPreferredPackages(pool *Pool, literals []int, requ
 	sortingCache := p.sortingCache[pool]
 	compare := func(prefix string, ignoreReplace bool) func(a, b int) int {
 		return func(a, b int) int {
-			key := prefix + strconv.Itoa(a) + "." + strconv.Itoa(b) + requiredPackage
+			key := prefix + strconv.Itoa(a) + "." + strconv.Itoa(b) + ":" + requiredPackage
 			if result, ok := sortingCache[key]; ok {
 				return result
 			}
