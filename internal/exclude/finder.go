@@ -8,10 +8,14 @@ import (
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/fsutil"
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 )
 
 // vcsDirs are the directories Symfony Finder's ignoreVCS skips at any depth.
 var vcsDirs = map[string]bool{".svn": true, "_svn": true, "CVS": true, "_darcs": true, ".arch-params": true, ".monotone": true, ".bzr": true, ".git": true, ".hg": true}
+
+// linkedVCSPath matches a path inside one of vcsDirs, as ArchivableFilesFinder checks a link's target.
+var linkedVCSPath = lazyregexp.New(`/(?:\.svn|_svn|CVS|_darcs|\.arch-params|\.monotone|\.bzr|\.git|\.hg)(?:/|$)`)
 
 // Files lists what Composer's ArchivableFilesFinder keeps under source with no archive excludes, as paths
 // relative to source: files and links not excluded by .gitattributes, and directories only when empty.
@@ -75,12 +79,19 @@ func keep(path string, entry fs.DirEntry, isDir bool, sources string, filters []
 		return false
 	}
 	resolved = fsutil.NormalizePath(resolved)
-	if entry.Type()&fs.ModeSymlink != 0 && !strings.HasPrefix(resolved, sources) {
+	link := entry.Type()&fs.ModeSymlink != 0
+	// With the separator, so a link into sources-other is not taken for one into sources (167aa37f2).
+	if link && !strings.HasPrefix(resolved+"/", sources+"/") {
+		return false
+	}
+	relative := strings.TrimPrefix(resolved, sources)
+	// The walk never enters VCS directories, and a link must not bring their files, such as .git/config, in.
+	if link && linkedVCSPath.MatchString(relative) {
 		return false
 	}
 	excluded := false
 	for _, filter := range filters {
-		excluded = filter.Exclude(strings.TrimPrefix(resolved, sources), excluded)
+		excluded = filter.Exclude(relative, excluded)
 	}
 	if excluded {
 		return false

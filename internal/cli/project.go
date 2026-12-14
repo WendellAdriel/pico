@@ -279,9 +279,12 @@ func mayNeedPlugins(input *Input, command string, found, root bool) bool {
 
 // addScriptCommands adds the scripts as commands when the command may be one, or lists or runs them, as
 // doRunComposer's $mayNeedScriptCommand does. Proxy commands run another command, which does that itself.
+// Scripts cannot override an exact built-in name or alias, so only abbreviations need them.
 func (a *App) addScriptCommands(input *Input, out *ui.IO, env *Env, command string, found bool) error {
+	raw := input.firstArgument()
+	_, exact := a.registry.byName[raw]
 	may := mayNeedPlugins(input, command, found, isRoot()) ||
-		command == "run-script" || (found && input.firstArgument() != command)
+		command == "run-script" || (found && raw != command && !exact)
 	if !may || slices.Contains(proxyCommands, command) {
 		return nil
 	}

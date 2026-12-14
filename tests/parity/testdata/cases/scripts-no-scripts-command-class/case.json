@@ -1,0 +1,16 @@
+{
+    "description": "With --no-scripts, run-script --list loads no script command class, so no project code runs (GHSA-9hpw-685q-356f).",
+    "pico": true,
+    "run": [
+        "run-script",
+        "--list",
+        "--no-scripts"
+    ],
+    "expect": {
+        "exit_code": 0,
+        "absent": [
+            "loaded"
+        ]
+    },
+    "compare_output": true
+}

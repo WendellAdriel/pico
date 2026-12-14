@@ -28,7 +28,8 @@ func Require(t testing.TB, programs ...string) {
 }
 
 // StartP4d runs a Perforce server in root on a free local port until the test ends, and returns the
-// port. Composer accepts only [tcp|ssl:][host:]port ports, so an rsh: server cannot stand in.
+// port. Composer accepts only [tcp|ssl:][host:]port ports, so an rsh: server cannot stand in. -C0 keeps
+// the server case-sensitive on macOS too, as it is on Linux.
 func StartP4d(t testing.TB, root string, environ []string) string {
 	t.Helper()
 	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
@@ -40,7 +41,7 @@ func StartP4d(t testing.TB, root string, environ []string) string {
 	if err := os.MkdirAll(root, 0o750); err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.CommandContext(context.Background(), "p4d", "-r", root, "-p", port, "-L", filepath.Join(root, "log"), "-q") // #nosec G204 -- the test's own server.
+	cmd := exec.CommandContext(context.Background(), "p4d", "-C0", "-r", root, "-p", port, "-L", filepath.Join(root, "log"), "-q") // #nosec G204 -- the test's own server.
 	cmd.Env = environ
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)

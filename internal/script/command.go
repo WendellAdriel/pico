@@ -36,9 +36,10 @@ func IsClassName(value string) bool {
 
 // CommandClass reports whether the script name's value, a class name, is a Symfony command, which
 // Composer's Application runs as the script's command instead of dispatching it, and its description.
+// Under --no-scripts no project code may run, so it loads no class.
 func (d *Dispatcher) CommandClass(name, class string) (description string, ok bool, err error) {
 	finder, found := d.PHPCode.(CommandClasses)
-	if !found || !IsClassName(class) {
+	if !d.RunScripts || !found || !IsClassName(class) {
 		return "", false, nil
 	}
 	return finder.CommandClass(d, name, class)

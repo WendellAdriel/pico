@@ -1,0 +1,12 @@
+{
+    "description": "run-script --list escapes script names and descriptions, so markup in them neither styles nor breaks the list.",
+    "pico": true,
+    "run": [
+        "run-script",
+        "--list"
+    ],
+    "expect": {
+        "exit_code": 0
+    },
+    "compare_output": true
+}

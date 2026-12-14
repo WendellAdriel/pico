@@ -2,6 +2,7 @@ package ui
 
 import (
 	"strings"
+	"unicode/utf8"
 
 	"github.com/charmbracelet/x/ansi"
 
@@ -376,19 +377,138 @@ func phpWordwrapCut(text string, width int, brk byte) string {
 	return string(out)
 }
 
-var unsafeControls = lazyregexp.New("\x1B\\[[\x30-\x3F]*[\x20-\x2F]*[\x40-\x7E]|\x1B\\].*?(?:\x1B\\\\|\x07)|\x1B.|[\x01-\x09\x0B\x0C\x0E-\x1A]|\r(?:[^\n]|$)")
-
-// Sanitize is ConsoleIO::sanitize: it drops escape sequences and control characters, keeping newlines.
+// Sanitize is ConsoleIO::sanitize: it drops escape sequences and control characters, C1 controls and DEL
+// included, keeping newlines. A backslash escaping < or > is never consumed, so escaped markup stays
+// escaped. Its pattern needs lookaheads, which RE2 lacks, so this walks the text in the pattern's order.
 func Sanitize(text string) string {
-	text = strings.ToValidUTF8(text, "?")
-	if !strings.ContainsAny(text, "\x1B\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0B\x0C\x0E\x0F\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1A\r") {
+	text = validUTF8(text)
+	if !needsSanitizing(text) {
 		return text
 	}
-	return unsafeControls.ReplaceAllStringFunc(text, func(match string) string {
-		// A lone carriage return goes, but the character after it stays.
-		if match[0] == '\r' && len(match) > 1 {
-			return match[1:]
+	var out strings.Builder
+	out.Grow(len(text))
+	for i := 0; i < len(text); {
+		c := text[i]
+		switch {
+		case c == 0x1B:
+			i += escapeLength(text, i)
+		case c == '\r' && (i+1 == len(text) || text[i+1] != '\n'):
+			i++
+		case isControl(c):
+			i++
+		case c == 0xC2 && i+1 < len(text) && text[i+1] >= 0x80 && text[i+1] <= 0x9F:
+			i += 2 // U+0080 to U+009F, the C1 controls
+		default:
+			out.WriteByte(c)
+			i++
 		}
-		return ""
-	})
+	}
+	return out.String()
+}
+
+// validUTF8 is ensureValidUtf8: each ill-formed part becomes a question mark, where a sequence cut short
+// counts as one part and any other invalid byte as its own (Unicode's maximal subparts).
+func validUTF8(text string) string {
+	if utf8.ValidString(text) {
+		return text
+	}
+	var out strings.Builder
+	out.Grow(len(text))
+	for i := 0; i < len(text); {
+		r, size := utf8.DecodeRuneInString(text[i:])
+		if r != utf8.RuneError || size > 1 {
+			out.WriteString(text[i : i+size])
+			i += size
+			continue
+		}
+		out.WriteByte('?')
+		i += maximalSubpart(text[i:])
+	}
+	return out.String()
+}
+
+// maximalSubpart is the length of the valid start of a UTF-8 sequence that text begins with but does
+// not complete, or 1 when its first byte starts no sequence.
+func maximalSubpart(text string) int {
+	lo, hi, rest := byte(0x80), byte(0xBF), 0
+	switch c := text[0]; {
+	case c >= 0xC2 && c <= 0xDF:
+		rest = 1
+	case c == 0xE0:
+		lo, rest = 0xA0, 2
+	case c == 0xED:
+		hi, rest = 0x9F, 2
+	case c >= 0xE1 && c <= 0xEF:
+		rest = 2
+	case c == 0xF0:
+		lo, rest = 0x90, 3
+	case c == 0xF4:
+		hi, rest = 0x8F, 3
+	case c >= 0xF1 && c <= 0xF3:
+		rest = 3
+	}
+	n := 1
+	for ; n <= rest && n < len(text) && text[n] >= lo && text[n] <= hi; n++ {
+		lo, hi = 0x80, 0xBF
+	}
+	return n
+}
+
+// needsSanitizing reports whether text has anything Sanitize drops.
+func needsSanitizing(text string) bool {
+	for i := 0; i < len(text); i++ {
+		c := text[i]
+		if c == 0x1B || c == '\r' || isControl(c) || (c == 0xC2 && i+1 < len(text) && text[i+1] >= 0x80 && text[i+1] <= 0x9F) {
+			return true
+		}
+	}
+	return false
+}
+
+// isControl reports the C0 controls and DEL Sanitize drops: not NUL, newline, carriage return or ESC.
+func isControl(c byte) bool {
+	return (c >= 0x01 && c <= 0x1F && c != '\n' && c != '\r' && c != 0x1B) || c == 0x7F
+}
+
+// escapedMarkup reports a backslash at i that escapes < or >, which no escape sequence consumes.
+func escapedMarkup(text string, i int) bool {
+	return text[i] == '\\' && i+1 < len(text) && (text[i+1] == '<' || text[i+1] == '>')
+}
+
+// escapeLength is the length of the escape sequence at i, which starts with ESC: a CSI sequence, an
+// OSC string up to its terminator, or ESC with the character after it, in that order of preference.
+func escapeLength(text string, i int) int {
+	if i+1 < len(text) && text[i+1] == '[' {
+		// CSI: parameters, intermediates, then a final byte, where a backslash escaping markup is none.
+		j := i + 2
+		for j < len(text) && text[j] >= 0x30 && text[j] <= 0x3F {
+			j++
+		}
+		for j < len(text) && text[j] >= 0x20 && text[j] <= 0x2F {
+			j++
+		}
+		if j < len(text) && text[j] >= 0x40 && text[j] <= 0x7E && !escapedMarkup(text, j) {
+			return j + 1 - i
+		}
+	}
+	if i+1 < len(text) && text[i+1] == ']' {
+		// OSC: anything but a newline up to BEL or ESC \, where an escaped < or > keeps its backslash.
+		for j := i + 2; j < len(text) && text[j] != '\n'; j++ {
+			switch {
+			case text[j] == 0x07:
+				return j + 1 - i
+			case text[j] == 0x1B && j+1 < len(text) && text[j+1] == '\\':
+				if escapedMarkup(text, j+1) {
+					return j + 1 - i
+				}
+				return j + 2 - i
+			}
+		}
+	}
+	// Any other ESC goes with the character after it, unless that is a line break or escapes markup.
+	if i+1 == len(text) || text[i+1] == '\r' || text[i+1] == '\n' || escapedMarkup(text, i+1) {
+		return 1
+	}
+	_, size := utf8.DecodeRuneInString(text[i+1:])
+	return 1 + size
 }

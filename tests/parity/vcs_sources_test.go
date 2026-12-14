@@ -80,25 +80,7 @@ var vcsTools = []vcsTool{
 	// view of a classic depot keeps the reference's @label and syncs nothing, so this is a stream depot, whose
 	// stream spec takes change 1.
 	{name: "perforce", programs: []string{"p4", "p4d"}, version: "dev-master", build: func(t *testing.T, dir string) string {
-		env := append(os.Environ(), "P4USER=t", "P4CONFIG=", "P4TICKETS="+filepath.Join(dir, "tickets"))
-		port := testvcs.StartP4d(t, filepath.Join(dir, "server"), env)
-		ws := filepath.Join(dir, "ws")
-		if err := os.MkdirAll(ws, 0o750); err != nil {
-			t.Fatal(err)
-		}
-		p4 := func(stdin string, args ...string) string {
-			t.Helper()
-			cmd := exec.CommandContext(t.Context(), "p4", append([]string{"-p", port, "-c", "ws"}, args...)...) // #nosec G204 -- p4 with test arguments.
-			cmd.Dir, cmd.Env, cmd.Stdin = ws, append(env, "PWD="+ws), strings.NewReader(stdin)
-			out, err := cmd.Output()
-			if err != nil {
-				t.Fatalf("p4 %v: %v\n%s", args, err, out)
-			}
-			return string(out)
-		}
-		p4("Depot: lib\nType: stream\nStreamDepth: //lib/1\nMap: lib/...\n", "depot", "-i")
-		p4(p4("", "stream", "-o", "-t", "mainline", "//lib/main"), "stream", "-i")
-		p4("Client: ws\nRoot: "+ws+"\nStream: //lib/main\n", "client", "-i")
+		port, ws, p4 := perforceStream(t, dir)
 		writeTestFile(t, filepath.Join(ws, "composer.json"), vcsLibManifest)
 		writeTestFile(t, filepath.Join(ws, "a.php"), "<?php class A {}\n")
 		p4("", "add", "composer.json", "a.php")
@@ -108,6 +90,32 @@ var vcsTools = []vcsTool{
 		return `{"type": "package", "package": {"name": "acme/vcs-lib", "version": "dev-master", "autoload": {"classmap": ["a.php"]},
 			"source": {"type": "perforce", "url": "` + port + `", "reference": "//lib/main@2"}}}`
 	}},
+}
+
+// perforceStream starts a server with the stream //lib/main and a workspace ws on it, and returns the
+// port, the workspace folder and a p4 that runs in it.
+func perforceStream(t *testing.T, dir string) (port, ws string, p4 func(stdin string, args ...string) string) {
+	t.Helper()
+	env := append(os.Environ(), "P4USER=t", "P4CONFIG=", "P4TICKETS="+filepath.Join(dir, "tickets"))
+	port = testvcs.StartP4d(t, filepath.Join(dir, "server"), env)
+	ws = filepath.Join(dir, "ws")
+	if err := os.MkdirAll(ws, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	p4 = func(stdin string, args ...string) string {
+		t.Helper()
+		cmd := exec.CommandContext(t.Context(), "p4", append([]string{"-p", port, "-c", "ws"}, args...)...) // #nosec G204 -- p4 with test arguments.
+		cmd.Dir, cmd.Env, cmd.Stdin = ws, append(env, "PWD="+ws), strings.NewReader(stdin)
+		out, err := cmd.Output()
+		if err != nil {
+			t.Fatalf("p4 %v: %v\n%s", args, err, out)
+		}
+		return string(out)
+	}
+	p4("Depot: lib\nType: stream\nStreamDepth: //lib/1\nMap: lib/...\n", "depot", "-i")
+	p4(p4("", "stream", "-o", "-t", "mainline", "//lib/main"), "stream", "-i")
+	p4("Client: ws\nRoot: "+ws+"\nStream: //lib/main\n", "client", "-i")
+	return port, ws, p4
 }
 
 func writeTestFile(t *testing.T, path, content string) {
@@ -240,4 +248,69 @@ func withoutMetadata(tree map[string]string, metadata []string) map[string]strin
 		}
 	}
 	return tree
+}
+
+// A Perforce source with a symlink and files below it is refused before p4 syncs anything, since the files
+// would be written wherever the link points to, and the client is removed (5580a837d). On a case-sensitive
+// server, Link and link/x.php both exist at head; Composer compares them case-insensitively.
+func TestPerforceRefusesFilesBelowASymlink(t *testing.T) {
+	testvcs.Require(t, "p4", "p4d")
+	oracle := pinnedOracle(t)
+	pico := buildPico(t)
+	dir := t.TempDir()
+	port, ws, p4 := perforceStream(t, dir)
+	outside := filepath.Join(dir, "outside")
+	if err := os.MkdirAll(filepath.Join(ws, "link"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	writeTestFile(t, filepath.Join(ws, "composer.json"), vcsLibManifest)
+	writeTestFile(t, filepath.Join(ws, "a.php"), "<?php class A {}\n")
+	writeTestFile(t, filepath.Join(ws, "link", "x.php"), "<?php // below the link\n")
+	p4("", "add", "composer.json", "a.php", "link/x.php")
+	p4("", "submit", "-d", "files")
+	// The local link folder goes first, since a case-insensitive file system holds only one of link and Link.
+	if err := os.RemoveAll(filepath.Join(ws, "link")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(ws, "Link")); err != nil {
+		t.Fatal(err)
+	}
+	p4("", "add", "-t", "symlink", "Link")
+	p4("", "submit", "-d", "link")
+	manifest := `{"name": "acme/app", "repositories": [{"packagist.org": false}, {"type": "package", "package": {"name": "acme/vcs-lib",
+		"version": "dev-master", "source": {"type": "perforce", "url": "` + port + `", "reference": "//lib/main@3"}}}]}`
+	composerProject, picoProject := t.TempDir(), t.TempDir()
+	for _, project := range []string{composerProject, picoProject} {
+		writeTestFile(t, filepath.Join(project, "composer.json"), manifest)
+	}
+	composerOracle := oracle
+	composerOracle.Home = t.TempDir()
+	picoOracle := Oracle{PHP: pico, Home: t.TempDir(), Env: oracle.Env}
+	for _, o := range []*Oracle{&composerOracle, &picoOracle} {
+		o.Env = append(o.Env, "USER=t", "P4USER=t", "P4CONFIG=", "P4TICKETS="+filepath.Join(o.Home, "tickets"))
+	}
+	args := []string{"require", "acme/vcs-lib:dev-master", "--prefer-source"}
+	want := mustRun(t, composerOracle, composerProject, args)
+	got, err := picoOracle.runBinary(context.Background(), picoProject, args...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Both tools wrap the message, Composer even inside words, and the temporary paths decide where.
+	contains := func(s, text string) bool {
+		return strings.Contains(strings.Join(strings.Fields(s), ""), strings.Join(strings.Fields(text), ""))
+	}
+	if want.ExitCode == 0 || !contains(want.Stderr, "which is not supported.") {
+		t.Fatalf("Composer exited %d without refusing the source:\n%s", want.ExitCode, want.Stderr)
+	}
+	// Pico draws its own error box and syncs into a staging folder, so only the refusal itself compares.
+	refusal := "The Perforce source //lib/main@3 contains the symbolic link"
+	if got.ExitCode != want.ExitCode || !contains(got.Stderr, refusal) || !contains(got.Stderr, "which is not supported.") {
+		t.Errorf("pico exited %d, Composer %d:\n%s", got.ExitCode, want.ExitCode, got.Stderr)
+	}
+	if entries, _ := os.ReadDir(outside); len(entries) != 0 {
+		t.Errorf("files were written through the link: %v", entries)
+	}
+	if clients := p4("", "clients"); strings.Contains(clients, "composer_perforce_") {
+		t.Errorf("a client was left behind:\n%s", clients)
+	}
 }

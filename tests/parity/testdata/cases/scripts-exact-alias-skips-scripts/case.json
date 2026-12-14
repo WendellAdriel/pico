@@ -1,0 +1,17 @@
+{
+    "description": "An exact built-in alias adds no script commands: no script command class loads and no script is reported as overriding a command (GHSA-9hpw-685q-356f).",
+    "pico": true,
+    "env": {
+        "COMPOSER_CACHE_DIR": "{project}/cache"
+    },
+    "run": [
+        "clearcache"
+    ],
+    "expect": {
+        "exit_code": 0,
+        "absent": [
+            "loaded"
+        ]
+    },
+    "compare_output": true
+}

@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"encoding/base64"
 	"strings"
 	"testing"
 
@@ -86,4 +87,38 @@ func TestSymfonyTableMatchesSymfony(t *testing.T) {
 			t.Errorf("case %d:\n got:\n%s\n want:\n%s", i, got, want[i])
 		}
 	}
+}
+
+// Sanitize drops what ConsoleIO::sanitize drops, byte for byte: escape sequences, C0 and C1 controls and
+// DEL, keeping newlines and the backslash of escaped markup.
+func TestSanitizeMatchesComposer(t *testing.T) {
+	inputs := []string{
+		"plain text", "Reading \x1B[2Jbranch\x08", "Reading \x1B]0;title\x07tag", "a\x1B]0;title\x1B\\b\x1B\\c",
+		`a\` + "\x1B" + `<fg=nope\` + "\x1B" + `>b`, "a\x1B[" + `\<fg=nope` + "\x1B[1" + `\>b`, "a\x1B]\x1B" + `\<x` + "\x1B]\x1B" + `\>b`,
+		"Hello\x1B\n[31mWorld\x1B\r\n[0m", "end\x1B", "\x1B[12", "\x1B[1;2", "\x1B[\\x", "\x1B]unterminated", "\x1B]across\nlines\x07",
+		"esc\x1Bé", "del\x7Fhere", "nel\u0085c1\u009Fend\u00A0nbsp", "\x1C\x1D\x1E\x1F\x01\x09tab", "lone\rcr and\r\npair\r",
+		"invalid \xff\xfe utf8", "cut \xe6\x97 three", "cut \xe6\x97", "cut \xf0\x9f\x98 four", "overlong \xc0\xaf", "surrogate \xed\xa0\x80", "\x1B[31mred\x1B[0m and \x1B(B charset", "日本\x1B語", `keep \<escaped\> markup`,
+	}
+	var want []string
+	testphp.Composer(t, `
+		$out = [];
+		foreach ($input as $text) {
+			$out[] = base64_encode(Composer\IO\ConsoleIO::sanitize(base64_decode($text)));
+		}
+		echo json_encode($out);
+	`, encodeAll(inputs), &want)
+	for i, input := range inputs {
+		if got := base64.StdEncoding.EncodeToString([]byte(Sanitize(input))); got != want[i] {
+			decoded, _ := base64.StdEncoding.DecodeString(want[i])
+			t.Errorf("Sanitize(%q) = %q, want %q", input, Sanitize(input), decoded)
+		}
+	}
+}
+
+func encodeAll(texts []string) []string {
+	encoded := make([]string, len(texts))
+	for i, text := range texts {
+		encoded[i] = base64.StdEncoding.EncodeToString([]byte(text))
+	}
+	return encoded
 }

@@ -69,7 +69,7 @@ func selectUpdates(c *Context, p *project.Project, names []string) ([]string, er
 
 	table := ui.SymfonyTable{Headers: []string{"Selected packages"}}
 	for _, name := range selected {
-		table.Rows = append(table.Rows, []string{name})
+		table.Rows = append(table.Rows, []string{ui.Escape(ui.Sanitize(name))})
 	}
 	for _, line := range table.Render() {
 		io.Write(line)

@@ -1,0 +1,17 @@
+{
+    "name": "acme/app",
+    "repositories": [
+        {
+            "packagist.org": false
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    },
+    "scripts": {
+        "hello": "App\\HelloCommand",
+        "clearcache": "echo never"
+    }
+}

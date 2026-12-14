@@ -114,7 +114,9 @@ func (o *IO) WriteError(message string) {
 	o.WriteErrorAt(Normal, message)
 }
 
+// WriteAt prints a message line to stdout at verbosity v, sanitized as ConsoleIO's write is.
 func (o *IO) WriteAt(v Verbosity, message string) {
+	message = Sanitize(message)
 	if o.View != nil && o.OutDecorated {
 		if v <= o.Verbosity {
 			o.View.Message(v, message)
@@ -131,7 +133,9 @@ func (o *IO) WriteAt(v Verbosity, message string) {
 	}
 }
 
+// WriteErrorAt prints a message line to stderr at verbosity v, sanitized as ConsoleIO's writeError is.
 func (o *IO) WriteErrorAt(v Verbosity, message string) {
+	message = Sanitize(message)
 	if o.View != nil {
 		if v > o.Verbosity {
 			return
@@ -191,6 +195,7 @@ func (o *IO) WriteBlock(text string) {
 
 // WriteErrorInline prints to stderr at normal verbosity without ending the line.
 func (o *IO) WriteErrorInline(message string) {
+	message = Sanitize(message)
 	if o.View != nil {
 		o.mu.Lock()
 		o.pending += message
@@ -211,6 +216,7 @@ func (o *IO) WriteErrorInline(message string) {
 // Composer calls overwriteError. Piped, without colors, or when the line would wrap, each status
 // prints its own line instead.
 func (o *IO) StatusErrorAt(v Verbosity, message string) {
+	message = Sanitize(message)
 	if v > o.Verbosity {
 		return
 	}

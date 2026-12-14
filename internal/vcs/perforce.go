@@ -242,12 +242,73 @@ func (p *Perforce) ConnectClient(ctx context.Context) {
 }
 
 // SyncCodeBase is syncCodeBase: p4 sync -f in the path, at the label when there is one.
-func (p *Perforce) SyncCodeBase(ctx context.Context, label *string) {
+func (p *Perforce) SyncCodeBase(ctx context.Context, label *string) error {
+	if err := p.checkNoFilesBelowSymlinks(ctx, label); err != nil {
+		return err
+	}
 	command := p.command(true, "sync", "-f")
 	if label != nil {
 		command = append(command, "@"+*label)
 	}
 	p.execute(ctx, p.path, "", command)
+	return nil
+}
+
+var (
+	fstatRecord      = lazyregexp.New(`\r?\n[\t\n\v\f\r ]*\r?\n`) // PCRE's \s, which has \v.
+	fstatClientFile  = lazyregexp.New(`(?m)^\.\.\. clientFile (.+?)\r?$`)
+	fstatRemoved     = lazyregexp.New(`(?m)^\.\.\. headAction (?:move/)?(?:delete|purge|archive)\r?$`)
+	fstatSymlinkType = lazyregexp.New(`(?m)^\.\.\. headType symlink`)
+)
+
+// checkNoFilesBelowSymlinks is assertNoFilesBelowSymlinks (5580a837d): syncing a file below a path that
+// is itself a symlink would write it wherever the link points to, so such a source is refused.
+func (p *Perforce) checkNoFilesBelowSymlinks(ctx context.Context, label *string) error {
+	spec := "//" + p.Client() + "/..."
+	if label != nil {
+		spec += "@" + *label
+	}
+	if !p.execute(ctx, "", "", p.command(true, "fstat", "-T", "clientFile,headType,headAction", spec)) {
+		return &RuntimeError{"Failed to list the files of the Perforce source " + p.Stream() + ": " + p.errs}
+	}
+	var files []string
+	symlinks := map[string]bool{}
+	for _, record := range fstatRecord.Split(p.result, -1) {
+		match := fstatClientFile.FindStringSubmatch(record)
+		if match == nil || fstatRemoved.MatchString(record) {
+			continue
+		}
+		files = append(files, match[1])
+		if fstatSymlinkType.MatchString(record) {
+			// Compared case-insensitively, as the target filesystem may be case-insensitive.
+			symlinks[asciiLower(match[1])] = true
+		}
+	}
+	if len(symlinks) == 0 {
+		return nil
+	}
+	for _, file := range files {
+		dir := asciiLower(file)
+		for pos := strings.LastIndex(dir, "/"); pos >= 0; pos = strings.LastIndex(dir, "/") {
+			dir = dir[:pos]
+			if symlinks[dir] {
+				return &RuntimeError{"The Perforce source " + p.Stream() + ` contains the symbolic link "` + file[:len(dir)] + `" as well as files below it ("` + file + `"), which is not supported.`}
+			}
+		}
+	}
+	return nil
+}
+
+// asciiLower is PHP's strtolower: only ASCII letter bytes change, so byte offsets stay valid in the
+// original, even when it is not UTF-8.
+func asciiLower(s string) string {
+	b := []byte(s)
+	for i, c := range b {
+		if c >= 'A' && c <= 'Z' {
+			b[i] = c + 'a' - 'A'
+		}
+	}
+	return string(b)
 }
 
 // FileContent is getFileContent: p4 print of the file at identifier, header line and all.
@@ -530,9 +591,9 @@ func (d *PerforceDownloader) install(ctx context.Context, pkg SourcePackage, pat
 		return err
 	}
 	d.perforce.ConnectClient(ctx)
-	d.perforce.SyncCodeBase(ctx, label)
-	d.perforce.CleanupClientSpec(ctx)
-	return nil
+	// The client goes even when the sync fails, as the downloader's finally does.
+	defer d.perforce.CleanupClientSpec(ctx)
+	return d.perforce.SyncCodeBase(ctx, label)
 }
 
 // Update is doUpdate, which installs the target over the files, then the logs in verbose mode.

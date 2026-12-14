@@ -6,10 +6,19 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// CompactTable renders rows as Symfony's Table does in its compact style: no borders, and each cell
-// padded to its column's widest text and followed by one space. Cells keep their formatting tags, which
-// do not count toward the width.
+// CompactTable renders rows as BaseCommand::renderTable does with Symfony's compact Table: no borders,
+// and each cell padded to its column's widest text and followed by one space. Cells are sanitized, since
+// the table bypasses the IO's own sanitizing, and keep their formatting tags, which do not count toward
+// the width.
 func CompactTable(rows [][]string) []string {
+	sanitized := make([][]string, len(rows))
+	for r, row := range rows {
+		sanitized[r] = make([]string, len(row))
+		for i, cell := range row {
+			sanitized[r][i] = Sanitize(cell)
+		}
+	}
+	rows = sanitized
 	var widths []int
 	for _, row := range rows {
 		for i, cell := range row {

@@ -204,7 +204,7 @@ func (c *Context) listScripts() error {
 	c.IO.WriteError("<info>scripts:</info>")
 	table := make([][]string, len(rows))
 	for i, row := range rows {
-		table[i] = []string{"  " + row[0], row[1]}
+		table[i] = []string{"  " + ui.Escape(row[0]), ui.Escape(row[1])}
 	}
 	for _, line := range ui.CompactTable(table) {
 		c.IO.Write(line)
