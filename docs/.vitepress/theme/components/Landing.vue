@@ -8,12 +8,12 @@ import InstallBox from './InstallBox.vue'
 
 // Measured on 2026-12-07 (docs/performance.md, "Pico's own work"): median of five runs.
 const rows = [
-  { name: 'No-op install', note: 'nothing to install', composer: 874, pico: 53, unit: 'ms', gain: '16.4×' },
-  { name: 'Install from the store', note: 'vendor/ removed', composer: 1471, pico: 140, unit: 'ms', gain: '10.5×' },
-  { name: 'dump-autoload -o', note: 'optimized classmap', composer: 837, pico: 54, unit: 'ms', gain: '15.5×' },
-  { name: 'Cold install', note: 'empty caches', composer: 1563, pico: 623, unit: 'ms', gain: '2.5×' },
-  { name: 'Resolve, no lock', note: 'Laravel', composer: 813, pico: 253, unit: 'ms', gain: '3.2×' },
-  { name: 'Resolve, no lock', note: 'Symfony', composer: 769, pico: 273, unit: 'ms', gain: '2.8×' },
+  { name: 'No-op install', note: 'nothing to install', composer: 1035, pico: 70, unit: 'ms', gain: '14.8×' },
+  { name: 'Install from the store', note: 'vendor/ removed', composer: 1923, pico: 168, unit: 'ms', gain: '11.5×' },
+  { name: 'dump-autoload -o', note: 'optimized classmap', composer: 1038, pico: 59, unit: 'ms', gain: '17.5×' },
+  { name: 'Cold install', note: 'empty caches', composer: 1920, pico: 700, unit: 'ms', gain: '2.7×' },
+  { name: 'Resolve, no lock', note: 'Laravel', composer: 962, pico: 322, unit: 'ms', gain: '3.0×' },
+  { name: 'Resolve, no lock', note: 'Symfony', composer: 1088, pico: 423, unit: 'ms', gain: '2.6×' },
   { name: 'Disk, 10 projects', note: 'one shared store', composer: 806, pico: 286, unit: 'MB', gain: '−64%' },
 ]
 const widest = Math.max(...rows.filter((r) => r.unit === 'ms').map((r) => r.composer))
@@ -172,7 +172,7 @@ onBeforeUnmount(() => observer?.disconnect())
           </div>
         </div>
         <div class="method">
-          <span>median of 5 runs</span><span>4 vCPU Linux · PHP 8.5</span><span>Composer 2.11.3</span><span>2026-12-07</span>
+          <span>median of 5 runs</span><span>4 vCPU Linux · PHP 8.5</span><span>Composer 2.11.4</span><span>2026-12-14</span>
           <a :href="withBase('/performance')">full results and method →</a>
         </div>
       </div>

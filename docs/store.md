@@ -1,6 +1,6 @@
 # The store
 
-Composer unpacks every package into each project's `vendor/`. Pico downloads each package version once into a store that all your projects share, then fills each `vendor/` from it. Ten copies of a Laravel project take 286 MB with Pico against 806 MB with Composer, and an install whose packages are already in the store takes 140 ms against Composer's 1,471 ms ([Performance](/performance)).
+Composer unpacks every package into each project's `vendor/`. Pico downloads each package version once into a store that all your projects share, then fills each `vendor/` from it. Ten copies of a Laravel project take 286 MB with Pico against 806 MB with Composer, and an install whose packages are already in the store takes 168 ms against Composer's 1,923 ms ([Performance](/performance)).
 
 The store also makes installs work without the network: once a project's packages are in it, `pico install --frozen --offline` rebuilds `vendor/` anywhere. [Pico in CI](/ci) builds on that.
 

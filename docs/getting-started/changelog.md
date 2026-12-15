@@ -14,5 +14,5 @@ Here's an overview of the features in each release of Pico. The [GitHub releases
 * Applies the patches cweagans/composer-patches reads, and makes new ones with `pico patch`.
 * Draws its own terminal layout in a color terminal, and prints Composer's lines when piped or with `--no-ansi`.
 * Updates itself with `pico self-update`, from the GitHub releases.
-* Runs a no-op install in 53 ms where Composer takes 874 ms on Laravel. See [Performance](/performance).
+* Runs a no-op install in 70 ms where Composer takes 1,035 ms on Laravel. See [Performance](/performance).
 * Runs on Linux and macOS, on amd64 and arm64.

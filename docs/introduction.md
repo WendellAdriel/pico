@@ -2,7 +2,7 @@
 
 Pico is a fast, modern package manager for PHP applications. It reads and writes the same files as Composer: `composer.json`, `vendor/`, and `composer.lock` when the project keeps one. So any project that uses Composer can use Pico, and you can switch a project between the two without changing anything else. [Migrating from Composer](/getting-started/migrating) shows how.
 
-Pico is a single Go binary. A no-op install takes 53 ms where Composer takes 874 ms, and [Performance](/performance) has the full measurements. It also does three things Composer doesn't do on its own: a [store](/store) that keeps one copy of each package for all your projects, [workspaces](/workspaces) that run commands across the projects of a monorepo, and [patching](/commands/patch) of dependencies without a plugin.
+Pico is a single Go binary. A no-op install takes 70 ms where Composer takes 1,035 ms, and [Performance](/performance) has the full measurements. It also does three things Composer doesn't do on its own: a [store](/store) that keeps one copy of each package for all your projects, [workspaces](/workspaces) that run commands across the projects of a monorepo, and [patching](/commands/patch) of dependencies without a plugin.
 
 Pico targets Composer 2.11.4. Each Composer behavior is tracked on the [compatibility page](/compatibility), with its status in Pico.
 

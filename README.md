@@ -34,7 +34,7 @@ pico test
 ## Why Pico
 
 - **Compatible with Composer.** Pico reads and writes `composer.json` and `vendor/` as Composer does, and `composer.lock` when the project keeps one, runs your scripts and Composer plugins, and prints Composer's lines, with Pico's name, when piped or in CI. Any project that uses Composer can use Pico, and switch back any time.
-- **Much faster.** A no-op install takes 53 ms where Composer takes 874 ms, `dump-autoload -o` 54 ms against 837 ms, and an install from the store 140 ms against 1,471 ms. These are medians of five runs on Laravel without its scripts; [Performance](https://picophp.dev/performance) has every scenario and how they were measured.
+- **Much faster.** A no-op install takes 70 ms where Composer takes 1,035 ms, `dump-autoload -o` 59 ms against 1,038 ms, and an install from the store 168 ms against 1,923 ms. These are medians of five runs on Laravel without its scripts; [Performance](https://picophp.dev/performance) has every scenario and how they were measured.
 - **Project files for people.** Keep `composer.json`, or switch to `pico.yaml`, with shorter keys and comments that stay. `pico.lock` is a short YAML lock with a content hash for each package. Pico still writes Composer's files for other tools.
 - **Three things Composer doesn't do on its own.** A [store](https://picophp.dev/store) keeps one copy of each package for all your projects, so ten Laravel projects take 286 MB instead of 806 MB and installs work offline. [Workspaces](https://picophp.dev/workspaces) run installs, updates and scripts across the projects of a monorepo. [Patching](https://picophp.dev/commands/patch) applies cweagans/composer-patches patches without the plugin, and `pico patch` and `pico patch-commit` make new ones.
 
