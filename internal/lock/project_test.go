@@ -100,7 +100,7 @@ func TestSaveWritesComposerLockFirstAndRecordsTheSetting(t *testing.T) {
 	paths := project(t)
 	loaded := load(t, paths, false)
 	composerLock := readFile(t, paths.ComposerLock)
-	if err := Save(paths, loaded.Lock, composerLock); err != nil {
+	if err := Save(paths, &loaded.Lock, composerLock); err != nil {
 		t.Fatal(err)
 	}
 	saved, err := ParsePicoLock(readFile(t, paths.PicoLock))
@@ -121,7 +121,7 @@ func TestSaveKeepsAnExistingSetting(t *testing.T) {
 	settings := []byte("workspace: [apps/*]\ncomposer-lock: false\n")
 	writeFile(t, paths.PicoConfig, settings)
 	loaded := load(t, paths, false)
-	if err := Save(paths, loaded.Lock, nil); err != nil {
+	if err := Save(paths, &loaded.Lock, nil); err != nil {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(readFile(t, paths.PicoConfig), settings) {
@@ -130,6 +130,13 @@ func TestSaveKeepsAnExistingSetting(t *testing.T) {
 	saved, _ := ParsePicoLock(readFile(t, paths.PicoLock))
 	if saved.ComposerLock != "" {
 		t.Fatalf("composer-lock digest %q recorded with composer-lock off", saved.ComposerLock)
+	}
+	// The caller's lock is what Save wrote, so the install that fills in integrity next records none either.
+	if err := SavePicoLock(paths, loaded.Lock, false); err != nil {
+		t.Fatal(err)
+	}
+	if resaved, _ := ParsePicoLock(readFile(t, paths.PicoLock)); resaved.ComposerLock != "" {
+		t.Fatalf("composer-lock digest %q recorded by the next SavePicoLock", resaved.ComposerLock)
 	}
 	// With composer-lock off, composer.lock is someone else's file and never overrides pico.lock.
 	writeFile(t, paths.ComposerLock, bytes.Replace(readFile(t, paths.ComposerLock), []byte("shared/1.0.0.zip"), []byte("shared/1.0.1.zip"), 1))
@@ -144,7 +151,7 @@ func TestLoadReimportsAComposerLockChangedAfterPicoLock(t *testing.T) {
 	for i := range loaded.Lock.Packages {
 		loaded.Lock.Packages[i].Integrity = "sha256-" + loaded.Lock.Packages[i].Name
 	}
-	if err := Save(paths, loaded.Lock, readFile(t, paths.ComposerLock)); err != nil {
+	if err := Save(paths, &loaded.Lock, readFile(t, paths.ComposerLock)); err != nil {
 		t.Fatal(err)
 	}
 	writeFile(t, paths.ComposerLock, bytes.Replace(readFile(t, paths.ComposerLock), []byte("shared/1.0.0.zip"), []byte("shared/1.0.1.zip"), 1))
@@ -167,7 +174,7 @@ func TestLoadReimportsAComposerLockChangedAfterPicoLock(t *testing.T) {
 func TestLoadKeepsPicoLockWhenComposerLockIsStale(t *testing.T) {
 	paths := project(t)
 	loaded := load(t, paths, false)
-	if err := Save(paths, loaded.Lock, readFile(t, paths.ComposerLock)); err != nil {
+	if err := Save(paths, &loaded.Lock, readFile(t, paths.ComposerLock)); err != nil {
 		t.Fatal(err)
 	}
 	// composer.json changed and Pico updated pico.lock only, as an update with composer.lock off would leave it.
@@ -222,7 +229,7 @@ func TestLoadRejectsAnUnreadablePicoLock(t *testing.T) {
 func TestLoadReportsAMissingComposerLockToRebuild(t *testing.T) {
 	paths := project(t)
 	loaded := load(t, paths, false)
-	if err := Save(paths, loaded.Lock, readFile(t, paths.ComposerLock)); err != nil {
+	if err := Save(paths, &loaded.Lock, readFile(t, paths.ComposerLock)); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Remove(paths.ComposerLock); err != nil {
@@ -237,7 +244,7 @@ func TestSaveAddsTheSettingToAnExistingConfig(t *testing.T) {
 	paths := project(t)
 	writeFile(t, paths.PicoConfig, []byte("workspace: [apps/*]\n"))
 	loaded := load(t, paths, false)
-	if err := Save(paths, loaded.Lock, readFile(t, paths.ComposerLock)); err != nil {
+	if err := Save(paths, &loaded.Lock, readFile(t, paths.ComposerLock)); err != nil {
 		t.Fatal(err)
 	}
 	if got := string(readFile(t, paths.PicoConfig)); got != "workspace: [apps/*]\ncomposer-lock: true\n" {

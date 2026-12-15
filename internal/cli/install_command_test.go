@@ -471,6 +471,35 @@ func TestFrozenInstall(t *testing.T) {
 	}
 }
 
+// An install that finds vendor complete fills a missing integrity only from the locked download: a dist
+// that changed without a new version is not reinstalled, so its installed files are another download.
+func TestInstallKeepsIntegrityEmptyForAChangedDist(t *testing.T) {
+	dir := installProject(t, nil, "library")
+	paths := lock.ProjectPaths(filepath.Join(dir, "composer.json"), "")
+	if r := runApp(t, []string{"install"}, inDir(dir)); r.code != 0 {
+		t.Fatalf("install: code %d\n%s", r.code, r.stderr)
+	}
+	picoLock, err := lock.ParsePicoLock(readTestFile(t, paths.PicoLock))
+	if err != nil {
+		t.Fatal(err)
+	}
+	picoLock.Packages[0].Integrity = ""
+	picoLock.Packages[0].Dist.URL = "dist/elsewhere.zip"
+	if err := lock.SavePicoLock(paths, picoLock, true); err != nil {
+		t.Fatal(err)
+	}
+	if r := runApp(t, []string{"install"}, inDir(dir)); r.code != 0 {
+		t.Fatalf("second install: code %d\n%s", r.code, r.stderr)
+	}
+	after, err := lock.ParsePicoLock(readTestFile(t, paths.PicoLock))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := after.Packages[0].Integrity; got != "" {
+		t.Errorf("integrity of the changed dist was filled from the installed download: %s", got)
+	}
+}
+
 // A download whose content differs from the integrity pico.lock records stops the install.
 func TestInstallRejectsAnIntegrityMismatch(t *testing.T) {
 	dir := installProject(t, nil, "library")

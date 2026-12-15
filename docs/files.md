@@ -125,7 +125,7 @@ dev:
     …
 ```
 
-`hash` is Composer's content hash of the manifest, and `integrity` the hash of each package's files. In a `pico.yaml` project, `composer-json` records the `composer.json` Pico wrote.
+`hash` is Composer's content hash of the manifest, and `integrity` the hash of each package's files. A lock written by `update --no-install`, by Composer or by a run that stopped early has no `integrity` yet, and the next `pico install` fills it in, from the store when `vendor/` already holds the package. In a `pico.yaml` project, `composer-json` records the `composer.json` Pico wrote.
 
 [install](/commands/install#lock-files) explains how `pico.lock` and `composer.lock` stay in step.
 

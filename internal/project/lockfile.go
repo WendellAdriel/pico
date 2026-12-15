@@ -44,7 +44,7 @@ func (f *lockFile) Write(data *phpjson.Array) error {
 	if !f.p.Lock.WritesComposerLock {
 		written = nil
 	}
-	if err := lock.Save(f.p.Paths, picoLock, written); err != nil {
+	if err := lock.Save(f.p.Paths, &picoLock, written); err != nil {
 		return err
 	}
 	f.p.Lock.Lock, f.p.Lock.Imported, f.data = picoLock, false, data

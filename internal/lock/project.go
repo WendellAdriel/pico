@@ -201,8 +201,9 @@ func decodeLock(data []byte) (*phpjson.Array, error) {
 
 // Save publishes a lock. composer.lock is written first and pico.lock last, recording composer.lock's
 // digest, so a crash between them leaves a composer.lock that Load sees as newer and imports again. A nil
-// composerLock means composer-lock is off. The first save records the setting in pico.config.yaml.
-func Save(paths Paths, lock PicoLock, composerLock []byte) error {
+// composerLock means composer-lock is off. The first save records the setting in pico.config.yaml. lock
+// ends up as written, so a later SavePicoLock keeps the same digests.
+func Save(paths Paths, lock *PicoLock, composerLock []byte) error {
 	_, err := os.Stat(paths.PicoLock)
 	first := errors.Is(err, fs.ErrNotExist)
 	if lock.ComposerJSON, err = composerJSONDigest(paths); err != nil {

@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -669,10 +670,14 @@ func (p *Project) publishInstall(installers *Installers, writeLock bool) error {
 	if !p.lockEnabled() || !writeLock {
 		return p.lease(installers)
 	}
-	filled := !p.Frozen && p.fillIntegrity(installers.Manager.Entries)
+	entries, err := p.storedEntries(installers.Manager)
+	if err != nil {
+		return err
+	}
+	filled := !p.Frozen && p.fillIntegrity(entries)
 	switch {
 	case p.rebuiltComposerLock != nil:
-		if err := lock.Save(p.Paths, p.Lock.Lock, p.rebuiltComposerLock); err != nil {
+		if err := lock.Save(p.Paths, &p.Lock.Lock, p.rebuiltComposerLock); err != nil {
 			return err
 		}
 		p.rebuiltComposerLock, p.Lock.ComposerLockMissing = nil, false
@@ -682,7 +687,7 @@ func (p *Project) publishInstall(installers *Installers, writeLock bool) error {
 		}
 	}
 	p.Lock.Imported = false
-	if err := p.writeIndex(installers.Manager.Entries); err != nil {
+	if err := p.writeIndex(entries); err != nil {
 		return err
 	}
 	return p.lease(installers)
@@ -701,6 +706,46 @@ func (p *Project) lease(installers *Installers) error {
 	}
 	slices.Sort(ids)
 	return installers.Store.Lease(p.Dir, ids, installers.Manager.StoreMode())
+}
+
+// storedEntries are the store entries this run fetched, plus those the store holds for installed packages
+// that pico.lock has no integrity for yet, as after an install that found vendor complete.
+func (p *Project) storedEntries(m *install.Manager) (map[string]*store.Entry, error) {
+	missing := map[string]lock.Locked{}
+	for _, locked := range p.Lock.Lock.Packages {
+		if locked.Integrity == "" && m.Entries[strings.ToLower(locked.Name)] == nil {
+			missing[strings.ToLower(locked.Name)] = locked
+		}
+	}
+	if len(missing) == 0 {
+		return m.Entries, nil
+	}
+	entries := maps.Clone(m.Entries)
+	if entries == nil {
+		entries = map[string]*store.Entry{}
+	}
+	installed, err := p.Local.Packages()
+	if err != nil {
+		return nil, err
+	}
+	for _, pkg := range installed {
+		// Only the locked download has the integrity pico.lock records. Composer keeps a package whose dist
+		// changed without a new version, so the installed one can be another download.
+		locked, ok := missing[pkg.Name()]
+		data := pkg.Data()
+		if !ok || locked.Version != pkg.PrettyVersion() || locked.Dist.URL != phpjson.Deref(data.DistURL) ||
+			locked.Dist.Reference != phpjson.Deref(data.DistReference) || entries[pkg.Name()] != nil {
+			continue
+		}
+		entry, err := m.StoredEntry(pkg)
+		if err != nil {
+			return nil, err
+		}
+		if entry != nil {
+			entries[pkg.Name()] = entry
+		}
+	}
+	return entries, nil
 }
 
 // fillIntegrity sets the integrity of each locked package that has none from the store entry this run

@@ -94,28 +94,36 @@ func (m *Manager) materialize(pkg packages.Interface, stage string) error {
 func (m *Manager) StoredIDs(installed []packages.Interface) ([]string, error) {
 	var ids []string
 	for _, pkg := range installed {
-		if entry := m.Entries[pkg.Name()]; entry != nil {
-			ids = append(ids, entry.ID())
-			continue
-		}
-		if m.Store == nil || m.Dists == nil || isSource(pkg) || kindOf(pkg) == "path" || pkg.Data().PackageType() == "metapackage" {
-			continue
-		}
-		record, ok, err := m.Store.Resolve(m.Dists.StoreKey(distOf(pkg)))
+		entry, err := m.StoredEntry(pkg)
 		if err != nil {
 			return nil, err
 		}
-		if !ok {
-			continue
-		}
-		// A hardlink check that found a project's edit removes the index but leaves the key's record.
-		if _, found, err := m.Store.Entry(record.Index); err != nil {
-			return nil, err
-		} else if found {
-			ids = append(ids, record.Index)
+		if entry != nil {
+			ids = append(ids, entry.ID())
 		}
 	}
 	return ids, nil
+}
+
+// StoredEntry is the store entry of an installed package: the one this run fetched, or else the one the
+// store recorded for its download. It is nil for a package the store does not hold.
+func (m *Manager) StoredEntry(pkg packages.Interface) (*store.Entry, error) {
+	if entry := m.Entries[pkg.Name()]; entry != nil {
+		return entry, nil
+	}
+	if m.Store == nil || m.Dists == nil || isSource(pkg) || kindOf(pkg) == "path" || pkg.Data().PackageType() == "metapackage" {
+		return nil, nil
+	}
+	record, ok, err := m.Store.Resolve(m.Dists.StoreKey(distOf(pkg)))
+	if err != nil || !ok {
+		return nil, err
+	}
+	// A hardlink check that found a project's edit removes the index but leaves the key's record.
+	entry, found, err := m.Store.Entry(record.Index)
+	if err != nil || !found {
+		return nil, err
+	}
+	return entry, nil
 }
 
 // StoreMode is how this install puts store files into the project by default.
