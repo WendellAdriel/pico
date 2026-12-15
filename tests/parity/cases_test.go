@@ -111,6 +111,8 @@ func TestExpectCheckReportsOnlyRequestedMismatches(t *testing.T) {
 		{"wrong locked version", Expect{Locked: map[string]string{"acme/lib": "1.1.0"}}, []string{`locked acme/lib is "1.0.0", want "1.1.0"`}},
 		{"exit code and missing file", Expect{ExitCode: 2, Files: []string{"vendor/autoload.php"}}, []string{"exit code 0, want 2", "missing vendor/autoload.php"}},
 		{"oracle wording", Expect{OracleOutputContains: []string{"Lock file"}}, []string{`output does not contain "Lock file"`}},
+		{"both tools' wording", Expect{OutputContains: []string{"Nothing to install", "Lock file"}, OutputLacks: []string{"Nothing", "Exception"}},
+			[]string{`output does not contain "Lock file"`, `output contains "Nothing"`}},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

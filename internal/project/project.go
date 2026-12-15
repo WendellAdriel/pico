@@ -135,6 +135,7 @@ func Load(loaded *composerconfig.Project, opts Options) (*Project, error) {
 		return nil, err
 	}
 	p := &Project{Options: opts, Dir: filepath.Dir(file), Config: loaded.Config, Manifest: loaded.Root, Paths: lock.ProjectPaths(file, opts.composer())}
+	p.Paths.ComposerLockName = lock.LockFile(loaded.File)
 	if p.Lock, err = lock.Load(p.Paths, opts.Frozen); err != nil {
 		return nil, err
 	}

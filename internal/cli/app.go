@@ -22,6 +22,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/project"
 	"github.com/WendellAdriel/pico/internal/release"
 	"github.com/WendellAdriel/pico/internal/script"
+	"github.com/WendellAdriel/pico/internal/transport"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
@@ -312,6 +313,11 @@ func (a *App) Run(ctx context.Context, env *Env) int {
 	a.renderError(out, err, running)
 	if errors.As(err, &exit) && exit.Code > 0 {
 		return min(exit.Code, 255)
+	}
+	// Composer exits with Installer::ERROR_TRANSPORT_EXCEPTION, since HTTP status codes do not fit an exit code.
+	var failed *transport.TransportError
+	if errors.As(err, &failed) {
+		return 100
 	}
 	return 1
 }

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/WendellAdriel/pico/internal/fsutil"
+	"github.com/WendellAdriel/pico/internal/jsonfile"
 	"github.com/WendellAdriel/pico/internal/manifestname"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/picoconfig"
@@ -19,6 +20,8 @@ import (
 // composer.json is generated from, empty when composer.json is the manifest.
 type Paths struct {
 	Composer, ComposerLock, PicoLock, PicoConfig, YAML string
+	// ComposerLockName is composer.lock as Composer's messages name it, such as ./composer.lock.
+	ComposerLockName string
 }
 
 // ProjectPaths names composer.lock as Composer's Factory::getLockFile does: the manifest's name with .json
@@ -26,14 +29,19 @@ type Paths struct {
 // the trimmed COMPOSER value, which decides whether composerFile is generated from a YAML manifest.
 func ProjectPaths(composerFile, composer string) Paths {
 	dir := filepath.Dir(composerFile)
-	composerLock := composerFile + ".lock"
-	if strings.HasSuffix(composerFile, ".json") {
-		composerLock = strings.TrimSuffix(composerFile, "json") + "lock"
-	}
+	composerLock := LockFile(composerFile)
 	return Paths{
-		Composer: composerFile, ComposerLock: composerLock, PicoLock: filepath.Join(dir, manifestname.PicoLock), PicoConfig: filepath.Join(dir, picoconfig.FileName),
+		Composer: composerFile, ComposerLock: composerLock, ComposerLockName: composerLock, PicoLock: filepath.Join(dir, manifestname.PicoLock), PicoConfig: filepath.Join(dir, picoconfig.FileName),
 		YAML: manifestname.Source(composer, composerFile, fsutil.Exists),
 	}
+}
+
+// LockFile is Factory::getLockFile: the lock file of a manifest named composerFile.
+func LockFile(composerFile string) string {
+	if strings.HasSuffix(composerFile, ".json") {
+		return strings.TrimSuffix(composerFile, "json") + "lock"
+	}
+	return composerFile + ".lock"
 }
 
 // composerJSONDigest is the digest pico.lock records for a composer.json generated from pico.yaml.
@@ -118,7 +126,7 @@ func Load(paths Paths, frozen bool) (*Loaded, error) {
 	}
 	source, err := Choose(picoData, compared, contentHash)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", paths.PicoLock, err)
+		return nil, paths.lockError(compared, fmt.Errorf("%s: %w", paths.PicoLock, err))
 	}
 
 	loaded := &Loaded{Source: source, WritesComposerLock: writesComposerLock}
@@ -136,7 +144,7 @@ func Load(paths Paths, frozen bool) (*Loaded, error) {
 			return nil, &FrozenError{Reason: "there is no " + filepath.Base(paths.PicoLock) + " yet"}
 		}
 		if err := loaded.importComposerLock(composerData, picoData); err != nil {
-			return nil, fmt.Errorf("%s: %w", paths.ComposerLock, err)
+			return nil, paths.lockError(composerData, fmt.Errorf("%s: %w", paths.ComposerLock, err))
 		}
 	case FromPicoLock:
 		if loaded.Lock, err = ParsePicoLock(picoData); err != nil {
@@ -144,7 +152,7 @@ func Load(paths Paths, frozen bool) (*Loaded, error) {
 		}
 		if writesComposerLock {
 			if err := loaded.matchComposerLock(composerData); err != nil {
-				return nil, fmt.Errorf("%s: %w", paths.ComposerLock, err)
+				return nil, paths.lockError(composerData, fmt.Errorf("%s: %w", paths.ComposerLock, err))
 			}
 		}
 	}
@@ -153,6 +161,17 @@ func Load(paths Paths, frozen bool) (*Loaded, error) {
 		return nil, &FrozenError{Reason: "the lock file is not up to date with " + filepath.Base(paths.Composer)}
 	}
 	return loaded, nil
+}
+
+// lockError is the error Composer's Locker reports for a composer.lock that is not valid JSON, which names
+// the file and the parse error, or else err. It lints only after a read failed, so loads pay nothing.
+func (paths Paths) lockError(composerLock []byte, err error) error {
+	if composerLock != nil {
+		if _, lintErr := jsonfile.ParseJSON(string(composerLock), paths.ComposerLockName); lintErr != nil {
+			return lintErr
+		}
+	}
+	return err
 }
 
 // importComposerLock converts composer.lock, keeping the integrity values of an earlier pico.lock.

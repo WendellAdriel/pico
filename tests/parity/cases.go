@@ -40,7 +40,8 @@ type Case struct {
 }
 
 // Expect lists observable results. OracleOutputContains checks Composer's wording only,
-// because Pico's human-facing output is allowed to differ.
+// because Pico's human-facing output is allowed to differ. OutputContains and OutputLacks check both
+// tools, for a message whose layout differs on purpose, such as an error Pico frames in its own box.
 type Expect struct {
 	ExitCode             int               `json:"exit_code"`
 	Locked               map[string]string `json:"locked,omitempty"`
@@ -49,6 +50,8 @@ type Expect struct {
 	Files                []string          `json:"files,omitempty"`
 	Absent               []string          `json:"absent,omitempty"`
 	OracleOutputContains []string          `json:"oracle_output_contains,omitempty"`
+	OutputContains       []string          `json:"output_contains,omitempty"`
+	OutputLacks          []string          `json:"output_lacks,omitempty"`
 }
 
 func LoadCases(root string) ([]Case, error) {
@@ -235,8 +238,18 @@ func (e Expect) Check(result Result, projectDir string, oracle bool) []string {
 			problems = append(problems, "unexpected "+path)
 		}
 	}
+	output := result.Stdout + result.Stderr
+	for _, text := range e.OutputContains {
+		if !strings.Contains(output, text) {
+			problems = append(problems, fmt.Sprintf("output does not contain %q", text))
+		}
+	}
+	for _, text := range e.OutputLacks {
+		if strings.Contains(output, text) {
+			problems = append(problems, fmt.Sprintf("output contains %q", text))
+		}
+	}
 	if oracle {
-		output := result.Stdout + result.Stderr
 		for _, text := range e.OracleOutputContains {
 			if !strings.Contains(output, text) {
 				problems = append(problems, fmt.Sprintf("output does not contain %q", text))

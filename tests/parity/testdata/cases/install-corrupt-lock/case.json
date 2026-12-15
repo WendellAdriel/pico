@@ -1,0 +1,20 @@
+{
+    "description": "A truncated composer.lock stops install with Composer's parse error and changes nothing.",
+    "pico": true,
+    "run": [
+        "install"
+    ],
+    "expect": {
+        "exit_code": 1,
+        "absent": [
+            "vendor"
+        ],
+        "output_contains": [
+            "\"./composer.lock\" does not contain valid JSON",
+            "Parse error on line 7"
+        ],
+        "output_lacks": [
+            "jsontext"
+        ]
+    }
+}
