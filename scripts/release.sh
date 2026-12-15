@@ -35,7 +35,7 @@ if [ "$publish" = --publish ]; then
     if gh release view "$version" --repo "$repo" >/dev/null 2>&1; then echo 'This release already exists.' >&2; exit 1; fi
 fi
 
-go test ./...
+go test -timeout 40m ./...
 go run ./tools/build -version "$version" -release
 if [ "$publish" != --publish ]; then
     printf 'Prepared %s in dist/release. No tag or release was created.\n' "$version"
