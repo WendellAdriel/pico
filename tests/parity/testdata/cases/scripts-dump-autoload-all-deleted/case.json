@@ -1,0 +1,9 @@
+{
+    "description": "A script listener sees an empty installed repository once every package folder was deleted by hand, as loading the project forgets them all.",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["install", "--no-scripts"]],
+    "remove": ["vendor/acme/one", "vendor/acme/two"],
+    "run": ["dump-autoload"],
+    "expect": {"exit_code": 0, "files": ["local.log"]}
+}

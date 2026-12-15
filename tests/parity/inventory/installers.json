@@ -16,9 +16,10 @@
             "install-deleted-package",
             "show-deleted-package",
             "dump-autoload-deleted-package",
-            "install-deleted-package-no-plugins"
+            "install-deleted-package-no-plugins",
+            "scripts-dump-autoload-all-deleted"
         ],
-        "notes": "Installs, updates and removes packages with the same output and vendor layout, staged and journaled so a failed or interrupted run restores the previous package (TestExecuteMatchesComposer, TestDistExecuteMatchesComposer, TestSourceExecuteMatchesComposer, TestFailedOperationRestoresThePreviousPackage, TestNextRunRepairsAnInterruptedOperation, TestDownloadFailureChangesNothing). install, update, require, remove and reinstall run it, and their parity cases compare the vendor tree with Composer's. A package whose folder was deleted counts as not installed once the project loads, as Factory::purgePackages decides with isInstalled: install puts it back, and show and dump-autoload leave it out."
+        "notes": "Installs, updates and removes packages with the same output and vendor layout, staged and journaled so a failed or interrupted run restores the previous package (TestExecuteMatchesComposer, TestDistExecuteMatchesComposer, TestSourceExecuteMatchesComposer, TestFailedOperationRestoresThePreviousPackage, TestNextRunRepairsAnInterruptedOperation, TestDownloadFailureChangesNothing). install, update, require, remove and reinstall run it, and their parity cases compare the vendor tree with Composer's. A package whose folder was deleted counts as not installed once the project loads, as Factory::purgePackages decides with isInstalled: install puts it back, and show and dump-autoload leave it out, as do script listeners even once every folder is gone."
     },
     {
         "name": "MetapackageInstaller",

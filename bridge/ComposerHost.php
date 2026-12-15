@@ -179,7 +179,7 @@ final class ComposerHost
         ProcessExecutor::setTimeout($params['timeout']);
         $event = isset($params['eventId']) ? $this->scripts()->event($params['eventId']) : $this->scriptEvent($params['event']);
         if (!$event instanceof PackageEvent) {
-            $this->composer()->getRepositoryManager()->getLocalRepository()->reload();
+            $this->syncLocalRepository($params['event']['data']['localNames'] ?? null);
         }
         $code = $this->scripts()->runListener($event, $params['callable'], $params['event']['commandClass'] ?? null);
 
@@ -476,6 +476,31 @@ final class ComposerHost
         return $repository;
     }
 
+    /**
+     * Gives a script event the installed repository Go holds: installed.json reloaded, then only the named
+     * packages, in Go's order, as Composer's in-memory repository is after an install appends packages or
+     * forgets one whose folder is gone. Without names, installed.json as it is.
+     */
+    private function syncLocalRepository(?array $names): void
+    {
+        $repository = $this->composer()->getRepositoryManager()->getLocalRepository();
+        $repository->reload();
+        if ($names === null) {
+            return;
+        }
+        $byName = [];
+        foreach ($repository->getPackages() as $package) {
+            $byName[$package->getName()][] = $package;
+            $repository->removePackage($package);
+        }
+        foreach ($names as $name) {
+            // A branch alias follows its package, as the installed.json loader adds them.
+            foreach ($byName[$name] ?? [] as $package) {
+                $repository->addPackage($package);
+            }
+        }
+    }
+
     /** Empties the in-memory local repository, as at the start of a fresh install. Nothing is written. */
     private function resetLocalRepository(array $params = []): array
     {
@@ -680,7 +705,7 @@ final class ComposerHost
         $id = $params['eventId'] ?? $this->scripts()->registerEvent($this->scriptEvent($params['event']));
         // Script events follow writes to installed.json, which listeners such as pest-plugin read back.
         if ($this->scripts()->event($id) instanceof ScriptEvent) {
-            $this->composer()->getRepositoryManager()->getLocalRepository()->reload();
+            $this->syncLocalRepository($params['event']['data']['localNames'] ?? null);
         }
 
         return ['id' => $id, 'listeners' => $this->scripts()->beginEvent($id)];

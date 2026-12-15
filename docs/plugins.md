@@ -45,7 +45,7 @@ Any other change stops the command with an error that names the plugin, such as 
 Each of these plugins runs through `require`, `install`, `update` and `remove` with the same files and output as Composer, on PHP 8.5, 8.1 and 7.2, at the version each PHP resolves. laravel/vet needs PHP 8.4, and pestphp/pest-plugin has no release for PHP 7.2, so there both tools refuse them the same way.
 
 - symfony/flex
-- pestphp/pest-plugin
+- pestphp/pest-plugin, and pestphp/pest itself, whose `vendor/pest-plugins.json` lists Pest's plugins in Composer's order and whose `pico exec pest` prints what `composer exec pest` prints
 - php-http/discovery
 - composer/installers
 - cweagans/composer-patches 2, which Pico applies itself, and 1.x, which runs as a plugin

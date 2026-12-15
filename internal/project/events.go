@@ -10,8 +10,12 @@ import (
 	"github.com/WendellAdriel/pico/internal/script"
 )
 
-// scriptEvents dispatches the installer's lifecycle events to the root package's scripts.
-type scriptEvents struct{ d *script.Dispatcher }
+// scriptEvents dispatches the installer's lifecycle events to the root package's scripts. local is the
+// installed repository that script events show plugins.
+type scriptEvents struct {
+	d     *script.Dispatcher
+	local repository.Repository
+}
 
 // events is the installer's event dispatcher.
 func (p *Project) events() (*scriptEvents, error) {
@@ -19,7 +23,7 @@ func (p *Project) events() (*scriptEvents, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &scriptEvents{d: d}, nil
+	return &scriptEvents{d: d, local: p.Local}, nil
 }
 
 // installEvents are the events an install from the lock dispatches.
@@ -40,8 +44,24 @@ func (s *scriptEvents) Script(name string, devMode bool) error {
 	if name == "pre-install-cmd" || name == "pre-update-cmd" {
 		s.d.Env.Set("COMPOSER_DEV_MODE", script.DevModeValue(devMode))
 	}
-	_, err := s.d.Dispatch(&script.Event{Name: name, DevMode: devMode})
+	_, err := s.d.Dispatch(&script.Event{Name: name, DevMode: devMode, Data: s.scriptData()})
 	return err
+}
+
+// scriptData shows a script event's listeners the installed repository in its order in memory, as
+// Composer's is: installed.json sorts by name, but an install appends each package it adds.
+func (s *scriptEvents) scriptData() func() (*script.EventData, error) {
+	return func() (*script.EventData, error) {
+		installed, err := repository.CanonicalPackages(s.local)
+		if err != nil {
+			return nil, err
+		}
+		names := make([]string, len(installed))
+		for i, pkg := range installed {
+			names[i] = pkg.Name()
+		}
+		return &script.EventData{Kind: "script", LocalNames: &names}, nil
+	}
 }
 
 func (s *scriptEvents) Installer(name string, devMode, executeOperations bool, present, result []packages.Interface) error {
@@ -71,7 +91,7 @@ func (s *scriptEvents) autoloadScripts(event string, devMode, optimize bool) err
 	if _, set := s.d.Env.Lookup("COMPOSER_DEV_MODE"); !set {
 		s.d.Env.Set("COMPOSER_DEV_MODE", script.DevModeValue(devMode))
 	}
-	_, err := s.d.Dispatch(&script.Event{Name: event, DevMode: devMode, Optimize: &optimize})
+	_, err := s.d.Dispatch(&script.Event{Name: event, DevMode: devMode, Optimize: &optimize, Data: s.scriptData()})
 	return err
 }
 

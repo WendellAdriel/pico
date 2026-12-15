@@ -178,13 +178,12 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable
         }
     }
 
-    // Lists what the local repository holds once the install is written, as pest-plugin reads it.
+    // Lists what the local repository holds once the install is written, in its order, as pest-plugin reads it.
     public function onAutoloadDump(\Composer\Script\Event $event)
     {
         $names = array_map(function ($package) {
             return $package->getName();
         }, $event->getComposer()->getRepositoryManager()->getLocalRepository()->getCanonicalPackages());
-        sort($names);
         $this->io->write('plugin post-autoload-dump '.implode(',', $names));
     }
 

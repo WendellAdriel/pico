@@ -533,7 +533,7 @@ func (p *Project) dumpAutoload(m *install.Manager, locker *lock.Locker, o Instal
 	devMode := o.DevMode
 	opts := p.autoloadOptions(o, &devMode, lockHash)
 	if p.scripts != nil && o.runScripts() {
-		opts.Scripts = (&scriptEvents{d: p.scripts}).autoloadScripts
+		opts.Scripts = (&scriptEvents{d: p.scripts, local: p.Local}).autoloadScripts
 	}
 	opts.Cache, p.autoloadMemo = cache, cache
 	opts.Cache.Begin()

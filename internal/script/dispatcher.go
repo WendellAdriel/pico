@@ -70,8 +70,12 @@ type EventData struct {
 	Present []json.RawMessage `json:"present,omitempty"`
 	Result  []json.RawMessage `json:"result,omitempty"`
 	// Local is the installed repository at the time of the event.
-	Local             []json.RawMessage `json:"local,omitempty"`
-	ExecuteOperations bool              `json:"executeOperations"`
+	Local []json.RawMessage `json:"local,omitempty"`
+	// LocalNames is a script event's installed repository as package names in memory order. The host
+	// reloads installed.json and keeps those packages in that order, so none of them crosses again. An
+	// empty list empties the repository; nil leaves installed.json as it is.
+	LocalNames        *[]string `json:"localNames,omitempty"`
+	ExecuteOperations bool      `json:"executeOperations"`
 	// Shared are a package or installer event's packages, which the host encodes into the fields above.
 	Shared *EventPackages `json:"-"`
 
