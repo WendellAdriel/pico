@@ -31,6 +31,7 @@ A hardlink is the same file in two places, so it comes with risks:
 - Changing a file in `vendor/` in place, with an editor or a patch tool that writes into the file, changes it in the store and in every project that links it. So does `chmod` or `touch`.
 - Tools that replace a file (write a new one, then rename it over the old one) keep the change in that project, as do deleting a file and `pico install` itself.
 - Executable files are always copied, because a linked file shares its permissions with the store.
+- Composer plugins and packages with patches are always copied. Plugins often write into their own folder as they run, as phpstan/extension-installer does with its generated config. A plugin that an earlier version of Pico linked stays linked until you run `pico reinstall` for it.
 - Linked files carry a fixed modification time between 1980 and 2020, derived from their content. PHP's opcache and other tools still see a new time when a package changes, because different content has a different time.
 
 Before Pico links a file into a project, it checks the store's copy. A file whose permissions or time changed, but whose content is the same, is restored. A file whose content changed is removed from the store, and Pico downloads that package again, with a warning. Projects that already linked the changed file keep it until you reinstall the package there. Pico doesn't notice a change that keeps the file's size, permissions and time, which only happens when a tool restores the old time on purpose.

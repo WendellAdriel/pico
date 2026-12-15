@@ -96,10 +96,11 @@ func (m *Manager) patch(pkg packages.Interface, dir string) error {
 }
 
 // modeFor is the materialization mode for pkg. Patched files are always private copies, so a patch never
-// reaches the store or another project that links the same files.
+// reaches the store or another project that links the same files. So are plugins, which often write into
+// their own folder as they run, such as phpstan/extension-installer's GeneratedConfig.php.
 func (m *Manager) modeFor(pkg packages.Interface) store.Mode {
 	mode := m.mode()
-	if mode == store.Hardlink && m.patchDigest(pkg) != "" {
+	if mode == store.Hardlink && (m.patchDigest(pkg) != "" || isPluginPackage(pkg)) {
 		return store.CloneOrCopy()
 	}
 	return mode

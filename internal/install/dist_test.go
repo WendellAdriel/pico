@@ -16,6 +16,8 @@ import (
 	"github.com/WendellAdriel/pico/internal/binary"
 	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/download"
+	"github.com/WendellAdriel/pico/internal/packages"
+	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/store"
 	"github.com/WendellAdriel/pico/internal/testphp"
 	"github.com/WendellAdriel/pico/internal/transport"
@@ -184,5 +186,26 @@ func TestFailedDownloadDropsStagedPackages(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(vendor, "composer", ".pico-tx")); !os.IsNotExist(err) {
 		t.Errorf("the staged package was left behind: %v", err)
+	}
+}
+
+// Under PICO_STORE_MODE=hardlink, a plugin gets a private copy: plugins such as phpstan/extension-installer
+// write into their own folder as they run, which through a link would change the store's copy.
+func TestHardlinkModeCopiesPluginPackages(t *testing.T) {
+	m := &Manager{Mode: store.Hardlink}
+	for kind, want := range map[string]store.Mode{
+		"library": store.Hardlink, "composer-plugin": store.CloneOrCopy(), "composer-installer": store.CloneOrCopy(),
+	} {
+		decoded, err := phpjson.DecodeString(`{"name": "acme/thing", "version": "1.0.0", "type": "`+kind+`"}`, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pkg, err := packages.Loader{}.Load(decoded.(*phpjson.Array), packages.KindComplete)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := m.modeFor(pkg); got != want {
+			t.Errorf("%s: mode %v, want %v", kind, got, want)
+		}
 	}
 }
