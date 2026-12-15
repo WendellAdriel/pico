@@ -364,6 +364,12 @@
         "pico": "Reports the pattern as an error: Go's regular expressions have no lookarounds or backreferences. Other patterns match as in Composer."
     },
     {
+        "group": "Versions and resolving",
+        "behavior": "Pre-releases of a fixed version in security advisories",
+        "composer": "Reads an advisory's `<2.0.0` as `<2.0.0-dev`, so `audit` and the blocking of insecure versions skip 2.0.0's pre-releases, and a range such as `>=3.10.0-beta,<3.10.0` matches no version. Composer fixed this after 2.11.4 (#13375).",
+        "pico": "Reads `<2.0.0` as semver advisories mean it, so 2.0.0-RC1 counts as affected, as Composer's main branch does. `audit` still prints the constraint as the advisory gives it."
+    },
+    {
         "group": "Project files",
         "behavior": "An `auth.json` credential of the wrong type, such as a number for a GitHub token",
         "composer": "Warns that `auth.json` does not match the schema, then stops with a PHP TypeError when it loads the credentials (exit 1), or with a PHP fatal error when a whole section is not an object (exit 255).",

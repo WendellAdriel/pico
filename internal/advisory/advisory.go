@@ -122,13 +122,65 @@ func Merge(lists ...ByPackage) ByPackage {
 
 var leadingVersion = lazyregexp.New(`^([>=<^~]*[\d.]+)(?s:.*)`)
 
+// includePreReleases reads an upper bound without a stability, such as <2.0.0, as <2.0.0-stable, so the
+// pre-releases of a fixed version are affected, as semver advisories mean (Composer #13375, after 2.11.4).
+// It is Composer's {(?<![<>=!])<\s*(v?\d+(?:\.\d+)*)(?![\w.@+*-])}i without lookaround, which Go lacks.
+// A greedy scan is enough: a shorter version is always followed by a digit or a dot, which the
+// lookahead refuses.
+func includePreReleases(constraints string) string {
+	var b strings.Builder
+	for i := 0; i < len(constraints); i++ {
+		if constraints[i] == '<' && (i == 0 || !strings.ContainsRune("<>=!", rune(constraints[i-1]))) {
+			start := i + 1
+			for start < len(constraints) && strings.IndexByte(" \t\n\v\f\r", constraints[start]) >= 0 {
+				start++
+			}
+			end := start
+			if end < len(constraints) && (constraints[end] == 'v' || constraints[end] == 'V') {
+				end++
+			}
+			if digits := skipDigits(constraints, end); digits > end {
+				end = digits
+				for end < len(constraints) && constraints[end] == '.' {
+					next := skipDigits(constraints, end+1)
+					if next == end+1 {
+						break
+					}
+					end = next
+				}
+				if end == len(constraints) || !versionContinues(constraints[end]) {
+					b.WriteString("<" + constraints[start:end] + "-stable")
+					i = end - 1
+					continue
+				}
+			}
+		}
+		b.WriteByte(constraints[i])
+	}
+	return b.String()
+}
+
+func skipDigits(s string, i int) int {
+	for i < len(s) && s[i] >= '0' && s[i] <= '9' {
+		i++
+	}
+	return i
+}
+
+// versionContinues is Composer's [\w.@+*-]: a character after which the version isn't complete.
+func versionContinues(c byte) bool {
+	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || strings.IndexByte("_.@+*-", c) >= 0
+}
+
 // Create is PartialSecurityAdvisory::create: an advisory from repository data. Affected versions that
 // don't parse fall back to their leading version, then to a constraint no version matches.
 func Create(packageName string, data *phpjson.Array) *Advisory {
 	affectedValue, _ := data.GetString("affectedVersions")
 	affectedVersions := phpjson.ToString(affectedValue)
-	constraint, err := version.ParseConstraints(affectedVersions)
-	if err != nil {
+	constraint, err := version.ParseConstraints(includePreReleases(affectedVersions))
+	if err == nil {
+		constraint.SetPrettyString(affectedVersions)
+	} else {
 		if constraint, err = version.ParseConstraints(leadingVersion.ReplaceAllString(affectedVersions, "$1")); err != nil {
 			constraint = version.NewSingle(version.OpEQ, "0.0.0-invalid-version")
 		}
