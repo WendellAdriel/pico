@@ -137,6 +137,10 @@ func TestBumpReadsInstalledPackagesWithoutALock(t *testing.T) {
     {"name": "acme/lib", "version": "1.3.0", "version_normalized": "1.3.0.0", "type": "library"}
 ], "dev": true, "dev-package-names": []}
 `))
+	// A package without its folder doesn't count as installed.
+	if err := os.MkdirAll(filepath.Join(dir, "vendor", "acme", "lib"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	r := runApp(t, []string{"bump", "--dry-run"}, inDir(dir))
 	want := "./composer.json would be updated with:\n - require.acme/lib: ^1.3\n"
 	if r.code != 1 || r.stdout != want {

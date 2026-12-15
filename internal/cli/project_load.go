@@ -77,6 +77,11 @@ func (c *Context) factoryProject(command string) func(file, cwd string, full boo
 			return nil, err
 		}
 		p.Global = inComposerHome(loaded.Config, file)
+		if full {
+			if err := p.PurgePackages(); err != nil {
+				return nil, err
+			}
+		}
 		return p, nil
 	}
 }

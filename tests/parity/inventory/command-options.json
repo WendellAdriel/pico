@@ -2057,7 +2057,7 @@
             "show-path",
             "show-after-install"
         ],
-        "notes": "Compared with Composer by show-path and show-after-install. Prints null for a missing folder where Composer stops with a TypeError (TestShowPathOfMissingFolder)."
+        "notes": "Compared with Composer by show-path and show-after-install. A package whose folder was deleted is left out, as loading the project forgets it in Composer too (show-deleted-package)."
     },
     {
         "name": "show --platform",

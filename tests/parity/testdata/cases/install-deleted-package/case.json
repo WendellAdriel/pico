@@ -1,0 +1,11 @@
+{
+    "description": "An install puts back a package whose folder was deleted by hand, as Factory::purgePackages forgets it at load.",
+    "fixture": "app",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update", "--no-install"]],
+    "before": [["install"]],
+    "remove": ["vendor/acme/lib"],
+    "run": ["install"],
+    "expect": {"exit_code": 0, "files": ["vendor/acme/lib/src/Thing.php"]}
+}

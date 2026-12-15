@@ -26,6 +26,8 @@ type Case struct {
 	Expect  Expect     `json:"expect"`
 	// Before lists commands each tool runs itself ahead of Run, such as an earlier install.
 	Before [][]string `json:"before,omitempty"`
+	// Remove lists project paths deleted after Setup and Before, such as a package folder deleted by hand.
+	Remove []string `json:"remove,omitempty"`
 	// Pico marks a case that Pico also runs, comparing its project tree with Composer's.
 	Pico bool `json:"pico,omitempty"`
 	// CompareOutput also compares Pico's stdout and stderr with Composer's, in Pico's wording and with the
@@ -307,4 +309,14 @@ func compareVersions(label string, got, want map[string]string) []string {
 		}
 	}
 	return problems
+}
+
+// RemovePaths deletes the case's Remove paths from project.
+func (c Case) RemovePaths(project string) error {
+	for _, path := range c.Remove {
+		if err := os.RemoveAll(filepath.Join(project, filepath.FromSlash(path))); err != nil {
+			return err
+		}
+	}
+	return nil
 }

@@ -1,0 +1,10 @@
+{
+    "description": "show and show --path leave out an installed package whose folder was deleted by hand.",
+    "fixture": "app",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "remove": ["vendor/acme/tool"],
+    "run": ["show", "--path"],
+    "expect": {"exit_code": 0}
+}

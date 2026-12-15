@@ -1,0 +1,11 @@
+{
+    "description": "After a no-op install, a later install with --no-plugins still puts back a package whose folder was deleted by hand.",
+    "fixture": "app",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update", "--no-install"]],
+    "before": [["install", "--no-plugins"], ["install", "--no-plugins"]],
+    "remove": ["vendor/acme/lib"],
+    "run": ["install", "--no-plugins"],
+    "expect": {"exit_code": 0, "files": ["vendor/acme/lib/src/Thing.php"]}
+}

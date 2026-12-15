@@ -88,6 +88,9 @@ func (c *Context) startPlugins(p *project.Project) error {
 			return err
 		}
 	}
+	if err := p.PurgePackages(); err != nil {
+		return err
+	}
 	c.pluginProject = p
 	if c.initialized {
 		return nil

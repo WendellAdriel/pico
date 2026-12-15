@@ -7,27 +7,6 @@ import (
 	"testing"
 )
 
-// A package missing from vendor/ is reported, the autoloader is still written, and the exit code is 1.
-func TestDumpAutoloadReportsMissingPackages(t *testing.T) {
-	dir := installProject(t, nil, "library")
-	if r := runApp(t, []string{"install"}, inDir(dir)); r.code != 0 {
-		t.Fatalf("install: code %d\n%s", r.code, r.stderr)
-	}
-	if err := os.RemoveAll(filepath.Join(dir, "vendor", "acme", "lib")); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Remove(filepath.Join(dir, "vendor", "composer", "autoload_static.php")); err != nil {
-		t.Fatal(err)
-	}
-	r := runApp(t, []string{"dump-autoload"}, inDir(dir))
-	if r.code != 1 || !strings.Contains(r.stdout, `Make sure to run a "pico install"`) {
-		t.Fatalf("code %d\n%s\n%s", r.code, r.stdout, r.stderr)
-	}
-	if _, err := os.Stat(filepath.Join(dir, "vendor", "composer", "autoload_static.php")); err != nil {
-		t.Error(err)
-	}
-}
-
 // An installed plugin allow-plugins doesn't list stops a noninteractive dump-autoload before it writes, as
 // loading the plugins does in Composer.
 func TestDumpAutoloadBlocksUntrustedPlugins(t *testing.T) {

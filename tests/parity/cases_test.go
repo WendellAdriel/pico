@@ -46,6 +46,9 @@ func TestComposerCases(t *testing.T) {
 			if len(c.Before) == 0 {
 				oracle.Env = withCaseEnv(oracle.Env, c.Env, project)
 			}
+			if err := c.RemovePaths(project); err != nil {
+				t.Fatal(err)
+			}
 			oracle.Stdin = c.Stdin
 			result := mustRun(t, oracle, project, c.Run)
 			for _, problem := range c.Expect.Check(result, project, true) {

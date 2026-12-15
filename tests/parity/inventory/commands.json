@@ -174,7 +174,7 @@
             "dump-autoload-strict-psr-unoptimized",
             "scripts-dump-autoload"
         ],
-        "notes": "Writes the same autoloader as Composer for the installed packages (each listed case), warns and exits 1 when an installed package is missing (TestDumpAutoloadReportsMissingPackages), and reuses an unchanged dump through the autoload cache. Runs pre-autoload-dump and post-autoload-dump with the optimize flag (scripts-dump-autoload). Loads the installed plugins and dispatches the command event; an untrusted plugin stops it (TestDumpAutoloadBlocksUntrustedPlugins)."
+        "notes": "Writes the same autoloader as Composer for the installed packages (each listed case), leaves out a package whose folder was deleted, which loading the project forgets as Composer does (dump-autoload-deleted-package), and reuses an unchanged dump through the autoload cache. Runs pre-autoload-dump and post-autoload-dump with the optimize flag (scripts-dump-autoload). Loads the installed plugins and dispatches the command event; an untrusted plugin stops it (TestDumpAutoloadBlocksUntrustedPlugins)."
     },
     {
         "name": "exec",

@@ -26,21 +26,6 @@ func TestShowLockedReadsPicoLock(t *testing.T) {
 	}
 }
 
-// A package whose folder is gone shows a null path, where Composer stops with a TypeError.
-func TestShowPathOfMissingFolder(t *testing.T) {
-	dir := installProject(t, nil, "library")
-	if r := runApp(t, []string{"install"}, inDir(dir)); r.code != 0 {
-		t.Fatalf("install: code %d\n%s", r.code, r.stderr)
-	}
-	if err := os.RemoveAll(filepath.Join(dir, "vendor", "acme", "lib")); err != nil {
-		t.Fatal(err)
-	}
-	r := runApp(t, []string{"show", "--path"}, inDir(dir))
-	if r.code != 0 || r.stdout != "acme/lib null\n" {
-		t.Fatalf("code %d\n%s%s", r.code, r.stdout, r.stderr)
-	}
-}
-
 func TestRelativeTime(t *testing.T) {
 	now := time.Date(2026, 11, 17, 12, 0, 0, 0, time.UTC)
 	for _, c := range []struct {

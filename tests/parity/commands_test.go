@@ -91,6 +91,11 @@ func TestCommandsMatchComposer(t *testing.T) {
 					t.Fatalf("pico %v exited %d (%v):\n%s", args, result.ExitCode, err, result.Stderr)
 				}
 			}
+			for _, project := range []string{composerProject, picoProject} {
+				if err := c.RemovePaths(project); err != nil {
+					t.Fatal(err)
+				}
+			}
 			composerOracle.Stdin, picoOracle.Stdin = c.Stdin, c.Stdin
 			want := mustRun(t, composerOracle, composerProject, c.Run)
 			got, err := picoOracle.runBinary(context.Background(), picoProject, c.Run...)

@@ -176,6 +176,22 @@ func (r *Filesystem) Content() string {
 	return r.file.Content()
 }
 
+// AfterLoad runs check once the packages are loaded: now when they already are, otherwise right after the
+// file is first read, so a run that never needs the packages never reads the file.
+func (r *Filesystem) AfterLoad(check func() error) error {
+	if r.initialized {
+		return check()
+	}
+	read := r.load
+	r.load = func() error {
+		if err := read(); err != nil {
+			return err
+		}
+		return check()
+	}
+	return nil
+}
+
 // NewInstalledFilesystem reads the installed repository at path when its packages are first needed.
 func NewInstalledFilesystem(path string) *InstalledFilesystem {
 	r := &InstalledFilesystem{Filesystem{file: jsonfile.New(path)}}

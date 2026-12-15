@@ -1,0 +1,10 @@
+{
+    "description": "dump-autoload leaves out the autoload rules of a package whose folder was deleted by hand.",
+    "fixture": "app",
+    "pico": true,
+    "compare_output": true,
+    "setup": [["update"]],
+    "remove": ["vendor/acme/tool"],
+    "run": ["dump-autoload"],
+    "expect": {"exit_code": 0}
+}
