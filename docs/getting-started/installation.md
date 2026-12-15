@@ -45,6 +45,16 @@ The command passes only when the file's digest matches an attestation that Pico'
 
 Pico is a Go binary, so it starts without PHP. It uses your PHP to check platform requirements and to run plugins and PHP scripts, and it supports the same PHP versions as Composer 2.11: 7.2.5 and later.
 
+Pico reads zip, tar, gzip and phar archives itself, so it needs no `unzip`. It runs these tools only for the features that need them, as Composer does, and tells you when one is missing:
+
+| Tool | Used for |
+|---|---|
+| `php` | Platform checks, plugins, PHP scripts and `@php` commands |
+| `git` | Packages installed from git source, git repositories, patches from `extra.patches`, `pico patch`, and the root package's version |
+| `hg`, `svn`, `fossil`, `p4` | Packages and repositories from Mercurial, Subversion, Fossil and Perforce |
+| `tar` with xz support | Packages distributed as `.tar.xz` |
+| `unrar` | Packages distributed as `.rar` |
+
 ## Check the install
 
 ```shell
@@ -60,6 +70,22 @@ pico self-update
 ```
 
 [self-update](/commands/self-update) replaces the binary with the latest release and keeps the old one, so `pico self-update --rollback` brings it back.
+
+## Uninstall Pico
+
+Pico keeps three things outside your projects. Remove the folders first, while `pico` can still print where they are:
+
+```shell
+rm -rf "$(pico store path)"
+rm -rf "$(pico config --global data-dir)/pico"
+rm "$(command -v pico)"
+```
+
+- **The store**, with the package files, the PHP runtime for plugins and the cached PHP facts: `~/.local/share/pico/store` on Linux (`$XDG_DATA_HOME/pico/store` when set), `~/Library/Application Support/pico/store` on macOS, or `PICO_STORE_DIR`. The empty `pico` folder around the default store stays, and you can delete it too.
+- **Pico's folder in Composer's data directory**, with the self-update backups and the record of the global config it wrote.
+- **The binary**, `~/.local/bin/pico` unless you set `INSTALL_DIR`.
+
+If you converted your global settings with `pico config --global --convert`, `config.yaml` and `auth.yaml` in Composer's home are Pico's too. Composer keeps reading `config.json` and `auth.json`, which Pico kept in step, so you can delete the YAML files. Remove the bash completion file if you installed one. To take a project back to Composer, see [Going back to Composer](/getting-started/migrating#going-back-to-composer).
 
 ## Build from source
 

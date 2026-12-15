@@ -4,7 +4,7 @@
 pico completion bash > /etc/bash_completion.d/pico
 ```
 
-`pico completion` prints the bash completion script. Without an argument it uses the shell in `$SHELL`. Bash is the only shell supported, as in Composer.
+`pico completion` prints the bash completion script. Without an argument it uses the shell in `$SHELL`. Bash is the only shell supported, as in Composer. The script needs the bash-completion package, which most Linux distributions load in interactive shells. On macOS, install Homebrew's `bash` and `bash-completion@2`, because the system bash is too old.
 
 A script printed on the terminal does nothing, so in a terminal Pico shows a card with the commands below instead. Redirected to a file or read by `eval`, the output is the script.
 

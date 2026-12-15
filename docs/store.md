@@ -49,3 +49,9 @@ pico store prune       # drop packages no project used for 7 days
 ```
 
 `prune` never removes a package a project still uses, and leaves every `vendor/` as it is.
+
+## Who can change the store
+
+The store holds the code every project installs from, so treat write access to it like write access to those projects. Pico checks each download as it enters the store: against the repository's `dist.shasum` when there is one, and against the package's `integrity` in `pico.lock` when the lock has it. After that, Pico trusts the files it holds. An install that finds a package in the store compares the lock's `integrity` with the store's record for that package, but doesn't rehash its files on every run. `pico store verify` rehashes them all. With hardlinks, a project's `vendor/` and the store share files, so whoever can write to one project's `vendor/` can change the store too ([Hardlinks](#hardlinks)).
+
+The store lives in your home directory by default, so only your account can write to it. Point `PICO_STORE_DIR` at a shared directory only for accounts that trust each other, such as one CI user and its jobs. A store that `pico store import` brings in is rehashed in full before Pico uses any of it.

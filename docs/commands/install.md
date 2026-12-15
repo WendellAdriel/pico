@@ -67,6 +67,22 @@ Without `--offline`, an install already takes each package from the store when i
 
 Pico downloads each package once into a store shared by all your projects and fills `vendor/` from there. [The store](/store) explains where the store lives and how files get into `vendor/`.
 
+## If an install is interrupted
+
+Run the same command again. Pico journals every change it makes to `vendor/`, so the next run keeps each package move that `installed.json` already records and rolls back any other. Lock files and `installed.json` are written whole, so a stopped run never leaves half a file. Scripts are the exception: Pico can't undo what a script already did.
+
+If the machine crashed or ran out of disk during the install, also check the store:
+
+```shell
+pico store verify
+pico store repair   # only when verify reports a problem
+pico install
+```
+
+`repair` removes damaged packages from the store, and the install downloads them again.
+
+A package whose folder in `vendor/` was deleted counts as not installed, as in Composer. `pico install` puts it back, and until then `show` and `dump-autoload` leave it out.
+
 ## Scripts
 
 The install runs the project's `pre-install-cmd`, package, autoload and `post-install-cmd` scripts, as [Scripts](/scripts) lists. `--no-scripts` skips them.
