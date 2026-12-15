@@ -254,7 +254,7 @@
         "name": "http-basic",
         "phase": 9,
         "status": "done",
-        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer). The prompt prints Composer's lines with Pico's name and writes the same auth.json, for good and rejected answers (TestAuthPromptsMatchComposer)."
+        "notes": "Resolved with Composer's defaults, merging, environment overrides and sources, and read and changed by `pico config` (TestFactoryMatchesComposer, TestConfigMatchesComposer). Sent as Composer's AuthHelper sends it (TestAuthHeadersMatchComposer). A private Composer repository behind HTTP basic auth installs with Composer's results, keeps the password out of the store, and without credentials fails with Composer's message and exit code 100 (TestPrivateRepositoryMatchesComposer). The prompt prints Composer's lines with Pico's name and writes the same auth.json, for good and rejected answers (TestAuthPromptsMatchComposer)."
     },
     {
         "name": "lock",

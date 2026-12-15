@@ -19,9 +19,11 @@ Phar::loadPhar($argv[1], 'composer.phar');
 $root = 'phar://composer.phar';
 require $root.'/vendor/autoload.php';
 
+// Composer's setAccessible guard lets this run on PHP 8.0, where private properties need it.
 function privateProperty(object $object, string $name): mixed
 {
     $property = new ReflectionProperty($object, $name);
+    (\PHP_VERSION_ID < 80100) and $property->setAccessible(true);
 
     return $property->getValue($object);
 }

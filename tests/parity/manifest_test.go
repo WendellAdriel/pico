@@ -108,9 +108,37 @@ func TestComposerReadsTheGeneratedManifest(t *testing.T) {
 		}
 		_ = json.Unmarshal(readFile(t, project, "composer.lock"), &locked)
 		hashes[converted] = locked.ContentHash
+		if converted {
+			goBackToComposer(t, pico, composer, project)
+		}
 	}
 	if hashes[false] == "" || hashes[false] != hashes[true] {
 		t.Errorf("content hashes: original %q, generated %q", hashes[false], hashes[true])
+	}
+}
+
+// goBackToComposer follows "Going back to Composer" in migrating.md: auth-export writes auth.json, Pico's
+// files go, and Composer installs the project with the credentials it now reads.
+func goBackToComposer(t *testing.T, pico, composer Oracle, project string) {
+	t.Helper()
+	writeTestFile(t, filepath.Join(project, "pico.auth.yaml"), "repo.example.org:\n  username: reader\n  password: s3cret\n")
+	if result, err := pico.runBinary(context.Background(), project, "auth-export"); err != nil || result.ExitCode != 0 {
+		t.Fatalf("pico auth-export exited %d (%v):\n%s", result.ExitCode, err, result.Stderr)
+	}
+	for _, name := range []string{"pico.yaml", "pico.lock", "pico.config.yaml", "pico.auth.yaml"} {
+		if err := os.Remove(filepath.Join(project, name)); err != nil && !os.IsNotExist(err) {
+			t.Fatal(err)
+		}
+	}
+	if result := mustRun(t, composer, project, []string{"install"}); result.ExitCode != 0 {
+		t.Fatalf("composer install after leaving Pico exited %d:\n%s", result.ExitCode, result.Stderr)
+	}
+	if _, err := os.Stat(filepath.Join(project, "vendor", "acme", "lib")); err != nil {
+		t.Errorf("composer install left out acme/lib: %v", err)
+	}
+	result := mustRun(t, composer, project, []string{"config", "--auth", "http-basic.repo.example.org"})
+	if result.ExitCode != 0 || !strings.Contains(result.Stdout, `"username":"reader"`) || !strings.Contains(result.Stdout, `"password":"s3cret"`) {
+		t.Errorf("composer reads http-basic.repo.example.org as %q (exit %d):\n%s", result.Stdout, result.ExitCode, result.Stderr)
 	}
 }
 
