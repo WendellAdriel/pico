@@ -201,6 +201,12 @@
         "pico": "Stops the command with an error that names the plugin. Pico builds its next step from what it loaded in Go, and going on without the change would install something different from Composer. [Plugins](/plugins) lists the changes Pico applies."
     },
     {
+        "group": "Plugins",
+        "behavior": "A plugin that fails to load",
+        "composer": "Tries to load the plugin when it builds the command list and again when the command loads the project, so the plugin's first lines and the root version warning print more than once. The error shows Composer's message and then the PHP error it wraps, each with its PHP file and line.",
+        "pico": "Loads the plugin once, so those lines print once. The error is Composer's message, which names the plugin and suggests `--no-plugins`, in Pico's error layout and without the PHP exception class."
+    },
+    {
         "group": "Packages and downloads",
         "behavior": "A `time` value PHP's DateTime reads and Pico does not",
         "composer": "Reads every format PHP's DateTime accepts, and reports the others as invalid.",

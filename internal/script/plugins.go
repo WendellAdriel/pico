@@ -129,6 +129,11 @@ func (h *Host) LoadPlugins(d *Dispatcher, opts PluginOptions) ([]PluginCommand, 
 	}
 	err := h.callPlugins(d, "plugins.load", map[string]any{"argv": opts.Argv, "disable": disable, "global": opts.Global, "installed": opts.Installed}, &result)
 	if err != nil {
+		// A plugin that fails to load shows Composer's message, without the PHP exception class.
+		var remote *php.RemoteError
+		if errors.As(err, &remote) {
+			return nil, &PluginError{Remote: remote}
+		}
 		return nil, err
 	}
 	if err := h.report(result.pluginState); err != nil {

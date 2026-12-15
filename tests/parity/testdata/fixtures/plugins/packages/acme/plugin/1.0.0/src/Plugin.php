@@ -29,6 +29,10 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable
         $this->io = $io;
         $this->composer = $composer;
         $io->write('acme/plugin activated');
+        // An Error while the plugin loads, which Composer reports as the plugin failing to load.
+        if (getenv('ACME_ACTIVATE_ERROR')) {
+            acme_plugin_undefined_function();
+        }
         $this->traceLock('activate');
         if (getenv('ACME_INSTALLED_VERSIONS')) {
             $io->write('acme installed: '.implode(',', \Composer\InstalledVersions::getInstalledPackages()));
@@ -157,6 +161,9 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable
     public function early()
     {
         $this->io->write('plugin early');
+        if (getenv('ACME_THROW_EVENT')) {
+            throw new \RuntimeException('acme/plugin refuses to finish the command');
+        }
     }
 
     public function atZero()

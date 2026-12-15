@@ -1,0 +1,28 @@
+{
+    "description": "A plugin whose activate raises an Error names the plugin and suggests --no-plugins, as Composer 2.11.4 does. Composer loads the plugin a second time when the command loads the project, so its stdout repeats the plugin's lines; Differences lists that.",
+    "fixture": "plugins",
+    "pico": true,
+    "env": {
+        "ACME_ACTIVATE_ERROR": "1"
+    },
+    "run": [
+        "install",
+        "--no-progress"
+    ],
+    "setup": [
+        [
+            "update",
+            "--no-plugins"
+        ]
+    ],
+    "expect": {
+        "exit_code": 1,
+        "output_contains": [
+            "\"acme/plugin\" plugin failed to load",
+            "\"--no-plugins\" option to bypass it"
+        ],
+        "output_lacks": [
+            "RuntimeException"
+        ]
+    }
+}
