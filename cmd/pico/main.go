@@ -5,7 +5,9 @@ import (
 	"context"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"runtime/debug"
+	"strings"
 	"sync/atomic"
 	"syscall"
 
@@ -25,10 +27,41 @@ var (
 // more memory. A GOGC environment variable still wins.
 const gcPercent = 150
 
+// shellPWD is $PWD as the shell set it, which scripts and other child processes keep, as under Composer.
+var shellPWD string
+
+// physicalWorkingDir points $PWD at the working directory with symlinks resolved. PHP's getcwd() resolves
+// them, so Composer's paths do too; Go's Getwd and filepath.Abs return $PWD as the shell set it, such as
+// /tmp/app where macOS's real path is /private/tmp/app, and autoload files would then hold absolute paths.
+func physicalWorkingDir() {
+	shellPWD = os.Getenv("PWD")
+	if shellPWD == "" {
+		return
+	}
+	if resolved, err := filepath.EvalSymlinks(shellPWD); err == nil && resolved != shellPWD {
+		_ = os.Setenv("PWD", resolved)
+	}
+}
+
+// childEnviron is the environment for the processes Pico starts, with the shell's $PWD.
+func childEnviron() []string {
+	env := os.Environ()
+	if shellPWD == "" {
+		return env
+	}
+	for i, kv := range env {
+		if strings.HasPrefix(kv, "PWD=") {
+			env[i] = "PWD=" + shellPWD
+		}
+	}
+	return env
+}
+
 func main() {
 	if _, set := os.LookupEnv("GOGC"); !set {
 		debug.SetGCPercent(gcPercent)
 	}
+	physicalWorkingDir()
 	if len(os.Args) == 2 && os.Args[1] == cli.NotifyArgument {
 		os.Exit(cli.RunNotifier(context.Background(), os.Stdin))
 	}
@@ -74,6 +107,7 @@ func run() int {
 		StdoutTerminal: term.IsTerminal(os.Stdout.Fd()),
 		StderrTerminal: term.IsTerminal(os.Stderr.Fd()),
 		Width:          width,
+		Environ:        childEnviron,
 
 		DetachNotifications: true,
 	})

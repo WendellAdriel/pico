@@ -93,9 +93,15 @@ func TestDumpMatchesComposerOnProjects(t *testing.T) {
 	}
 }
 
+// copyProject copies source into a temporary directory, named with symlinks resolved as PHP's getcwd() and
+// Pico's working directory name it, such as /private/var/folders on macOS.
 func copyProject(t *testing.T, source string) string {
 	t.Helper()
-	target := filepath.Join(t.TempDir(), filepath.Base(source))
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := filepath.Join(dir, filepath.Base(source))
 	if out, err := exec.CommandContext(t.Context(), "cp", "-a", source, target).CombinedOutput(); err != nil { // #nosec G204 G702 -- a project the test environment names.
 		t.Fatalf("%v: %s", err, out)
 	}
