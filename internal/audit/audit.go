@@ -79,6 +79,9 @@ type Result struct {
 	FailingFiltered int
 	Cooldown        []Cooldown
 	FailingCooldown int
+	// SubclassFirst writes each advisory's JSON keys in the order PHP before 8.1 casts the advisory
+	// object to an array: the subclass's properties before its parent's.
+	SubclassFirst bool
 	// versions are the audited versions by package name, for Pico's design.
 	versions map[string]string
 }

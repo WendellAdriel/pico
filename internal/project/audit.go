@@ -8,6 +8,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/composerconfig"
 	"github.com/WendellAdriel/pico/internal/filterlist"
 	"github.com/WendellAdriel/pico/internal/packages"
+	"github.com/WendellAdriel/pico/internal/platform"
 	"github.com/WendellAdriel/pico/internal/policy"
 	"github.com/WendellAdriel/pico/internal/repository"
 )
@@ -82,7 +83,23 @@ func (p *Project) Audit(pkgs []packages.Interface, config policy.Config, format 
 		}
 		in.FilterLists = set
 	}
-	return audit.Run(in)
+	// Composer's JSON follows the PHP it runs on, which here is the PHP that runs scripts. The probe runs
+	// while the audit does, so its cache check adds no time.
+	probed := make(chan *platform.Facts, 1)
+	if format == audit.FormatJSON {
+		go func() {
+			facts, _ := p.platformFacts()
+			probed <- facts
+		}()
+	}
+	result, err := audit.Run(in)
+	if err != nil || format != audit.FormatJSON {
+		return result, err
+	}
+	if facts := <-probed; facts != nil && facts.PHPVersionID > 0 {
+		result.SubclassFirst = facts.PHPVersionID < 80100
+	}
+	return result, nil
 }
 
 // DrawHeldAudit draws the audit report a run with HoldAudit kept, if any.

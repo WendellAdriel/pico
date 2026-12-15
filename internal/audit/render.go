@@ -28,10 +28,10 @@ func (r *Result) JSON() (string, error) {
 	doc := phpjson.NewArray()
 	// An empty list would read as "checked, nothing found".
 	if r.AdvisoriesChecked {
-		doc.SetString("advisories", advisoriesJSON(r.Advisories))
+		doc.SetString("advisories", advisoriesJSON(r.Advisories, r.SubclassFirst))
 	}
 	if len(r.Ignored) > 0 {
-		doc.SetString("ignored-advisories", advisoriesJSON(r.Ignored))
+		doc.SetString("ignored-advisories", advisoriesJSON(r.Ignored, r.SubclassFirst))
 	}
 	if len(r.Unreachable) > 0 {
 		list := phpjson.NewArray()
@@ -79,16 +79,26 @@ func (r *Result) JSON() (string, error) {
 	return jsonfile.Encode(doc, jsonfile.DefaultIndent)
 }
 
-func advisoriesJSON(by advisory.ByPackage) *phpjson.Array {
+func advisoriesJSON(by advisory.ByPackage, subclassFirst bool) *phpjson.Array {
 	doc := phpjson.NewArray()
 	for _, p := range by {
 		list := phpjson.NewArray()
 		for _, a := range p.Advisories {
 			entry := phpjson.NewArray()
-			entry.SetString("advisoryId", a.ID)
-			entry.SetString("packageName", a.PackageName)
-			entry.SetString("affectedVersions", a.Affected.PrettyString())
+			// PartialSecurityAdvisory's properties, which SecurityAdvisory and IgnoredSecurityAdvisory extend.
+			partial := func() {
+				entry.SetString("advisoryId", a.ID)
+				entry.SetString("packageName", a.PackageName)
+				entry.SetString("affectedVersions", a.Affected.PrettyString())
+			}
+			if !a.Complete || !subclassFirst {
+				partial()
+			}
 			if a.Complete {
+				ignoreReason := a.Ignored && a.IgnoreReason != nil
+				if ignoreReason && subclassFirst {
+					entry.SetString("ignoreReason", *a.IgnoreReason)
+				}
 				entry.SetString("title", a.Title)
 				entry.SetString("cve", phpjson.Nullable(a.CVE))
 				entry.SetString("link", phpjson.Nullable(a.Link))
@@ -102,7 +112,9 @@ func advisoriesJSON(by advisory.ByPackage) *phpjson.Array {
 				}
 				entry.SetString("sources", sources)
 				entry.SetString("severity", phpjson.Nullable(a.Severity))
-				if a.Ignored && a.IgnoreReason != nil {
+				if subclassFirst {
+					partial()
+				} else if ignoreReason {
 					entry.SetString("ignoreReason", *a.IgnoreReason)
 				}
 			}

@@ -88,3 +88,42 @@ func TestDrawCardsEachPackageAndSummarizes(t *testing.T) {
 func testIO(out *strings.Builder, width int) *ui.IO {
 	return &ui.IO{Out: out, OutDecorated: true, Verbosity: ui.Normal, Width: width}
 }
+
+// PHP before 8.1 casts an object to an array with the subclass's properties first, so Composer's
+// SecurityAdvisory JSON starts with title and ends with PartialSecurityAdvisory's three keys.
+func TestJSONKeyOrderFollowsThePHPVersion(t *testing.T) {
+	complete := &advisory.Advisory{PackageName: "acme/lib", ID: "PKSA-1", Affected: &version.MatchAll{}, Complete: true, Title: "T"}
+	ignored := &advisory.Advisory{PackageName: "acme/lib", ID: "PKSA-2", Affected: &version.MatchAll{}, Complete: true, Title: "I",
+		Ignored: true, IgnoreReason: ptr("unused")}
+	partial := &advisory.Advisory{PackageName: "acme/dep", ID: "GHSA-3", Affected: &version.MatchAll{}}
+	keys := func(subclassFirst bool, a *advisory.Advisory) []string {
+		r := &Result{AdvisoriesChecked: true, Advisories: advisory.ByPackage{}.Add(a.PackageName, a), SubclassFirst: subclassFirst}
+		encoded, err := r.JSON()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var found []string
+		for _, line := range strings.Split(encoded, "\n") {
+			if strings.HasPrefix(line, "                \"") {
+				found = append(found, strings.SplitN(strings.TrimSpace(line), "\"", 3)[1])
+			}
+		}
+		return found
+	}
+	for _, c := range []struct {
+		name          string
+		subclassFirst bool
+		advisory      *advisory.Advisory
+		want          string
+	}{
+		{"8.1 complete", false, complete, "advisoryId packageName affectedVersions title cve link reportedAt sources severity"},
+		{"7.2 complete", true, complete, "title cve link reportedAt sources severity advisoryId packageName affectedVersions"},
+		{"8.1 ignored", false, ignored, "advisoryId packageName affectedVersions title cve link reportedAt sources severity ignoreReason"},
+		{"7.2 ignored", true, ignored, "ignoreReason title cve link reportedAt sources severity advisoryId packageName affectedVersions"},
+		{"7.2 partial", true, partial, "advisoryId packageName affectedVersions"},
+	} {
+		if got := strings.Join(keys(c.subclassFirst, c.advisory), " "); got != c.want {
+			t.Errorf("%s: keys %q, want %q", c.name, got, c.want)
+		}
+	}
+}

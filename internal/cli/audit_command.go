@@ -6,6 +6,7 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/audit"
 	"github.com/WendellAdriel/pico/internal/packages"
+	"github.com/WendellAdriel/pico/internal/platform"
 	"github.com/WendellAdriel/pico/internal/policy"
 	"github.com/WendellAdriel/pico/internal/project"
 	"github.com/WendellAdriel/pico/internal/ui"
@@ -17,7 +18,12 @@ var abandonedAudits = []string{policy.AuditIgnore, policy.AuditReport, policy.Au
 func runAudit(c *Context) error {
 	in, io := c.Input, c.IO
 	io.Wording = PicoWording
-	p, err := c.loadProject("audit", false, nil)
+	var facts func() (*platform.Facts, error)
+	if format, _ := in.Option("format").(string); format == audit.FormatJSON {
+		// JSON key order follows the PHP version, so probe it while the project loads.
+		facts = c.platformProbe()
+	}
+	p, err := c.loadProject("audit", false, facts)
 	if err != nil {
 		return err
 	}
