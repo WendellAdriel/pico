@@ -64,6 +64,12 @@
     },
     {
         "group": "Packages and downloads",
+        "behavior": "Headers sent after a redirect to another origin",
+        "composer": "Drops only `Authorization` and `Cookie`, so a credential in another header, such as an `X-Api-Key` set with `http.header`, reaches the new origin, which is another scheme, host or port. Composer fixed this after 2.11.4 (#13384).",
+        "pico": "Keeps only the headers Composer's fix allows (`Accept`, `Accept-Encoding`, `Accept-Language`, `Connection`, `Content-Type`, `If-Modified-Since`, `If-None-Match`, `Proxy-Authorization` and `User-Agent`) and drops the rest, as Composer's main branch does."
+    },
+    {
+        "group": "Packages and downloads",
         "behavior": "Archive extraction",
         "composer": "Runs `unzip` when it is installed and falls back to PHP's ZipArchive. Tar, gzip and phar archives go through PHP. Nothing limits what an archive writes besides `max_file_size` on the download, and the zip bomb ratio check looks at five random entries, only when ZipArchive extracts.",
         "pico": "Reads zip, tar, gzip and phar archives itself and still runs `tar` for xz and `unrar` for rar. Entries with `..`, absolute or drive paths, or links that point outside the package are rejected. Extraction stops past 4 GiB, 500,000 entries or 4096-byte paths, and the zip bomb ratio check looks at every entry.",

@@ -44,7 +44,8 @@ const BitbucketTokenURL = "https://bitbucket.org/site/oauth2/access_token" // #n
 var (
 	gitlabRegistryPath = lazyregexp.New(`/[aA][pP][iI]/[vV]4/(?:[gG][rR][oO][uU][pP]/[^/]+/-|[pP][rR][oO][jJ][eE][cC][tT][sS]/[^/]+)/[pP][aA][cC][kK][aA][gG][eE][sS]/[cC][oO][mM][pP][oO][sS][eE][rR](?:/|\n?$)`)
 	githubAPIURL       = lazyregexp.New(`^https?://api\.github\.com/`)
-	credentialHeader   = lazyregexp.New(`^[\s\v]*(?:[aA][uU][tT][hH][oO][rR][iI][zZ][aA][tT][iI][oO][nN]|[cC][oO][oO][kK][iI][eE])[\s\v]*:`)
+	// safeHeader is the allowlist a redirect to another origin keeps (Composer #13384, after 2.11.4).
+	safeHeader         = lazyregexp.New(`^[\s\v]*(?:[aA][cC][cC][eE][pP][tT]|[aA][cC][cC][eE][pP][tT]\-[eE][nN][cC][oO][dD][iI][nN][gG]|[aA][cC][cC][eE][pP][tT]\-[lL][aA][nN][gG][uU][aA][gG][eE]|[cC][oO][nN][nN][eE][cC][tT][iI][oO][nN]|[cC][oO][nN][tT][eE][nN][tT]\-[tT][yY][pP][eE]|[iI][fF]\-[mM][oO][dD][iI][fF][iI][eE][dD]\-[sS][iI][nN][cC][eE]|[iI][fF]\-[nN][oO][nN][eE]\-[mM][aA][tT][cC][hH]|[pP][rR][oO][xX][yY]\-[aA][uU][tT][hH][oO][rR][iI][zZ][aA][tT][iI][oO][nN]|[uU][sS][eE][rR]\-[aA][gG][eE][nN][tT])[\s\v]*:`)
 	ratelimitRemaining = lazyregexp.New(`^[xX]-[rR][aA][tT][eE][lL][iI][mM][iI][tT]-[rR][eE][mM][aA][iI][nN][iI][nN][gG]: *0\n?$`)
 	ssoRequired        = lazyregexp.New(`^[xX]-[gG][iI][tT][hH][uU][bB]-[sS][sS][oO]: [rR][eE][qQ][uU][iI][rR][eE][dD]`)
 	ssoURL             = lazyregexp.New(`\burl=([^\s\v;]+)`)
@@ -321,15 +322,16 @@ func IsPublicBitbucketDownload(url string) bool {
 	return len(parts) >= 4 && parts[3] == "downloads"
 }
 
-// StripCredentialHeaders is AuthHelper::stripCredentialHeadersOnRedirect: a redirect to another
-// origin drops the Authorization and Cookie headers.
+// StripCredentialHeaders is AuthHelper::stripCredentialHeadersOnRedirect as Composer #13384 changed it
+// after 2.11.4: a redirect to another origin keeps only a known safe set of headers, since a custom header
+// such as X-Api-Key can carry credentials. Proxy-Authorization stays, as the proxy doesn't change.
 func StripCredentialHeaders(headers []string, fromURL, toURL string) []string {
 	if redirectOrigin(fromURL) == redirectOrigin(toURL) {
 		return headers
 	}
 	var kept []string
 	for _, header := range headers {
-		if !credentialHeader.MatchString(header) {
+		if safeHeader.MatchString(header) {
 			kept = append(kept, header)
 		}
 	}

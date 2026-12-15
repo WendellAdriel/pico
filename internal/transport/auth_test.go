@@ -23,7 +23,7 @@ foreach ($input as $case) {
 	$helper = new AuthHelper($io, $config);
 	$options = $helper->addAuthenticationOptions([], $case['origin'], $case['url']);
 	$out[] = ['headers' => $options['http']['header'], 'ssl' => $options['ssl'] ?? null,
-		'strip' => AuthHelper::stripCredentialHeadersOnRedirect(['http' => ['header' => ['Authorization: x', ' cookie : y', 'X-Other: z']]], $case['url'], $case['redirect'])['http']['header']];
+		'strip' => AuthHelper::stripCredentialHeadersOnRedirect(['http' => ['header' => ['Authorization: x', ' cookie : y', 'User-Agent: z']]], $case['url'], $case['redirect'])['http']['header']];
 }
 echo json_encode($out);
 `
@@ -78,8 +78,27 @@ func TestAuthHeadersMatchComposer(t *testing.T) {
 		if !equalStrings(got.Headers, w.Headers) || !equalMaps(got.ClientCert, w.SSL) {
 			t.Errorf("case %d: %q %v, Composer %q %v", i, got.Headers, got.ClientCert, w.Headers, w.SSL)
 		}
-		if strip := StripCredentialHeaders([]string{"Authorization: x", " cookie : y", "X-Other: z"}, c.URL, c.Redirect); !equalStrings(strip, w.Strip) {
+		if strip := StripCredentialHeaders([]string{"Authorization: x", " cookie : y", "User-Agent: z"}, c.URL, c.Redirect); !equalStrings(strip, w.Strip) {
 			t.Errorf("case %d redirect to %s: %q, Composer %q", i, c.Redirect, strip, w.Strip)
+		}
+	}
+}
+
+// A redirect to another origin keeps only Composer #13384's safe headers (after 2.11.4, so not compared
+// with the pinned PHAR above): custom headers such as X-Api-Key can carry credentials.
+func TestRedirectToAnotherOriginKeepsOnlySafeHeaders(t *testing.T) {
+	headers := []string{"Authorization: Bearer a", "X-Api-Key: k", "Private-Token: t", "Cookie: c", "Accept-Foo: f",
+		" accept-encoding : gzip", "Accept: application/json", "Proxy-Authorization: Basic p", "USER-AGENT: pico", "If-None-Match: e"}
+	for _, c := range []struct {
+		to   string
+		want []string
+	}{
+		{"https://cdn.example.net/x.zip", []string{" accept-encoding : gzip", "Accept: application/json", "Proxy-Authorization: Basic p", "USER-AGENT: pico", "If-None-Match: e"}},
+		{"https://repo.example.org:8443/x.zip", []string{" accept-encoding : gzip", "Accept: application/json", "Proxy-Authorization: Basic p", "USER-AGENT: pico", "If-None-Match: e"}},
+		{"https://repo.example.org/other.zip", headers},
+	} {
+		if got := StripCredentialHeaders(headers, "https://repo.example.org/x.zip", c.to); !equalStrings(got, c.want) {
+			t.Errorf("redirect to %s kept %q, want %q", c.to, got, c.want)
 		}
 	}
 }

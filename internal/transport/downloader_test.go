@@ -119,16 +119,18 @@ func TestGetSendsUserAgentAndReturnsBody(t *testing.T) {
 }
 
 // Credentials belong to one origin: a redirect to another host must not carry them, and an
-// Authorization header the caller set is dropped too (GHSA-x82q-x274-r6pq, Composer 672eb25a9).
+// Authorization header the caller set is dropped too (GHSA-x82q-x274-r6pq, Composer 672eb25a9). So is a
+// custom header such as X-Api-Key, which a same-origin redirect keeps (Composer #13384, after 2.11.4).
 func TestRedirectToAnotherOriginDropsCredentials(t *testing.T) {
 	var seen sync.Map
 	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		seen.Store("other", r.Header.Get("Authorization")+"|"+r.Header.Get("Cookie"))
+		seen.Store("other", r.Header.Get("Authorization")+"|"+r.Header.Get("Cookie")+"|"+r.Header.Get("X-Api-Key"))
 		_, _ = w.Write([]byte("mirror"))
 	}))
 	defer other.Close()
 	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		seen.Store(r.URL.Path, r.Header.Get("Authorization"))
+		seen.Store(r.URL.Path+" key", r.Header.Get("X-Api-Key"))
 		switch r.URL.Path {
 		case "/same":
 			http.Redirect(w, r, "/final", http.StatusFound)
@@ -142,20 +144,23 @@ func TestRedirectToAnotherOriginDropsCredentials(t *testing.T) {
 	host := strings.TrimPrefix(origin.URL, "http://")
 	f := newFixture(t, Settings{}, composerconfig.Authentications{host: {Username: "user", Password: str("secret")}}, nil)
 
-	if _, err := f.downloader.Get(t.Context(), origin.URL+"/same", Options{}); err != nil {
+	if _, err := f.downloader.Get(t.Context(), origin.URL+"/same", Options{Headers: []string{"X-Api-Key: k"}}); err != nil {
 		t.Fatal(err)
 	}
 	if v, _ := seen.Load("/final"); v == "" {
 		t.Fatal("a same-origin redirect lost its credentials")
 	}
-	resp, err := f.downloader.Get(t.Context(), origin.URL+"/away", Options{Headers: []string{"Authorization: Bearer caller", "Cookie: a=b", "X-Keep: 1"}})
+	if v, _ := seen.Load("/final key"); v != "k" {
+		t.Fatalf("a same-origin redirect sent X-Api-Key %q, want k", v)
+	}
+	resp, err := f.downloader.Get(t.Context(), origin.URL+"/away", Options{Headers: []string{"Authorization: Bearer caller", "Cookie: a=b", "X-Api-Key: k"}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if v, _ := seen.Load("/away"); v != "Bearer caller" && v != "Basic dXNlcjpzZWNyZXQ=" {
 		t.Fatalf("first request sent %q", v)
 	}
-	if v, _ := seen.Load("other"); v != "|" || string(resp.Body) != "mirror" {
+	if v, _ := seen.Load("other"); v != "||" || string(resp.Body) != "mirror" {
 		t.Fatalf("other origin got credentials %q", v)
 	}
 }
