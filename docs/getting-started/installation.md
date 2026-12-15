@@ -1,6 +1,6 @@
 # Installation
 
-Pico runs on Linux and macOS, on amd64 and arm64. On Windows, install and run it inside WSL.
+Pico runs on Linux and macOS, on amd64 and arm64.
 
 ## Install with one command
 

@@ -18,7 +18,7 @@
 curl -fsSL https://picophp.dev/install | sh
 ```
 
-The script downloads the binary for your platform, checks its SHA-256 checksum, and installs it to `~/.local/bin`. Pico runs on Linux and macOS. On Windows, run it inside WSL.
+The script downloads the binary for your platform, checks its SHA-256 checksum, and installs it to `~/.local/bin`. Pico runs on Linux and macOS.
 
 ## Use it
 

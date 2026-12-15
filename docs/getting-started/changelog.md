@@ -15,4 +15,6 @@ Here's an overview of the features in each release of Pico. The [GitHub releases
 * Draws its own terminal layout in a color terminal, and prints Composer's lines when piped or with `--no-ansi`.
 * Updates itself with `pico self-update`, from the GitHub releases.
 * Runs a no-op install in 70 ms where Composer takes 1,035 ms on Laravel. See [Performance](/performance).
+* Includes two security fixes that Composer made after 2.11.4: a redirect to another origin keeps only the headers on Composer's allowlist, and an advisory's upper bound such as `<2.0.0` also covers 2.0.0's pre-releases. See [Differences](/differences).
+* Publishes build provenance and SBOM attestations for every binary, which you may check with `gh attestation verify`. See [Verify a release](/getting-started/installation#verify-a-release).
 * Runs on Linux and macOS, on amd64 and arm64.

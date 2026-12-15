@@ -25,7 +25,7 @@ Pico covers every Composer 2.11.4 command. Among them:
 
 ## What Pico does not do
 
-- **Windows.** Pico runs on Linux and macOS. On Windows, use it inside WSL.
+- **Windows.** Pico runs on Linux and macOS only.
 
 The [compatibility page](/compatibility) has the status of each Composer feature.
 
