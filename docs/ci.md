@@ -13,6 +13,8 @@ The prefetch adds `--no-scripts` because `--download-only` still runs `pre-insta
 
 ## GitHub Actions
 
+The [setup-pico](https://github.com/WendellAdriel/setup-pico) action installs Pico, checks the binary against the release's `checksums.txt`, and caches the store, keyed on the lock files:
+
 ```yaml
 name: tests
 
@@ -28,26 +30,7 @@ jobs:
         with:
           php-version: '8.4'
 
-      - name: Install Pico
-        run: |
-          curl -fsSL https://picophp.dev/install | sh
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-
-      - name: Find Pico's caches
-        id: pico
-        run: |
-          echo "store=$(pico store path)" >> "$GITHUB_OUTPUT"
-          echo "cache=$(pico config cache-dir)" >> "$GITHUB_OUTPUT"
-          echo "vcs=$(pico config cache-vcs-dir)" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/cache@v6
-        with:
-          path: |
-            ${{ steps.pico.outputs.store }}
-            ${{ steps.pico.outputs.cache }}/patches
-            ${{ steps.pico.outputs.vcs }}
-          key: pico-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pico.lock', 'composer.lock', 'patches.lock.json') }}
-          restore-keys: pico-${{ runner.os }}-${{ runner.arch }}-
+      - uses: WendellAdriel/setup-pico@v1
 
       - name: Prefetch packages
         run: pico install --frozen --download-only --no-scripts
@@ -58,7 +41,87 @@ jobs:
       - run: vendor/bin/phpunit
 ```
 
-On a cache hit the prefetch finds every package in the store and downloads nothing. After a lock change, the restore key brings back the closest older cache, and the prefetch downloads only what changed.
+On a cache hit the prefetch finds every package in the store and downloads nothing. After a lock change, the action restores the closest older cache, and the prefetch downloads only what changed.
+
+The action takes these inputs:
+
+| Input | Default | Description |
+| --- | --- | --- |
+| `version` | `latest` | The release to install, such as `v0.1.0` |
+| `cache` | `true` | Restore and save the store, the patches cache and the git mirrors |
+| `cache-key-suffix` | | Added to the cache key, such as `prod` or `dev` |
+| `working-directory` | `.` | The folder that holds `composer.json` and the lock files |
+| `verify-attestation` | `false` | Also check the binary's build provenance with `gh attestation verify` |
+
+## GitLab CI
+
+Install Pico with the install script in any image that has PHP and curl, such as `php:8.4-cli`:
+
+```yaml
+tests:
+  image: php:8.4-cli
+  script:
+    - curl -fsSL https://picophp.dev/install | INSTALL_DIR=/usr/local/bin sh
+    - pico install --frozen --download-only --no-scripts
+    - pico install --frozen --offline
+    - vendor/bin/phpunit
+```
+
+### Cache the store
+
+GitLab only caches folders inside the project, so this optional step moves the store and Pico's caches there. Add `.pico/` to `.gitignore`:
+
+```yaml
+tests:
+  image: php:8.4-cli
+  variables:
+    PICO_STORE_DIR: $CI_PROJECT_DIR/.pico/store
+    COMPOSER_CACHE_DIR: $CI_PROJECT_DIR/.pico/cache
+  cache:
+    key:
+      prefix: pico
+      files:
+        - pico.lock
+        - composer.lock
+    paths:
+      - .pico/
+  script:
+    - curl -fsSL https://picophp.dev/install | INSTALL_DIR=/usr/local/bin sh
+    - pico install --frozen --download-only --no-scripts
+    - pico install --frozen --offline
+    - vendor/bin/phpunit
+```
+
+## Bitbucket Pipelines
+
+Bitbucket caches folders anywhere in the build container, so the store stays where Pico puts it. A custom cache keys it on the lock files:
+
+```yaml
+image: php:8.4-cli
+
+definitions:
+  caches:
+    pico-store:
+      key:
+        files:
+          - pico.lock
+          - composer.lock
+      path: ~/.local/share/pico/store
+
+pipelines:
+  default:
+    - step:
+        name: Tests
+        caches:
+          - pico-store
+        script:
+          - curl -fsSL https://picophp.dev/install | INSTALL_DIR=/usr/local/bin sh
+          - pico install --frozen --download-only --no-scripts
+          - pico install --frozen --offline
+          - vendor/bin/phpunit
+```
+
+If packages install from git source, add a second cache for `~/.cache/composer/vcs`, the git mirrors.
 
 ## What to cache
 
