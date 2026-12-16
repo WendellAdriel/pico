@@ -33,7 +33,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ env.TAG }}
+          fetch-depth: 0
           persist-credentials: false
+      # Go stamps the module version from git. release.sh builds before it creates the tag, so rebuild
+      # without it, with the earlier tags that pick the pseudo-version's base.
+      - name: Remove the tag being verified
+        run: git tag -d "$TAG"
       - name: Download the published files
         run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/published"
       - name: Read the Go version the binaries were built with
