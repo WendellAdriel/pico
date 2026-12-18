@@ -11,6 +11,12 @@ on:
 permissions:
   contents: read
 
+# A newer run on the same branch replaces an older one, such as when dependabot-notices commits the notices and
+# starts Checks again. Runs on main always finish.
+concurrency:
+  group: checks-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 env:
   # The inventory tests read Composer's CLI docs from a checkout of the pinned commit.
   COMPOSER_SOURCE: ${{ github.workspace }}/.cache/composer-source
