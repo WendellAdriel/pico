@@ -35,6 +35,7 @@ const commands: [string, string, boolean?][] = [
   ['repository', 'repository'],
   ['global', 'global'],
   ['auth-export', 'auth-export'],
+  ['php', 'php', true],
   ['store', 'store', true],
   ['workspace', 'workspace', true],
   ['completion', 'completion'],
@@ -98,7 +99,7 @@ export default defineConfig({
     logo: { src: '/logo.svg', alt: '' },
     siteTitle: 'pico',
     nav: [
-      { text: 'docs', link: '/introduction', activeMatch: '^/(introduction|getting-started|ci|scripts|plugins|workspaces|store|files|configuration)' },
+      { text: 'docs', link: '/introduction', activeMatch: '^/(introduction|getting-started|ci|scripts|plugins|workspaces|store|php|files|configuration)' },
       { text: 'commands', link: '/commands/install', activeMatch: '^/commands/' },
       { text: 'benchmarks', link: '/performance' },
     ],
@@ -121,6 +122,7 @@ export default defineConfig({
           { text: 'Plugins', link: '/plugins' },
           { text: `Workspaces ${badge}`, link: '/workspaces' },
           { text: `The store ${badge}`, link: '/store' },
+          { text: `PHP versions ${badge}`, link: '/php' },
         ],
       },
       {

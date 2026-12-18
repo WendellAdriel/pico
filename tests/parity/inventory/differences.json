@@ -189,6 +189,12 @@
         "pico": "`workspace` (alias `ws`) reads the `workspace` list in `pico.config.yaml`: `list` shows the members and their local dependencies, `validate` checks the workspace, and `install`, `update`, `audit`, `dump-autoload`, `validate` and `run-script` run in each member, in dependency order, with `--filter`, `--jobs`, `--keep-going` and `--plan`. Each member keeps its own manifest and lock, so Composer installs each one unchanged."
     },
     {
+        "group": "Pico's own features",
+        "behavior": "`pico php`",
+        "composer": "Has no such command. Composer runs on the PHP it finds and never installs PHP.",
+        "pico": "`php` installs StaticPHP's prebuilt PHP binaries for Linux and Apple Silicon Macs: `list`, `install`, `uninstall` and `info` manage the `common`, `bulk` and `minimal` sets side by side, checking every download against the index's SHA-256, and `ini` shows and changes the one `php.ini` every installed build reads."
+    },
+    {
         "group": "Plugins",
         "behavior": "Installs that plugins start",
         "composer": "A plugin that creates or clones a `Composer\\Installer` and calls `run()`, as php-http/discovery and wikimedia/composer-merge-plugin do, installs in the same process with the Composer objects it passed.",
