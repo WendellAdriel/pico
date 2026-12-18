@@ -1,7 +1,6 @@
 package version
 
 import (
-	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -51,10 +50,10 @@ var (
 
 // pcreRegexp runs a pattern written for PCRE, whose "$" also matches before a final newline. The
 // patterns only use "$" at their end, where the newline it lets through is never inside a group.
-type pcreRegexp struct{ re *regexp.Regexp }
+type pcreRegexp struct{ re *lazyregexp.Regexp }
 
 func pcre(pattern string) pcreRegexp {
-	return pcreRegexp{regexp.MustCompile(strings.ReplaceAll(pattern, "$", `\n?$`))}
+	return pcreRegexp{lazyregexp.New(strings.ReplaceAll(pattern, "$", `\n?$`))}
 }
 
 func (p pcreRegexp) find(s string) []string { return p.re.FindStringSubmatch(s) }

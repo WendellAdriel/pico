@@ -2,7 +2,6 @@ package platform
 
 import (
 	"fmt"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -14,7 +13,7 @@ import (
 
 // infoPattern compiles one of PlatformRepository's patterns. PCRE's \s also matches \v, so the
 // patterns spell it as a class.
-func infoPattern(pattern string) *regexp.Regexp { return regexp.MustCompile(pattern) }
+func infoPattern(pattern string) *lazyregexp.Regexp { return lazyregexp.New(pattern) }
 
 var (
 	amqpLibrabbitmq   = infoPattern(`(?im)^librabbitmq version => (?<version>.+)$`)
@@ -56,7 +55,7 @@ var (
 )
 
 // group returns a named group of a match, and whether it took part in the match.
-func group(re *regexp.Regexp, s, name string) (string, bool) {
+func group(re *lazyregexp.Regexp, s, name string) (string, bool) {
 	m := re.FindStringSubmatchIndex(s)
 	if m == nil {
 		return "", false
@@ -73,7 +72,7 @@ func (r *Repository) addLibraries(rt phpRuntime, name string) error {
 	lib := func(libName string, pretty any, description string, replaces, provides []string) {
 		_ = r.addLibrary(libName, pretty, description, replaces, provides)
 	}
-	matched := func(re *regexp.Regexp, text, group_ string) any {
+	matched := func(re *lazyregexp.Regexp, text, group_ string) any {
 		if v, ok := group(re, text, group_); ok {
 			return v
 		}

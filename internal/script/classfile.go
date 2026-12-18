@@ -3,8 +3,9 @@ package script
 import (
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
+
+	"github.com/WendellAdriel/pico/internal/lazyregexp"
 
 	"github.com/WendellAdriel/pico/internal/phpjson"
 )
@@ -60,7 +61,7 @@ func anyFileExists(dir string, dirs any, path string) bool {
 
 // declaration finds the names a PHP file declares, without their namespace. A name in a comment or a
 // string counts too, which only errs toward yes.
-var declaration = regexp.MustCompile(`(?i)\b(?:class|interface|trait|enum)\s+([A-Za-z_\x{80}-\x{10FFFF}][A-Za-z0-9_\x{80}-\x{10FFFF}]*)`)
+var declaration = lazyregexp.New(`(?i)\b(?:class|interface|trait|enum)\s+([A-Za-z_\x{80}-\x{10FFFF}][A-Za-z0-9_\x{80}-\x{10FFFF}]*)`)
 
 // classmapDeclarations is every name the classmap's files declare, lowercased as PHP compares class names.
 // A listed file counts whatever its extension; a folder's .php, .inc and .hh files count, through symlinked
