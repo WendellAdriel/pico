@@ -56,6 +56,12 @@
         "decision": "0009"
     },
     {
+        "group": "Versions and resolving",
+        "behavior": "Version numbers above 9223372036854775807",
+        "composer": "Uses PHP's `version_compare`. PHP 8.4.29, 8.5.14, 8.6.1 and later compare a numeric part of any length, while earlier PHP treats every part from 9223372036854775807 up as equal.",
+        "pico": "Treats every part from 9223372036854775807 up as equal, like PHP before 8.4.29 and 8.5.14, whichever PHP is installed. This matches Composer on those PHP versions. Real version numbers never reach that size."
+    },
+    {
         "group": "Packages and downloads",
         "behavior": "User-Agent header",
         "composer": "`Composer/2.11.4 (<os>; <release>; PHP <x>; <http client>; Platform-PHP <x>; CI; agent:<x>; cmd:<x>)`.",
