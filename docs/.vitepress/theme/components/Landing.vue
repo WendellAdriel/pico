@@ -324,9 +324,9 @@ onBeforeUnmount(() => observer?.disconnect())
           <h3>Wendell Adriel</h3>
         </div>
         <p>
-          I'm a Brazilian/Portuguese software engineer, building software since 2009 and currently a Senior Software
-          Engineer at Laravel and a columnist at PHP Architect. I also write on my blog and maintain other open source
-          projects.
+          Wendell is a Brazilian/Portuguese software engineer, building software since 2009 and currently a Senior
+          Software Engineer at Laravel and a columnist at PHP Architect. He also writes on his blog and maintains other
+          open source projects.
         </p>
         <nav class="social" aria-label="Wendell Adriel's profiles">
           <a v-for="s in author" :key="s.label" :href="s.href" :aria-label="s.label" :title="s.label" target="_blank" rel="noreferrer">
