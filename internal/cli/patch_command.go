@@ -35,6 +35,7 @@ var picoCommands = []Command{
 	authExportCommand,
 	storeCommand,
 	workspaceCommand,
+	phpCommand,
 }
 
 // PicoCommandNames lists the commands Pico adds, for tests that compare with Composer.

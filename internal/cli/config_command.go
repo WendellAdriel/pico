@@ -3,7 +3,6 @@ package cli
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -274,19 +273,7 @@ func (cmd *configCommand) execute() error {
 
 // openEditor opens the config or auth file in $EDITOR or the first editor found, as Composer does.
 func (cmd *configCommand) openEditor() error {
-	editor, ok := cmd.c.Env.Getenv("EDITOR")
-	switch {
-	case ok && editor != "":
-		editor = script.Escape(editor)
-	default:
-		editor = ""
-		for _, candidate := range []string{"editor", "vim", "vi", "nano", "pico", "ed"} {
-			if _, err := exec.LookPath(candidate); err == nil {
-				editor = candidate
-				break
-			}
-		}
-	}
+	editor := findEditor(cmd.c.Env)
 	file := cmd.configFile.Path
 	if cmd.c.Input.OptionBool("auth") {
 		file = cmd.authFile.Path
