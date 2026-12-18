@@ -11,6 +11,9 @@ import (
 // phpSetHint names the StaticPHP set that has every missing extension for the project's PHP line, as
 // the Try line of the resolver's card. It reads the set lists from the index, so it adds nothing offline.
 func (p *Project) phpSetHint(extensions []string) string {
+	if offline, _ := p.Getenv("PICO_OFFLINE"); offline != "" && offline != "0" {
+		return ""
+	}
 	m, err := phpinstall.Local(p.Getenv)
 	if err != nil {
 		return ""

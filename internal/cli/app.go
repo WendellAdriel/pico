@@ -471,7 +471,7 @@ func (a *App) runComposer(ctx context.Context, input *Input, out *ui.IO, env *En
 		}
 	}
 	ui.SetProjectFiles(projectFiles(env))
-	if err := a.usePHPChoice(ctx, out, env, command); err != nil {
+	if err := a.usePHPChoice(ctx, input, out, env, command, found); err != nil {
 		return 1, err
 	}
 	proceed, err := a.rootChecks(ctx, input, out, env, command, found)

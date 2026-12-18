@@ -308,6 +308,30 @@ func TestPinnedPHPMustFitRequirePHP(t *testing.T) {
 			t.Errorf("%s: output lacks %q:\n%s%s", manifest, want, r.stdout, r.stderr)
 		}
 	}
+	// --ignore-platform-reqs skips the php requirement, as it does for the resolver.
+	r := runApp(t, []string{"install", "--ignore-platform-reqs", "--dry-run"}, inDir(dir), withEnv("HOME", home))
+	if strings.Contains(r.stderr, "does not fit require.php") {
+		t.Errorf("--ignore-platform-reqs still stopped on require.php:\n%s", r.stderr)
+	}
+}
+
+// Commands that run no PHP ignore a pinned build that is not installed, so --version and config work.
+func TestCommandsWithoutPHPIgnoreAMissingPin(t *testing.T) {
+	home, dir := t.TempDir(), t.TempDir()
+	for name, content := range map[string]string{"pico.config.yaml": "php: \"8.2\"\n", "composer.json": `{"name": "acme/app"}`} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Chdir(dir)
+	for _, args := range [][]string{{"--version"}, {}, {"config", "--list"}, {"validate", "--help"}} {
+		if r := runApp(t, args, inDir(dir), withEnv("HOME", home)); r.code != 0 || strings.Contains(r.stderr, "not installed") {
+			t.Errorf("%v: exit %d\n%s", args, r.code, r.stderr)
+		}
+	}
+	if r := runApp(t, []string{"validate"}, inDir(dir), withEnv("HOME", home)); !strings.Contains(r.stderr, "PHP 8.2 (common) is not installed") {
+		t.Errorf("validate ran without the pinned PHP:\n%s", r.stderr)
+	}
 }
 
 // A missing extension keeps Composer's text when piped; the card names the set that has it.
@@ -322,6 +346,11 @@ func TestMissingExtensionNamesASet(t *testing.T) {
 	piped := runApp(t, []string{"update"}, env, inDir(dir))
 	if piped.code == 0 || !strings.Contains(piped.stderr, "requires PHP extension ext-swoole") || strings.Contains(piped.stderr, "pico php") {
 		t.Fatalf("piped: code %d\n%s", piped.code, piped.stderr)
+	}
+	// Verbose output logs every request, so the hint must make none there.
+	verbose := runApp(t, []string{"update", "-vvv"}, env, inDir(dir))
+	if strings.Contains(verbose.stderr, "versions.json") || strings.Contains(verbose.stderr, "pico php") {
+		t.Errorf("-vvv asked the PHP index:\n%s", verbose.stderr)
 	}
 	r := runApp(t, []string{"update"}, env, inDir(dir), withTerminals(), withEnv("TERM", "xterm-256color"), withOneStream(), withEnv("COLUMNS", "100"))
 	if plain := ansi.Strip(r.stdout); !strings.Contains(plain, "› pico php pin 8.5 --set bulk for a PHP with swoole") {

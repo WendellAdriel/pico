@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -15,13 +16,14 @@ import (
 
 // commandsWithoutPHPChoice run before, or without, the PHP a project chose: pico php itself, which
 // installs and chooses it, and the commands that never run PHP.
-var commandsWithoutPHPChoice = []string{"php", "list", "help", "about", "self-update", "_complete", "completion"}
+var commandsWithoutPHPChoice = []string{"php", "list", "help", "about", "self-update", "_complete", "completion", "config", "clear-cache"}
 
 // usePHPChoice resolves the PHP for the working folder and, when Pico installed it, runs the command
 // with it: PHP_BINARY, its folder first on PATH and the shared php.ini. Without a choice the
 // environment stays as it is, so Pico runs the PHP Composer would.
-func (a *App) usePHPChoice(ctx context.Context, out *ui.IO, env *Env, command string) error {
-	if slices.Contains(commandsWithoutPHPChoice, command) {
+func (a *App) usePHPChoice(ctx context.Context, input *Input, out *ui.IO, env *Env, command string, found bool) error {
+	if !found || command == "" || slices.Contains(commandsWithoutPHPChoice, command) ||
+		input.hasParameterOption([]string{"--version", "-V", "--help", "-h"}, true) {
 		return nil
 	}
 	m, err := phpinstall.Local(env.Getenv)
@@ -40,7 +42,7 @@ func (a *App) usePHPChoice(ctx context.Context, out *ui.IO, env *Env, command st
 	if !r.Managed() {
 		return nil
 	}
-	if err := checkRequiredPHP(out, env, r); err != nil {
+	if err := checkRequiredPHP(out, env, r, ignoresPlatformPHP(input)); err != nil {
 		return err
 	}
 	path, _ := env.Getenv("PATH")
@@ -95,7 +97,9 @@ func (a *App) installMissingPHP(ctx context.Context, out *ui.IO, env *Env, m *ph
 	if err != nil {
 		return r, err
 	}
-	done := func(text string) { out.WriteError("  <pico-success>" + checkMark(out) + "</pico-success> " + ui.Escape(text)) }
+	done := func(text string) {
+		out.WriteError("  <pico-success>" + checkMark(out) + "</pico-success> " + ui.Escape(text))
+	}
 	if result.Cached {
 		done("Reused " + b.File + " from the cache")
 	} else {
@@ -103,12 +107,16 @@ func (a *App) installMissingPHP(ctx context.Context, out *ui.IO, env *Env, m *ph
 	}
 	done("Checksum matches the StaticPHP index")
 	out.WriteError("")
-	return full.Resolve(getwd(env), phpinstall.ShimDir(env.Getenv), env.Getenv)
+	installed, err := full.Resolve(getwd(env), phpinstall.ShimDir(env.Getenv), env.Getenv)
+	if err == nil && installed.Missing {
+		err = errors.New("PHP " + b.Version + " (" + r.Set + ") was installed, but it does not match " + r.Version + ".")
+	}
+	return installed, err
 }
 
 // checkRequiredPHP stops when the chosen build is outside the project's require.php, and warns when
 // config.platform.php names another minor line, since the lock then fits a PHP the project does not run.
-func checkRequiredPHP(out *ui.IO, env *Env, r phpinstall.Resolution) error {
+func checkRequiredPHP(out *ui.IO, env *Env, r phpinstall.Resolution, ignored bool) error {
 	file, err := composerconfig.ComposerFile(composerconfig.Env(env.Getenv))
 	if err != nil {
 		return nil //nolint:nilerr // the command reports a bad COMPOSER itself.
@@ -133,7 +141,7 @@ func checkRequiredPHP(out *ui.IO, env *Env, r phpinstall.Resolution) error {
 	if required, ok := manifest.Require["php"].(string); ok {
 		constraint, err := version.ParseConstraints(required)
 		normalized, normErr := version.Normalize(r.Build.Version)
-		if err == nil && normErr == nil && !constraint.Matches(version.NewSingle(version.OpEQ, normalized)) {
+		if err == nil && normErr == nil && !ignored && !constraint.Matches(version.NewSingle(version.OpEQ, normalized)) {
 			plain := "PHP " + r.Build.Version + " does not fit require.php " + required
 			return ui.Failure(plain+". "+chooser+" chooses it.", ui.Escape(plain),
 				ui.Escape(chooser+" chooses PHP "+r.Version+", and "+ui.ManifestName()+" requires php "+required+". Pico stopped before resolving.")).
@@ -144,6 +152,17 @@ func checkRequiredPHP(out *ui.IO, env *Env, r phpinstall.Resolution) error {
 		platformNotice(out, platform, r.Build.Version)
 	}
 	return nil
+}
+
+// ignoresPlatformPHP reports whether the command skips the php requirement, as --ignore-platform-reqs
+// and --ignore-platform-req=php do for the resolver.
+func ignoresPlatformPHP(input *Input) bool {
+	for _, token := range input.tokens {
+		if token == "--ignore-platform-reqs" || token == "--ignore-platform-req=php" || token == "--ignore-platform-req=php+" {
+			return true
+		}
+	}
+	return slices.Contains(input.tokens, "--ignore-platform-req") && slices.Contains(input.tokens, "php")
 }
 
 // platformNotice warns that config.platform.php and the PHP Pico runs are on different lines.
