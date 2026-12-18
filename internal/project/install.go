@@ -217,7 +217,7 @@ func (p *Project) newInstaller(executor *lockedExecutor, o InstallOptions, u *Up
 	i := resolve.NewInstaller(p.IO, config, p.Root, p.Repos.Repositories(), locker, p.Local, executor)
 	i.Verbosity = p.IO.Verbosity
 	i.PolicyDownloader, i.PolicyContext = p.HTTP, p.Ctx
-	i.Environment = resolve.Environment{}
+	i.Environment = resolve.Environment{SetHint: p.phpSetHint}
 	if i.PlatformFacts, err = p.platformFacts(); err != nil {
 		return nil, err
 	}

@@ -11,6 +11,7 @@ import (
 	"net"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -21,6 +22,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/jsonfile"
 	"github.com/WendellAdriel/pico/internal/jsonschema"
 	"github.com/WendellAdriel/pico/internal/packages"
+	"github.com/WendellAdriel/pico/internal/phpinstall"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/platform"
 	"github.com/WendellAdriel/pico/internal/project"
@@ -359,9 +361,27 @@ func (d *diagnosis) php(p *project.Project, facts func() (*platform.Facts, error
 		if err != nil || real == nil {
 			return composerException(fmt.Errorf("%s did not report its version", binary))
 		}
-		return composerResult(fmt.Sprintf("<info>OK</> <comment>PHP %s at %s</>", real.PrettyVersion(), binary))
+		return composerResult(fmt.Sprintf("<info>OK</> <comment>PHP %s at %s</>", real.PrettyVersion(), binary) + d.phpSource())
 	})
 	return nil
+}
+
+// phpSource says what chose a PHP Pico installed, such as ", chosen by pico.config.yaml". It is empty
+// for a PHP Pico did not install, so that output stays as before.
+func (d *diagnosis) phpSource() string {
+	m, err := phpinstall.Local(d.c.Env.Getenv)
+	if err != nil {
+		return ""
+	}
+	r, err := m.Resolve(getwd(d.c.Env), phpinstall.ShimDir(d.c.Env.Getenv), d.c.Env.Getenv)
+	if err != nil || !r.Managed() {
+		return ""
+	}
+	source := filepath.Base(r.File)
+	if r.Source == phpinstall.FromGlobal {
+		source = "pico php use"
+	}
+	return ui.Escape(", " + r.Set + " set, chosen by " + source)
 }
 
 // platformPHP is the php package of the platform the facts and overrides describe, nil without one.

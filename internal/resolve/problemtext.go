@@ -21,6 +21,9 @@ type Environment struct {
 	IniPaths []string
 	// InTestSuite drops the hint Composer leaves out while PHPUnit runs, which its fixtures expect.
 	InTestSuite bool
+	// SetHint names a Pico PHP build that has the missing extensions, as a Try line for the card only;
+	// nil or "" adds nothing.
+	SetHint func(extensions []string) string
 }
 
 func (e Environment) extensionLoaded(name string) bool {
@@ -98,7 +101,13 @@ func (e *SolverProblemsError) Report(ctx ProblemContext, isDevExtraction bool) (
 	if len(hints) > 0 {
 		text += "\n" + strings.Join(hints, "\n\n")
 	}
-	return text, problems, facts.tries(withAll || facts.lock)
+	tries = facts.tries(withAll || facts.lock)
+	if len(missingExtensions) > 0 && ctx.Environment.SetHint != nil {
+		if hint := ctx.Environment.SetHint(missingExtensions); hint != "" {
+			tries = append(tries, hint)
+		}
+	}
+	return text, problems, tries
 }
 
 func extensionHint(paths, missingExtensions []string) string {

@@ -19,7 +19,9 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/WendellAdriel/pico/internal/phpinstall"
 	"github.com/WendellAdriel/pico/internal/store"
+	"github.com/WendellAdriel/pico/internal/testphp"
 )
 
 // phpIndex serves the recorded StaticPHP index from internal/phpinstall/testdata, with each
@@ -27,13 +29,18 @@ import (
 func phpIndex(t *testing.T) string {
 	t.Helper()
 	archives := map[string][]byte{}
+	// Absolute, since tests may change folder while the server runs.
+	recorded, err := filepath.Abs(filepath.Join("..", "phpinstall", "testdata", "index"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		set, name, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/"), "/")
 		if archive, ok := archives[name]; ok {
 			_, _ = w.Write(archive)
 			return
 		}
-		data, err := os.ReadFile(filepath.Join("..", "phpinstall", "testdata", "index", set, name)) // #nosec G703 -- the recorded index in testdata.
+		data, err := os.ReadFile(filepath.Join(recorded, set, name)) // #nosec G703 -- the recorded index in testdata.
 		if err != nil {
 			http.NotFound(w, r)
 			return
@@ -208,5 +215,136 @@ func TestPHPDrawsOnAColorTerminal(t *testing.T) {
 		if ansi.StringWidth(strings.TrimRight(line, "\n")) > 60 {
 			t.Errorf("line wider than 60 columns: %q", line)
 		}
+	}
+}
+
+// A pinned build runs every way a script can start PHP: @php, $PHP_BINARY and a bare php line, and
+// each gets the shared php.ini. The php on PATH never runs.
+func TestScriptsRunThePinnedPHP(t *testing.T) {
+	real, err := exec.LookPath(testphp.Binary())
+	if err != nil {
+		t.Skip("no PHP to run")
+	}
+	home, dir, bin := t.TempDir(), t.TempDir(), t.TempDir()
+	log := filepath.Join(t.TempDir(), "runs")
+	m, err := phpinstall.Local(func(key string) (string, bool) {
+		if key == "HOME" {
+			return home, true
+		}
+		return "", false
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fake := func(path string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		script := "#!/bin/sh\necho \"$0 $PHPRC\" >> " + log + "\nexec " + real + " \"$@\"\n"
+		if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pinned := filepath.Join(m.Dir, "common", "8.3.13", "php")
+	fake(pinned)
+	fake(filepath.Join(m.Dir, "common", "8.4.28", "php"))
+	fake(filepath.Join(bin, "php"))
+	files := map[string]string{
+		"composer.json":    `{"name": "acme/app", "scripts": {"bare": "php -r ''", "at": "@php -r ''", "env": "\"$PHP_BINARY\" -r ''"}}`,
+		"pico.config.yaml": "php: \"8.3\"\n",
+	}
+	for name, content := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := m.SetGlobal(phpinstall.Choice{Line: "8.4", Set: "common"}); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(dir)
+	for _, script := range []string{"bare", "at", "env"} {
+		_ = os.Remove(log)
+		r := runApp(t, []string{"run-script", script}, inDir(dir), withEnv("HOME", home), withEnv("PATH", bin+":/usr/bin:/bin"))
+		if r.code != 0 {
+			t.Fatalf("%s exited %d:\n%s", script, r.code, r.stderr)
+		}
+		runs, _ := os.ReadFile(log)
+		want := pinned + " " + m.IniFile() + "\n"
+		if len(runs) == 0 || strings.ReplaceAll(string(runs), want, "") != "" {
+			t.Errorf("%s ran:\n%swant only %s", script, runs, want)
+		}
+	}
+}
+
+// A pin outside require.php stops the command before it resolves; a config.platform.php on another
+// line only warns.
+func TestPinnedPHPMustFitRequirePHP(t *testing.T) {
+	home, dir := t.TempDir(), t.TempDir()
+	m, err := phpinstall.Local(func(key string) (string, bool) { return home, key == "HOME" })
+	if err != nil {
+		t.Fatal(err)
+	}
+	build := filepath.Join(m.Dir, "common", "8.3.13", "php")
+	if err := os.MkdirAll(filepath.Dir(build), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(build, []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "pico.config.yaml"), []byte("php: \"8.3\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(dir)
+	for manifest, want := range map[string]string{
+		`{"require": {"php": "^8.4"}}`:                                           "PHP 8.3.13 does not fit require.php ^8.4",
+		`{"require": {"php": "^8.2"}, "config": {"platform": {"php": "8.2.0"}}}`: "config.platform.php is 8.2.0, but Pico runs PHP 8.3.13",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, "composer.json"), []byte(manifest), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		r := runApp(t, []string{"validate", "--no-check-publish"}, inDir(dir), withEnv("HOME", home))
+		if !strings.Contains(strings.Join(strings.Fields(r.stderr+r.stdout), " "), want) {
+			t.Errorf("%s: output lacks %q:\n%s%s", manifest, want, r.stdout, r.stderr)
+		}
+	}
+}
+
+// A missing extension keeps Composer's text when piped; the card names the set that has it.
+func TestMissingExtensionNamesASet(t *testing.T) {
+	dir := t.TempDir()
+	manifest := `{"name": "acme/app", "require": {"ext-swoole": "*"}, "repositories": [{"packagist.org": false}]}`
+	if err := os.WriteFile(filepath.Join(dir, "composer.json"), []byte(manifest), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	env := phpEnv(phpIndex(t), t.TempDir())
+	t.Chdir(dir)
+	piped := runApp(t, []string{"update"}, env, inDir(dir))
+	if piped.code == 0 || !strings.Contains(piped.stderr, "requires PHP extension ext-swoole") || strings.Contains(piped.stderr, "pico php") {
+		t.Fatalf("piped: code %d\n%s", piped.code, piped.stderr)
+	}
+	r := runApp(t, []string{"update"}, env, inDir(dir), withTerminals(), withEnv("TERM", "xterm-256color"), withOneStream(), withEnv("COLUMNS", "100"))
+	if plain := ansi.Strip(r.stdout); !strings.Contains(plain, "› pico php pin 8.5 --set bulk for a PHP with swoole") {
+		t.Errorf("card lacks the set:\n%s", plain)
+	}
+}
+
+// list and info name the build the current folder pins as the project's.
+func TestPHPListShowsTheProjectBuild(t *testing.T) {
+	home, dir := t.TempDir(), t.TempDir()
+	env := phpEnv(phpIndex(t), home)
+	if r := runApp(t, []string{"php", "install", "8.3", "--no-progress"}, env); r.code != 0 {
+		t.Fatalf("install: %d\n%s", r.code, r.stderr)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "pico.config.yaml"), []byte("php: \"8.3\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r := runApp(t, []string{"php", "list", "--installed"}, env, inDir(dir))
+	if row := strings.Fields(strings.Split(r.stdout, "\n")[1]); r.code != 0 || len(row) < 5 || row[0] != "8.3" || row[4] != "project" {
+		t.Errorf("list: code %d\n%s%s", r.code, r.stdout, r.stderr)
+	}
+	r = runApp(t, []string{"php", "info"}, env, inDir(dir))
+	if !strings.Contains(r.stdout, "chosen by: project") {
+		t.Errorf("info:\n%s%s", r.stdout, r.stderr)
 	}
 }

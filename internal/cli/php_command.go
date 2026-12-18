@@ -15,31 +15,32 @@ import (
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/project"
 	"github.com/WendellAdriel/pico/internal/script"
-	"github.com/WendellAdriel/pico/internal/store"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
 
 // phpActions are the actions of pico php, in the order help lists them.
-var phpActions = []string{"list", "install", "uninstall", "info", "ini"}
+var phpActions = []string{"list", "install", "uninstall", "use", "pin", "info", "ini"}
 
 var phpCommand = Command{Name: "php", Description: "Installs and manages the PHP versions Pico runs",
 	Help: "The <info>php</info> command installs StaticPHP's prebuilt PHP binaries and manages their settings:\n\n" +
 		"  <info>%command.full_name% list [--installed|--uninstalled]</info>  shows the builds for this machine\n" +
 		"  <info>%command.full_name% install 8.4 [--set bulk]</info>          installs the newest 8.4 build\n" +
 		"  <info>%command.full_name% uninstall 8.4 [--set bulk]</info>        removes it\n" +
+		"  <info>%command.full_name% use 8.4|system [--set bulk]</info>       chooses the PHP for every project\n" +
+		"  <info>%command.full_name% pin 8.4 [--set bulk] [--unset]</info>    chooses the PHP for this project\n" +
 		"  <info>%command.full_name% info [8.4] [--set bulk]</info>           shows a build and its extensions\n" +
 		"  <info>%command.full_name% ini [key [value]]</info>                 shows or changes the shared php.ini\n\n" +
 		"Sets: <info>common</info> (the default), <info>bulk</info> (more extensions) and <info>minimal</info>.",
 	Definition: Definition{
 		Arguments: []Argument{
-			{Name: "action", Required: true, Description: "list, install, uninstall, info or ini"},
+			{Name: "action", Required: true, Description: "list, install, uninstall, use, pin, info or ini"},
 			{Name: "args", Array: true, Description: "The PHP version line, such as 8.4, or the ini key and value", Default: []string{}},
 		},
 		Options: []Option{
 			{Name: "set", AcceptValue: true, ValueRequired: true, Description: "The extension set: common, bulk or minimal"},
 			{Name: "installed", Description: "list: only installed builds", Default: false},
 			{Name: "uninstalled", Description: "list: only builds that are not installed", Default: false},
-			{Name: "unset", Description: "ini: remove the setting", Default: false},
+			{Name: "unset", Description: "ini, pin: remove the setting or the pin", Default: false},
 			{Name: "edit", Description: "ini: open php.ini in your editor", Default: false},
 			{Name: "all", Description: "ini: list every setting PHP uses", Default: false},
 			{Name: "no-progress", Description: "Do not output download progress.", Default: false},
@@ -67,7 +68,7 @@ func runPHP(c *Context) error {
 		return consoleErrorf("Unknown set %q. Use one of: %s.", set, strings.Join(phpinstall.Sets, ", ")).
 			titled("Unknown set "+ui.Escape(set), "Use one of: <pico-name>"+strings.Join(phpinstall.Sets, "</pico-name>, <pico-name>")+"</pico-name>.")
 	}
-	m, err := newPHPManager(c)
+	m, err := c.App.phpManager(c.IO, c.Env)
 	if err != nil {
 		return err
 	}
@@ -80,19 +81,23 @@ func runPHP(c *Context) error {
 		return r.install(args)
 	case "uninstall":
 		return r.uninstall(args)
+	case "use":
+		return r.use(args)
+	case "pin":
+		return r.pin(args)
 	case "info":
 		return r.info(args)
 	}
 	return r.ini(args)
 }
 
-// newPHPManager places builds under Pico's data folder and their archives under the cache folder.
-func newPHPManager(c *Context) (*phpinstall.Manager, error) {
-	data, err := store.DataDir(c.Env.Getenv)
+// phpManager places builds under Pico's data folder and their archives under the cache folder.
+func (a *App) phpManager(out *ui.IO, env *Env) (*phpinstall.Manager, error) {
+	m, err := phpinstall.Local(env.Getenv)
 	if err != nil {
 		return nil, err
 	}
-	config, err := c.createConfig(getwd(c.Env))
+	config, err := a.factory(out, env).CreateConfig(getwd(env))
 	if err != nil {
 		return nil, err
 	}
@@ -100,22 +105,26 @@ func newPHPManager(c *Context) (*phpinstall.Manager, error) {
 	if err != nil {
 		return nil, err
 	}
-	http, err := project.NewHTTP(config, c.IO, c.Env.Getenv, "php")
+	http, err := project.NewHTTP(config, out, env.Getenv, "php")
 	if err != nil {
 		return nil, err
 	}
-	m := &phpinstall.Manager{HTTP: http, Index: phpinstall.Index, Dir: filepath.Join(data, "pico", "php"),
-		Cache: filepath.Join(phpjson.ToString(cacheDir), "php"), Platform: phpinstall.Platform()}
-	// Tests serve a recorded index and pick the platform.
-	if testing, _ := c.Env.Getenv("COMPOSER_TESTS_ARE_RUNNING"); testing != "" {
-		if index, ok := c.Env.Getenv("PICO_PHP_INDEX"); ok && index != "" {
+	m.HTTP, m.Index, m.Cache = http, phpinstall.Index, filepath.Join(phpjson.ToString(cacheDir), "php")
+	// Tests serve a recorded index.
+	if testing, _ := env.Getenv("COMPOSER_TESTS_ARE_RUNNING"); testing != "" {
+		if index, ok := env.Getenv("PICO_PHP_INDEX"); ok && index != "" {
 			m.Index = index
-		}
-		if platform, ok := c.Env.Getenv("PICO_PHP_PLATFORM"); ok && platform != "" {
-			m.Platform = platform
 		}
 	}
 	return m, nil
+}
+
+// linkShim creates the php shim when it is missing. A failure only means php in a shell keeps finding
+// the system PHP, so it does not stop the command.
+func (r *phpRun) linkShim() {
+	if r.c.Env.Executable != "" {
+		_ = phpinstall.LinkShim(phpinstall.ShimDir(r.c.Env.Getenv), r.c.Env.Executable)
+	}
 }
 
 // header starts Pico's view on a color terminal; plain output has none.
@@ -211,6 +220,7 @@ func (r *phpRun) install(args []string) error {
 	if err := r.m.EnsureIni(); err != nil {
 		return err
 	}
+	r.linkShim()
 	result, err := r.downloadBuild(ctx, b)
 	var mismatch *phpinstall.ChecksumError
 	if errors.As(err, &mismatch) {
@@ -327,6 +337,13 @@ func (r *phpRun) uninstall(args []string) error {
 			ui.Escape(what+" is in use"), ui.Escape("It is the global PHP, set in "+r.path(r.m.GlobalFile())+". Pico removed nothing.")).
 			WithTry("pico php use system <pico-muted>then uninstall it</pico-muted>"))
 	}
+	pinned, err := r.m.Resolve(getwd(r.c.Env), "", r.c.Env.Getenv)
+	if err == nil && pinned.Source != phpinstall.FromGlobal && pinned.Managed() && pinned.Build.Line == line && (set == "" || set == pinned.Set) {
+		what := "PHP " + line + " · " + pinned.Set
+		return r.fail(ui.Failure("<error>"+ui.Escape("PHP "+line+" ("+pinned.Set+") is this project's PHP, pinned in "+pinned.File+". Nothing was removed.")+"</error>",
+			ui.Escape(what+" is in use"), ui.Escape("This project pins it in "+r.path(pinned.File)+". Pico removed nothing.")).
+			WithTry("pico php pin --unset <pico-muted>then uninstall it</pico-muted>"))
+	}
 	sizes := map[string]int64{}
 	if installed, err := r.m.Installed(); err == nil {
 		for _, b := range installed {
@@ -427,6 +444,9 @@ func (r *phpRun) list() error {
 		row := phpRow{line: b.Line, set: b.Set, patch: b.Version, status: "installed", path: b.Dir}
 		if hasGlobal && global.Line == b.Line && global.Set == b.Set {
 			row.usedBy = "global"
+		}
+		if pinned, ok := r.projectChoice(); ok && pinned.Build.Dir == b.Dir {
+			row.usedBy = "project"
 		}
 		if newest, ok := latest[b.Line+" "+b.Set]; ok && newest.Version != b.Version {
 			row.update, row.status = newest.Version, "update"
@@ -563,33 +583,46 @@ func newestLine(rows []phpRow) string {
 	return rows[0].line
 }
 
-// infoTarget is the build pico php info describes: the one named, or the global choice.
-func (r *phpRun) infoTarget(args []string) (phpinstall.Choice, string, error) {
+// projectChoice is the installed build the current folder pins with pico.config.yaml or .php-version.
+func (r *phpRun) projectChoice() (phpinstall.Resolution, bool) {
+	pinned, err := r.m.Resolve(getwd(r.c.Env), "", r.c.Env.Getenv)
+	return pinned, err == nil && pinned.Managed() && (pinned.Source == phpinstall.FromProject || pinned.Source == phpinstall.FromFile)
+}
+
+// infoTarget is the build pico php info describes: the one named, or the current folder's choice. It
+// also names what chose it, and the file that records the choice.
+func (r *phpRun) infoTarget(args []string) (choice phpinstall.Choice, chosenBy, file string, err error) {
 	global, hasGlobal, err := r.m.Global()
 	if err != nil {
-		return phpinstall.Choice{}, "", err
+		return phpinstall.Choice{}, "", "", err
 	}
+	pinned, isPinned := r.projectChoice()
 	if len(args) == 0 {
+		if isPinned {
+			return phpinstall.Choice{Line: pinned.Build.Line, Set: pinned.Set}, "project", pinned.File, nil
+		}
 		if !hasGlobal {
-			return phpinstall.Choice{}, "", r.fail(ui.Failure("<error>No PHP is chosen. Name a version, such as \"pico php info 8.4\".</error>",
+			return phpinstall.Choice{}, "", "", r.fail(ui.Failure("<error>No PHP is chosen. Name a version, such as \"pico php info 8.4\".</error>",
 				"No PHP is chosen", "Pico runs the php on your PATH. Name a version to see its build.").WithTry("pico php info 8.4", "pico php list"))
 		}
-		return global, "global", nil
+		return global, "global", r.m.GlobalFile(), nil
 	}
 	line, err := r.lineArg(args, "info")
 	if err != nil {
-		return phpinstall.Choice{}, "", err
+		return phpinstall.Choice{}, "", "", err
 	}
-	choice := phpinstall.Choice{Line: line, Set: r.set()}
-	chosenBy := ""
-	if hasGlobal && global == choice {
-		chosenBy = "global"
+	choice = phpinstall.Choice{Line: line, Set: r.set()}
+	switch {
+	case isPinned && pinned.Build.Line == line && pinned.Set == choice.Set:
+		return choice, "project", pinned.File, nil
+	case hasGlobal && global == choice:
+		return choice, "global", r.m.GlobalFile(), nil
 	}
-	return choice, chosenBy, nil
+	return choice, "", "", nil
 }
 
 func (r *phpRun) info(args []string) error {
-	choice, chosenBy, err := r.infoTarget(args)
+	choice, chosenBy, chosenFile, err := r.infoTarget(args)
 	if err != nil {
 		return err
 	}
@@ -643,7 +676,7 @@ func (r *phpRun) info(args []string) error {
 		{cells: []string{"php.ini", "<pico-name>" + ui.Escape(r.path(r.m.IniFile())) + "</pico-name>"}},
 	}
 	if chosenBy != "" {
-		rows = append(rows, reportRow{cells: []string{"Chosen by", chosenBy + "  <pico-muted>" + ui.Escape(r.path(r.m.GlobalFile())) + "</pico-muted>"}})
+		rows = append(rows, reportRow{cells: []string{"Chosen by", chosenBy + "  <pico-muted>" + ui.Escape(r.path(chosenFile)) + "</pico-muted>"}})
 	}
 	rows = append(rows, reportRow{cells: []string{"Size", diskSize(size)}})
 	r.view.section("PHP "+build.Version, rows)
