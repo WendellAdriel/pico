@@ -273,7 +273,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-## github.com/charmbracelet/x/ansi v0.12.0
+## github.com/charmbracelet/x/ansi v0.12.1
 
 LICENSE:
 
