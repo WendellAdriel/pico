@@ -77,7 +77,7 @@ esac
 			}
 			cmd := exec.CommandContext(t.Context(), "sh", args...)
 			cmd.Stdin = strings.NewReader(string(source))
-			cmd.Env = append(os.Environ(), "PATH="+mockDir+string(os.PathListSeparator)+os.Getenv("PATH"), "INSTALL_DIR="+installDir,
+			cmd.Env = append(os.Environ(), "PATH="+mockDir+string(os.PathListSeparator)+os.Getenv("PATH"), "INSTALL_DIR="+installDir, "PICO_SHIM_DIR="+filepath.Join(root, "shim"),
 				"TEST_ROOT="+root, "TEST_PLATFORM="+platform, "TEST_ARCH="+arch, "TEST_SCENARIO="+scenario)
 			output, err := cmd.CombinedOutput()
 			got, readErr := os.ReadFile(filepath.Join(installDir, "pico")) // #nosec G304 -- This path is a fixture inside t.TempDir.
@@ -90,6 +90,12 @@ esac
 				}
 			} else if err == nil || string(got) != "old executable" {
 				t.Fatalf("unsafe failed install: %v %s binary=%q", err, output, got)
+			}
+			if scenario == "linux" || scenario == "macos" {
+				target, err := os.Readlink(filepath.Join(root, "shim", "php"))
+				if err != nil || target != filepath.Join(installDir, "pico") || !strings.Contains(string(output), `export PATH="`+filepath.Join(root, "shim")+`:$PATH"`) {
+					t.Errorf("php shim link %q (%v), output:\n%s", target, err, output)
+				}
 			}
 			if scenario == "unsupported platform" && string(output) != "Pico supports Linux and macOS only.\n" {
 				t.Errorf("unsupported platform message %q", output)

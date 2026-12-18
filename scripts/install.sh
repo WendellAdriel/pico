@@ -3,6 +3,7 @@ set -eu
 
 repo=WendellAdriel/pico
 install_dir=${INSTALL_DIR:-"$HOME/.local/bin"}
+shim_dir=${PICO_SHIM_DIR:-"$HOME/.pico/bin"}
 version=${1:-latest}
 case "$version" in *[!v0-9.a-z]*) echo 'Invalid version.' >&2; exit 1 ;; esac
 if [ "$#" -gt 1 ]; then
@@ -82,4 +83,11 @@ printf 'Installed pico %s to %s/pico\n' "$version" "$install_dir"
 case ":${PATH:-}:" in
     *":$install_dir:"*) ;;
     *) printf 'Add %s to your PATH, then run pico.\n' "$install_dir" ;;
+esac
+# The php shim runs the PHP Pico chooses for each project. It must come before other PHPs on PATH.
+mkdir -p "$shim_dir"
+[ -e "$shim_dir/php" ] || [ -L "$shim_dir/php" ] || ln -s "$install_dir/pico" "$shim_dir/php"
+case ":${PATH:-}:" in
+    *":$shim_dir:"*) ;;
+    *) printf 'For the PHP Pico installs, add this line to your shell profile:\n  export PATH="%s:$PATH"\n' "$shim_dir" ;;
 esac

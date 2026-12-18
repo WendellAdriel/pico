@@ -58,6 +58,9 @@ func childEnviron() []string {
 }
 
 func main() {
+	if startedAsPHP() {
+		os.Exit(runShim())
+	}
 	if _, set := os.LookupEnv("GOGC"); !set {
 		debug.SetGCPercent(gcPercent)
 	}
