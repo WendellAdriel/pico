@@ -4,10 +4,12 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"syscall"
 
 	"github.com/charmbracelet/x/term"
 
+	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/phpinstall"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
@@ -24,6 +26,10 @@ func runShim() int {
 	getenv := os.LookupEnv
 	m, err := phpinstall.Local(getenv)
 	if err != nil {
+		// Without HOME there are no builds to choose, so php runs as it would without Pico.
+		if php := phpinstall.SystemPHP(phpinstall.ShimDir(getenv), getenv); php != "" {
+			return execPHP(php, os.Environ())
+		}
 		return shimFailure("pico: "+err.Error(), ui.Card{Tone: ui.ToneError, Title: "Pico cannot find its PHP builds", Body: []string{ui.Escape(err.Error())}})
 	}
 	dir, err := os.Getwd()
@@ -43,30 +49,37 @@ func runShim() int {
 			ui.Card{Tone: ui.ToneError, Title: ui.Escape("PHP " + r.Line() + " · " + r.Set + " is not installed"),
 				Body: []string{ui.Escape(filepath.Base(r.File) + " chooses it. The php command never downloads PHP.")}, Try: []string{install}})
 	}
-	if r.Binary == "" || isSelf(r.Binary) {
+	if r.Binary == "" || fsutil.IsSelf(r.Binary) {
 		return shimFailure("pico: no PHP to run. Install one with \"pico php install 8.4\" and choose it with \"pico php use 8.4\".",
 			ui.Card{Tone: ui.ToneError, Title: "No PHP to run", Body: []string{"Pico has no PHP chosen, and there is no other php on your PATH."},
 				Try: []string{"pico php install 8.4", "pico php use 8.4"}})
 	}
-	environ := os.Environ()
 	path, _ := getenv("PATH")
-	for key, value := range m.RunEnv(r, path) {
-		environ = append(environ, key+"="+value)
-	}
-	args := append([]string{r.Binary}, os.Args[1:]...)
-	err = syscall.Exec(r.Binary, args, environ) // #nosec G204 G702 -- the PHP the user chose, with their arguments.
-	return shimFailure("pico: "+r.Binary+": "+err.Error(), ui.Card{Tone: ui.ToneError, Title: "Pico cannot run " + ui.Escape(r.Binary), Body: []string{ui.Escape(err.Error())}})
+	return execPHP(r.Binary, withEnv(os.Environ(), m.RunEnv(r, path)))
 }
 
-// isSelf reports whether php is this Pico through another link, which would run itself forever.
-func isSelf(php string) bool {
-	self, err := os.Executable()
-	if err != nil {
-		return false
+// withEnv is environ with set's variables in place of the ones it had: getenv returns the first match,
+// so an appended copy would lose to a PHPRC the user exported.
+func withEnv(environ []string, set map[string]string) []string {
+	out := make([]string, 0, len(environ)+len(set))
+	for _, kv := range environ {
+		if key, _, _ := strings.Cut(kv, "="); set[key] == "" {
+			out = append(out, kv)
+		}
 	}
-	resolved, err := filepath.EvalSymlinks(php)
-	real, selfErr := filepath.EvalSymlinks(self)
-	return err == nil && selfErr == nil && resolved == real
+	for key, value := range set {
+		out = append(out, key+"="+value)
+	}
+	return out
+}
+
+// execPHP replaces the shim with php. When that fails it exits 126, as a shell does for a command it
+// found but cannot run.
+func execPHP(php string, environ []string) int {
+	args := append([]string{php}, os.Args[1:]...)
+	err := syscall.Exec(php, args, environ) // #nosec G204 G702 -- the PHP the user chose, with their arguments.
+	shimFailure("pico: "+php+": "+err.Error(), ui.Card{Tone: ui.ToneError, Title: "Pico cannot run " + ui.Escape(php), Body: []string{ui.Escape(err.Error())}})
+	return 126
 }
 
 // shimFailure prints card on a color terminal and plain otherwise, then exits 127.

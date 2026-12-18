@@ -109,14 +109,38 @@ func TestResolveOrder(t *testing.T) {
 	}
 }
 
-// A .php-version that names no version is an error, so a typo does not silently run another PHP.
-func TestResolveRejectsABadVersionFile(t *testing.T) {
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, VersionFile), []byte("latest\n"), 0o644); err != nil {
+// Files Pico cannot use choose nothing: a .php-version another manager wrote, such as "system", and a
+// broken pico.config.yaml in a parent folder. Links to Pico on PATH or in PHP_BINARY are never the PHP.
+func TestResolveSkipsWhatItCannotUse(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "app")
+	bin, links := filepath.Join(root, "bin"), filepath.Join(root, "links")
+	for _, d := range []string{dir, bin, links} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	php := filepath.Join(bin, "php")
+	if err := os.WriteFile(php, []byte("#!/bin/sh\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	m := &Manager{Dir: filepath.Join(dir, "php"), Platform: "linux-x86_64"}
-	if _, err := m.Resolve(dir, "", func(string) (string, bool) { return "", false }); err == nil {
-		t.Error("a .php-version holding latest resolved")
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(links, "php")
+	if err := os.Symlink(self, link); err != nil {
+		t.Fatal(err)
+	}
+	for name, content := range map[string]string{filepath.Join(root, VersionFile): "system\n", filepath.Join(root, "pico.config.yaml"): "php: [\n"} {
+		if err := os.WriteFile(name, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m := &Manager{Dir: filepath.Join(root, "php"), Platform: "linux-x86_64"}
+	env := map[string]string{"PATH": links + string(os.PathListSeparator) + bin, "PHP_BINARY": link}
+	r, err := m.Resolve(dir, "", func(key string) (string, bool) { v, ok := env[key]; return v, ok })
+	if err != nil || r.Binary != php || r.Source != FromPath {
+		t.Errorf("got %q from %s, %v; want %s from PATH", r.Binary, r.Source, err, php)
 	}
 }

@@ -9,8 +9,10 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 )
 
@@ -233,7 +235,8 @@ func hhvmVersion(ctx context.Context, environ []string) *string {
 }
 
 // FindPHP is the PHP Composer's PhpExecutableFinder would pick for Pico: PHP_BINARY when it names an
-// executable, as a path or on PATH, otherwise php on PATH. It returns "" when there is none.
+// executable, as a path or on PATH, otherwise php on PATH that is not a link to Pico. It returns "" when
+// there is none.
 func FindPHP(getenv func(string) (string, bool)) string {
 	if php, ok := getenv("PHP_BINARY"); ok && php != "" {
 		if info, err := os.Stat(php); err == nil && !info.IsDir() && info.Mode()&0o111 != 0 {
@@ -244,9 +247,21 @@ func FindPHP(getenv func(string) (string, bool)) string {
 		}
 		return ""
 	}
-	php, err := exec.LookPath("php")
-	if err != nil {
-		return ""
+	// php on PATH, past the php shim and any other link to Pico, so scripts and diagnose see a real PHP.
+	// exec.LookPath read the process's PATH, which an environment without PATH still falls back to.
+	path, ok := getenv("PATH")
+	if !ok {
+		path = os.Getenv("PATH")
 	}
-	return php
+	for _, dir := range filepath.SplitList(path) {
+		if dir == "" {
+			dir = "."
+		}
+		file := filepath.Join(dir, "php")
+		// #nosec G703 -- a PATH entry, as exec.LookPath reads it.
+		if info, err := os.Stat(file); err == nil && !info.IsDir() && info.Mode()&0o111 != 0 && !fsutil.IsSelf(file) {
+			return file
+		}
+	}
+	return ""
 }

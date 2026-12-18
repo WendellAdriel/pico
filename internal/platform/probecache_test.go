@@ -91,3 +91,29 @@ func TestCachedProbeFollowsTheFilesPHPLoaded(t *testing.T) {
 		t.Fatalf("PHP_VERSION_ID after a loaded file changed is %d, want the probed %d", got, real)
 	}
 }
+
+// The php shim on PATH is a link to Pico, so FindPHP passes it for the real PHP behind it.
+func TestFindPHPSkipsLinksToPico(t *testing.T) {
+	root := t.TempDir()
+	shim, bin := filepath.Join(root, "shim"), filepath.Join(root, "bin")
+	for _, dir := range []string{shim, bin} {
+		if err := os.Mkdir(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(self, filepath.Join(shim, "php")); err != nil {
+		t.Fatal(err)
+	}
+	php := filepath.Join(bin, "php")
+	if err := os.WriteFile(php, []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	path := shim + string(os.PathListSeparator) + bin
+	if got := FindPHP(func(key string) (string, bool) { return path, key == "PATH" }); got != php {
+		t.Errorf("FindPHP = %q, want %q", got, php)
+	}
+}

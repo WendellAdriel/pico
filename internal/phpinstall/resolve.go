@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/picoconfig"
 	"github.com/WendellAdriel/pico/internal/store"
 )
@@ -55,17 +56,21 @@ func (r Resolution) Line() string { return LineOf(r.Version) }
 // nearest .php-version, then the global choice, then php on PATH outside shimDir. The version and the
 // set each take the first place that names them.
 func (m *Manager) Resolve(dir, shimDir string, getenv func(string) (string, bool)) (Resolution, error) {
-	// A PHP_BINARY Pico exported for the build it chose is not the user's.
+	// A PHP_BINARY Pico exported for the build it chose is not the user's, and neither is the shim,
+	// which scripts get as PHP_BINARY when it comes first on PATH.
 	if php, ok := getenv("PHP_BINARY"); ok && php != "" {
 		if chosen, _ := getenv(ChosenEnv); chosen != php {
-			return Resolution{Binary: lookPHP(php), Source: FromEnv}, nil
+			if binary := lookPHP(php); !fsutil.IsSelf(binary) {
+				return Resolution{Binary: binary, Source: FromEnv}, nil
+			}
 		}
 	}
 	var r Resolution
 	setChosen := false
 	for d := dir; ; d = filepath.Dir(d) {
 		config, err := picoconfig.Load(d)
-		if err != nil {
+		// A parent folder's file is not this project's, so a broken one only stops a command run there.
+		if err != nil && d == dir {
 			return r, err
 		}
 		if r.Version == "" && config.PHP != "" {
@@ -75,10 +80,7 @@ func (m *Manager) Resolve(dir, shimDir string, getenv func(string) (string, bool
 			r.Set, setChosen = config.PHPSet, true
 		}
 		if r.Version == "" {
-			if r.Version, err = readVersionFile(filepath.Join(d, VersionFile)); err != nil {
-				return r, err
-			}
-			if r.Version != "" {
+			if r.Version = readVersionFile(filepath.Join(d, VersionFile)); r.Version != "" {
 				r.Source, r.File = FromFile, filepath.Join(d, VersionFile)
 			}
 		}
@@ -132,19 +134,18 @@ func matchesVersion(b Installed, version string) bool {
 	return b.Line == LineOf(version)
 }
 
-// readVersionFile reads the version in a .php-version file, "" when there is none.
-func readVersionFile(path string) (string, error) {
+// readVersionFile reads the version in a .php-version file, "" when it pins none. Only a version Pico
+// can install pins one: other managers write values such as "system", and those keep the next choice.
+func readVersionFile(path string) string {
 	data, err := os.ReadFile(path) // #nosec G304 -- a project's version file.
 	if err != nil {
-		// Only a readable file pins a version: a missing one, or a folder of that name, pins nothing.
-		return "", nil //nolint:nilerr // see above.
+		return ""
 	}
 	line, _, _ := strings.Cut(string(data), "\n")
-	version := strings.TrimSpace(line)
-	if !picoconfig.IsPHPVersion(version) {
-		return "", errors.New(path + ": " + VersionFile + " must hold a PHP version, such as 8.4")
+	if version := strings.TrimSpace(line); picoconfig.IsPHPVersion(version) {
+		return version
 	}
-	return version, nil
+	return ""
 }
 
 // lookPHP is PHP_BINARY as Composer's PhpExecutableFinder reads it: an executable path, or a name on PATH.
@@ -156,7 +157,12 @@ func lookPHP(php string) string {
 	return found
 }
 
-// pathPHP is php on PATH, skipping the shim folder so the shim never runs itself.
+// SystemPHP is php on PATH, skipping the shim folder and any other link to Pico, so the shim never runs
+// itself.
+func SystemPHP(shimDir string, getenv func(string) (string, bool)) string {
+	return pathPHP(shimDir, getenv)
+}
+
 func pathPHP(shimDir string, getenv func(string) (string, bool)) string {
 	path, _ := getenv("PATH")
 	return lookIn(path, "php", shimDir)
@@ -167,7 +173,7 @@ func lookIn(path, name, skip string) string {
 		if dir == "" || (skip != "" && filepath.Clean(dir) == filepath.Clean(skip)) {
 			continue
 		}
-		if file := filepath.Join(dir, name); isExecutable(file) {
+		if file := filepath.Join(dir, name); isExecutable(file) && !fsutil.IsSelf(file) {
 			return file
 		}
 	}
