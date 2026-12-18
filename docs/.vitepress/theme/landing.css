@@ -649,6 +649,79 @@ html:not(.dark) .landing .grad {
 .landing .final h2 { font-size: 52px; }
 .landing .final .inst { margin-top: 28px; }
 
+/* Built by: a quiet card under the closing call to action. */
+.landing .built {
+  display: grid;
+  grid-template: 'me who social' auto 'me bio social' auto / auto 1fr auto;
+  gap: 0 26px;
+  align-items: center;
+  max-width: 880px;
+  margin: 56px auto 0;
+  padding: 24px 28px;
+  border: 1px solid var(--pico-line);
+  border-radius: 18px;
+  background: var(--pico-panel);
+  box-shadow: 6px 6px 0 rgba(95, 227, 192, 0.3);
+}
+
+.dark .landing .built {
+  background: linear-gradient(180deg, rgba(21, 17, 34, 0.95), rgba(10, 8, 17, 0.95));
+}
+
+.landing .built .me { grid-area: me; }
+.landing .built .who { grid-area: who; align-self: end; }
+.landing .built p { grid-area: bio; align-self: start; }
+.landing .built .social { grid-area: social; }
+
+.landing .built .me {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 2px solid var(--pico-violet);
+  box-shadow: 0 0 0 4px var(--vp-c-brand-soft);
+  object-fit: cover;
+}
+
+.landing .built .tag {
+  font: 600 11.5px var(--vp-font-family-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pico-amber);
+}
+
+.landing .built h3 {
+  font: 800 22px/1.2 var(--vp-font-family-mono);
+  letter-spacing: -0.04em;
+  margin: 4px 0 6px;
+}
+
+.landing .built p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--pico-soft);
+}
+
+.landing .built .social {
+  display: flex;
+  gap: 10px;
+}
+
+.landing .built .social a {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--pico-line);
+  border-radius: 10px;
+  color: var(--pico-soft);
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.landing .built .social svg { width: 18px; height: 18px; }
+.landing .built .social a:hover { color: var(--pico-text); border-color: var(--pico-violet); background: var(--vp-c-brand-soft); }
+.landing .built .social a:focus-visible { outline: 2px solid var(--pico-mint); outline-offset: 2px; }
+
 /* Footer */
 .land-foot {
   margin-top: 90px;
@@ -740,6 +813,9 @@ html:not(.dark) .landing .grad {
   .landing .final h2 { font-size: 32px; }
   .land-foot .cols { grid-template-columns: 1fr 1fr; }
   .land-foot .wordmark { font-size: 120px; }
+  .landing .built { grid-template: 'me who' 'bio bio' 'social social' / auto 1fr; gap: 16px; padding: 22px; margin-top: 40px; }
+  .landing .built .me { width: 64px; height: 64px; }
+  .landing .built .who { align-self: center; }
 }
 
 /* Hover and focus */
