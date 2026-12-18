@@ -41,14 +41,19 @@ func IsPHPVersion(version string) bool { return phpVersion.MatchString(version) 
 // Load reads dir/pico.config.yaml. A missing file is an empty config; an unknown key is an error, so a
 // typo does not silently change nothing.
 func Load(dir string) (Config, error) {
-	var config Config
 	data, err := os.ReadFile(filepath.Join(dir, FileName)) // #nosec G304 -- the project's own settings file.
 	if errors.Is(err, fs.ErrNotExist) {
-		return config, nil
+		return Config{}, nil
 	}
 	if err != nil {
-		return config, err
+		return Config{}, err
 	}
+	return parse(data)
+}
+
+// parse reads the contents of pico.config.yaml.
+func parse(data []byte) (Config, error) {
+	var config Config
 	root, err := yamlfile.Parse(FileName, data)
 	if err != nil || root == nil {
 		return config, err
@@ -158,6 +163,11 @@ func SetPHP(dir, version, set string) error {
 				text.WriteString(key + ": " + value + "\n")
 			}
 		}
+	}
+	// The lines are edited as text, so a layout this does not follow, such as an indented key or a
+	// value on the next line, must not leave a file that loads differently.
+	if config, err := parse([]byte(text.String())); err != nil || config.PHP != version || config.PHPSet != set {
+		return fmt.Errorf("Pico could not update php in %s; edit it by hand", path)
 	}
 	return fsutil.SafeFilePutContents(path, []byte(text.String()), 0o666)
 }

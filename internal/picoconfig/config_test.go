@@ -120,6 +120,16 @@ func TestSetPHPKeepsTheFile(t *testing.T) {
 	if config, err := Load(dir); err != nil || config.PHP != "8.10" {
 		t.Errorf("unquoted php: 8.10 loads as %q, %v", config.PHP, err)
 	}
+	// A layout SetPHP does not edit, such as a value on the next line, is refused and left as it was.
+	for _, layout := range []string{"  php: 8.3\n", "php-set:\n  bulk\n", "php: >-\n  8.3\n"} {
+		write(t, dir, FileName, layout)
+		if err := SetPHP(dir, "8.4", "common"); err == nil {
+			t.Errorf("%q: SetPHP wrote a file it could not read back", layout)
+		}
+		if data, _ := os.ReadFile(filepath.Join(dir, FileName)); string(data) != layout {
+			t.Errorf("%q: SetPHP changed the file to %q", layout, data)
+		}
+	}
 	for _, bad := range []string{"php: latest\n", "php: [8.4]\n", "php-set: 3\n"} {
 		write(t, dir, FileName, bad)
 		if _, err := Load(dir); err == nil {
