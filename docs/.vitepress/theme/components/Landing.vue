@@ -3,7 +3,7 @@ import { withBase } from 'vitepress'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { issuesLink, repository } from '../links'
-import { composerJson, installNarrow, installWide, noop, patchRun, picoConfig, picoLock, picoYaml, storeStatus, workspaceTree } from './frames'
+import { composerJson, installNarrow, installWide, noop, patchRun, phpRun, picoConfig, picoLock, picoYaml, storeStatus, workspaceTree } from './frames'
 import InstallBox from './InstallBox.vue'
 
 // Measured on 2026-12-07 (docs/performance.md, "Pico's own work"): median of five runs.
@@ -105,7 +105,8 @@ onBeforeUnmount(() => observer?.disconnect())
           <h1>The <span class="grad">fast</span>, modern package manager for PHP applications.</h1>
           <p class="lede">
             Point it at any Composer project. Same <b>composer.json</b>, same <b>vendor/</b>, with a no-op install in
-            <b>{{ noopRow.pico }} ms</b> where Composer takes {{ fmt(noopRow.composer) }} ms.
+            <b>{{ noopRow.pico }} ms</b> where Composer takes {{ fmt(noopRow.composer) }} ms. And a built-in PHP
+            version manager for Linux and macOS.
           </p>
           <InstallBox />
           <div class="cta-row">
@@ -256,7 +257,7 @@ onBeforeUnmount(() => observer?.disconnect())
     <section>
       <div class="wrap">
         <div class="kicker">04 <span>// beyond composer</span></div>
-        <h2>Three things Composer doesn't do.</h2>
+        <h2>Four things Composer doesn't do.</h2>
           <div class="card wide">
             <div>
               <div class="tag">the store</div>
@@ -301,6 +302,22 @@ onBeforeUnmount(() => observer?.disconnect())
             <div class="term"><pre v-html="patchRun" /></div>
           </div>
         </div>
+          <div class="card wide alt">
+            <div>
+              <div class="tag">php versions</div>
+              <h3>PHP itself, installed and pinned per project.</h3>
+              <p>
+                Pico installs prebuilt PHP for Linux and macOS, checks every download, and runs the version each project
+                pins, in scripts, plugins and the php command in your shell.
+              </p>
+              <ul>
+                <li>pico php install 8.4 --set bulk</li>
+                <li>pico php pin 8.3 writes pico.config.yaml</li>
+                <li>one php.ini for every build</li>
+              </ul>
+            </div>
+            <div class="term"><pre v-html="phpRun" /></div>
+          </div>
       </div>
     </section>
 
