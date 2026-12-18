@@ -141,14 +141,20 @@ composer-lock: true
 
 # Projects that share the store and run together. Globs relative to this file.
 # workspace: []
+
+# The PHP this project runs, from the builds Pico installs. Set it with pico php pin.
+# php: "8.4"
+# php-set: common
 ```
 
 | Setting | Effect |
 | --- | --- |
 | `composer-lock` | `true` writes `composer.lock` next to `pico.lock`. A project that had a `composer.lock` before its first Pico run starts with `true`, and a new project with `false`. |
 | `workspace` | The projects of a [workspace](/workspaces), as globs relative to this file. `!` leaves folders out. |
+| `php` | The [PHP version](/php#choose-the-php-a-project-runs) the project runs, such as `"8.4"`. [`pico php pin`](/commands/php#pin) writes it. |
+| `php-set` | The extension set of that PHP: `common`, `bulk` or `minimal`. |
 
-Pico refuses any other key, so a typo doesn't go unnoticed.
+Pico refuses any other key, so a typo doesn't go unnoticed. Pico 0.1.0 doesn't know `php` and `php-set` yet, so a teammate on 0.1.0 gets an error once the project sets them; they need the release after 0.1.0.
 
 ## pico.auth.yaml
 

@@ -33,6 +33,66 @@ Running `pico php install 8.4` again later moves the line to the newest patch an
   ╰───────────────────────────────────────────────────────────────╯
 ```
 
+## Choose the PHP a project runs
+
+An installed build does nothing until you choose it. Choose one for every project, or pin one in a project:
+
+```shell
+pico php use 8.4                # every project that pins none
+pico php pin 8.3                # this project, in pico.config.yaml
+pico php pin 8.4 --set bulk     # this project, with the bulk set
+pico php pin --unset            # remove the pin
+pico php use system             # back to the php on your PATH
+```
+
+`pico php pin` writes `php` and `php-set` to the project's [`pico.config.yaml`](/files#pico-config-yaml), so everyone who clones the project runs the same PHP. Commit it with the project.
+
+To decide which PHP runs, Pico looks in this order and takes the first that names a version:
+
+1. `PHP_BINARY`, when you set it. It always wins, as it does for Composer.
+2. The nearest `pico.config.yaml` with `php`, in the current folder or a parent.
+3. The nearest `.php-version` file, which other version managers read too. It holds a version such as `8`, `8.3` or `8.3.13`.
+4. The global choice that `pico php use` saves.
+5. The `php` on your `PATH`.
+
+The set resolves the same way on its own, so `php-set: bulk` alone keeps the global version and changes only the set. A version such as `8.3.13` runs the installed 8.3 build, since Pico keeps one patch per line.
+
+Every command Pico runs uses the chosen PHP: the platform check, `@php` scripts, `PHP_BINARY` in scripts, plugins, and a bare `php` line in a script, since the build's folder comes first on the script's `PATH`. [`pico diagnose`](/commands/diagnose) shows the PHP it found and what chose it.
+
+### php in your shell
+
+`php` in a terminal, an editor or a tool such as PHPUnit runs the same PHP as Pico when the `php` shim comes first on your `PATH`. The install script creates the shim, `~/.pico/bin/php`, and prints the line to add to your shell profile:
+
+```shell
+export PATH="$HOME/.pico/bin:$PATH"
+```
+
+`pico php install` and `pico php use` create the shim too when it's missing, and `PICO_SHIM_DIR` puts it in another folder. The shim is a link to `pico`. Started as `php`, Pico resolves the PHP for the current folder in the order above and runs it with every argument, so `php artisan` in a pinned project runs the pinned build, and `cd` to another project switches PHP with no other step. A shell that is already open sees `pico php use` at once, since the shim decides on each run; a running process such as `php -S` keeps the PHP it started with. In an editor, point the PHP interpreter setting at `~/.pico/bin/php`.
+
+The shim never downloads PHP and never asks. When the chosen build isn't installed, or no PHP is chosen and the shim is the only `php` on your `PATH`, it prints what to install and exits with code 127, as a shell does for a missing command.
+
+### A build that isn't installed
+
+Pico never downloads PHP on its own. When the chosen build isn't installed, Pico asks on a terminal, showing the download size. With `--no-interaction`, in CI or piped, it stops with the command that installs it:
+
+```text
+  ╭─ ✗ PHP 8.4 · bulk is not installed ───────────────────────────────────────╮
+  │ pico.config.yaml pins it. Pico downloads PHP only when you ask, and it    │
+  │ could not ask here (no terminal, or --no-interaction).                    │
+  │                                                                           │
+  │ Try                                                                       │
+  │ › pico php install 8.4 --set bulk then run this command again             │
+  ╰───────────────────────────────────────────────────────────────────────────╯
+```
+
+In CI, run `pico php install` before `pico install`.
+
+### require.php and config.platform
+
+Before resolving, Pico checks the chosen build against the project's `require.php`. A build outside it, such as PHP 8.3 for `"php": "^8.4"`, stops the command. When `config.platform.php` names another minor line than the build, Pico warns, since the lock is built for one PHP and runs on the other.
+
+When the resolver fails on a missing extension, such as `ext-intl` with the `common` set, Pico's error names a set that has it, such as `pico php pin 8.4 --set bulk`. Piped output keeps Composer's text.
+
 ## Extension sets
 
 The builds are static binaries, so PHP can't load extensions at runtime. Each build comes with a fixed set of extensions. StaticPHP publishes three sets, and you choose one with `--set`:
@@ -53,7 +113,7 @@ Sets of the same version install side by side, so `common` and `bulk` 8.4 can bo
 
 Each build is one `php` binary in Pico's data folder: `~/.local/share/pico/php/<set>/<version>/php` on Linux (or under `$XDG_DATA_HOME`), and `~/Library/Application Support/pico/php/<set>/<version>/php` on macOS. Downloads are kept in Pico's cache folder, under `php/`, which `pico clear-cache` empties.
 
-`pico php uninstall 8.4` removes every set of the 8.4 line, and `--set bulk` removes only that set.
+`pico php uninstall 8.4` removes every set of the 8.4 line, and `--set bulk` removes only that set. It refuses to remove the global PHP, or the one the current project pins.
 
 ## PHP settings
 
@@ -75,4 +135,4 @@ PHP reads the `conf.d` files after `php.ini`, so a key set in both takes its val
 
 ## Intel Macs
 
-StaticPHP publishes only the `minimal` set for Intel Macs, and it has no curl, openssl or PDO, which nearly every project needs. So on an Intel Mac, `pico php list` shows the `common` and `bulk` builds as not built for this machine, and Pico keeps using the PHP on your `PATH`, such as one from Homebrew. You can still install a `minimal` build with `--set minimal`.
+StaticPHP publishes only the `minimal` set for Intel Macs, and it has no curl, openssl or PDO, which nearly every project needs. So on an Intel Mac, `pico php list` shows the `common` and `bulk` builds as not built for this machine, and Pico keeps using the PHP on your `PATH`, such as one from Homebrew, even when a project pins a version. To run a `minimal` build there, install it with `--set minimal` and name the set in the pin: `pico php pin 8.4 --set minimal`.

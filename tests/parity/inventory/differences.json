@@ -192,7 +192,13 @@
         "group": "Pico's own features",
         "behavior": "`pico php`",
         "composer": "Has no such command. Composer runs on the PHP it finds and never installs PHP.",
-        "pico": "`php` installs StaticPHP's prebuilt PHP binaries for Linux and Apple Silicon Macs: `list`, `install`, `uninstall` and `info` manage the `common`, `bulk` and `minimal` sets side by side, checking every download against the index's SHA-256, and `ini` shows and changes the one `php.ini` every installed build reads."
+        "pico": "`php` installs StaticPHP's prebuilt PHP binaries for Linux and Apple Silicon Macs: `list`, `install`, `uninstall` and `info` manage the `common`, `bulk` and `minimal` sets side by side, checking every download against the index's SHA-256, and `ini` shows and changes the one `php.ini` every installed build reads. `use` chooses a build for every project and `pin` writes one to `pico.config.yaml`; a pinned build that is missing is downloaded only after a prompt. Started as `php`, the binary runs the chosen build."
+    },
+    {
+        "group": "Pico's own features",
+        "behavior": "The PHP a project chooses",
+        "composer": "Runs scripts and plugins with `PHP_BINARY`, or the `php` on `PATH`.",
+        "pico": "Without a choice, the same. When `pico.config.yaml`, `.php-version` or `pico php use` chooses a build Pico installed, Pico runs scripts, plugins and the platform check with it: it sets `PHP_BINARY`, puts the build's folder first on `PATH`, and sets `PHPRC` and `PHP_INI_SCAN_DIR` to Pico's shared `php.ini`. A `PHP_BINARY` you set still wins. A build outside `require.php` stops the command, and a `config.platform.php` on another minor line warns."
     },
     {
         "group": "Plugins",

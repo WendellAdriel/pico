@@ -53,6 +53,24 @@ The action takes these inputs:
 | `working-directory` | `.` | The folder that holds `composer.json` and the lock files |
 | `verify-attestation` | `false` | Also check the binary's build provenance with `gh attestation verify` |
 
+### Without setup-php
+
+Pico can install PHP itself, so a job needs no PHP setup step. Pin the version in `pico.config.yaml` with [`pico php pin`](/commands/php#pin), then install it before the packages:
+
+```yaml
+      - uses: WendellAdriel/setup-pico@v1
+
+      - name: Install PHP
+        run: pico php install 8.4
+
+      - name: Install
+        run: pico install --frozen
+
+      - run: ~/.pico/bin/php vendor/bin/phpunit
+```
+
+CI has no terminal, so Pico never downloads a pinned PHP there on its own: a command that needs a build that isn't installed fails with the `pico php install` line to add. The builds come from StaticPHP and have no Xdebug or PCOV, so use `setup-php` for coverage. See [PHP versions](/php).
+
 ## GitLab CI
 
 Install Pico with the install script in any image that has PHP and curl, such as `php:8.4-cli`:

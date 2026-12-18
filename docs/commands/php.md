@@ -11,6 +11,8 @@ pico php <action> [<args>...]
 | `list [--installed\|--uninstalled]` | Shows the installed builds and the ones you can install on this machine. |
 | `install <version> [--set <set>]` | Installs the newest patch of a version line, such as `8.4`. |
 | `uninstall <version> [--set <set>]` | Removes a version line's builds, or one set's. |
+| `use <version>\|system [--set <set>]` | Chooses the PHP for every project that pins none. |
+| `pin <version> [--set <set>]` | Chooses the PHP for this project, in `pico.config.yaml`. `--unset` removes it. |
 | `info [<version>] [--set <set>]` | Shows a build: its binary, size and extensions. |
 | `ini [<key> [<value>]]` | Shows or changes the `php.ini` every build reads. |
 
@@ -51,7 +53,27 @@ pico php uninstall 8.4
 pico php uninstall 8.4 --set bulk
 ```
 
-Without `--set`, `uninstall` removes every set of the line. It refuses to remove the build the global PHP choice names, and removes nothing.
+Without `--set`, `uninstall` removes every set of the line. It refuses to remove the global PHP or the build the current project pins, and removes nothing.
+
+## use
+
+```shell
+pico php use 8.4
+pico php use 8.4 --set bulk
+pico php use system
+```
+
+`use` saves the global choice, which every project that pins no PHP runs. The build must be installed. `system` removes the choice, so Pico runs the `php` on your `PATH` again.
+
+## pin
+
+```shell
+pico php pin 8.3
+pico php pin 8.4 --set bulk
+pico php pin --unset
+```
+
+`pin` writes `php` and, with `--set`, `php-set` to `pico.config.yaml` in the current folder, keeping its other lines and comments. Without `--set` it removes `php-set`, so the pin means the `common` set. The build doesn't need to be installed yet: the next command asks to download it. `--unset` removes both keys. [PHP versions](/php#choose-the-php-a-project-runs) explains the order in which Pico looks for a choice.
 
 ## info
 

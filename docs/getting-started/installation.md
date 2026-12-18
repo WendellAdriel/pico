@@ -18,6 +18,8 @@ curl -fsSL https://picophp.dev/install | INSTALL_DIR=/usr/local/bin sh -s v0.1.0
 
 If `~/.local/bin` is not on your `PATH`, add it in your shell's startup file.
 
+The script also creates `~/.pico/bin/php`, the shim that runs the [PHP Pico installs](/php) for each project, and prints the line that puts it on your `PATH`. Set `PICO_SHIM_DIR` to put it in another folder. Pico works without it; you need it only for `php` in your shell to follow `pico php use` and `pico php pin`.
+
 ## Download a binary
 
 Each [GitHub release](https://github.com/WendellAdriel/pico/releases) has one binary per platform, `pico_linux_amd64`, `pico_linux_arm64`, `pico_darwin_amd64` and `pico_darwin_arm64`, the same binaries as `.tar.gz` archives, and `checksums.txt`. Check the binary, make it executable, and move it to a folder on your `PATH`:
