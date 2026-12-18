@@ -163,3 +163,16 @@ jobs:
           name: pico-binaries
           path: dist/
           if-no-files-found: error
+
+  parity:
+    uses: ./.github/workflows/parity.yml
+
+  # The only check the ci-passed ruleset requires, so adding a job or a matrix entry never needs a settings change.
+  ci-passed:
+    if: always()
+    needs: [quality, bridge, native, cross-build, parity]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail unless every CI job passed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
