@@ -1,12 +1,10 @@
-# Runs on every push to main, on every pull request, and by hand. Pico supports Linux and macOS only
-# (decision 0017).
+# Checks calls this on every push to main and on every pull request, so ci-passed covers it. It also runs by
+# hand. Pico supports Linux and macOS only (decision 0017).
 # Compares Pico with the pinned Composer. The suite fails, never skips, when PHP or Composer is missing.
 name: Parity
 
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_call:
   workflow_dispatch:
 
 permissions:
