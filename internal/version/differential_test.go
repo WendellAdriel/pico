@@ -139,6 +139,9 @@ func TestMatchesComposer(t *testing.T) {
 	}
 
 	for i, c := range constraints {
+		if comparesLongNumbers(out.PHP) && exceedsMaxInt(c) {
+			continue
+		}
 		want := out.Constraints[i]
 		parsed, err := ParseConstraints(c)
 		if want.Error != nil || err != nil {
@@ -168,12 +171,18 @@ func TestMatchesComposer(t *testing.T) {
 		if dependsOnCLibrary(pair[0]) || dependsOnCLibrary(pair[1]) {
 			continue
 		}
+		if comparesLongNumbers(out.PHP) && (exceedsMaxInt(pair[0]) || exceedsMaxInt(pair[1])) {
+			continue
+		}
 		if got := CompareVersions(pair[0], pair[1]); got != out.Compare[i] {
 			t.Errorf("CompareVersions(%q, %q) = %d, want %d", pair[0], pair[1], got, out.Compare[i])
 		}
 	}
 
 	for i, pair := range constraintPairs {
+		if comparesLongNumbers(out.PHP) && (exceedsMaxInt(pair[0]) || exceedsMaxInt(pair[1])) {
+			continue
+		}
 		a, b := mustParse(t, pair[0]), mustParse(t, pair[1])
 		if got := [3]bool{IsSubsetOf(a, b), HaveIntersections(a, b), a.Matches(b)}; got != out.Pairs[i] {
 			t.Errorf("%q / %q: subset, intersects, matches = %v, want %v", pair[0], pair[1], got, out.Pairs[i])
@@ -265,6 +274,32 @@ func dependsOnCLibrary(v string) bool {
 	}
 	for i := range len(v) {
 		if v[i] >= 0x80 {
+			return true
+		}
+	}
+	return false
+}
+
+// comparesLongNumbers reports a PHP whose version_compare compares numeric parts of any length (php-src
+// GH-25536): 8.4.29, 8.5.14, 8.6.1 and later. Pico, like earlier PHP, caps a part at PHP_INT_MAX.
+func comparesLongNumbers(php int) bool {
+	return php >= 80601 || (php >= 80514 && php < 80600) || (php >= 80429 && php < 80500)
+}
+
+// exceedsMaxInt reports a run of digits above PHP_INT_MAX, the only parts where the two behaviours differ.
+func exceedsMaxInt(v string) bool {
+	const maxInt = "9223372036854775807"
+	for i := 0; i < len(v); {
+		if !isDigit(v[i]) {
+			i++
+			continue
+		}
+		start := i
+		for i < len(v) && isDigit(v[i]) {
+			i++
+		}
+		run := strings.TrimLeft(v[start:i], "0")
+		if len(run) > len(maxInt) || (len(run) == len(maxInt) && run > maxInt) {
 			return true
 		}
 	}
