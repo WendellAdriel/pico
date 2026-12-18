@@ -85,3 +85,45 @@ func TestRecordComposerLockKeepsTheFile(t *testing.T) {
 		t.Errorf("got\n%s", data)
 	}
 }
+
+// pico php pin writes php and php-set over the old values and keeps the comments; a pin without a set
+// drops php-set, and --unset removes both.
+func TestSetPHPKeepsTheFile(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, FileName, "# mine\ncomposer-lock: true\n# php: \"8.4\"\nphp: 8.3 # old\nworkspace: [apps/*]")
+	if err := SetPHP(dir, "8.10", "bulk"); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := os.ReadFile(filepath.Join(dir, FileName))
+	want := "# mine\ncomposer-lock: true\n# php: \"8.4\"\nphp: \"8.10\"\nworkspace: [apps/*]\nphp-set: bulk\n"
+	if string(data) != want {
+		t.Fatalf("pinned file:\n%s\nwant:\n%s", data, want)
+	}
+	config, err := Load(dir)
+	if err != nil || config.PHP != "8.10" || config.PHPSet != "bulk" {
+		t.Errorf("pinned file loads as %+v, %v", config, err)
+	}
+	if err := SetPHP(dir, "8.4", ""); err != nil {
+		t.Fatal(err)
+	}
+	if config, _ := Load(dir); config.PHP != "8.4" || config.PHPSet != "" {
+		t.Errorf("pinning without a set kept the old set: %+v", config)
+	}
+	if err := SetPHP(dir, "", ""); err != nil {
+		t.Fatal(err)
+	}
+	data, _ = os.ReadFile(filepath.Join(dir, FileName))
+	if want := "# mine\ncomposer-lock: true\n# php: \"8.4\"\nworkspace: [apps/*]\n"; string(data) != want {
+		t.Errorf("unpinned file:\n%s\nwant:\n%s", data, want)
+	}
+	write(t, dir, FileName, "php: 8.10\n")
+	if config, err := Load(dir); err != nil || config.PHP != "8.10" {
+		t.Errorf("unquoted php: 8.10 loads as %q, %v", config.PHP, err)
+	}
+	for _, bad := range []string{"php: latest\n", "php: [8.4]\n", "php-set: 3\n"} {
+		write(t, dir, FileName, bad)
+		if _, err := Load(dir); err == nil {
+			t.Errorf("%q loads", bad)
+		}
+	}
+}
