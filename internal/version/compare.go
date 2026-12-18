@@ -8,7 +8,8 @@ import (
 )
 
 // CompareVersions is PHP's version_compare without an operator: -1, 0 or 1. It follows PHP 8.4 and later,
-// which drop an empty last component ("1.0." equals "1.0").
+// which drop an empty last component ("1.0." equals "1.0"). It caps a numeric part at PHP_INT_MAX like PHP
+// before 8.4.29 and 8.5.14, which compare parts of any length, so Pico orders versions the same on every PHP.
 func CompareVersions(a, b string) int {
 	if compare, empty := compareEmpty(a, b); empty {
 		return compare
