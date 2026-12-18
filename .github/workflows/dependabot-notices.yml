@@ -1,0 +1,40 @@
+# A dependency bump changes THIRD_PARTY_NOTICES.md, and the notices test fails until it is regenerated. This
+# commits the regenerated file to Dependabot's branch. A push made with GITHUB_TOKEN starts no workflows, so it
+# then starts Checks on the branch by hand, which reports ci-passed on the new commit.
+# The notices tool imports only Pico's own packages, so no dependency code runs with this write token.
+name: dependabot-notices
+
+on: pull_request
+
+permissions:
+  actions: write
+  contents: write
+
+jobs:
+  notices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: go run ./tools/notices
+      - name: Commit the notices and start Checks
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git diff --quiet -- THIRD_PARTY_NOTICES.md; then
+            echo "THIRD_PARTY_NOTICES.md is current"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet -m "chore(deps): regenerate third-party notices" -- THIRD_PARTY_NOTICES.md
+          git push --quiet origin "HEAD:$BRANCH"
+          gh workflow run checks.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
