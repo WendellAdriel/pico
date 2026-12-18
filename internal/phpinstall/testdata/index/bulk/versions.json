@@ -1,0 +1,17 @@
+{
+  "schema-version": 1,
+  "combination": "bulk",
+  "updated-at": "2026-12-13T17:13:53Z",
+  "latest": {
+    "8.2": "8.2.36",
+    "8.3": "8.3.37",
+    "8.4": "8.4.28",
+    "8.5": "8.5.13"
+  },
+  "version-files": {
+    "8.2": "version_82.json",
+    "8.3": "version_83.json",
+    "8.4": "version_84.json",
+    "8.5": "version_85.json"
+  }
+}

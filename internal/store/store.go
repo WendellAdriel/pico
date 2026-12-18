@@ -37,14 +37,16 @@ func DefaultDir(getenv func(string) (string, bool)) (string, error) {
 	if dir, ok := getenv("PICO_STORE_DIR"); ok && dir != "" {
 		return dir, nil
 	}
-	data, err := dataDir(getenv)
+	data, err := DataDir(getenv)
 	if err != nil {
 		return "", err
 	}
 	return filepath.Join(data, "pico", "store"), nil
 }
 
-func dataDir(getenv func(string) (string, bool)) (string, error) {
+// DataDir is the folder Pico keeps its data under: XDG_DATA_HOME or ~/.local/share on Linux, and
+// ~/Library/Application Support on macOS.
+func DataDir(getenv func(string) (string, bool)) (string, error) {
 	switch runtime.GOOS {
 	case "darwin":
 		home, err := homeDir(getenv)

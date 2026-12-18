@@ -1,0 +1,95 @@
+{
+  "schema-version": 1,
+  "combination": "minimal",
+  "minor": "8.4",
+  "php-version": "8.4.28",
+  "updated-at": "2026-12-13T17:13:51Z",
+  "revision": 0,
+  "revision-label": null,
+  "revisions": [
+    0,
+    1
+  ],
+  "spc-version": "StaticPHP 3.0.0-alpha1",
+  "spc-ref": "v3@c8eb445",
+  "built-at": "2026-11-22T10:22:33Z",
+  "build-command": "bin/spc build --build-cli --build-micro --build-fpm \"iconv,pcntl,posix,mbstring,filter,tokenizer,phar\" --debug --with-upx-pack  --dl-with-php=\"8.4.28\" --dl-retry=5 --dl-prefer-binary --dl-ignore-cache=php-src",
+  "artifacts": {
+    "linux-x86_64": {
+      "revision": 0,
+      "spc-target": null,
+      "cli": {
+        "file": "php-8.4.28-cli-linux-x86_64.tar.gz",
+        "size": 3181977,
+        "sha256": "0356a473fddd81101b2e677df7e69e60cacd0bd77d380d9f2bca044086c5c477"
+      },
+      "micro": {
+        "file": "php-8.4.28-micro-linux-x86_64.tar.gz",
+        "size": 3142550,
+        "sha256": "795470d0e00fd7a5dc48b59325d369cf4cd00fac5b62ff99a74ee3fcffd53a8b"
+      },
+      "fpm": {
+        "file": "php-8.4.28-fpm-linux-x86_64.tar.gz",
+        "size": 3195682,
+        "sha256": "3afb26389002852b8daee5473a679fd46e226b5a62133cdda5b0de20ddd7ab83"
+      }
+    },
+    "macos-x86_64": {
+      "revision": 0,
+      "spc-target": null,
+      "cli": {
+        "file": "php-8.4.28-cli-macos-x86_64.tar.gz",
+        "size": 3585750,
+        "sha256": "68af5ff81d9e198e74c186d065fe94f13f1705402b7d122efcfbfdf9b30ce910"
+      },
+      "micro": {
+        "file": "php-8.4.28-micro-macos-x86_64.tar.gz",
+        "size": 3547773,
+        "sha256": "707e7db1f3801189b4e9161815d5b5cb35f8e102372ed3e80ce2fea2bb728df7"
+      },
+      "fpm": {
+        "file": "php-8.4.28-fpm-macos-x86_64.tar.gz",
+        "size": 3612733,
+        "sha256": "a40aff6144dad4ba17725b1f5efd27a3b20f393171e607d769a0ef446c37089b"
+      }
+    },
+    "linux-aarch64": {
+      "revision": 0,
+      "spc-target": null,
+      "cli": {
+        "file": "php-8.4.28-cli-linux-aarch64.tar.gz",
+        "size": 3245808,
+        "sha256": "008375966c41ad4f2dec0ceafb73be682f0608926fb8ac88ab462701a128eb6d"
+      },
+      "micro": {
+        "file": "php-8.4.28-micro-linux-aarch64.tar.gz",
+        "size": 3206019,
+        "sha256": "ff36e19c59659684276da4e668f179f04f313eb6ef50a054846c2c5ac3559425"
+      },
+      "fpm": {
+        "file": "php-8.4.28-fpm-linux-aarch64.tar.gz",
+        "size": 3262335,
+        "sha256": "967df7e811df06c6a0e2086875dfcaabe8eba8b42e979a50bcacab53ea511feb"
+      }
+    },
+    "macos-aarch64": {
+      "revision": 0,
+      "spc-target": null,
+      "cli": {
+        "file": "php-8.4.28-cli-macos-aarch64.tar.gz",
+        "size": 3510654,
+        "sha256": "46a80be95ef2fba0b60f030f086ad06564329cb229b0a27f9e93b2bdb36a29da"
+      },
+      "micro": {
+        "file": "php-8.4.28-micro-macos-aarch64.tar.gz",
+        "size": 3474951,
+        "sha256": "f7b5aa4c656b0b2c3ca72f8da555ccdf99eca6bd1d18de7bdcc67e964ed74357"
+      },
+      "fpm": {
+        "file": "php-8.4.28-fpm-macos-aarch64.tar.gz",
+        "size": 3536157,
+        "sha256": "732715c24131379d43a5e804f516397c4510c7fd992c61a5939d9e85f0e9ac4c"
+      }
+    }
+  }
+}
