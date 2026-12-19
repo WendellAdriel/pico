@@ -3,7 +3,7 @@ import { withBase } from 'vitepress'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { issuesLink, repository } from '../links'
-import { composerJson, installNarrow, installWide, noop, patchRun, phpRun, picoConfig, picoLock, picoYaml, storeStatus, workspaceTree } from './frames'
+import { composerJson, installNarrow, installWide, noop, patchRun, phpIni, phpRun, picoConfig, picoLock, picoYaml, storeStatus, workspaceTree } from './frames'
 import InstallBox from './InstallBox.vue'
 
 // Measured on 2026-12-07 (docs/performance.md, "Pico's own work"): median of five runs.
@@ -255,21 +255,26 @@ onBeforeUnmount(() => observer?.disconnect())
             <div class="term"><pre v-html="patchRun" /></div>
           </div>
         </div>
-          <div class="card wide alt">
+          <div class="card wide alt php-card">
             <div>
               <div class="tag">php versions</div>
               <h3>PHP itself, installed and pinned per project.</h3>
               <p>
                 Pico installs prebuilt PHP for Linux and macOS, checks every download, and runs the version each project
-                pins, in scripts, plugins and the php command in your shell.
+                pins, in scripts, plugins and the php command in your shell. One php.ini covers every build, and Pico
+                lets PHP check each value before it saves it.
               </p>
               <ul>
                 <li>pico php install 8.4 --set bulk</li>
                 <li>pico php pin 8.3 writes pico.config.yaml</li>
-                <li>one php.ini for every build</li>
+                <li>pico php ini memory_limit 1G</li>
+                <li>pico php ini --all lists what PHP uses</li>
               </ul>
             </div>
-            <div class="term"><pre v-html="phpRun" /></div>
+            <div class="terms">
+              <div class="term"><pre v-html="phpRun" /></div>
+              <div class="term"><pre v-html="phpIni" /></div>
+            </div>
           </div>
       </div>
     </section>

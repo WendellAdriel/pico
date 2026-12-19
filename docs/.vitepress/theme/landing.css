@@ -53,6 +53,7 @@
 .t-ok { color: #87d787; }
 .t-pkg { color: #5fd7af; }
 .t-warn { color: #ffd75f; }
+.t-err { color: #ff5f5f; }
 .t-prompt { color: #5fe3c0; }
 
 /* Hero */
@@ -654,6 +655,8 @@ html:not(.dark) .landing .grad {
 .landing .card.wide > * { min-width: 0; }
 .landing .card.wide ul { margin-bottom: 0; }
 .landing .card.wide + .duo { margin-top: 30px; }
+.landing .card.php-card { margin-top: 30px; }
+.landing .card.php-card .terms { display: grid; gap: 20px; }
 
 /* Closing call to action */
 .landing .final {
