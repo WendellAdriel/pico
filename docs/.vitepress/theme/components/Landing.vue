@@ -209,57 +209,7 @@ onBeforeUnmount(() => observer?.disconnect())
 
     <section>
       <div class="wrap">
-        <div class="kicker">03 <span>// project files</span></div>
-        <h2>Composer's files, rewritten for people.</h2>
-        <p class="sub">
-          Keep composer.json, or run <code>pico init</code> to switch to pico.yaml: shorter keys, and comments that stay
-          where you put them. Pico still writes composer.json for you, so Composer and your IDE keep working.
-        </p>
-        <div class="duo files-duo">
-          <div class="term">
-            <div class="bar"><span class="t">composer.json</span><span class="r muted">32 lines</span></div>
-            <pre v-html="composerJson" />
-          </div>
-          <div class="term mint">
-            <div class="bar"><span class="t">pico.yaml</span><span class="r">27 lines · comments kept</span></div>
-            <pre v-html="picoYaml" />
-          </div>
-        </div>
-        <div class="duo">
-          <div class="card">
-            <div class="tag">pico.lock</div>
-            <h3>A lock file you can review.</h3>
-            <p>One short YAML block per package, with a content hash that every install checks.</p>
-            <div class="strip two">
-              <div><div class="n c">177</div><div class="k">lines in pico.lock</div></div>
-              <div><div class="n muted">1,550</div><div class="k">in composer.lock</div></div>
-            </div>
-            <div class="term"><pre v-html="picoLock" /></div>
-          </div>
-          <div class="card alt">
-            <div class="tag">pico.config.yaml</div>
-            <h3>Pico's settings, in one small file.</h3>
-            <p>
-              Choose whether Composer's lock is written too, and list workspace members. Pico refuses unknown keys, so a
-              typo never goes unnoticed.
-            </p>
-            <div class="term"><pre class="wrapped" v-html="picoConfig" /></div>
-            <ul>
-              <li>pico.auth.yaml keeps credentials per host</li>
-              <li>composer.lock stays available for other tools</li>
-            </ul>
-          </div>
-        </div>
-        <div class="links">
-          <a :href="withBase('/files')">project files →</a>
-          <a :href="withBase('/commands/init')">pico init →</a>
-        </div>
-      </div>
-    </section>
-
-    <section>
-      <div class="wrap">
-        <div class="kicker">04 <span>// beyond composer</span></div>
+        <div class="kicker">03 <span>// beyond composer</span></div>
         <h2>Four things Composer doesn't do.</h2>
           <div class="card wide">
             <div>
@@ -321,6 +271,56 @@ onBeforeUnmount(() => observer?.disconnect())
             </div>
             <div class="term"><pre v-html="phpRun" /></div>
           </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <div class="kicker">04 <span>// project files</span></div>
+        <h2>Composer's files, rewritten for people.</h2>
+        <p class="sub">
+          Keep composer.json, or run <code>pico init</code> to switch to pico.yaml: shorter keys, and comments that stay
+          where you put them. Pico still writes composer.json for you, so Composer and your IDE keep working.
+        </p>
+        <div class="duo files-duo">
+          <div class="term">
+            <div class="bar"><span class="t">composer.json</span><span class="r muted">32 lines</span></div>
+            <pre v-html="composerJson" />
+          </div>
+          <div class="term mint">
+            <div class="bar"><span class="t">pico.yaml</span><span class="r">27 lines · comments kept</span></div>
+            <pre v-html="picoYaml" />
+          </div>
+        </div>
+        <div class="duo">
+          <div class="card">
+            <div class="tag">pico.lock</div>
+            <h3>A lock file you can review.</h3>
+            <p>One short YAML block per package, with a content hash that every install checks.</p>
+            <div class="strip two">
+              <div><div class="n c">177</div><div class="k">lines in pico.lock</div></div>
+              <div><div class="n muted">1,550</div><div class="k">in composer.lock</div></div>
+            </div>
+            <div class="term"><pre v-html="picoLock" /></div>
+          </div>
+          <div class="card alt">
+            <div class="tag">pico.config.yaml</div>
+            <h3>Pico's settings, in one small file.</h3>
+            <p>
+              Choose whether Composer's lock is written too, and list workspace members. Pico refuses unknown keys, so a
+              typo never goes unnoticed.
+            </p>
+            <div class="term"><pre class="wrapped" v-html="picoConfig" /></div>
+            <ul>
+              <li>pico.auth.yaml keeps credentials per host</li>
+              <li>composer.lock stays available for other tools</li>
+            </ul>
+          </div>
+        </div>
+        <div class="links">
+          <a :href="withBase('/files')">project files →</a>
+          <a :href="withBase('/commands/init')">pico init →</a>
+        </div>
       </div>
     </section>
 
