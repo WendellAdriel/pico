@@ -2,6 +2,18 @@
 
 Here's an overview of the features in each release of Pico. The [GitHub releases](https://github.com/WendellAdriel/pico/releases) have the binaries and checksums.
 
+## 0.2.0
+
+* Adds a built-in PHP version manager for Linux and macOS. See [Choosing PHP](/php).
+* Installs prebuilt StaticPHP builds side by side with `pico php install`, and checks the checksum of every download. The `common` set of extensions is the default; `--set` picks another.
+* Lists, inspects and removes builds with `pico php list`, `pico php info` and `pico php uninstall`. Uninstall refuses the build a project or the global choice still uses.
+* Reads and changes one php.ini shared by every build with `pico php ini`. `--all` lists every value PHP uses, and Pico asks PHP to check a new value before it saves it.
+* Sets the global PHP with `pico php use`, and pins a project's PHP with `pico php pin`, which writes `php` and `php-set` to `pico.config.yaml`. Pico also reads `.php-version` files.
+* Runs scripts and plugins with the PHP the project pins, offers to download a pinned build that is missing, and stops when the pin falls outside `require.php` unless you pass `--ignore-platform-reqs`.
+* Adds a `php` command in `~/.pico/bin` that runs the PHP the current folder chooses. `install.sh` creates it and prints the line that adds it to your PATH.
+* Names the extension set that has a missing extension, and shows in `pico diagnose` which PHP runs and what chose it.
+* Keeps the system PHP on Intel Macs unless a project names a set.
+
 ## 0.1.0
 
 * Initial release of Pico, a package manager for PHP applications that is compatible with Composer 2.11.4.
