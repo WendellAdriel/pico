@@ -101,12 +101,15 @@ onBeforeUnmount(() => observer?.disconnect())
     <div class="wrap">
       <div class="hero">
         <div>
-          <span class="chip"><i />Compatible with Composer<span class="sep">/</span>drop-in</span>
+          <div class="chips">
+            <span class="chip"><i />Compatible with Composer<span class="sep">/</span>drop-in</span>
+            <a class="chip php" :href="withBase('/php')"><b>php</b>Built-in PHP version manager<span class="sep">→</span></a>
+          </div>
           <h1>The <span class="grad">fast</span>, modern package manager for PHP applications.</h1>
           <p class="lede">
             Point it at any Composer project. Same <b>composer.json</b>, same <b>vendor/</b>, with a no-op install in
-            <b>{{ noopRow.pico }} ms</b> where Composer takes {{ fmt(noopRow.composer) }} ms. And a built-in PHP
-            version manager for Linux and macOS.
+            <b>{{ noopRow.pico }} ms</b> where Composer takes {{ fmt(noopRow.composer) }} ms. Pico installs PHP itself
+            too, on Linux and macOS.
           </p>
           <InstallBox />
           <div class="cta-row">

@@ -88,6 +88,28 @@
 
 .landing .chip .sep { color: var(--pico-muted); }
 
+/* The PHP version manager chip: mint, so it reads as news next to the compatibility chip. */
+.landing .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.landing .chip.php {
+  color: var(--pico-text);
+  border-color: var(--pico-mint);
+  background: rgba(95, 227, 192, 0.12);
+  box-shadow: 0 0 18px rgba(95, 227, 192, 0.28);
+  padding-left: 6px;
+  text-decoration: none;
+  transition: box-shadow 0.15s ease, background 0.15s ease;
+}
+.landing .chip.php b {
+  font-weight: 700;
+  color: var(--vp-c-bg);
+  background: var(--pico-mint);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+.landing .chip.php .sep { color: var(--pico-mint); }
+.landing .chip.php:hover { background: rgba(95, 227, 192, 0.2); box-shadow: 0 0 26px rgba(95, 227, 192, 0.45); }
+.landing .chip.php:focus-visible { outline: 2px solid var(--pico-mint); outline-offset: 2px; }
+
 .landing h1 {
   font: 800 60px/1.02 var(--vp-font-family-mono);
   letter-spacing: -0.055em;
