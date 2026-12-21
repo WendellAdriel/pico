@@ -66,8 +66,10 @@ Pico can install PHP itself, so a job needs no PHP setup step. Pin the version i
       - name: Install
         run: pico install --frozen
 
-      - run: ~/.pico/bin/php vendor/bin/phpunit
+      - run: vendor/bin/phpunit
 ```
+
+The action puts Pico's `php` shim first on `PATH`, so `php` and `vendor/bin/phpunit` run the pinned build. In a job that also uses setup-php and pins nothing, the shim runs setup-php's PHP.
 
 CI has no terminal, so Pico never downloads a pinned PHP there on its own: a command that needs a build that isn't installed fails with the `pico php install` line to add. The builds come from StaticPHP and have no Xdebug or PCOV, so use `setup-php` for coverage. See [PHP versions](/php).
 
