@@ -65,7 +65,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-## charm.land/bubbletea/v2 v2.3.0
+## charm.land/bubbletea/v2 v2.4.1
 
 LICENSE:
 
