@@ -11,8 +11,8 @@ on:
 permissions:
   contents: read
 
-# A newer run on the same branch replaces an older one, such as when dependabot-notices commits the notices and
-# starts Checks again. Runs on main always finish.
+# A newer run on the same branch replaces an older one, such as when dependabot-notices commits the notices to a
+# Dependabot branch. Runs on main always finish.
 concurrency:
   group: checks-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
