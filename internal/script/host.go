@@ -88,13 +88,7 @@ func (e *CallbackError) Card() ui.Card {
 	return card
 }
 
-// ExitCode is Symfony's exit code for an exception: its code, 1 when that is 0, at most 255.
-func (e *CallbackError) ExitCode() int {
-	if e.Remote.Code <= 0 {
-		return 1
-	}
-	return min(e.Remote.Code, 255)
-}
+func (e *CallbackError) Unwrap() error { return e.Remote }
 
 // Run implements PHPRunner.
 func (h *Host) Run(d *Dispatcher, e *Event, callable string) (int, error) {
@@ -325,16 +319,7 @@ func (h *Host) dispatch(_ context.Context, s *php.Session, params json.RawMessag
 		}
 		target = slotted
 	}
-	code, err := target.Dispatch(&Event{Name: call.Name, DevMode: call.Dev, Args: call.Args, AliasInput: call.AliasInput, id: call.EventID})
-	var failed *ExecutionError
-	if errors.As(err, &failed) {
-		return nil, &php.RemoteError{Class: scriptExecutionException, Message: failed.Error(), Code: failed.Code}
-	}
-	var callback *CallbackError
-	if errors.As(err, &callback) {
-		return nil, callback.Remote
-	}
-	return code, err
+	return target.Dispatch(&Event{Name: call.Name, DevMode: call.Dev, Args: call.Args, AliasInput: call.AliasInput, id: call.EventID})
 }
 
 func (h *Host) writeError(_ context.Context, _ *php.Session, params json.RawMessage) (any, error) {

@@ -55,6 +55,14 @@ type RemoteError struct {
 
 func (e *RemoteError) Error() string { return e.Class + ": " + e.Message }
 
+// ExitCode is Symfony's exit code for an exception: its code, 1 when that is 0 or less, at most 255.
+func (e *RemoteError) ExitCode() int {
+	if e.Code <= 0 {
+		return 1
+	}
+	return min(e.Code, 255)
+}
+
 type message struct {
 	ID     int64           `json:"id"`
 	Type   string          `json:"type"`

@@ -16,6 +16,7 @@ import (
 	"github.com/WendellAdriel/pico/internal/binary"
 	"github.com/WendellAdriel/pico/internal/fsutil"
 	"github.com/WendellAdriel/pico/internal/lazyregexp"
+	"github.com/WendellAdriel/pico/internal/php"
 	"github.com/WendellAdriel/pico/internal/phpjson"
 	"github.com/WendellAdriel/pico/internal/ui"
 )
@@ -143,6 +144,11 @@ type ExecutionError struct {
 
 func (e *ExecutionError) Error() string {
 	return "Script " + e.Script + " handling the " + e.Event + " event returned with error code " + strconv.Itoa(e.Code)
+}
+
+// Unwrap is the exception PHP gets when the script failed while it waited on Pico.
+func (e *ExecutionError) Unwrap() error {
+	return &php.RemoteError{Class: scriptExecutionException, Message: e.Error(), Code: e.Code}
 }
 
 // Dispatcher is Composer's EventDispatcher for the root package's scripts.

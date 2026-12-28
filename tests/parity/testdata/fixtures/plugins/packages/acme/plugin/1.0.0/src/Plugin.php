@@ -164,7 +164,13 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable
     {
         $this->io->write('plugin early');
         if (getenv('ACME_THROW_EVENT')) {
-            throw new \RuntimeException('acme/plugin refuses to finish the command');
+            throw new \RuntimeException('acme/plugin refuses to finish the command', 4);
+        }
+        if (getenv('ACME_FAIL_DOWNLOAD')) {
+            throw new \Composer\Downloader\TransportException('acme/plugin cannot download its data', 404);
+        }
+        if (getenv('ACME_FAIL_SCRIPT')) {
+            $this->composer->getEventDispatcher()->dispatchScript('acme-fails');
         }
         if (getenv('ACME_RAISE_DEPRECATIONS')) {
             trigger_error('acme/plugin uses something old', E_USER_DEPRECATED);

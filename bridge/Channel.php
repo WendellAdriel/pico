@@ -116,9 +116,19 @@ final class Channel
             $this->write(['id' => $call['id'], 'type' => 'error', 'error' => [
                 'class' => get_class($exception),
                 'message' => $exception->getMessage(),
-                'code' => is_int($exception->getCode()) ? $exception->getCode() : 0,
+                'code' => self::exitCode($exception),
             ]]);
         }
+    }
+
+    /** The exception's code as Composer's Application exits with it: an HTTP status is no exit code. */
+    private static function exitCode(Throwable $exception): int
+    {
+        if ($exception instanceof \Composer\Downloader\TransportException) {
+            return \Composer\Installer::ERROR_TRANSPORT_EXCEPTION;
+        }
+
+        return is_numeric($exception->getCode()) ? (int) $exception->getCode() : 0;
     }
 
     /** @param array<string, mixed> $message */

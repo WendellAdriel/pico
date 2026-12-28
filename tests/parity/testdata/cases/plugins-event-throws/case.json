@@ -1,5 +1,5 @@
 {
-    "description": "A plugin listener that throws during post-install-cmd ends install with its message and exit code 1, after the packages are installed. The error's layout is Pico's own (Differences), so the case checks the message, not the box.",
+    "description": "A plugin listener that throws during post-install-cmd ends install with its message and the exception's code, after the packages are installed. The error's layout is Pico's own (Differences), so the case checks the message, not the box.",
     "fixture": "plugins",
     "pico": true,
     "env": {
@@ -16,7 +16,7 @@
         ]
     ],
     "expect": {
-        "exit_code": 1,
+        "exit_code": 4,
         "output_contains": [
             "plugin early",
             "acme/plugin refuses to finish the command"

@@ -18,6 +18,7 @@ import (
 
 	"github.com/WendellAdriel/pico/internal/banner"
 	"github.com/WendellAdriel/pico/internal/fsutil"
+	"github.com/WendellAdriel/pico/internal/php"
 	"github.com/WendellAdriel/pico/internal/platform"
 	"github.com/WendellAdriel/pico/internal/project"
 	"github.com/WendellAdriel/pico/internal/release"
@@ -681,7 +682,7 @@ func (a *App) runCommand(ctx context.Context, command, helpTarget *Command, defa
 }
 
 // scriptFailure is how Composer's doRun ends on a script failure: a failed command's code without the
-// error shown again, and the code a PHP listener's exception carries.
+// error shown again, and the code a callback's or plugin's exception carries.
 func (a *App) scriptFailure(out *ui.IO, env *Env, err error) (int, error) {
 	var failed *script.ExecutionError
 	if errors.As(err, &failed) {
@@ -693,7 +694,7 @@ func (a *App) scriptFailure(out *ui.IO, env *Env, err error) (int, error) {
 		}
 		return failed.Code, &ExitError{Code: failed.Code}
 	}
-	var thrown *script.CallbackError
+	var thrown *php.RemoteError
 	if errors.As(err, &thrown) {
 		return thrown.ExitCode(), &ExitError{Code: thrown.ExitCode(), Err: err}
 	}

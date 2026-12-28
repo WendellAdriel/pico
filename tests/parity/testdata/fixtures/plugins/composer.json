@@ -106,7 +106,8 @@
     },
     "scripts": {
         "post-install-cmd": "echo script post-install-cmd",
-        "post-update-cmd": "echo script post-update-cmd"
+        "post-update-cmd": "echo script post-update-cmd",
+        "acme-fails": "exit 6"
     },
     "extra": {
         "branch-alias": {
