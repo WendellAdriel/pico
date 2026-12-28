@@ -2,6 +2,11 @@
 
 Here's an overview of the features in each release of Pico. The [GitHub releases](https://github.com/WendellAdriel/pico/releases) have the binaries and checksums.
 
+## 0.2.1
+
+* Fixes updating or removing a Composer plugin, which could stop `pico update` and `pico remove` with `json: cannot unmarshal object into Go struct field pluginState.plugins` ([#22](https://github.com/WendellAdriel/pico/issues/22)).
+* Accepts lists with gaps in their keys from plugins, as Composer does, for command aliases and usages, package types, ignored platform requirements and root package aliases.
+
 ## 0.2.0
 
 * Adds a built-in PHP version manager for Linux and macOS. See [Choosing PHP](/php).
