@@ -208,9 +208,15 @@
     },
     {
         "group": "Plugins",
-        "behavior": "PHP errors a plugin raises",
-        "composer": "Shows the first deprecation notice of a command and hides the rest without `-v`. A PHP warning in a plugin's shutdown function changes the exit code to 255.",
-        "pico": "Shows the first notice of each plugin host. A command that starts a second one, such as for an install a plugin runs, can show a second notice. A PHP warning in a shutdown function is printed, and the exit code stays the command's own."
+        "behavior": "Deprecation notices from plugins",
+        "composer": "Shows the first deprecation notice of a command and hides the rest without `-v`.",
+        "pico": "Shows the first notice of each plugin host. A command that starts a second one, such as for an install a plugin runs, can show a second notice."
+    },
+    {
+        "group": "Plugins",
+        "behavior": "Plugins that end PHP",
+        "composer": "Succeeds when a plugin calls `exit(0)`, even with work left. Waits for a shutdown function however long it takes. On PHP 7, a command that failed keeps its exit code when a shutdown function fails too.",
+        "pico": "Fails when a plugin calls `exit(0)` during a command, and keeps a failed command's exit code when a shutdown function calls it. Stops a shutdown function that runs for 5 seconds without calling Pico. A shutdown function that fails sets the exit code on every PHP version."
     },
     {
         "group": "Plugins",

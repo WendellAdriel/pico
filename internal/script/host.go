@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"os/exec"
 	"path/filepath"
 	"strings"
 
@@ -42,6 +43,9 @@ type Host struct {
 	// NestedInstall runs the installs plugins start, and installing is the install BeginInstall began.
 	NestedInstall NestedInstall
 	installing    *InstallerSettings
+	// ExitCode, unless nil, receives the exit code of a PHP process that failed. Composer runs plugins in its own
+	// process, so theirs, such as 255 after a fatal error in a shutdown function, is the command's.
+	ExitCode *int
 	// runtime is the unpacked Composer, and booted the dispatcher whose project the host's Composer is.
 	runtime string
 	booted  *Dispatcher
@@ -147,14 +151,25 @@ func (h *Host) call(ctx context.Context, method string, params, result any) erro
 	return h.bridge.Call(ctx, method, params, result)
 }
 
-// Close stops the host. Closing a stopped host does nothing.
+// Close stops the host and records a failed exit in ExitCode. Closing a stopped host does nothing.
 func (h *Host) Close() error {
 	if h.bridge == nil {
 		return nil
 	}
-	bridge := h.bridge
-	h.bridge, h.pluginOptions = nil, nil
-	return bridge.Close()
+	// Shutdown functions and destructors can still call Pico, for the project the host booted last.
+	previous := h.dispatcher
+	h.dispatcher = h.booted
+	err := h.bridge.Close()
+	h.dispatcher, h.bridge, h.pluginOptions = previous, nil, nil
+	var exit *exec.ExitError
+	if !errors.As(err, &exit) {
+		return err
+	}
+	// A signal, such as Ctrl-C, gives no code, and the command reports it itself.
+	if code := exit.ExitCode(); code > 0 && h.ExitCode != nil {
+		*h.ExitCode = code
+	}
+	return nil
 }
 
 // Release implements PHPReleaser: it stops a host that holds nothing a later call could reach, with no

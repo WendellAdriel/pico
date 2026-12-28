@@ -46,10 +46,13 @@ final class Channel
         $this->methods[$name] = $method;
     }
 
-    /** Answers Pico's calls until Pico closes the connection. */
+    /** Answers Pico's calls until Pico finishes. Shutdown functions and destructors can still call Pico after it. */
     public function serve(): void
     {
         while (($message = $this->read()) !== null) {
+            if ($message['type'] === 'finish') {
+                return;
+            }
             if ($message['type'] !== 'call') {
                 throw new RuntimeException("Unexpected {$message['type']} message outside a call");
             }

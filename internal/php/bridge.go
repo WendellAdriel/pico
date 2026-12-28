@@ -21,6 +21,9 @@ import (
 
 const maxFrame = 64 << 20
 
+// closeTimeout is how long a closing host may stay silent before it is killed.
+const closeTimeout = 5 * time.Second
+
 // Handler answers a call from the PHP host. It may call the host again through s while answering.
 type Handler func(ctx context.Context, s *Session, params json.RawMessage) (any, error)
 
@@ -264,6 +267,9 @@ func (s *Session) failure(ctx context.Context, err error) error {
 func (b *Bridge) exitError(err error) error {
 	select {
 	case <-b.exited:
+		if b.waitErr == nil {
+			return errors.New("bridge host exited")
+		}
 		return fmt.Errorf("bridge host exited: %w", b.waitErr)
 	case <-time.After(2 * time.Second):
 		return err
@@ -276,18 +282,41 @@ func (b *Bridge) kill() {
 	}
 }
 
-// Close ends the conversation. The host exits when its connection closes; a host that does not is killed.
+// Close asks the host to exit, answers the calls its shutdown functions and destructors make, and returns how
+// it exited, as exec.Cmd.Wait does. A host that stays silent for 5 seconds is killed, which is no error.
 func (b *Bridge) Close() error {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	_ = b.session.conn.Close()
-	select {
-	case <-b.exited:
-	case <-time.After(5 * time.Second):
-		b.kill()
-		<-b.exited
+	if !b.session.finish() {
+		select {
+		case <-b.exited:
+			return b.waitErr
+		case <-time.After(closeTimeout):
+		}
 	}
+	b.kill()
+	<-b.exited
 	return nil
+}
+
+// finish ends the host's serve loop and answers its calls until it disconnects. It reports whether the host
+// stayed silent for too long instead.
+func (s *Session) finish() (silent bool) {
+	defer func() { _ = s.conn.Close() }()
+	err := s.send(message{Type: "finish"})
+	for err == nil {
+		_ = s.conn.SetReadDeadline(time.Now().Add(closeTimeout))
+		var msg message
+		err = readFrame(s.conn, &msg)
+		_ = s.conn.SetReadDeadline(time.Time{})
+		if err == nil && msg.Type != "call" {
+			return false
+		}
+		if err == nil {
+			err = s.answer(context.Background(), msg)
+		}
+	}
+	return errors.Is(err, os.ErrDeadlineExceeded)
 }
 
 func readFrame(r io.Reader, target any) error {

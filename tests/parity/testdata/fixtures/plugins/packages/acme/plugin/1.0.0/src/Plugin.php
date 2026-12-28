@@ -24,6 +24,8 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable
 
     private $composer;
 
+    private $finishing = false;
+
     public function activate(Composer $composer, IOInterface $io)
     {
         $this->io = $io;
@@ -167,6 +169,19 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable
         if (getenv('ACME_RAISE_DEPRECATIONS')) {
             trigger_error('acme/plugin uses something old', E_USER_DEPRECATED);
             trigger_error('acme/plugin uses something older', E_USER_DEPRECATED);
+        }
+        if (getenv('ACME_FAIL_SHUTDOWN')) {
+            register_shutdown_function(static function () {
+                trigger_error('acme/plugin fails to clean up', E_USER_WARNING);
+            });
+        }
+        if (getenv('ACME_SHUTDOWN_CALLS') && !$this->finishing) {
+            $this->finishing = true;
+            register_shutdown_function(function () {
+                $this->io->write('acme/plugin finishes, locked: '.json_encode($this->composer->getLocker()->isLocked()));
+                $this->io->write('acme/plugin vendor: '.basename(\Composer\Factory::createConfig()->get('vendor-dir')));
+                $this->composer->getEventDispatcher()->dispatchScript(ScriptEvents::POST_UPDATE_CMD);
+            });
         }
         if (getenv('ACME_RAISE_WARNING')) {
             trigger_error('acme/plugin warns', E_USER_WARNING);

@@ -108,6 +108,8 @@ type App struct {
 	// preloaded holds the project loaded for plugin commands, which the command that runs takes over.
 	preloaded *Context
 	NoScripts bool
+	// phpExitCode is the exit code of a plugin host that failed, which replaces the command's, or 0.
+	phpExitCode int
 	// initialDir is where the run started, or --working-dir: exec runs binaries there, even under global.
 	initialDir string
 	// reportName is the command a report's header names when another command runs it, as outdated runs show.
@@ -296,6 +298,12 @@ func (a *App) Run(ctx context.Context, env *Env) int {
 
 	var running *Command
 	code, err := a.runComposer(ctx, input, out, env, &running)
+	if a.preloaded != nil {
+		// No command took over the project loaded for plugin commands.
+		for _, p := range a.preloaded.loaded {
+			_ = p.Close()
+		}
+	}
 	if err == nil {
 		return a.finished(ctx, out, code)
 	}
@@ -306,11 +314,15 @@ func (a *App) Run(ctx context.Context, env *Env) int {
 	// Ctrl-C in a prompt arrives as a key in raw mode, not as a signal, and ends Pico as SIGINT would.
 	// A signal ends it quietly, as PHP's default handler ends Composer.
 	if errors.Is(err, ui.ErrCanceled) || ctx.Err() != nil {
+		a.phpExitCode = 0
 		return a.finished(ctx, out, 130)
 	}
 	// Composer reports the error before the exception is rendered.
 	a.finished(ctx, out, 1)
 	a.renderError(out, err, running)
+	if a.phpExitCode > 0 {
+		return a.phpExitCode
+	}
 	if errors.As(err, &exit) && exit.Code > 0 {
 		return min(exit.Code, 255)
 	}
@@ -349,8 +361,12 @@ func (a *App) restoreTerminalStatus(env *Env) func() {
 	}
 }
 
-// finished reports the exit code to the terminal. A signal means the person canceled the command.
+// finished reports the exit code to the terminal and returns it, or the code of a plugin host that failed.
+// A signal means the person canceled the command.
 func (a *App) finished(ctx context.Context, out *ui.IO, code int) int {
+	if a.phpExitCode > 0 && ctx.Err() == nil {
+		code = a.phpExitCode
+	}
 	status := ui.StatusFromExitCode(code)
 	if ctx.Err() != nil {
 		status = ui.ProgramStatus{State: ui.StateIdle}
