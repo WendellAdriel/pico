@@ -224,11 +224,12 @@ final class ComposerHost
         return [
             'name' => $name,
             'description' => $command->getDescription(),
-            'aliases' => $command->getAliases(),
+            // PHP encodes a list with gaps in its keys as an object, which Go cannot decode.
+            'aliases' => array_values($command->getAliases()),
             'hidden' => $command->isHidden(),
             'class' => get_class($command),
             'help' => $command->getHelp(),
-            'usages' => $command->getUsages(),
+            'usages' => array_values($command->getUsages()),
             'definition' => $this->describeDefinition($command->getNativeDefinition()),
         ];
     }

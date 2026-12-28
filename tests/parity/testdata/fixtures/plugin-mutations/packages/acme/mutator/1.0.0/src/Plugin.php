@@ -52,9 +52,10 @@ class Plugin implements PluginInterface
             'acme/beta' => new Link($root->getName(), 'acme/beta', $constraint, Link::TYPE_REQUIRE, '^1.0@beta'),
         ]);
         $root->setStabilityFlags($root->getStabilityFlags() + ['acme/beta' => BasePackage::STABILITY_BETA]);
-        $root->setAliases(array_merge($root->getAliases(), [[
+        // The gap in the keys is what array_filter leaves.
+        $root->setAliases($root->getAliases() + [1 => [
             'package' => 'acme/extra', 'version' => '1.0.0.0', 'alias' => '1.0.1', 'alias_normalized' => '1.0.1.0',
-        ]]));
+        ]]);
         $root->setSuggests($root->getSuggests() + ['acme/suggested' => 'for the merged features']);
     }
 

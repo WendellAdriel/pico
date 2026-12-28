@@ -64,6 +64,14 @@
                             "Acme\\Helper\\": "src/"
                         }
                     }
+                },
+                {
+                    "name": "acme/needs-ext",
+                    "version": "1.0.0",
+                    "type": "metapackage",
+                    "require": {
+                        "ext-acme": "*"
+                    }
                 }
             ]
         }

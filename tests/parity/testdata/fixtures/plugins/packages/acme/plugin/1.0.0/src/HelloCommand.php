@@ -13,6 +13,8 @@ class HelloCommand extends BaseCommand
     protected function configure()
     {
         $this->setName('acme-hello')
+            // The gap in the keys is what array_filter leaves.
+            ->setAliases([1 => 'acme-hi'])
             ->setDescription('Greets from the acme plugin')
             ->addArgument('who', InputArgument::OPTIONAL, 'Who to greet', 'world')
             ->addOption('shout', null, InputOption::VALUE_NONE, 'Greets loudly');

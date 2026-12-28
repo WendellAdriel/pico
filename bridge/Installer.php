@@ -110,8 +110,8 @@ class Installer
         }
         $settings = $this->picoSettings() + [
             'temporaryConstraints' => $constraints,
-            'ignoredTypes' => $this->ignoredTypes,
-            'allowedTypes' => $this->allowedTypes,
+            'ignoredTypes' => array_values($this->ignoredTypes),
+            'allowedTypes' => $this->allowedTypes !== null ? array_values($this->allowedTypes) : null,
             'additionalFixedRepository' => $this->additionalFixedRepository !== null ? NestedInstalls::repository($this->additionalFixedRepository) : null,
             'policy' => NestedInstalls::policyMode($this->policyConfig, $this->config),
             'config' => NestedInstalls::config($this->config),
