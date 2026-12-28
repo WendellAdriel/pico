@@ -1,0 +1,28 @@
+{
+    "description": "Composer shows the first deprecation notice a plugin raises and hides the rest without -v, whatever php.ini reports.",
+    "fixture": "plugins",
+    "pico": true,
+    "compare_output": true,
+    "env": {
+        "ACME_RAISE_DEPRECATIONS": "1"
+    },
+    "run": [
+        "install",
+        "--no-progress"
+    ],
+    "setup": [
+        [
+            "update",
+            "--no-plugins"
+        ]
+    ],
+    "expect": {
+        "exit_code": 0,
+        "output_contains": [
+            "Deprecation Notice: acme/plugin uses something old in "
+        ],
+        "output_lacks": [
+            "something older"
+        ]
+    }
+}

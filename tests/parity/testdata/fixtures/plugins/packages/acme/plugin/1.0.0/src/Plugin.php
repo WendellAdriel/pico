@@ -164,6 +164,14 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable
         if (getenv('ACME_THROW_EVENT')) {
             throw new \RuntimeException('acme/plugin refuses to finish the command');
         }
+        if (getenv('ACME_RAISE_DEPRECATIONS')) {
+            trigger_error('acme/plugin uses something old', E_USER_DEPRECATED);
+            trigger_error('acme/plugin uses something older', E_USER_DEPRECATED);
+        }
+        if (getenv('ACME_RAISE_WARNING')) {
+            trigger_error('acme/plugin warns', E_USER_WARNING);
+            $this->io->write('plugin went on');
+        }
     }
 
     public function atZero()
