@@ -549,12 +549,6 @@ final class ComposerHost
         return $this->composer()->getPluginManager()->getRegisteredPlugins();
     }
 
-    /** @return list<string> */
-    private function pluginClasses(): array
-    {
-        return array_map('get_class', $this->composer()->getPluginManager()->getPlugins());
-    }
-
     /**
      * Composer's own operation order for moving from present to result packages.
      *
@@ -631,16 +625,15 @@ final class ComposerHost
     }
 
     /**
-     * The plugins, the events they listen to and the changes they made since the last report.
+     * The events the plugins listen to and the changes they made since the last report.
      *
-     * @return array{plugins: list<string>, listening: list<string>, changes: list<array<string, mixed>>}
+     * @return array{listening: list<string>, changes: list<array<string, mixed>>}
      */
     private function pluginState(): array
     {
         $manager = $this->composer()->getPluginManager();
 
         return [
-            'plugins' => $this->pluginClasses(),
             'listening' => $this->scripts()->listenedEvents(),
             'changes' => $manager instanceof PicoPluginManager ? $manager->takeChanges() : [],
         ];
