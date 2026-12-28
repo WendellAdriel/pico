@@ -128,7 +128,7 @@ final class NestedInstalls
         $filter = PlatformRequirementFilterFactory::fromBoolOrList($value);
         if (is_array($value)) {
             self::$lists = self::$lists ?? new SplObjectStorage();
-            self::$lists[$filter] = $value;
+            self::$lists[$filter] = array_values($value);
         }
 
         return $filter;

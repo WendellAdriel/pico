@@ -1,0 +1,33 @@
+{
+    "description": "Updating a plugin: Composer unsets the old one and appends the new one, which leaves a gap in the keys of its plugin list.",
+    "fixture": "plugin-upgrade",
+    "pico": true,
+    "compare_output": true,
+    "run": [
+        "update",
+        "--no-progress"
+    ],
+    "setup": [
+        [
+            "update"
+        ]
+    ],
+    "before": [
+        [
+            "require",
+            "acme/first:1.1.0",
+            "--no-update"
+        ]
+    ],
+    "expect": {
+        "exit_code": 0,
+        "installed": {
+            "acme/first": "1.1.0",
+            "acme/second": "1.0.0"
+        },
+        "oracle_output_contains": [
+            "acme/first 1.0.0 deactivated",
+            "acme/first 1.1.0 activated"
+        ]
+    }
+}

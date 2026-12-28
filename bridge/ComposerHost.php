@@ -224,11 +224,12 @@ final class ComposerHost
         return [
             'name' => $name,
             'description' => $command->getDescription(),
-            'aliases' => $command->getAliases(),
+            // PHP encodes a list with gaps in its keys as an object, which Go cannot decode.
+            'aliases' => array_values($command->getAliases()),
             'hidden' => $command->isHidden(),
             'class' => get_class($command),
             'help' => $command->getHelp(),
-            'usages' => $command->getUsages(),
+            'usages' => array_values($command->getUsages()),
             'definition' => $this->describeDefinition($command->getNativeDefinition()),
         ];
     }
@@ -549,12 +550,6 @@ final class ComposerHost
         return $this->composer()->getPluginManager()->getRegisteredPlugins();
     }
 
-    /** @return list<string> */
-    private function pluginClasses(): array
-    {
-        return array_map('get_class', $this->composer()->getPluginManager()->getPlugins());
-    }
-
     /**
      * Composer's own operation order for moving from present to result packages.
      *
@@ -631,16 +626,15 @@ final class ComposerHost
     }
 
     /**
-     * The plugins, the events they listen to and the changes they made since the last report.
+     * The events the plugins listen to and the changes they made since the last report.
      *
-     * @return array{plugins: list<string>, listening: list<string>, changes: list<array<string, mixed>>}
+     * @return array{listening: list<string>, changes: list<array<string, mixed>>}
      */
     private function pluginState(): array
     {
         $manager = $this->composer()->getPluginManager();
 
         return [
-            'plugins' => $this->pluginClasses(),
             'listening' => $this->scripts()->listenedEvents(),
             'changes' => $manager instanceof PicoPluginManager ? $manager->takeChanges() : [],
         ];

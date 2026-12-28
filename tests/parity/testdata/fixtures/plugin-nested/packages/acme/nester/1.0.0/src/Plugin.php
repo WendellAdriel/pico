@@ -25,6 +25,7 @@ use Composer\Script\ScriptEvents;
 // Installer it finds on the call stack and wikimedia/composer-merge-plugin creates one (ACME_NESTED=create).
 // With ACME_QUIET_SUGGEST it silences the package suggestions before an update, as symfony/flex does.
 // ACME_NESTED_PACKAGE names the package to add, and ACME_NESTED_SETTINGS lists the settings to change.
+// The type and platform requirement lists start at key 1, a gap array_filter can leave.
 class Plugin implements PluginInterface, EventSubscriberInterface
 {
     public function activate(Composer $composer, IOInterface $io)
@@ -114,10 +115,13 @@ class Plugin implements PluginInterface, EventSubscriberInterface
                 $installer->setTemporaryConstraints(['acme/extra' => (new VersionParser())->parseConstraints('>=2.0')]);
                 break;
             case 'ignored':
-                $installer->setIgnoredTypes(['library']);
+                $installer->setIgnoredTypes([1 => 'library']);
                 break;
             case 'allowed':
-                $installer->setAllowedTypes(['composer-plugin']);
+                $installer->setAllowedTypes([1 => 'composer-plugin']);
+                break;
+            case 'platform':
+                $installer->setIgnorePlatformRequirements([1 => 'ext-acme']);
                 break;
             case 'fixed':
                 $fixed = new CompletePackage('acme/fixed', '1.0.0.0', '1.0.0');

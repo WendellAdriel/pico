@@ -76,7 +76,7 @@ final class ComposerState
         return (new ArrayDumper())->dump($root) + [
             'stability-flags' => $root->getStabilityFlags(),
             'references' => $root->getReferences(),
-            'aliases' => $root->getAliases(),
+            'aliases' => array_values($root->getAliases()),
             'prefer-stable' => $root->getPreferStable(),
         ];
     }

@@ -1,0 +1,83 @@
+{
+    "name": "acme/app",
+    "repositories": [
+        {
+            "packagist.org": false
+        },
+        {
+            "type": "package",
+            "package": [
+                {
+                    "name": "acme/first",
+                    "version": "1.0.0",
+                    "type": "composer-plugin",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/acme-first-1.0.0.zip"
+                    },
+                    "require": {
+                        "composer-plugin-api": "^2.0"
+                    },
+                    "extra": {
+                        "class": "Acme\\First\\Plugin"
+                    },
+                    "autoload": {
+                        "psr-4": {
+                            "Acme\\First\\": "src/"
+                        }
+                    }
+                },
+                {
+                    "name": "acme/first",
+                    "version": "1.1.0",
+                    "type": "composer-plugin",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/acme-first-1.1.0.zip"
+                    },
+                    "require": {
+                        "composer-plugin-api": "^2.0"
+                    },
+                    "extra": {
+                        "class": "Acme\\First\\Plugin"
+                    },
+                    "autoload": {
+                        "psr-4": {
+                            "Acme\\First\\": "src/"
+                        }
+                    }
+                },
+                {
+                    "name": "acme/second",
+                    "version": "1.0.0",
+                    "type": "composer-plugin",
+                    "dist": {
+                        "type": "zip",
+                        "url": "dist/acme-second-1.0.0.zip"
+                    },
+                    "require": {
+                        "composer-plugin-api": "^2.0"
+                    },
+                    "extra": {
+                        "class": "Acme\\Second\\Plugin"
+                    },
+                    "autoload": {
+                        "psr-4": {
+                            "Acme\\Second\\": "src/"
+                        }
+                    }
+                }
+            ]
+        }
+    ],
+    "require": {
+        "acme/first": "1.0.0",
+        "acme/second": "1.0.0"
+    },
+    "config": {
+        "allow-plugins": {
+            "acme/first": true,
+            "acme/second": true
+        }
+    }
+}

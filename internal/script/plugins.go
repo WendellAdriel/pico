@@ -61,7 +61,6 @@ type PluginOptions struct {
 
 // pluginState is what the host reports after any plugin code ran.
 type pluginState struct {
-	Plugins   []string `json:"plugins"`
 	Listening []string `json:"listening"`
 	Changes   []Change `json:"changes"`
 }

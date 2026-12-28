@@ -1,0 +1,25 @@
+{
+    "description": "A plugin's nested install that ignores a list of platform requirements, whose keys have a gap. The setter's deprecation notice names a file in the PHAR, so the output is not compared.",
+    "fixture": "plugin-nested",
+    "pico": true,
+    "env": {
+        "ACME_NESTED_PACKAGE": "acme/needs-ext",
+        "ACME_NESTED_SETTINGS": "platform"
+    },
+    "run": [
+        "update",
+        "--no-progress"
+    ],
+    "setup": [
+        [
+            "update",
+            "--no-plugins"
+        ]
+    ],
+    "expect": {
+        "exit_code": 0,
+        "output_contains": [
+            "acme/nester: nested clone run exited 0, acme/needs-ext installed"
+        ]
+    }
+}
