@@ -2,6 +2,16 @@
 
 Here's an overview of the features in each release of Pico. The [GitHub releases](https://github.com/WendellAdriel/pico/releases) have the binaries and checksums.
 
+## 0.2.2
+
+* Fixes the `Function spl_object_hash() is deprecated` notices that Pico printed on PHP 8.6 in projects with Composer plugins.
+* Handles PHP errors in plugins and script callbacks as Composer does, on every PHP version. A PHP warning or notice now stops the command instead of only being printed, so a plugin that raises one fails in Pico as it fails in Composer.
+* Shows the first deprecation notice a plugin or callback raises, whatever your php.ini reports, and the rest with `-v`.
+* Fixes commands that failed with `bridge host exited` when a script or another step kept Pico from calling a plugin for more than 60 seconds.
+* Ends with the exit code of a plugin's PHP process when it fails, as Composer does. A PHP warning in a plugin's shutdown function gives 255, where Pico returned 0.
+* Lets a plugin's shutdown functions and destructors read the lock file and config, run scripts and start installs. They failed with `Pico closed the connection during a call`.
+* Ends with the code of an exception a plugin throws, where Pico always returned 1. A script the plugin runs that fails gives the script's code, and a download error gives 100, in script callbacks too.
+
 ## 0.2.1
 
 * Fixes updating or removing a Composer plugin, which could stop `pico update` and `pico remove` with `json: cannot unmarshal object into Go struct field pluginState.plugins` ([#22](https://github.com/WendellAdriel/pico/issues/22)).
