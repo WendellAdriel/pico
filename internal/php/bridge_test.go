@@ -177,6 +177,32 @@ func TestGoHandlerErrorReachesTheHostAsAnException(t *testing.T) {
 	}
 }
 
+// PHP's socket reads give up after default_socket_timeout, 60 seconds unless php.ini changes it, and a script or
+// a download may keep Go from calling the host for longer.
+func TestHostOutlivesTheSocketTimeout(t *testing.T) {
+	script, err := filepath.Abs(filepath.Join("..", "..", "bridge", "host.php"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stderr safeBuffer
+	b, err := Start(context.Background(), Options{
+		PHP: testPHP(t), Script: script, Dir: t.TempDir(), Stderr: &stderr, Ini: []string{"default_socket_timeout=1"},
+		Handlers: map[string]Handler{"slow": func(context.Context, *Session, json.RawMessage) (any, error) {
+			time.Sleep(1500 * time.Millisecond)
+			return "done", nil
+		}},
+	})
+	if err != nil {
+		t.Fatalf("%v\n%s", err, stderr.String())
+	}
+	t.Cleanup(func() { _ = b.Close() })
+	time.Sleep(1500 * time.Millisecond)
+	var got string
+	if err := b.Call(context.Background(), "test.askGo", map[string]any{"method": "slow"}, &got); err != nil || got != "done" {
+		t.Fatalf("got %q, %v\n%s", got, err, stderr.String())
+	}
+}
+
 func TestHostDeathDuringACallFailsTheCall(t *testing.T) {
 	b, _, _ := startHost(t, nil)
 	done := make(chan error, 1)

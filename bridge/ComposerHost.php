@@ -47,6 +47,7 @@ use Composer\Semver\Constraint\Constraint;
 use Composer\Semver\Constraint\ConstraintInterface;
 use Composer\Semver\Constraint\MultiConstraint;
 use Composer\Semver\VersionParser;
+use Composer\Util\ErrorHandler;
 use Composer\Util\Http\Response;
 use Composer\Util\Platform;
 use Composer\Util\ProcessExecutor;
@@ -436,6 +437,8 @@ final class ComposerHost
             $output->setDecorated($params['decorated']);
         }
         $this->io = new ConsoleIO($input, $output, new HelperSet([new QuestionHelper()]));
+        // As in Composer, a PHP warning in a plugin or callback throws, and a deprecation prints as a notice.
+        ErrorHandler::register($this->io);
         $this->loader = new ArrayLoader();
 
         chdir($params['cwd']);

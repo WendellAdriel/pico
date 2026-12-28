@@ -145,7 +145,7 @@ final class NestedInstalls
             $settings['ignorePlatformReqs'] = true;
         } elseif ($filter instanceof IgnoreNothingPlatformRequirementFilter) {
             $settings['ignorePlatformReqs'] = false;
-        } elseif (self::$lists !== null && self::$lists->contains($filter)) {
+        } elseif (self::$lists !== null && isset(self::$lists[$filter])) {
             $settings['ignorePlatformReqs'] = self::$lists[$filter];
         } else {
             throw new RuntimeException('Pico cannot run an install with the platform requirement filter '.get_class($filter).'.');

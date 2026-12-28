@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Pico bridge host: connects back to Pico and answers its calls until Pico closes the connection.
+// Pico bridge host: connects back to Pico and answers its calls until Pico finishes.
 
 use Pico\Bridge\Channel;
 

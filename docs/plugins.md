@@ -40,6 +40,8 @@ cweagans/composer-patches 2 is the exception: Pico applies its patches itself an
 
 Any other change stops the command with an error that names the plugin, such as replacing the event dispatcher or a built-in installer, removing a setting, or changing the root package's name or version. Pico can't apply such a change, and going on without it would install something different from Composer.
 
+PHP errors in plugins and [script callbacks](/scripts) work as in Composer: a PHP warning or notice stops the command, and only the first deprecation notice is shown unless you pass `-v`.
+
 ## Tested plugins
 
 Each of these plugins runs through `require`, `install`, `update` and `remove` with the same files and output as Composer, on PHP 8.5, 8.1 and 7.2, at the version each PHP resolves. laravel/vet needs PHP 8.4, and pestphp/pest-plugin has no release for PHP 7.2, so there both tools refuse them the same way.

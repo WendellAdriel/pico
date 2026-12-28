@@ -40,7 +40,7 @@ final class ComposerState
     /** @var array<string, mixed> */
     private $root;
 
-    /** @var array<string, string> */
+    /** @var array<string, object> */
     private $objects;
 
     /** @var array<string, array<mixed>> the extra of each installed package, by name */
@@ -90,8 +90,8 @@ final class ComposerState
     {
         $after = self::capture($composer);
         $changes = [];
-        foreach ($this->objects as $name => $id) {
-            if ($after->objects[$name] !== $id) {
+        foreach ($this->objects as $name => $object) {
+            if ($after->objects[$name] !== $object) {
                 $changes[] = ['kind' => 'unsupported', 'plugin' => $plugin, 'change' => "replaced the {$name}"];
             }
         }
@@ -260,24 +260,20 @@ final class ComposerState
         return array_values($read($manager));
     }
 
-    /** @return array<string, string> the services Go replaces, by what a plugin would call them */
+    /** @return array<string, object> the services Go replaces, by what a plugin would call them */
     private static function objects(Composer $composer): array
     {
-        $id = static function ($object): string {
-            return $object === null ? '' : spl_object_hash($object);
-        };
-
         return [
-            'config' => spl_object_hash($composer->getConfig()),
-            'root package' => spl_object_hash($composer->getPackage()),
-            'repository manager' => spl_object_hash($composer->getRepositoryManager()),
-            'installation manager' => spl_object_hash($composer->getInstallationManager()),
-            'download manager' => spl_object_hash($composer->getDownloadManager()),
-            'event dispatcher' => spl_object_hash($composer->getEventDispatcher()),
-            'locker' => $id($composer->getLocker()),
-            'autoload generator' => $id($composer->getAutoloadGenerator()),
-            'archive manager' => $id($composer->getArchiveManager()),
-            'loop' => $id($composer->getLoop()),
+            'config' => $composer->getConfig(),
+            'root package' => $composer->getPackage(),
+            'repository manager' => $composer->getRepositoryManager(),
+            'installation manager' => $composer->getInstallationManager(),
+            'download manager' => $composer->getDownloadManager(),
+            'event dispatcher' => $composer->getEventDispatcher(),
+            'locker' => $composer->getLocker(),
+            'autoload generator' => $composer->getAutoloadGenerator(),
+            'archive manager' => $composer->getArchiveManager(),
+            'loop' => $composer->getLoop(),
         ];
     }
 }

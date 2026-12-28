@@ -208,6 +208,18 @@
     },
     {
         "group": "Plugins",
+        "behavior": "Deprecation notices from plugins",
+        "composer": "Shows the first deprecation notice of a command and hides the rest without `-v`.",
+        "pico": "Shows the first notice of each plugin host. A command that starts a second one, such as for an install a plugin runs, can show a second notice."
+    },
+    {
+        "group": "Plugins",
+        "behavior": "Plugins that end PHP",
+        "composer": "Succeeds when a plugin calls `exit(0)`, even with work left. Waits for a shutdown function however long it takes. On PHP 7, a command that failed keeps its exit code when a shutdown function fails too.",
+        "pico": "Fails when a plugin calls `exit(0)` during a command, and keeps a failed command's exit code when a shutdown function calls it. Stops a shutdown function that runs for 5 seconds without calling Pico. A shutdown function that fails sets the exit code on every PHP version."
+    },
+    {
+        "group": "Plugins",
         "behavior": "The Composer objects plugins receive",
         "composer": "Composer's `Factory` reads composer.json, the config and auth files, installed.json and composer.lock in PHP, guesses the root version with git, hg, fossil or svn, and gives plugins a `Locker` that can write composer.lock. `Factory::createComposer` also takes the configuration as an array.",
         "pico": "Builds the object a plugin receives, and the one a plugin's own `Factory::create` call gets, from what Pico loaded in Go: the same config, auth, root package, version, repositories and installed packages, and composer.lock data, rebuilt from pico.lock when there is no composer.lock. Pico runs no version-control command for the root version. The lock file can't be written through the `Locker`, because Pico writes it. A configuration passed as an array stops with an error. In a pico.yaml project the credentials come from pico.auth.yaml, so `getLocalAuthConfigSource()` returns null."

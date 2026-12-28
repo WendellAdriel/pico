@@ -1,0 +1,25 @@
+{
+    "description": "A PHP warning in a plugin's shutdown function sets the exit code of a command that has done its work.",
+    "fixture": "plugins",
+    "pico": true,
+    "env": {
+        "ACME_FAIL_SHUTDOWN": "1"
+    },
+    "run": [
+        "install",
+        "--no-progress"
+    ],
+    "setup": [
+        [
+            "update",
+            "--no-plugins"
+        ]
+    ],
+    "expect": {
+        "exit_code": 255,
+        "output_contains": [
+            "plugin late",
+            "acme/plugin fails to clean up"
+        ]
+    }
+}

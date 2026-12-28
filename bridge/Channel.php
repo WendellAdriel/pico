@@ -46,10 +46,13 @@ final class Channel
         $this->methods[$name] = $method;
     }
 
-    /** Answers Pico's calls until Pico closes the connection. */
+    /** Answers Pico's calls until Pico finishes. Shutdown functions and destructors can still call Pico after it. */
     public function serve(): void
     {
         while (($message = $this->read()) !== null) {
+            if ($message['type'] === 'finish') {
+                return;
+            }
             if ($message['type'] !== 'call') {
                 throw new RuntimeException("Unexpected {$message['type']} message outside a call");
             }
@@ -113,9 +116,19 @@ final class Channel
             $this->write(['id' => $call['id'], 'type' => 'error', 'error' => [
                 'class' => get_class($exception),
                 'message' => $exception->getMessage(),
-                'code' => is_int($exception->getCode()) ? $exception->getCode() : 0,
+                'code' => self::exitCode($exception),
             ]]);
         }
+    }
+
+    /** The exception's code as Composer's Application exits with it: an HTTP status is no exit code. */
+    private static function exitCode(Throwable $exception): int
+    {
+        if ($exception instanceof \Composer\Downloader\TransportException) {
+            return \Composer\Installer::ERROR_TRANSPORT_EXCEPTION;
+        }
+
+        return is_numeric($exception->getCode()) ? (int) $exception->getCode() : 0;
     }
 
     /** @param array<string, mixed> $message */
@@ -161,6 +174,11 @@ final class Channel
         while (strlen($buffer) < $length) {
             $chunk = fread($this->socket, $length - strlen($buffer));
             if ($chunk === false || $chunk === '') {
+                // default_socket_timeout ran out while Pico was busy, and the connection is still open.
+                if (stream_get_meta_data($this->socket)['timed_out']) {
+                    continue;
+                }
+
                 return null;
             }
             $buffer .= $chunk;

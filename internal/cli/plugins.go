@@ -20,7 +20,7 @@ import (
 // pluginHost is the command's bridge host, shared by every project the command loads.
 func (c *Context) pluginHost() *script.Host {
 	if c.host == nil {
-		c.host = &script.Host{NestedInstall: c.nestedInstall}
+		c.host = &script.Host{NestedInstall: c.nestedInstall, ExitCode: &c.App.phpExitCode}
 	}
 	return c.host
 }

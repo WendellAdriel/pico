@@ -42,4 +42,10 @@ class Trace
         file_put_contents('trace.log', 'about to throw'.PHP_EOL, FILE_APPEND);
         throw new \RuntimeException('The trace failed', 5);
     }
+
+    public static function warn(): void
+    {
+        trigger_error('The trace warns', E_USER_WARNING);
+        file_put_contents('trace.log', 'went on'.PHP_EOL, FILE_APPEND);
+    }
 }

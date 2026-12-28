@@ -1,0 +1,28 @@
+{
+    "description": "A PHP warning a plugin raises is an error that ends the command, as an exception would.",
+    "fixture": "plugins",
+    "pico": true,
+    "env": {
+        "ACME_RAISE_WARNING": "1"
+    },
+    "run": [
+        "install",
+        "--no-progress"
+    ],
+    "setup": [
+        [
+            "update",
+            "--no-plugins"
+        ]
+    ],
+    "expect": {
+        "exit_code": 1,
+        "output_contains": [
+            "plugin early",
+            "acme/plugin warns"
+        ],
+        "output_lacks": [
+            "plugin went on"
+        ]
+    }
+}

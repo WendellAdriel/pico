@@ -131,7 +131,7 @@ func (h *Host) LoadPlugins(d *Dispatcher, opts PluginOptions) ([]PluginCommand, 
 		// A plugin that fails to load shows Composer's message, without the PHP exception class.
 		var remote *php.RemoteError
 		if errors.As(err, &remote) {
-			return nil, &PluginError{Remote: remote}
+			return nil, pluginError("", remote)
 		}
 		return nil, err
 	}
@@ -159,7 +159,7 @@ func (h *Host) RunCommand(d *Dispatcher, name string, argv []string, inProject b
 		}
 		var remote *php.RemoteError
 		if errors.As(err, &remote) {
-			return 0, &PluginError{Remote: remote}
+			return 0, pluginError("", remote)
 		}
 		return 0, err
 	}
@@ -208,7 +208,7 @@ func (h *Host) pluginCall(d *Dispatcher, method string, params map[string]any) e
 	if err := h.callPlugins(d, method, params, &state); err != nil {
 		var remote *php.RemoteError
 		if errors.As(err, &remote) {
-			return &PluginError{Remote: remote}
+			return pluginError("", remote)
 		}
 		return err
 	}
@@ -302,7 +302,7 @@ func (h *Host) Call(d *Dispatcher, e *Event, id, index int) (int, bool, error) {
 	if err := h.callPlugins(d, "events.call", h.inSlot(d, map[string]any{"id": id, "index": index}), &result); err != nil {
 		var remote *php.RemoteError
 		if errors.As(err, &remote) {
-			return 0, false, &PluginError{Event: e.Name, Remote: remote}
+			return 0, false, pluginError(e.Name, remote)
 		}
 		return 0, false, err
 	}
@@ -358,12 +358,15 @@ type PluginError struct {
 
 func (e *PluginError) Error() string { return e.Remote.Message }
 
-// ExitCode is Symfony's exit code for an exception.
-func (e *PluginError) ExitCode() int {
-	if e.Remote.Code <= 0 {
-		return 1
+func (e *PluginError) Unwrap() error { return e.Remote }
+
+// pluginError is the error for an exception plugin code threw. A script the plugin dispatched that failed ends the
+// command with the script's code and has already said so.
+func pluginError(event string, remote *php.RemoteError) error {
+	if remote.Class == scriptExecutionException {
+		return &ExecutionError{Code: remote.Code, Event: event}
 	}
-	return min(e.Remote.Code, 255)
+	return &PluginError{Event: event, Remote: remote}
 }
 
 // missing records that a plugin command required the project outside any, just before the host exits.

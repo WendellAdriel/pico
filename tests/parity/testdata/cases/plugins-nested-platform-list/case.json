@@ -20,6 +20,9 @@
         "exit_code": 0,
         "output_contains": [
             "acme/nester: nested clone run exited 0, acme/needs-ext installed"
+        ],
+        "output_lacks": [
+            "More deprecation notices were hidden"
         ]
     }
 }

@@ -129,6 +129,7 @@
         "php-limit": "@php -r \"file_put_contents('trace.log', ini_get('memory_limit').PHP_EOL, FILE_APPEND);\"",
         "plain": "composer show --name-only >> trace.log",
         "throws": "App\\Trace::fail",
+        "warns": "App\\Trace::warn",
         "hello-class": "App\\Hello",
         "slow": "sleep 5",
         "nested": "App\\Trace::nested",

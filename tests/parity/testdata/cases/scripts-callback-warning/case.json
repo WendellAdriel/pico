@@ -1,0 +1,15 @@
+{
+    "description": "A PHP warning a callback raises ends the run, as an exception would.",
+    "fixture": "scripts",
+    "pico": true,
+    "run": [
+        "run-script",
+        "warns"
+    ],
+    "expect": {
+        "exit_code": 1,
+        "output_contains": [
+            "The trace warns"
+        ]
+    }
+}

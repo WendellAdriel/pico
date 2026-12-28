@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"os/exec"
 	"path/filepath"
 	"strings"
 
@@ -42,6 +43,9 @@ type Host struct {
 	// NestedInstall runs the installs plugins start, and installing is the install BeginInstall began.
 	NestedInstall NestedInstall
 	installing    *InstallerSettings
+	// ExitCode, unless nil, receives the exit code of a PHP process that failed. Composer runs plugins in its own
+	// process, so theirs, such as 255 after a fatal error in a shutdown function, is the command's.
+	ExitCode *int
 	// runtime is the unpacked Composer, and booted the dispatcher whose project the host's Composer is.
 	runtime string
 	booted  *Dispatcher
@@ -84,13 +88,7 @@ func (e *CallbackError) Card() ui.Card {
 	return card
 }
 
-// ExitCode is Symfony's exit code for an exception: its code, 1 when that is 0, at most 255.
-func (e *CallbackError) ExitCode() int {
-	if e.Remote.Code <= 0 {
-		return 1
-	}
-	return min(e.Remote.Code, 255)
-}
+func (e *CallbackError) Unwrap() error { return e.Remote }
 
 // Run implements PHPRunner.
 func (h *Host) Run(d *Dispatcher, e *Event, callable string) (int, error) {
@@ -147,14 +145,25 @@ func (h *Host) call(ctx context.Context, method string, params, result any) erro
 	return h.bridge.Call(ctx, method, params, result)
 }
 
-// Close stops the host. Closing a stopped host does nothing.
+// Close stops the host and records a failed exit in ExitCode. Closing a stopped host does nothing.
 func (h *Host) Close() error {
 	if h.bridge == nil {
 		return nil
 	}
-	bridge := h.bridge
-	h.bridge, h.pluginOptions = nil, nil
-	return bridge.Close()
+	// Shutdown functions and destructors can still call Pico, for the project the host booted last.
+	previous := h.dispatcher
+	h.dispatcher = h.booted
+	err := h.bridge.Close()
+	h.dispatcher, h.bridge, h.pluginOptions = previous, nil, nil
+	var exit *exec.ExitError
+	if !errors.As(err, &exit) {
+		return err
+	}
+	// A signal, such as Ctrl-C, gives no code, and the command reports it itself.
+	if code := exit.ExitCode(); code > 0 && h.ExitCode != nil {
+		*h.ExitCode = code
+	}
+	return nil
 }
 
 // Release implements PHPReleaser: it stops a host that holds nothing a later call could reach, with no
@@ -310,16 +319,7 @@ func (h *Host) dispatch(_ context.Context, s *php.Session, params json.RawMessag
 		}
 		target = slotted
 	}
-	code, err := target.Dispatch(&Event{Name: call.Name, DevMode: call.Dev, Args: call.Args, AliasInput: call.AliasInput, id: call.EventID})
-	var failed *ExecutionError
-	if errors.As(err, &failed) {
-		return nil, &php.RemoteError{Class: scriptExecutionException, Message: failed.Error(), Code: failed.Code}
-	}
-	var callback *CallbackError
-	if errors.As(err, &callback) {
-		return nil, callback.Remote
-	}
-	return code, err
+	return target.Dispatch(&Event{Name: call.Name, DevMode: call.Dev, Args: call.Args, AliasInput: call.AliasInput, id: call.EventID})
 }
 
 func (h *Host) writeError(_ context.Context, _ *php.Session, params json.RawMessage) (any, error) {
