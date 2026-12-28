@@ -161,6 +161,11 @@ final class Channel
         while (strlen($buffer) < $length) {
             $chunk = fread($this->socket, $length - strlen($buffer));
             if ($chunk === false || $chunk === '') {
+                // default_socket_timeout ran out while Pico was busy, and the connection is still open.
+                if (stream_get_meta_data($this->socket)['timed_out']) {
+                    continue;
+                }
+
                 return null;
             }
             $buffer .= $chunk;
