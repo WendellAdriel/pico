@@ -220,6 +220,8 @@ func TestArtifactRepositoryMatchesComposer(t *testing.T) {
 		// Each scan gets its own PHP process: PharData caches archives it failed to open.
 		var want localResult
 		testphp.Composer(t, artifactScript, map[string]any{"url": url}, &want)
+		// PHP 8.6 leaves the folder out of this error, and Pico keeps it, as earlier PHP does.
+		want.Error = strings.Replace(want.Error, "RecursiveDirectoryIterator::__construct():", "RecursiveDirectoryIterator::__construct("+url+"):", 1)
 		got := localResult{Packages: []string{}}
 		repo, err := NewArtifact(mustDecode(t, `{"type":"artifact","url":`+jsonString(url)+`}`), &quietIO{}, os.Environ())
 		if err != nil {
