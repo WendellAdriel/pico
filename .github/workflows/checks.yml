@@ -87,7 +87,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ["7.2", "7.4", "8.0", "8.1", "8.5"]
+        php: ["7.2", "7.4", "8.0", "8.1", "8.5", "8.6"]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -100,6 +100,9 @@ jobs:
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: ${{ matrix.php }}
+          extensions: fileinfo, zip
+          # setup-php's default php.ini hides deprecations.
+          ini-values: error_reporting=E_ALL, display_errors=On
           tools: none
       - name: Lint the bridge
         shell: bash
@@ -107,6 +110,10 @@ jobs:
       - name: Bridge tests
         shell: bash
         run: PICO_TEST_PHP="$(command -v php)" go test -count=1 ./internal/php/
+      # The tests above never load a plugin, so the newest PHP also runs the cases that do.
+      - name: Plugin and script parity
+        if: matrix.php == '8.6'
+        run: go test -count=1 -run 'TestCommandsMatchComposer/^(plugins|patches|scripts)-' ./tests/parity/
 
   native:
     strategy:
