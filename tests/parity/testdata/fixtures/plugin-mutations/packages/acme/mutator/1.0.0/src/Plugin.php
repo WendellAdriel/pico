@@ -14,16 +14,18 @@ class Plugin implements PluginInterface
 {
     public function activate(Composer $composer, IOInterface $io)
     {
-        $composer->getRepositoryManager()->prependRepository($composer->getRepositoryManager()->createRepository('package', [
-            'package' => [[
-                'name' => 'acme/extra',
-                'version' => '1.0.0',
-                'dist' => ['type' => 'zip', 'url' => 'dist/acme-extra-1.0.0.zip'],
-                'autoload' => ['psr-4' => ['Acme\\Extra\\' => 'src/']],
-            ]],
-        ]));
+        $repository = ['type' => 'package', 'package' => [[
+            'name' => 'acme/extra',
+            'version' => '1.0.0',
+            'dist' => ['type' => 'zip', 'url' => 'dist/acme-extra-1.0.0.zip'],
+            'autoload' => ['psr-4' => ['Acme\\Extra\\' => 'src/']],
+        ]]];
+        $repository = $composer->getRepositoryManager()->createRepository('package', $repository);
+        $composer->getRepositoryManager()->prependRepository($repository);
 
         $root = $composer->getPackage();
+        // wikimedia/composer-merge-plugin puts the repository objects it adds on the root package too.
+        $root->setRepositories(array_merge([$repository], $root->getRepositories()));
         $constraint = (new VersionParser())->parseConstraints('^1.0');
         $root->setRequires($root->getRequires() + [
             'acme/extra' => new Link($root->getName(), 'acme/extra', $constraint, Link::TYPE_REQUIRE, '^1.0'),

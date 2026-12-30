@@ -153,6 +153,8 @@ func (p *Project) applyPluginRoot(change script.Change) error {
 		switch field {
 		case "extra":
 			root.Extra = list
+		case "repositories":
+			root.Repositories = list
 		case "suggest":
 			root.Suggests = list
 		case "stability-flags":

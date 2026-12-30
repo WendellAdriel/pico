@@ -25,7 +25,7 @@ final class ComposerState
     /** Root package fields Go applies. A change to any other field stops the command. */
     private const ROOT_FIELDS = [
         'require', 'require-dev', 'conflict', 'provide', 'replace', 'extra', 'autoload', 'autoload-dev', 'suggest',
-        'stability-flags', 'references', 'aliases', 'prefer-stable',
+        'stability-flags', 'references', 'aliases', 'prefer-stable', 'repositories',
     ];
 
     /** @var array<string, mixed> */
@@ -73,7 +73,15 @@ final class ComposerState
      */
     private static function root(RootPackageInterface $root): array
     {
-        return (new ArrayDumper())->dump($root) + [
+        $data = (new ArrayDumper())->dump($root);
+        // composer-merge-plugin puts repository objects next to the configurations composer.json gives.
+        foreach ($data['repositories'] ?? [] as $key => $repository) {
+            if ($repository instanceof RepositoryInterface) {
+                $data['repositories'][$key] = self::repositoryConfig($repository);
+            }
+        }
+
+        return $data + [
             'stability-flags' => $root->getStabilityFlags(),
             'references' => $root->getReferences(),
             'aliases' => array_values($root->getAliases()),
